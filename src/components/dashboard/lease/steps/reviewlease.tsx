@@ -76,6 +76,10 @@ export const LeaseReviewSubmitStep: React.FC<ReviewSubmitStepProps> = ({ values,
         }
       );
 
+      if (response.data.success === true){
+        Toast.fire({icon :"success", title:response.data.message})
+      }
+
       const maybe = response as {
         data?: {
           success?: boolean;

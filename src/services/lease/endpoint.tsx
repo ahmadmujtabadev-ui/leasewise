@@ -24,6 +24,9 @@ class LeaseBaseService extends HttpService {
   userleasedetails = (): Promise<any> =>
     this.get(`termination/lease_of_user_for_termination`, {});
 
+   draftLease = (): Promise<any> =>
+    this.get("/leases/draft", {});
+
   terminatelease = (data: any, options = {}): Promise<any> =>
     this.post(`/termination`, data, options);
 
@@ -33,16 +36,16 @@ class LeaseBaseService extends HttpService {
     )
   }
     deleteLease = (id: string): Promise<any> =>
-    this.delete(`/leases/${id}`, {});
+    this.delete(`/leases/delete_leases/${id}`, {});
 
   getSingleLeaseDetail(leaseId: string): Promise<any> {
-    return this.get(`/leases/${encodeURIComponent(leaseId)}`);
+    return this.get(`/leases/get_leases/${encodeURIComponent(leaseId)}`);
   }
 
   getUserLeases(  ): Promise<any> {
     // const page = params?.page ?? 1;
     // const limit = params?.limit ?? 5;
-    return this.get(`/leases`);
+    return this.get(`/leases/get`);
   }
 
   updateClauseDetailOrCurrentVersion(

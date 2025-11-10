@@ -228,7 +228,7 @@ export const LeaseAdditionalTermsStep = () => (
         Utilities & Services
       </h4>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
           <label className="block text-sm font-medium mb-2">Service Hours</label>
           <Field name="service_hours" type="number" placeholder="24" className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
@@ -239,7 +239,7 @@ export const LeaseAdditionalTermsStep = () => (
           <Field type="checkbox" name="trash_grease_interceptor" className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500" />
           <label className="text-sm font-medium">Trash/Grease Interceptor (Retail/Industrial)</label>
         </div>
-      </div>
+      </div> */}
 
       <div>
         <label className="block text-sm font-medium mb-2">Available Utilities</label>

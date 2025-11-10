@@ -3,7 +3,7 @@
 // pages/SectionClausesPage.tsx
 import React, { useState, useMemo, useCallback, useRef } from "react";
 import { useRouter } from "next/router";
-import {  ChevronLeft, DownloadIcon } from "lucide-react";
+import { ChevronLeft, DownloadIcon } from "lucide-react";
 import axios from "axios";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -30,6 +30,7 @@ export default function SectionClausesPage() {
   const submittingLoi = useRef(false);
   const downloadingRef = useRef(false);
   const isMountedRef = useRef(true);
+  const reviewPanelRef = useRef<HTMLDivElement | null>(null);
 
   const { id, section, displayClauses: originalClauses } = useSectionClauses(
     router,
@@ -67,10 +68,24 @@ export default function SectionClausesPage() {
     handleAddComment,
   } = useClauseActions(currentLease, handleClauseUpdate);
 
-  const onClauseClickWrapper = useCallback((clause: any) => {
-    const updatedClause = localClauses[clause.id] || clause;
-    handleClauseClick(updatedClause);
-  }, [handleClauseClick, localClauses]);
+  const onClauseClickWrapper = useCallback(
+    (clause: any) => {
+      const updatedClause = localClauses[clause.id] || clause;
+      handleClauseClick(updatedClause);
+    },
+    [handleClauseClick, localClauses]
+  );
+
+  // NEW: jab bhi selectedClause change ho, niche scroll karo
+  React.useEffect(() => {
+    if (selectedClause && reviewPanelRef.current) {
+      reviewPanelRef.current.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }, [selectedClause]);
+
 
 
   const handleSubmitLOI = async () => {
@@ -242,9 +257,8 @@ export default function SectionClausesPage() {
             section={section}
             onClauseClick={onClauseClickWrapper}
           />
-
           {selectedClause && (
-            <div className="flex gap-6">
+            <div ref={reviewPanelRef} className="mt-6 flex gap-6">
               <ClauseReviewPanel
                 clause={selectedClause}
                 isEditing={isEditing}
@@ -257,7 +271,11 @@ export default function SectionClausesPage() {
                 onSave={handleSaveEdit}
                 onCancel={() => {
                   setIsEditing(false);
-                  setEditedText(selectedClause.clause_details || selectedClause.current_version || "");
+                  setEditedText(
+                    selectedClause.clause_details ||
+                    selectedClause.current_version ||
+                    ""
+                  );
                 }}
               />
 
@@ -270,6 +288,7 @@ export default function SectionClausesPage() {
               />
             </div>
           )}
+
         </div>
       </div>
 

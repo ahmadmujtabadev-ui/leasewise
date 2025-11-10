@@ -28,7 +28,7 @@ export type UILeaseForPage = {
   tenantName: string;
   squareFootage?: string | number;
   termDisplay?: string;
-  rentAmount?: string;
+  rentAmount?: string |number;
   commencementDate?: string;
   pdfUrl?: string;
   clauses: UIClause[];

@@ -5,7 +5,7 @@ import { LeaseFormValues } from "@/types/lease";
 import { LEASE_INITIAL_VALUES } from "@/types/lease";
 
 const toBool = (v: any) =>
-  v === true || v === 1 || (typeof v === "string" && ["yes","true","1"].includes(v.toLowerCase()));
+  v === true || v === 1 || (typeof v === "string" && ["yes", "true", "1"].includes(v.toLowerCase()));
 
 const toDateInput = (s?: string | null) =>
   s ? new Date(s).toISOString().slice(0, 10) : "";
@@ -18,6 +18,10 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
   const re = d.RENT_ECONOMICS ?? {};
   const om = d.OPERATIONS_MAINTENANCE ?? {};
   const rc = d.RIGHTS_OPTIONS_CONDITIONS ?? {};
+  const apiOutdoorSize = Number(pp.outdoor_size ?? 0);
+  const apiHasExtraSpace = (v: any) =>
+    v === true || v === 1 || (typeof v === "string" && ["yes", "true", "1"].includes(v.toLowerCase()));
+
 
   return {
     ...LEASE_INITIAL_VALUES,
@@ -44,6 +48,18 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
     tenant_zip: String(bi.tenant_zip ?? ""),
 
     // PREMISES
+    // premisses_property_address_S1: pp.property_address_line1 ?? "",
+    // premisses_property_address_S2: pp.property_address_line2 ?? "",
+    // premisses_property_city: pp.property_city ?? "",
+    // premisses_property_state: pp.property_state ?? "",
+    // premisses_property_zip: String(pp.property_zip ?? ""),
+    // rentable_sf: String(pp.rentable_sf ?? ""),
+    // property_size: pp.property_size ?? "",
+    // hasExtraSpace: toBool(pp.has_extra_space),
+    // outdoor_size: Number(pp.has_extra_space ?? ""),
+    // exclusive_parking_spaces: toBool(pp.exclusive_parking_spaces),
+    // reserved_spaces: String(pp.reserved_spaces ?? ""),
+
     premisses_property_address_S1: pp.property_address_line1 ?? "",
     premisses_property_address_S2: pp.property_address_line2 ?? "",
     premisses_property_city: pp.property_city ?? "",
@@ -51,20 +67,36 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
     premisses_property_zip: String(pp.property_zip ?? ""),
     rentable_sf: String(pp.rentable_sf ?? ""),
     property_size: pp.property_size ?? "",
-    hasExtraSpace: toBool(pp.has_extra_space),
-    outdoor_size: String(pp.patio_size ?? ""),
-    exclusive_parking_spaces: toBool(pp.exclusive_parking_spaces),
+
+    // ✅ hasExtraSpace derives from API flag OR size > 0
+    hasExtraSpace: apiHasExtraSpace(pp.has_extra_space) || apiOutdoorSize > 0,
+
+    // ✅ correct key for size (was using has_extra_space)
+    outdoor_size: apiOutdoorSize,
+
+    exclusive_parking_spaces: apiHasExtraSpace(pp.exclusive_parking_spaces),
     reserved_spaces: String(pp.reserved_spaces ?? ""),
+
+
+    // // TERM
+    // initial_term_years: String(tt.initial_term_years ?? ""),
+    // delivery_condition: tt.delivery_condition ?? "",
+    // commencement_trigger: tt.commencement_trigger ?? "",
+    // commencement_date_certain: toDateInput(tt.commencement_date_certain),
+    // rent_commencement_offset_days: "",
 
     // TERM
     initial_term_years: String(tt.initial_term_years ?? ""),
     delivery_condition: tt.delivery_condition ?? "",
     commencement_trigger: tt.commencement_trigger ?? "",
     commencement_date_certain: toDateInput(tt.commencement_date_certain),
-    rent_commencement_offset_days: "",
+
+    // ✅ map the offset days
+    rent_commencement_offset_days: String(tt.rent_commencement_offset_days ?? ""),
 
     // RENT
     rent_type: re.rent_type ?? "",
+    base_rent_schedule: String(re.base_rent_schedule ?? ""),
     monthly_rent: String(re.monthly_rent ?? ""),
     security_deposit: String(re.security_deposit ?? ""),
     prepaid_rent: String(re.prepaid_rent ?? ""),
@@ -84,6 +116,9 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
     nnn_est_annual: String(om.nnn_est_annual ?? ""),
     audit_right: toBool(om.audit_right),
 
+    grease_trap: toBool(om.grease_trap),
+
+
     insurance_party_cgl: "",
     insurance_limit_cgl: "",
     insurance_party_workers_comp: "",
@@ -102,7 +137,6 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
     hvac_contract_required: toBool(om.hvac_contract_required),
     service_hours: om.service_hours ?? "",
     vent_hood: false,
-    grease_trap: toBool(om.trash_grease_interceptor),
     utilities: om.utilities ?? [],
     utility_responsibility: om.utility_responsibility ?? "",
 

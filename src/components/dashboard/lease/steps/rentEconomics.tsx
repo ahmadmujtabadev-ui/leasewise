@@ -1,25 +1,37 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // components/dashboard/lease/steps/rentEconomics.tsx
-import React from "react";
+import React, { useEffect } from "react";
 import { Field, ErrorMessage, FieldArray, useFormikContext } from "formik";
 import { DollarSign, Info } from "lucide-react";
 import { LeaseFormValues } from "@/types/lease";
 
-type ScheduleBasis = "Monthly" | "$/SF/yr";
 
 export const LeaseRentEconomicsStep: React.FC = () => {
-  const { values, setFieldValue, setFieldTouched } = useFormikContext<LeaseFormValues>();
+  const { values, setFieldValue, setFieldTouched } =
+    useFormikContext<LeaseFormValues>();
+  useEffect(() => {
+    const basis = values.schedule_basis; // "$/SF/month" | "$/SF/yr"
+    const rows = values.base_rent_schedule_rows || [];
 
-  const scheduleBasis: ScheduleBasis = (values.schedule_basis as ScheduleBasis) || "Monthly";
+    const normalized = rows.map((r: any) =>
+      basis === "$/SF/month"
+        ? { ...r, rate_per_sf_month: r.rate_per_sf_month ?? "", rate_per_sf_year: "" }
+        : { ...r, rate_per_sf_month: "", rate_per_sf_year: r.rate_per_sf_year ?? "" }
+    );
+
+    setFieldValue("base_rent_schedule_rows", normalized, false);
+  }, [values.schedule_basis]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const isPercentage = values.rent_type === "Percent";
   const isModGross = values.lease_structure === "Modified Gross";
   const isNNN = values.lease_structure === "Triple Net";
   const isGross = values.lease_structure === "Gross";
-  // const showPassThroughBlock = isModGross || isNNN;
 
   const clearIfGross = () => {
     if (values.lease_structure === "Gross") {
       [
-        "cam_include_exclude",
+      "cam_include_exclude",
         "management_fee_cap_percent",
         "capital_amortization_rules",
         "est_cam_per_sf",
@@ -34,7 +46,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
   return (
     <div className="space-y-6">
       <h3 className="text-lg font-semibold mb-4">Rent &amp; Economics</h3>
-      <p className="text-gray-600">Base rent, schedule, and operating expenses structure.</p>
+      <p className="text-gray-600">
+        Base rent, schedule, and operating expenses structure.
+      </p>
 
       {/* Base Rent */}
       <div className="border border-gray-300 rounded-lg p-6 space-y-6">
@@ -46,7 +60,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
         {/* Rent Type */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div>
-            <label className="block text-sm font-medium mb-2">Rent Type *</label>
+            <label className="block text-sm font-medium mb-2">
+              Rent Type *
+            </label>
             <Field
               as="select"
               name="rent_type"
@@ -56,27 +72,58 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               <option value="Fixed">Fixed</option>
               <option value="Percent">Percentage</option>
             </Field>
-            <ErrorMessage name="rent_type" component="div" className="text-red-500 text-sm mt-1" />
+            <ErrorMessage
+              name="rent_type"
+              component="div"
+              className="text-red-500 text-sm mt-1"
+            />
           </div>
 
-          {/* Base Rent (if Fixed) */}
-          {values.rent_type !== "Percent" && (
+          {/* Base Rent (only when Fixed) */}
             <div>
-              <label className="block text-sm font-medium mb-2">Monthly Rent ($) *</label>
+              <label className="block text-sm font-medium mb-2">
+                Base Rent ($) *
+              </label>
+              <Field
+                name="base_rent_schedule"
+                type="number"
+                placeholder="10000"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              />
+              <ErrorMessage
+                name="base_rent_schedule"
+                component="div"
+                className="text-red-500 text-sm mt-1"
+              />
+            </div>
+      
+
+          {/* Monthly Rent (for non-percentage i.e. Fixed / blank) */}
+          {/* {values.rent_type !== "Percent" && (
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Monthly Rent ($) *
+              </label>
               <Field
                 name="monthly_rent"
                 type="number"
                 placeholder="10000"
                 className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
-              <ErrorMessage name="monthly_rent" component="div" className="text-red-500 text-sm mt-1" />
+              <ErrorMessage
+                name="monthly_rent"
+                component="div"
+                className="text-red-500 text-sm mt-1"
+              />
             </div>
-          )}
+          )} */}
 
           {/* Percentage Lease (if Percentage) */}
           {isPercentage && (
             <div>
-              <label className="block text-sm font-medium mb-2">Percentage Rent (%) *</label>
+              <label className="block text-sm font-medium mb-2">
+                Percentage Rent (%) *
+              </label>
               <Field
                 name="percentage_lease_percent"
                 type="number"
@@ -84,7 +131,11 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                 placeholder="6.0"
                 className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
-              <ErrorMessage name="percentage_lease_percent" component="div" className="text-red-500 text-sm mt-1" />
+              <ErrorMessage
+                name="percentage_lease_percent"
+                component="div"
+                className="text-red-500 text-sm mt-1"
+              />
             </div>
           )}
         </div>
@@ -92,7 +143,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
         {/* Deposits */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div>
-            <label className="block text-sm font-medium mb-2">Security Deposit ($)</label>
+            <label className="block text-sm font-medium mb-2">
+              Security Deposit ($)
+            </label>
             <Field
               name="security_deposit"
               type="number"
@@ -101,7 +154,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-2">Prepaid Rent ($)</label>
+            <label className="block text-sm font-medium mb-2">
+              Prepaid Rent ($)
+            </label>
             <Field
               name="prepaid_rent"
               type="number"
@@ -114,40 +169,28 @@ export const LeaseRentEconomicsStep: React.FC = () => {
         {/* Schedule Basis */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div>
-            <label className="block text-sm font-medium mb-2">Schedule Basis</label>
-            <Field
-              as="select"
+            <label className="block text-sm font-medium mb-2">
+              Schedule Basis
+            </label>
+            <select
               name="schedule_basis"
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                const v = e.target.value as ScheduleBasis;
-                setFieldValue("schedule_basis", v);
-              }}
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              value={values.schedule_basis}
+              onChange={(e) => setFieldValue("schedule_basis", e.target.value)}
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
             >
-              <option value="Monthly">Monthly</option>
+              <option value="$/SF/month">$/SF/month</option>
               <option value="$/SF/yr">$/SF/yr</option>
-            </Field>
-          </div>
-        </div>
+            </select>
 
-        {/* NEW: Base Rent Name (single text field) */}
-        <div>
-          <label className="block text-sm font-medium mb-2">Base Rent </label>
-          <Field
-            name="base_rent_schedule"
-            placeholder="e.g., Retail Base Rent"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          />
-          <p className="text-xs text-gray-500 mt-1">
-            Optional label/name for the base rent schedule.
-          </p>
+          </div>
         </div>
 
         {/* Base Rent Schedule */}
         <div className="space-y-3">
           <label className="block text-sm font-medium">Base Rent Schedule</label>
           <p className="text-xs text-gray-500">
-            Add periods like <em>Years 1–5</em>, <em>Years 6–10</em>. Enter either a monthly $ or a $/SF/yr based on the selected basis.
+            Add periods like <em>Years 1–5</em>, <em>Years 6–10</em>. Enter
+            either a monthly $ or a $/SF/yr based on the selected basis.
           </p>
 
           <FieldArray name="base_rent_schedule_rows">
@@ -163,12 +206,13 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                       />
                     </div>
 
-                    {scheduleBasis === "Monthly" ? (
+                    {values.schedule_basis === "$/SF/month" ? (
                       <div className="lg:col-span-6">
                         <Field
-                          name={`base_rent_schedule_rows.${idx}.monthly_rent`}
+                          name={`base_rent_schedule_rows.${idx}.rate_per_sf_month`}
                           type="number"
-                          placeholder="Monthly $"
+                          step="0.01"
+                          placeholder="$ / SF / Month"
                           className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                         />
                       </div>
@@ -198,7 +242,13 @@ export const LeaseRentEconomicsStep: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={() => push({ period: "", monthly_rent: "", rate_per_sf_year: "" })}
+                  onClick={() =>
+                    push({
+                      period: "",
+                      rate_per_sf_month: "",
+                      rate_per_sf_year: "",
+                    })
+                  }
                   className="px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
                 >
                   + Add Period
@@ -206,6 +256,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               </div>
             )}
           </FieldArray>
+
         </div>
       </div>
 
@@ -217,7 +268,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div>
-            <label className="block text-sm font-medium mb-2">Lease Structure *</label>
+            <label className="block text-sm font-medium mb-2">
+              Lease Structure *
+            </label>
             <Field
               as="select"
               name="lease_structure"
@@ -234,14 +287,20 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               <option value="Triple Net">Triple Net</option>
               <option value="Modified Triple Net">Modified Triple Net</option>
             </Field>
-            <ErrorMessage name="lease_structure" component="div" className="text-red-500 text-sm mt-1" />
+            <ErrorMessage
+              name="lease_structure"
+              component="div"
+              className="text-red-500 text-sm mt-1"
+            />
           </div>
         </div>
 
         {isGross && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div>
-              <label className="block text-sm font-medium mb-2">Gross Estimated Amount ($)</label>
+              <label className="block text-sm font-medium mb-2">
+                Gross Estimated Amount ($)
+              </label>
               <Field
                 name="gross_estimate_amount"
                 type="number"
@@ -249,7 +308,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                 placeholder="e.g., 12000"
                 className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
               />
-              <p className="text-xs text-gray-500 mt-1">Optional all-in monthly estimate for Gross leases.</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Optional all-in monthly estimate for Gross leases.
+              </p>
             </div>
           </div>
         )}
@@ -257,7 +318,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
         {(isModGross || isNNN) && (
           <>
             <div>
-              <label className="block text-sm font-medium mb-2">CAM Include / Exclude</label>
+              <label className="block text-sm font-medium mb-2">
+                CAM Include / Exclude
+              </label>
               <Field
                 name="cam_include_exclude"
                 as="textarea"
@@ -269,7 +332,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div>
-                <label className="block text-sm font-medium mb-2">Mgmt Fee Cap (%)</label>
+                <label className="block text-sm font-medium mb-2">
+                  Mgmt Fee Cap (%)
+                </label>
                 <Field
                   name="management_fee_cap_percent"
                   type="number"
@@ -279,7 +344,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                 />
               </div>
               <div className="lg:col-span-2">
-                <label className="block text-sm font-medium mb-2">Capital Amortization Rules</label>
+                <label className="block text-sm font-medium mb-2">
+                  Capital Amortization Rules
+                </label>
                 <Field
                   as="textarea"
                   name="capital_amortization_rules"
@@ -293,7 +360,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
             {/* Disclosure Estimates */}
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
               <div>
-                <label className="block text-sm font-medium mb-2">Est. CAM per SF ($)</label>
+                <label className="block text-sm font-medium mb-2">
+                  Est. CAM per SF ($)
+                </label>
                 <Field
                   name="est_cam_per_sf"
                   type="number"
@@ -303,7 +372,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Est. Taxes per SF ($)</label>
+                <label className="block text-sm font-medium mb-2">
+                  Est. Taxes per SF ($)
+                </label>
                 <Field
                   name="est_taxes_per_sf"
                   type="number"
@@ -313,7 +384,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2">Est. Insurance per SF ($)</label>
+                <label className="block text-sm font-medium mb-2">
+                  Est. Insurance per SF ($)
+                </label>
                 <Field
                   name="est_insurance_per_sf"
                   type="number"
@@ -325,7 +398,9 @@ export const LeaseRentEconomicsStep: React.FC = () => {
 
               {isNNN && (
                 <div>
-                  <label className="block text-sm font-medium mb-2">Estimated NNN (Annual $)</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Estimated NNN (Annual $)
+                  </label>
                   <Field
                     name="nnn_est_annual"
                     type="number"
@@ -345,7 +420,10 @@ export const LeaseRentEconomicsStep: React.FC = () => {
             type="checkbox"
             className="h-4 w-4 rounded border-gray-300"
           />
-          <label htmlFor="operating_expenses_applicable" className="text-sm">
+          <label
+            htmlFor="operating_expenses_applicable"
+            className="text-sm"
+          >
             Audit Right
           </label>
         </div>
@@ -357,7 +435,8 @@ export const LeaseRentEconomicsStep: React.FC = () => {
           <div>
             <h4 className="font-medium text-blue-900">Tip</h4>
             <p className="text-sm text-blue-700 mt-1">
-              Use periods (e.g., Years 1–5) and either monthly amounts <em>or</em> $/SF/yr. The AI will infer escalation from your table.
+              Use periods (e.g., Years 1–5) and either monthly amounts{" "}
+              <em>or</em> $/SF/yr. The AI will infer escalation from your table.
             </p>
           </div>
         </div>

@@ -79,6 +79,43 @@ export default function LeaseDetailPage() {
     };
   }, [currentLease]);
 
+  // Filter categories based on search + status
+const filteredClausesData = useMemo(() => {
+  const q = searchQuery.trim().toLowerCase();
+  const status = filterStatus.toLowerCase();
+
+  const filteredCategories: Record<string, any[]> = {};
+  const filteredKeys: string[] = [];
+
+  // If nothing to filter, return as-is
+  if (!clausesData || !clausesData.allCategories?.length) {
+    return { categories: {}, allCategories: [] };
+  }
+
+  clausesData.allCategories.forEach((key) => {
+    const clauses = (clausesData.categories[key] || []).filter((c) => {
+      const matchesStatus =
+        status === "all" ? true : (c.status || "").toLowerCase() === status;
+
+      if (!matchesStatus) return false;
+
+      if (!q) return true;
+
+      // Search across a few helpful fields
+      const haystack = `${c.title ?? ""} ${c.details ?? ""} ${c.category ?? ""} ${c.risk_level ?? ""} ${c.id ?? ""}`.toLowerCase();
+      return haystack.includes(q);
+    });
+
+    if (clauses.length > 0) {
+      filteredCategories[key] = clauses;
+      filteredKeys.push(key);
+    }
+  });
+
+  return { categories: filteredCategories, allCategories: filteredKeys };
+}, [clausesData, searchQuery, filterStatus]);
+
+
   const handleSectionClick = (categoryName: string) => {
     const encodedCategory = encodeURIComponent(categoryName);
     router.push(`/dashboard/pages/lease/${id}/section/${encodedCategory}`);
@@ -142,7 +179,7 @@ export default function LeaseDetailPage() {
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <input
                   type="text"
-                  placeholder="Search by lease, LOI, or tenant name..."
+                  placeholder="Search by lease, or clause name..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
@@ -158,17 +195,11 @@ export default function LeaseDetailPage() {
                 <option value="pending">Pending</option>
                 <option value="rejected">Rejected</option>
               </select>
-              <select className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                <option>All Status</option>
-              </select>
-              <select className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                <option>All Dates</option>
-              </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-            {clausesData.allCategories.map((categoryKey) => (
+            {filteredClausesData.allCategories.map((categoryKey) => (
               <div
                 key={categoryKey}
                 onClick={() => handleSectionClick(categoryKey)}
@@ -178,7 +209,7 @@ export default function LeaseDetailPage() {
                   <div>
                     <h2 className="text-lg font-semibold text-gray-900">{categoryKey}</h2>
                     <p className="text-sm text-gray-500 mt-1">
-                      {clausesData.categories[categoryKey].length} clauses
+                      {filteredClausesData.categories[categoryKey].length} clauses
                     </p>
                   </div>
                   <ChevronRight className="w-6 h-6 text-gray-400" />

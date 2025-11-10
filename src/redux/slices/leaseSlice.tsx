@@ -14,6 +14,7 @@ import {
   rejectLoiClauseApi,
   updateLandlordClauseCurrentVersionAsync,
   deleteLeaseAsync,
+  getDraftLeasesAsync,
 } from "@/services/lease/asyncThunk";
 import Toast from "@/components/Toast";
 
@@ -293,7 +294,24 @@ export const leaseSlice = createSlice({
       })
       .addCase(rejectLoiClauseApi.rejected, (state, action) => {
         Toast.fire({ icon: "error", title: (action.payload as string) ?? "Failed to reject clause" });
-      });
+      })
+      // leaseSlice extraReducers
+      .addCase(getDraftLeasesAsync.pending, (state) => {
+        state.isLoading = true;
+        state.leaseError = "";
+      })
+      .addCase(getDraftLeasesAsync.fulfilled, (state, action) => {
+        state.isLoading = false;
+        const payload = action.payload as any;
+        const my_lease: any[] = Array.isArray(payload)
+          ? payload
+          : payload?.my_lease ?? payload?.data ?? [];
+        state.leaseList = { my_lease };
+      })
+      .addCase(getDraftLeasesAsync.rejected, (state, action) => {
+        state.isLoading = false;
+        state.leaseError = action.payload as string;
+      })
   },
 });
 

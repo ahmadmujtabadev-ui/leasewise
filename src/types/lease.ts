@@ -36,7 +36,7 @@ export interface LeaseData {
   termDisplay?: string;
   startDate?: string | number | Date;
   endDate?: string | number | Date;
-  rentAmount?: string;
+  rentAmount?:  number;
   securityDeposit?: string;
   BASIC_INFORMATION?: {
     landlord_legal_name?: string;

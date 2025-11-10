@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { Field, FieldArray, useFormikContext } from "formik";
-import { Plus, Trash2, Image as ImageIcon } from "lucide-react";
-import Image from "next/image";
-import { useCallback } from "react";
+import { Plus, Trash2 } from "lucide-react";
+// import Image from "next/image";
+// import { useCallback } from "react";
 
 function nextExhibitTitle(currentCount: number) {
   const n = currentCount;
@@ -18,21 +18,21 @@ function nextExhibitTitle(currentCount: number) {
 }
 
 export function ExhibitsRepeater() {
-  const { values, setFieldValue } = useFormikContext<any>();
+  const { values } = useFormikContext<any>();
 
-  const handleFileChange = useCallback(
-    (idx: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.currentTarget.files?.[0] || null;
-      setFieldValue(`exhibits.${idx}.file`, file);
-      if (file) {
-        const url = URL.createObjectURL(file);
-        setFieldValue(`exhibits.${idx}.previewUrl`, url);
-      } else {
-        setFieldValue(`exhibits.${idx}.previewUrl`, "");
-      }
-    },
-    [setFieldValue]
-  );
+  // const handleFileChange = useCallback(
+  //   (idx: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  //     const file = e.currentTarget.files?.[0] || null;
+  //     setFieldValue(`exhibits.${idx}.file`, file);
+  //     if (file) {
+  //       const url = URL.createObjectURL(file);
+  //       setFieldValue(`exhibits.${idx}.previewUrl`, url);
+  //     } else {
+  //       setFieldValue(`exhibits.${idx}.previewUrl`, "");
+  //     }
+  //   },
+  //   [setFieldValue]
+  // );
 
   return (
     <div className="border border-gray-300 rounded-lg p-6 space-y-6">
@@ -98,7 +98,7 @@ export function ExhibitsRepeater() {
                     />
                   </div>
 
-                  <div>
+                  {/* <div>
                     <label className="block text-sm font-medium mb-2">Attach Image / File</label>
                     <div className="flex items-center gap-3">
                       <label className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer hover:bg-gray-50">
@@ -114,7 +114,6 @@ export function ExhibitsRepeater() {
                       {ex.file && <span className="text-xs text-gray-600 truncate">{ex.file.name}</span>}
                     </div>
 
-                    {/* Preview for images only */}
                     {ex.previewUrl && ex.file?.type.startsWith("image/") && (
                       <div className="mt-3">
                         <Image
@@ -126,7 +125,7 @@ export function ExhibitsRepeater() {
                         />
                       </div>
                     )}
-                  </div>
+                  </div> */}
                 </div>
               </div>
             ))}

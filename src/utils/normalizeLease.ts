@@ -1,9 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { LeaseFormValues } from "@/types/lease";
 
-export function normalizeLease(values: LeaseFormValues , id?:string ) {
-  console.log("running")
-  // helpers
+export function normalizeLease(values: LeaseFormValues, id?: string) {
+
   const n = (v: any) =>
     v === "" || v == null ? undefined : (isNaN(Number(v)) ? undefined : Number(v));
   const s = (v: any) => (v === "" || v == null ? undefined : String(v).trim());
@@ -18,7 +17,6 @@ export function normalizeLease(values: LeaseFormValues , id?:string ) {
   const isNNN = values.lease_structure === "Triple Net";
   const showPassThrough = isModGross || isNNN;
 
-  // ----- Insurance (reads from insurance_requirements.{key}.limit/custom_limit) -----
   const getInsLimit = (k: "cgl" | "workers_comp" | "liquor_liability") => {
     const v = (values as any).insurance_requirements?.[k];
     const raw = s(v?.limit);
@@ -33,31 +31,26 @@ export function normalizeLease(values: LeaseFormValues , id?:string ) {
   const liquor = getInsLimit("liquor_liability");
   if (liquor) insuranceObj.liquor_liability = { limit: liquor };
 
-  // ----- Base-rent derivations (server wants monthly_rent present) -----
-  const rentable = n(values.rentable_sf) ?? 0;
-  const to2 = (x: number | undefined) =>
-    typeof x === "number" && isFinite(x) ? Number(x.toFixed(2)) : undefined;
-  const monthlyFromRate = (ratePerSfYear?: number) =>
-    rentable > 0 && typeof ratePerSfYear === "number"
-      ? to2((ratePerSfYear * rentable) / 12)
-      : undefined;
-  const rateFromMonthly = (monthly?: number) =>
-    rentable > 0 && typeof monthly === "number"
-      ? to2((monthly * 12) / rentable)
-      : undefined;
+  // const rentable = n(values.rentable_sf) ?? 0;
+  // const to2 = (x: number | undefined) =>
+  //   typeof x === "number" && isFinite(x) ? Number(x.toFixed(2)) : undefined;
+  // const monthlyFromRate = (ratePerSfYear?: number) =>
+  //   rentable > 0 && typeof ratePerSfYear === "number"
+  //     ? to2((ratePerSfYear * rentable) / 12)
+  //     : undefined;
+  // const rateFromMonthly = (monthly?: number) =>
+  //   rentable > 0 && typeof monthly === "number"
+  //     ? to2((monthly * 12) / rentable)
+  //     : undefined;
 
-  // ----- Map your RIGHTS_OPTIONS escalation to API's RENT_ECONOMICS.annual_* -----
-  // If you keep using rentEscalationType ("percent" | "fmv"), map to Fixed/None.
-  // const mappedAnnualEscType =
-  //   values.rentEscalationType === "percent" ? "Fixed" : "None";
-  const mappedAnnualEscPct =
-    values.rentEscalationType === "percent" ? n(values.rentEscalationPercent) : undefined;
+  // const mappedAnnualEscPct =
+  //   values.rentEscalationType === "percent" ? n(values.rentEscalationPercent) : undefined;
 
-      const effectiveDocId = id 
-      
+  const effectiveDocId = id
+
   return {
     submitted_status: "submitted",
-      ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
+    ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
 
     // === STEP 1: BASIC INFORMATION (flat address fields required by API) ===
     BASIC_INFORMATION: {
@@ -112,7 +105,7 @@ export function normalizeLease(values: LeaseFormValues , id?:string ) {
       rentable_sf: n(values.rentable_sf),
       property_size: n(values.property_size), // <-- numeric per API
 
-      hasExtraSpace: b(values.hasExtraSpace),
+      has_extra_space: b(values.hasExtraSpace),
       outdoor_size: b(values.hasExtraSpace) ? n(values.outdoor_size) : undefined,
 
       exclusive_parking_spaces: b(values.exclusive_parking_spaces),
@@ -133,42 +126,56 @@ export function normalizeLease(values: LeaseFormValues , id?:string ) {
 
     // === STEP 4: RENT & ECONOMICS ===
     RENT_ECONOMICS: {
-        base_rent_schedule: s(values.base_rent_schedule),
+      base_rent_schedule: s(values.base_rent_schedule),
 
       rent_type: s(values.rent_type),
-      monthly_rent: values.rent_type !== "Percent" ? n(values.monthly_rent) : undefined,
+      // monthly_rent: values.rent_type !== "Percent" ? n(values.monthly_rent) : undefined,
       percentage_lease_percent: values.rent_type === "Percent" ? n(values.percentage_lease_percent) : undefined,
       security_deposit: n(values.security_deposit),
       prepaid_rent: n(values.prepaid_rent),
 
       // REQUIRED by API
-      // annual_escalation_type: s((values as any).annual_escalation_type) || mappedAnnualEscType,
-      annual_escalation_percent:
-        (values as any).annual_escalation_percent != null
-          ? n((values as any).annual_escalation_percent)
-          : mappedAnnualEscPct,
+      // // annual_escalation_type: s((values as any).annual_escalation_type) || mappedAnnualEscType,
+      // annual_escalation_percent:
+      //   (values as any).annual_escalation_percent != null
+      //     ? n((values as any).annual_escalation_percent)
+      //     : mappedAnnualEscPct,
 
-      schedule_basis: s(values.schedule_basis),
-      base_rent_schedule_rows: (values.base_rent_schedule_rows || [])
-        .filter((r) => r.period || r.monthly_rent || r.rate_per_sf_year)
-        .map((r) => {
-          const inMonthly = n(r.monthly_rent);
-          const inRate = n(r.rate_per_sf_year);
-          const monthly = inMonthly ?? monthlyFromRate(inRate);
-          const rate = inRate ?? rateFromMonthly(inMonthly);
-          return {
-            period: s(r.period),
-            monthly_rent: monthly ?? 0,       // server demands presence
-            rate_per_sf_year: rate ?? 0,      // keep both consistent
-          };
-        }),
+      // schedule_basis: s(values.schedule_basis),
+      // base_rent_schedule_rows: (values.base_rent_schedule_rows || [])
+      //   .filter((r) => r.period || r.monthly_rent || r.rate_per_sf_year)
+      //   .map((r) => {
+      //     const inMonthly = n(r.monthly_rent);
+      //     const inRate = n(r.rate_per_sf_year);
+      //     const monthly = inMonthly ?? monthlyFromRate(inRate);
+      //     const rate = inRate ?? rateFromMonthly(inMonthly);
+      //     return {
+      //       period: s(r.period),
+      //       monthly_rent: monthly ?? 0,
+      //       rate_per_sf_year: rate ?? 0,
+      //     };
+      //   }),
+      base_rent_schedule_rows: (values.base_rent_schedule_rows ?? []).map((r: any) => ({
+        period: r.period ?? "",
+        // backward-compat: agar purane data me monthly_rent aata ho aur basis $/SF/month ho
+        rate_per_sf_month: String(
+          values.schedule_basis === "$/SF/month" && r.rate_per_sf_month == null
+            ? r.monthly_rent ?? ""
+            : r.rate_per_sf_month ?? ""
+        ),
+        rate_per_sf_year: String(r.rate_per_sf_year ?? ""),
+      })),
+      // schedule_basis default (Monthly ko map kar dein $/SF/month pe)
+      schedule_basis:
+        values.schedule_basis === "Monthly" || !values.schedule_basis
+          ? "$/SF/month"
+          : values.schedule_basis,
     },
-
     // === STEP 5: OPERATIONS & MNTC ===
     OPERATIONS_MAINTENANCE: {
       lease_structure: s(values.lease_structure),
       audit_right: s(values.audit_right),
-        gross_estimate_amount:s(values.gross_estimate_amount),
+      gross_estimate_amount: s(values.gross_estimate_amount),
 
       cam_include_exclude: showPassThrough ? s(values.cam_include_exclude) : undefined,
       management_fee_cap_percent: showPassThrough ? n(values.management_fee_cap_percent) : undefined,
@@ -212,19 +219,19 @@ export function normalizeLease(values: LeaseFormValues , id?:string ) {
       cotenancy_ongoing: b(values.cotenancy_applicable) ? s(values.cotenancy_ongoing) : undefined,
       cotenancy_remedies: b(values.cotenancy_applicable) ? s(values.cotenancy_remedies) : undefined,
 
-      rentEscalationType: s(values.rentEscalationType),
+      rent_escalation_type: s(values.rentEscalationType),
       rentEscalationPercent:
         values.rentEscalationType === "percent" ? n(values.rentEscalationPercent) : undefined,
-      includeRenewalOption: b(values.includeRenewalOption),
-      renewalOptionsCount: b(values.includeRenewalOption) ? n(values.renewalOptionsCount) : undefined,
-      renewalYears: b(values.includeRenewalOption) ? n(values.renewalYears) : undefined,
+      include_renewal_option: b(values.includeRenewalOption),
+      renewal_options_count: b(values.includeRenewalOption) ? n(values.renewalOptionsCount) : undefined,
+      renewal_years: b(values.includeRenewalOption) ? n(values.renewalYears) : undefined,
 
       rofr_yes: s(values.rofr_yes),
       rofr_scope: values.rofr_yes === "Yes" ? s(values.rofr_scope) : undefined,
 
-      ltp_yes: s(values.ltp_yes),
-      ltp_terms_window_days: values.ltp_yes === "Yes" ? n(values.ltp_terms_window_days) : undefined,
-      ltp_notes: values.ltp_yes === "Yes" ? s(values.ltp_notes) : undefined,
+      LeaseToPurchase: s(values.ltp_yes),
+      termWindow: values.ltp_yes === "Yes" ? n(values.ltp_terms_window_days) : undefined,
+      noteLeasetoPurchase: values.ltp_yes === "Yes" ? s(values.ltp_notes) : undefined,
 
       subordination_automatic: s(values.subordination_automatic),
       non_disturbance_required: s(values.non_disturbance_required),
@@ -235,7 +242,7 @@ export function normalizeLease(values: LeaseFormValues , id?:string ) {
 
     // === STEP 7: ADMIN/MISC ===
     ADMIN_MISC: {
-      confidentiality_required: b(values.confidentiality_required),
+      // confidentiality_required: b(values.confidentiality_required),
       exhibits: (values.exhibits || []).map((ex) => ({
         title: s(ex.title),
         notes: s(ex.notes),

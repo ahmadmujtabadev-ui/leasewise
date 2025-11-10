@@ -12,6 +12,7 @@ export type ApiClause = {
   updated_at?: string;
 };
 
+
 export type ApiLeaseListResponse = {
   status: number;
   message: string;

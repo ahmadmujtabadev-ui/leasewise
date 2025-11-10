@@ -79,6 +79,35 @@ export const getUserLeasesAsync = createAsyncThunk(
   }
 );
 
+// asyncThunk.ts
+export const getDraftLeasesAsync = createAsyncThunk(
+  "lease/fetchDrafts",
+  async (_, { rejectWithValue }) => {
+    try {
+      const token = `${ls.get("access_token", { decrypt: true })}`;
+      HttpService.setToken(token);
+
+      // ❌ const response = await leaseBaseService.draftLease;  // not invoked
+      // ✅ invoke it:
+      const response = await leaseBaseService.draftLease();
+
+      if (!response?.success || response?.status === 400) {
+        return rejectWithValue(response?.message || "Failed to fetch drafts");
+      }
+
+      // Return a normalized shape for the slice
+      const data =
+        Array.isArray(response?.data) ? response.data
+        : response?.data?.my_lease ?? response?.data?.leases ?? response?.data?.items ?? [];
+
+      return { my_lease: data };
+    } catch (error: any) {
+      return rejectWithValue(error?.response?.data?.message || "Failed to fetch drafts");
+    }
+  }
+);
+
+
 export const getClauseDetailsAsync = createAsyncThunk(
   'lease/getClauseDetails',
   async (
@@ -181,28 +210,6 @@ export const deleteLeaseAsync = createAsyncThunk<
   }
 });
 
-//   export const submitLOIAsync = createAsyncThunk(
-//   "/loi/submit",
-//   async (data: LOIApiPayload, { rejectWithValue }) => {
-//     try {
-//       const token: string = `${ls.get("access_token", { decrypt: true })}`;
-//       HttpService.setToken(token);
-
-//       const res = await loiBaseService.submitLOI(data);
-
-//       if (res?.success === false && res?.status === 400) {
-//         return rejectWithValue(res?.message ?? "Bad Request");
-//       }
-
-//       return res;
-//     } catch (error: any) {
-//       if (error.response?.data?.message) return rejectWithValue(error.response.data.message);
-//       if (error.response?.message) return rejectWithValue(error.response.message);
-//       if (error.message) return rejectWithValue(error.message);
-//       return rejectWithValue("An unexpected error occurred while submitting LOI");
-//     }
-//   }
-// );
 
 export const submitLeaseAsync = createAsyncThunk(
   "lease/submitLease",
