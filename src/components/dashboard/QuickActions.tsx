@@ -51,7 +51,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
           <UploadImage
             className="w-7 h-4"
           />
-          <span className="truncate inline-block text-xs max-w-[150px]">Upload Lease Document</span>
+          <span className="truncate inline-block text-xs max-w-[150px]">Upload LOI Document</span>
         </button>
 
         {/* Terminate Lease */}

@@ -8,7 +8,7 @@ export const PageHeader: React.FC = () => (
             <div className="bg-blue-100 p-2 rounded-lg mr-3">
                 <Upload className="w-6 h-6 text-blue-600" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Upload Lease Document</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900">Upload LOI Document</h1>
         </div>
         <p className="text-gray-600 ml-4 text-sm sm:text-base">
             Upload your lease document and let our AI analyze the terms and conditions automatically.

@@ -111,7 +111,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         </div>
 
         <p className="mb-1 text-sm font-medium text-slate-900 sm:text-base">
-          Drag and drop your lease documents here
+          Drag and drop your LOI documents here
         </p>
         <p className="mb-4 text-xs text-slate-500 sm:text-sm">
           or click the button below to browse and select files

@@ -187,8 +187,8 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
       const token = ls.get('access_token', { decrypt: true });
       if (!token) throw new Error('Authentication token not found');
 
-      const storedLeaseId = getLeaseIdFromSession();
-      const effectiveLeaseId = storedLeaseId || leaseId || undefined;
+      const effectiveLeaseId = leaseId || undefined;
+      console.log("effectiveIds",effectiveLeaseId)
       const draftPayload = normalizeLease(formValues, effectiveLeaseId);
 
       Toast.fire({
