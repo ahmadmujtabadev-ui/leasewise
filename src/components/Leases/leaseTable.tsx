@@ -213,7 +213,7 @@ export default function LeasesTable({
   const showLoading = Boolean(isLoading);
 
   return (
-    <Card className="p-0 overflow-hidden border border-gray-200 bg-white">
+    <Card className="p-6 overflow-hidden border border-gray-200 bg-white">
       {/* Header / Filters */}
       <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-gray-200">
         <h2 className="text-sm font-semibold text-gray-900">Documents ({effectiveTotal})</h2>
@@ -315,7 +315,7 @@ export default function LeasesTable({
                   )}
                 </td>
 
-                <td className="px-5 py-3 text-right">
+                <td className="px-5 py-6 text-right">
                   <KebabMenu
                     onView={() => onRowClick(l.id)}
                     disabled={isLoading}
@@ -418,7 +418,7 @@ function KebabMenu({
         <div
           id="actions-popover"
           role="menu"
-          className="absolute right-0 mt-2 w-36 origin-top-right rounded-md border border-gray-200 bg-white shadow-lg focus:outline-none z-20"
+          className="absolute right-0 mt-0 w-36 origin-top-right rounded-md border border-gray-200 bg-white shadow-lg focus:outline-none z-20"
         >
           <button
             role="menuitem"

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { LeaseFormValues } from "@/types/lease";
 
 export function normalizeLease(values: LeaseFormValues, id?: string) {

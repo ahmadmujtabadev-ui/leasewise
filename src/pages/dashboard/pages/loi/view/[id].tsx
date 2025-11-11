@@ -386,10 +386,6 @@ const downloadingRef = useRef(false);
       const msg = maybe?.data?.message;
       if (msg) Toast.fire({ icon: "success", title: msg });
 
-      // const data = normalizeLoiResponse(resp);
-      // const isTemp = resp.data?.data?.temp === true;
-      // console.log("isTem", isTemp)
-      // await exportLoiToDocx(data, undefined, isTemp);
       if (isMountedRef.current) Toast.fire({ icon: "success", title: "LOI exported successfully" });
     } catch (err: unknown) {
       Toast.fire({ icon: "warning", title: errorMessage(err) });

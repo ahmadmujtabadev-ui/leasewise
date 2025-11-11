@@ -17,6 +17,14 @@ import { ClausesList } from "@/components/dashboard/lease/viewleaseSection/claus
 import Config from "@/config/index";
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
+// utils/clauseKey.ts
+export const clauseKey = (clause: any) => {
+  // prefer existing id, warna section:bullet_number
+  if (clause?.id) return String(clause.id);
+  const s = clause?.section ?? clause?.section_key ?? "";
+  const b = clause?.bullet_number ?? clause?.bullet ?? "";
+  return `${s}:${b}`;
+};
 
 export default function SectionClausesPage() {
   const router = useRouter();
@@ -38,19 +46,26 @@ export default function SectionClausesPage() {
     currentLease
   );
 
+  // originalClauses -> displayClauses (stable key se merge)
   const displayClauses = useMemo(() => {
-    return originalClauses.map(clause => {
-      const localUpdate = localClauses[clause.id];
+    return originalClauses.map((clause: any) => {
+      const key = clauseKey(clause);
+      const localUpdate = localClauses[key];
       return localUpdate ? { ...clause, ...localUpdate } : clause;
     });
   }, [originalClauses, localClauses]);
 
   const handleClauseUpdate = useCallback((updatedClause: any) => {
+    const key = clauseKey(updatedClause);
     setLocalClauses(prev => ({
       ...prev,
-      [updatedClause.id]: updatedClause
+      [key]: {
+        // make sure the same key/id travels with the object
+        ...updatedClause,
+        id: clauseKey(updatedClause),
+      }
     }));
-  }, []);
+  }, [])
 
   const {
     selectedClause,
@@ -70,7 +85,8 @@ export default function SectionClausesPage() {
 
   const onClauseClickWrapper = useCallback(
     (clause: any) => {
-      const updatedClause = localClauses[clause.id] || clause;
+      const key = clauseKey(clause);
+      const updatedClause = localClauses[key] || clause;
       handleClauseClick(updatedClause);
     },
     [handleClauseClick, localClauses]
@@ -85,8 +101,6 @@ export default function SectionClausesPage() {
       });
     }
   }, [selectedClause]);
-
-
 
   const handleSubmitLOI = async () => {
     if (submittingLoi.current) return;
@@ -135,59 +149,58 @@ export default function SectionClausesPage() {
       const token = ls.get("access_token", { decrypt: true });
       if (!token) throw new Error("Authentication token not found");
 
-      const resp = await axios.post(
+      type DownloadResp = {
+        status?: number;
+        message?: string;
+        success?: boolean;
+        data?: {
+          link?: { pdf_url?: string };
+          id?: string;
+        };
+      };
+
+      const resp = await axios.post<DownloadResp>(
         `${Config.API_ENDPOINT}/leases/download`,
         { doc_id: id },
         {
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
-      const maybe = resp as {
-        data?: {
-          success?: boolean;
-          message?: string;
-          data?: {
-            link?: {
-              pdf_url?: string
-            }
-          }
-        }
-      };
-
-      if (maybe?.data?.success === false) {
-        throw new Error(maybe.data.message || "Failed to download LOI");
+      if (resp.data?.success === false) {
+        throw new Error(resp.data.message || "Failed to download LOI");
       }
 
-      const msg = maybe?.data?.message || "Lease downloaded successfully";
-
+      const msg = resp.data?.message || "Lease downloaded successfully";
       Toast.fire({ icon: "success", title: msg });
 
-      const pdfUrl = maybe?.data?.data?.link?.pdf_url;
+      const pdfUrl = resp.data?.data?.link?.pdf_url;
+      if (!pdfUrl) throw new Error("PDF URL not found in response");
 
-      if (!pdfUrl) {
-        throw new Error("PDF URL not found in response");
-      }
+      await new Promise((resolve) => setTimeout(resolve, 5000));
 
-      const link = document.createElement('a');
+      // Open in a new tab and set a download filename (best effort)
+      const link = document.createElement("a");
       link.href = pdfUrl;
-      link.target = '_blank';
+      link.target = "_blank";
+      link.rel = "noopener";
       link.download = `LOI_${id}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-
     } catch (err: unknown) {
-      const errorMsg = err instanceof Error ? err.message : "Failed to download LOI";
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to download LOI";
       Toast.fire({ icon: "error", title: errorMsg });
     } finally {
       downloadingRef.current = false;
       setIsDownloadingLoi(false);
     }
   };
+
 
   React.useEffect(() => {
     isMountedRef.current = true;
@@ -216,12 +229,12 @@ export default function SectionClausesPage() {
             <div className="px-6 h-20 pb-1 flex items-center gap-3">
               <button
                 onClick={() => {
-                  router.push("/landlordDashboard/pages/mainpage");
+                  router.push(`/dashboard/pages/lease/view/${id}`);
                 }}
                 className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
               >
                 <ChevronLeft className="w-4 h-4" />
-                Back to Dashboard
+                Back 
               </button>
 
               <span className="h-10 w-px bg-gray-200" />
@@ -272,9 +285,9 @@ export default function SectionClausesPage() {
                 onCancel={() => {
                   setIsEditing(false);
                   setEditedText(
-                    selectedClause.clause_details ||
-                    selectedClause.current_version ||
-                    ""
+                    selectedClause.current_version 
+            
+
                   );
                 }}
               />

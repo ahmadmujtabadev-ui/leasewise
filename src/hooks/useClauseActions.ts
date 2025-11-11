@@ -9,6 +9,7 @@ import {
   changeBulletTextAsync,
 } from "@/services/clause/asyncThunk";
 import { bulletKeyFromClause, getLeaseId } from "@/components/dashboard/lease/utils/viewleaseSectionHelpers/clauseHelpers";
+import { clauseKey } from "@/pages/dashboard/pages/lease/[id]/section/[sectionType]";
 
 export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedClause: any) => void) => {
   const dispatch = useAppDispatch();
@@ -20,15 +21,14 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
   const [commentText, setCommentText] = useState("");
 
   const updateClauseState = useCallback((updatedClause: any) => {
-    setSelectedClause(updatedClause);
-    if (onClauseUpdate) {
-      onClauseUpdate(updatedClause);
-    }
+    const keyed = { ...updatedClause, id: clauseKey(updatedClause) };
+    setSelectedClause(keyed);
+    onClauseUpdate?.(keyed);
   }, [onClauseUpdate]);
 
   const handleClauseClick = useCallback((clause: any) => {
     setSelectedClause(clause);
-    setEditedText(clause.clause_details || clause.current_version || "");
+    setEditedText( clause.current_version || clause.clause_details );
     setIsEditing(false);
   }, []);
 
@@ -59,7 +59,7 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
   const handleReject = async () => {
     if (!selectedClause || !currentLease) return;
     setLoading(true);
-    
+
     try {
       const { section, bullet_number } = bulletKeyFromClause(selectedClause);
       await dispatch(
@@ -83,7 +83,7 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
   const handleSaveEdit = async () => {
     if (!selectedClause || !currentLease) return;
     setLoading(true);
-    
+
     try {
       const { section, bullet_number } = bulletKeyFromClause(selectedClause);
       await dispatch(
@@ -98,8 +98,10 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
       const updatedClause = {
         ...selectedClause,
         clause_details: editedText,
-        current_version: editedText
+        current_version: editedText,
+        title: editedText, // <- add this so cards bound to `title` update instantly
       };
+
       updateClauseState(updatedClause);
       setIsEditing(false);
     } catch (error) {
@@ -112,7 +114,7 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
   const handleAddComment = async () => {
     if (!selectedClause || !currentLease || !commentText.trim()) return;
     setLoading(true);
-    
+
     try {
       const { section, bullet_number } = bulletKeyFromClause(selectedClause);
       await dispatch(
@@ -129,12 +131,12 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
         author: "You",
         created_at: new Date().toISOString(),
       };
-      
+
       const updatedClause = {
         ...selectedClause,
         comments: [...(selectedClause.comments || []), newComment]
       };
-      
+
       updateClauseState(updatedClause);
       setCommentText("");
     } catch (error) {
