@@ -27,7 +27,7 @@ export const ClauseCard: React.FC<ClauseCardProps> = ({
   onClick,
   onOpenDetails,
 }) => {
-  const commentCount = clause.comments?.length || 0;
+  const compmentCount = clause.comments?.length || 0;
   const handleClick = () => {
     if (onOpenDetails) {
       onOpenDetails(clause);
