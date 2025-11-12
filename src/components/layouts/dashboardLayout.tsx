@@ -32,8 +32,12 @@ const NAV_TENANT: NavItem[] = [
   { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
   { name: "Upload Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Leases", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
+  { name: "Assignments", href: "/dashboard/pages/assignments", icon: terminateLeaseIcon as unknown as IconType },
+
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
+
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon as unknown as IconType },
+
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon as unknown as IconType },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon as unknown as IconType },
 ];
@@ -44,7 +48,7 @@ const NAV_LANDLORD: NavItem[] = [
   { name: "Letter of Intents", href: "/landlordDashboard/pages/letterofIntent", icon: LoiIcon as unknown as IconType },
   { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
   { name: "Upload Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
-  { name: "Leases", href:  "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
+  { name: "Leases", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
   { name: "Upload Lease", href: "/dashboard/landlord/requests", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Legal Notices", href: "/dashboard/pages/billings", icon: eSignIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/tenantStorage", icon: BillingIcon as unknown as IconType },
