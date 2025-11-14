@@ -43,7 +43,7 @@ export const ContextForm: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+    <div>
       <div className="space-y-4">
         {/* LOI Select */}
         <CustomField

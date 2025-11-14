@@ -3,7 +3,7 @@ import React from 'react';
 import { HelpCircle } from 'lucide-react';
 
 export const HelpSection: React.FC = () => (
-    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
+    <div className="bg-[#F9FAFB] rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
         <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-4 flex items-center">
             <HelpCircle className="w-6 h-6 mr-2 flex-shrink-0" />
             Need Help?

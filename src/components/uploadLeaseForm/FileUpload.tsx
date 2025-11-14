@@ -55,33 +55,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   };
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white/80 p-5 shadow-sm sm:p-6">
-      {/* Header */}
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50">
-            <Image
-              alt="upload"
-              src="/mini.png"
-              height={20}
-              width={20}
-              className="flex-shrink-0"
-            />
-          </div>
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-              Document Upload
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              Drag and drop your lease / LOI documents and let the AI analyze
-              them automatically.
-            </p>
-          </div>
-        </div>
-        <span className="text-xs font-semibold text-red-500">*</span>
-      </div>
-
-      {/* Hidden input */}
+    <div>
       <input
         ref={inputRef}
         type="file"
@@ -93,7 +67,6 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         className="hidden"
       />
 
-      {/* Dropzone */}
       <div
         onClick={openFilePicker}
         onDragEnter={handleDrag}
@@ -130,7 +103,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
             <span className="font-semibold">Supported formats:</span> PDF, DOCX
           </p>
           <p>
-            <span className="font-semibold">Maximum file size:</span> 10MB
+            <span className="font-semibold">Maximum file size:</span> 30MB
           </p>
         </div>
       </div>

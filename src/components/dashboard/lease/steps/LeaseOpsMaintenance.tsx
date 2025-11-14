@@ -1,34 +1,47 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // components/dashboard/lease/steps/LeaseOpsMaintenance.tsx
-import { Field } from "formik";
-import { Wrench, Zap } from "lucide-react";
+import { Field, useFormikContext } from "formik";
+import { Wrench, Zap, Plus, X } from "lucide-react";
 import { MAINTENANCE_CATEGORIES, MaintenanceRow } from "../utils/maintenance";
 import { INSURANCE_CATEGORIES } from "../utils/insurance";
 import { InsuranceRow } from "../utils/insurancerow";
+import { useState } from "react";
+
+interface CustomInsurance {
+    id: string;
+    label: string;
+    limit: string;
+    customLimitValue?: string;
+}
 
 export const LeaseOpsMaintenanceStep: React.FC = () => {
-    // const { values, setFieldValue, } = useFormikContext<LeaseFormValues>();
+    const { values, setFieldValue } = useFormikContext<any>();
+    const [customInsurance, setCustomInsurance] = useState<CustomInsurance[]>([]);
 
-    // const isModGross = values.lease_structure === "Modified Gross";
-    // const isNNN = values.lease_structure === "Triple Net";
+    const handleAddCustomInsurance = () => {
+        const newId = `custom_${Date.now()}`;
+        const newItem: CustomInsurance = { id: newId, label: '', limit: '', customLimitValue: '' };
+        const updatedCustomInsurance = [...customInsurance, newItem];
+        setCustomInsurance(updatedCustomInsurance);
 
-    // const rentable = Number(values.rentable_sf || 0);
-    // const totalSize = Number(values.property_size || 0);
-    // const proRata = totalSize > 0 && rentable > 0 ? (rentable / totalSize) * 100 : null;
+        // Also update Formik values if needed
+        setFieldValue('customInsurance', updatedCustomInsurance);
+    };
 
-    // const clearIfGross = () => {
-    //     if (values.lease_structure === "Gross") {
-    //         [
-    //             "pass_throughs",
-    //             "cam_include_exclude",
-    //             "management_fee_cap_percent",
-    //             "capital_amortization_rules",
-    //             "est_cam_per_sf",
-    //             "est_taxes_per_sf",
-    //             "est_insurance_per_sf",
-    //             "nnn_est_annual",
-    //         ].forEach((k) => setFieldValue(k, ""));
-    //     }
-    // };
+    const handleCustomInsuranceChange = (id: string, field: keyof CustomInsurance, value: string) => {
+        const updatedCustomInsurance = customInsurance.map(item =>
+            item.id === id ? { ...item, [field]: value } : item
+        );
+        setCustomInsurance(updatedCustomInsurance);
+        setFieldValue('customInsurance', updatedCustomInsurance);
+    };
+
+    const handleRemoveCustomInsurance = (id: string) => {
+        const updatedCustomInsurance = customInsurance.filter(item => item.id !== id);
+        setCustomInsurance(updatedCustomInsurance);
+        setFieldValue('customInsurance', updatedCustomInsurance);
+    };
 
     return (
         <>
@@ -36,12 +49,12 @@ export const LeaseOpsMaintenanceStep: React.FC = () => {
                 <h3 className="text-lg font-semibold mb-4">Operations & Maintenance</h3>
                 <p className="text-gray-600">Operating expenses, insurance, upkeep, and services.</p>
 
-                {/* Insurance & Risk Management — rows with only Coverage + Limit */}
+                {/* Insurance & Risk Management — rows with Coverage + Limit */}
                 <div className="border border-gray-300 rounded-lg p-6 space-y-4">
                     <h4 className="font-semibold">Insurance & Risk Management</h4>
 
                     {/* Header: Coverage | Limit */}
-                    <div className="grid grid-cols-12 items-center text-xs font-semibold text-gray-600 p-3">
+                    <div className="grid grid-cols-12 items-center text-xs font-semibold text-gray-600 p-3 bg-gray-50 rounded">
                         <div className="col-span-10">Coverage</div>
                         <div className="col-span-2 text-center">Limit</div>
                     </div>
@@ -56,10 +69,68 @@ export const LeaseOpsMaintenanceStep: React.FC = () => {
                                 limitOptions={limitOptions}
                             />
                         ))}
+
+                        {customInsurance.map((customItem) => (
+                            <div key={customItem.id} className="grid grid-cols-12 items-center p-4 gap-4  hover:bg-blue-100 transition-colors">
+                                <div className="col-span-10 space-y-2">
+                                    <div className="flex items-center gap-2">
+                                        <input
+                                            type="text"
+                                            placeholder="Enter coverage name"
+                                            value={customItem.label}
+                                            onChange={(e) => handleCustomInsuranceChange(customItem.id, 'label', e.target.value)}
+                                            className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
+                                        />
+                                        <button
+                                            type="button"
+                                            onClick={() => handleRemoveCustomInsurance(customItem.id)}
+                                            className="p-2 text-red-600 hover:text-white hover:bg-red-600 rounded-lg transition-colors"
+                                            title="Remove this custom coverage"
+                                        >
+                                            <X className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                </div>
+                                <div className="col-span-2 flex flex-col gap-2">
+                                    <select
+                                        value={customItem.limit}
+                                        onChange={(e) => handleCustomInsuranceChange(customItem.id, 'limit', e.target.value)}
+                                        className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
+                                    >
+                                        <option value="">Select</option>
+                                        <option value="n/a">Not Applicable</option>
+                                        <option value="1M">$1,000,000</option>
+                                        <option value="2M">$2,000,000</option>
+                                        <option value="5M">$5,000,000</option>
+                                        <option value="10M">$10,000,000</option>
+                                        <option value="custom">Custom</option>
+                                    </select>
+                                    {customItem.limit === 'custom' && (
+                                        <input
+                                            type="text"
+                                            placeholder="Enter amount"
+                                            value={customItem.customLimitValue || ''}
+                                            onChange={(e) => handleCustomInsuranceChange(customItem.id, 'customLimitValue', e.target.value)}
+                                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none"
+                                        />
+                                    )}
+                                </div>
+                            </div>
+                        ))}
                     </div>
 
+                    {/* Add Custom Coverage Button */}
+                    <button
+                        type="button"
+                        onClick={handleAddCustomInsurance}
+                        className="w-full py-3 px-4 border-2 border-dashed border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 hover:border-solid transition-all text-sm font-medium flex items-center justify-center gap-2"
+                    >
+                        <Plus className="w-5 h-5" />
+                        Add Custom Coverage Type
+                    </button>
+
                     <p className="mt-3 text-xs text-gray-500">
-                        Choose required limits per coverage. Defaults match the client’s standards; customize as needed.
+                        Choose required limits per coverage. Defaults match the client is standards; customize as needed.
                     </p>
                 </div>
 
@@ -70,17 +141,12 @@ export const LeaseOpsMaintenanceStep: React.FC = () => {
                         Maintenance, Repairs & Alterations *
                     </h4>
 
-                    <div className="mb-2 grid grid-cols-12 items-center text-xs font-semibold text-gray-600 p-4">
+                    <div className="mb-2 grid grid-cols-12 items-center text-xs font-semibold text-gray-600 p-4 bg-gray-50 rounded">
                         <div className="col-span-8">Category</div>
                         <div className="col-span-2 text-center">Landlord</div>
                         <div className="col-span-2 text-center">Tenant</div>
                     </div>
 
-                    {/* <div className="rounded-lg border border-gray-200">
-                        {MAINTENANCE_CATEGORIES.map(({ key: rowKey, label }) => (
-                            <MaintenanceRow rowKey={rowKey} label={label} />
-                        ))}a
-                    </div> */}
                     <div className="rounded-lg border border-gray-200">
                         {MAINTENANCE_CATEGORIES.map(({ key: rowKey, label }) => (
                             <MaintenanceRow key={rowKey} rowKey={rowKey} label={label} />
@@ -91,10 +157,29 @@ export const LeaseOpsMaintenanceStep: React.FC = () => {
 
                     <div className="flex flex-wrap gap-6">
                         <label className="flex items-center gap-3">
-                            <Field type="checkbox" name="hvac_contract_required" className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500" />
+                            <Field
+                                type="checkbox"
+                                name="hvac_contract_required"
+                                className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
+                            />
                             <span className="text-sm font-medium">HVAC Contract Required</span>
                         </label>
+
+                        {values.hvac_contract_required && (
+                            <div className="mt-3 w-full md:w-1/3">
+                                <label className="block text-sm font-medium mb-2">
+                                    HVAC Contract Frequency (Months)
+                                </label>
+                                <Field
+                                    name="hvac_contract_months"
+                                    type="number"
+                                    placeholder="HVAC Contract every _________ Months"
+                                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                />
+                            </div>
+                        )}
                     </div>
+
                 </div>
             </div>
 

@@ -110,23 +110,23 @@ const step4Schema = Yup.object({
   // Operating Expenses / NNN Structure
   lease_structure: Yup.string().required("Lease structure is required"),
 
-  cam_include_exclude: Yup.string().when("lease_structure", {
-    is: (v: string) => v === "Modified Gross" || v === "Triple Net",
-    then: (s) => s.required("CAM Include/Exclude is required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // cam_include_exclude: Yup.string().when("lease_structure", {
+  //   is: (v: string) => v === "Modified Gross" || v === "Triple Net",
+  //   then: (s) => s.required("CAM Include/Exclude is required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
-  management_fee_cap_percent: positiveNumber().when("lease_structure", {
-    is: (v: string) => v === "Modified Gross" || v === "Triple Net",
-    then: (s) => s.required("Management fee cap is required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // management_fee_cap_percent: positiveNumber().when("lease_structure", {
+  //   is: (v: string) => v === "Modified Gross" || v === "Triple Net",
+  //   then: (s) => s.required("Management fee cap is required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
-  capital_amortization_rules: Yup.string().when("lease_structure", {
-    is: (v: string) => v === "Modified Gross" || v === "Triple Net",
-    then: (s) => s.required("Capital amortization rules are required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // capital_amortization_rules: Yup.string().when("lease_structure", {
+  //   is: (v: string) => v === "Modified Gross" || v === "Triple Net",
+  //   then: (s) => s.required("Capital amortization rules are required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
   est_cam_per_sf: positiveNumber().when("lease_structure", {
     is: (v: string) => v === "Modified Gross" || v === "Triple Net",
@@ -140,11 +140,11 @@ const step4Schema = Yup.object({
     otherwise: (s) => s.optional(),
   }),
 
-  est_insurance_per_sf: positiveNumber().when("lease_structure", {
-    is: (v: string) => v === "Modified Gross" || v === "Triple Net",
-    then: (s) => s.required("Estimated Insurance per SF is required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // est_insurance_per_sf: positiveNumber().when("lease_structure", {
+  //   is: (v: string) => v === "Modified Gross" || v === "Triple Net",
+  //   then: (s) => s.required("Estimated Insurance per SF is required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
   // Only for Triple Net, require annual estimate too
   nnn_est_annual: positiveNumber().when("lease_structure", {

@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { CustomInsurance } from "@/constants/formData";
 import { LeaseFormValues } from "@/types/lease";
 
 export function normalizeLease(values: LeaseFormValues, id?: string) {
@@ -18,39 +19,125 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
   const isNNN = values.lease_structure === "Triple Net";
   const showPassThrough = isModGross || isNNN;
 
-  const getInsLimit = (k: "cgl" | "workers_comp" | "liquor_liability") => {
-    const v = (values as any).insurance_requirements?.[k];
-    const raw = s(v?.limit);
-    if (!raw) return undefined;
-    return raw === "custom" ? s(v?.custom_limit) : raw;
+  type InsuranceKey =
+    | "cgl"
+    | "workers_comp"
+    | "liquor_liability"
+    | "property_insurance"
+    | "umbrella";
+
+  const insuranceLimitField: Record<InsuranceKey, string> = {
+    cgl: "insurance_limit_cgl",
+    workers_comp: "insurance_limit_workers_comp",
+    liquor_liability: "insurance_limit_liquor_liability",
+    property_insurance: "insurance_limit_property_insurance",
+    umbrella: "insurance_limit_umbrella",
   };
+
+  const insuranceCustomField: Record<InsuranceKey, string> = {
+    cgl: "insurance_custom_limit_cgl",
+    workers_comp: "insurance_custom_limit_workers_comp",
+    liquor_liability: "insurance_custom_limit_liquor_liability",
+    property_insurance: "insurance_custom_limit_property_insurance",
+    umbrella: "insurance_custom_limit_umbrella",
+  };
+
+  const insurancePartyField: Record<InsuranceKey, string> = {
+    cgl: "insurance_party_cgl",
+    workers_comp: "insurance_party_workers_comp",
+    liquor_liability: "insurance_party_liquor_liability",
+    property_insurance: "insurance_party_property_insurance",
+    umbrella: "insurance_party_umbrella",
+  };
+
+  const getInsLimit = (k: InsuranceKey) => {
+    const base = s((values as any)[insuranceLimitField[k]]);
+    if (!base || base === "n/a") return undefined;
+
+    if (base === "custom") {
+      const customVal = s((values as any)[insuranceCustomField[k]]);
+      return customVal || undefined;
+    }
+
+    return base;
+  };
+
+  const getInsParty = (k: InsuranceKey) => {
+    const raw = s((values as any)[insurancePartyField[k]]);
+    return raw || undefined;
+  };
+
   const insuranceObj: any = {};
-  const cgl = getInsLimit("cgl");
-  if (cgl) insuranceObj.cgl = { limit: cgl };
-  const wc = getInsLimit("workers_comp");
-  if (wc) insuranceObj.workers_comp = { limit: wc };
-  const liquor = getInsLimit("liquor_liability");
-  if (liquor) insuranceObj.liquor_liability = { limit: liquor };
 
-  // const rentable = n(values.rentable_sf) ?? 0;
-  // const to2 = (x: number | undefined) =>
-  //   typeof x === "number" && isFinite(x) ? Number(x.toFixed(2)) : undefined;
-  // const monthlyFromRate = (ratePerSfYear?: number) =>
-  //   rentable > 0 && typeof ratePerSfYear === "number"
-  //     ? to2((ratePerSfYear * rentable) / 12)
-  //     : undefined;
-  // const rateFromMonthly = (monthly?: number) =>
-  //   rentable > 0 && typeof monthly === "number"
-  //     ? to2((monthly * 12) / rentable)
-  //     : undefined;
+  const cglLimit = getInsLimit("cgl");
+  if (cglLimit) {
+    insuranceObj.cgl = { limit: cglLimit, party: getInsParty("cgl") };
+  }
 
-  // const mappedAnnualEscPct =
-  //   values.rentEscalationType === "percent" ? n(values.rentEscalationPercent) : undefined;
+  const wcLimit = getInsLimit("workers_comp");
+  if (wcLimit) {
+    insuranceObj.workers_comp = { limit: wcLimit, party: getInsParty("workers_comp") };
+  }
+
+  const liquorLimit = getInsLimit("liquor_liability");
+  if (liquorLimit) {
+    insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
+  }
+
+  const propLimit = getInsLimit("property_insurance");
+  if (propLimit) {
+    insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
+  }
+
+  const umbLimit = getInsLimit("umbrella");
+  if (umbLimit) {
+    insuranceObj.umbrella = { limit: umbLimit, party: getInsParty("umbrella") };
+  }
+
+  // customInsurance rows (already working for you)
+  const customIns = (values as any).customInsurance as CustomInsurance[] | undefined;
+  if (customIns && customIns.length) {
+    const normalizedCustom = customIns
+      .map((ci) => {
+        const label = s(ci.label);
+        if (!label) return undefined;
+        const baseLimit = s(ci.limit);
+        if (!baseLimit || baseLimit === "n/a") return undefined;
+
+        const limit =
+          baseLimit === "custom"
+            ? s(ci.customLimitValue) || undefined
+            : baseLimit;
+
+        if (!limit) return undefined;
+        return { label, limit };
+      })
+      .filter(Boolean);
+
+    if (normalizedCustom.length) {
+      insuranceObj.custom = normalizedCustom;
+    }
+  }
+
+  // const getInsLimit = (k: "cgl" | "workers_comp" | "liquor_liability") => {
+  //   const v = (values as any).insurance_requirements?.[k];
+  //   const raw = s(v?.limit);
+  //   if (!raw) return undefined;
+  //   return raw === "custom" ? s(v?.custom_limit) : raw;
+  // };
+
+  // const insuranceObj: any = {};
+  // const cgl = getInsLimit("cgl");
+  // if (cgl) insuranceObj.cgl = { limit: cgl };
+  // const wc = getInsLimit("workers_comp");
+  // if (wc) insuranceObj.workers_comp = { limit: wc };
+  // const liquor = getInsLimit("liquor_liability");
+  // if (liquor) insuranceObj.liquor_liability = { limit: liquor };
 
   const effectiveDocId = id
 
   return {
-    submitted_status: "submitted",
+    submit_status: "submitted",
     ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
 
     // === STEP 1: BASIC INFORMATION (flat address fields required by API) ===
@@ -59,6 +146,8 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       title: s(values.title),
       addFileNumber: b(values.addFileNumber),
       lease_type: s(values.lease_type),
+      lease_type_other: s(values.lease_type_other),
+      tenant_trade_name: s(values.tenant_trade_name),
 
       // Party IDs (optional but keep)
       landlordId: s(values.landlordId),
@@ -177,13 +266,14 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       lease_structure: s(values.lease_structure),
       audit_right: s(values.audit_right),
       gross_estimate_amount: s(values.gross_estimate_amount),
+      cam_covers_taxes_insurance: s(values.cam_covers_taxes_insurance),
 
-      cam_include_exclude: showPassThrough ? s(values.cam_include_exclude) : undefined,
-      management_fee_cap_percent: showPassThrough ? n(values.management_fee_cap_percent) : undefined,
-      capital_amortization_rules: showPassThrough ? s(values.capital_amortization_rules) : undefined,
+      // cam_include_exclude: showPassThrough ? s(values.cam_include_exclude) : undefined,
+      // management_fee_cap_percent: showPassThrough ? n(values.management_fee_cap_percent) : undefined,
+      // capital_amortization_rules: showPassThrough ? s(values.capital_amortization_rules) : undefined,
       est_cam_per_sf: showPassThrough ? n(values.est_cam_per_sf) : undefined,
       est_taxes_per_sf: showPassThrough ? n(values.est_taxes_per_sf) : undefined,
-      est_insurance_per_sf: showPassThrough ? n(values.est_insurance_per_sf) : undefined,
+      // est_insurance_per_sf: showPassThrough ? n(values.est_insurance_per_sf) : undefined,
       nnn_est_annual: isNNN ? n(values.nnn_est_annual) : undefined,
 
       ...(Object.keys(insuranceObj).length ? { insurance: insuranceObj } : {}),
@@ -198,6 +288,9 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       maintenance_special_equipment: capitalize(s(values.maintenance_special_equipment)),
 
       hvac_contract_required: b(values.hvac_contract_required),
+      hvac_contract_months: b(values.hvac_contract_required)
+        ? n(values.hvac_contract_months)
+        : undefined,
 
       service_hours: s(values.service_hours),
       vent_hood: b(values.vent_hood),
@@ -228,17 +321,13 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       renewal_years: b(values.includeRenewalOption) ? n(values.renewalYears) : undefined,
 
       rofr_yes: s(values.rofr_yes),
-      rofr_scope: values.rofr_yes === "Yes" ? s(values.rofr_scope) : undefined,
+      Right_of_first_refusal_term_window: values.rofr_yes === "Yes" ? s(values.rofr_scope) : undefined,
 
       LeaseToPurchase: s(values.ltp_yes),
-      termWindow: values.ltp_yes === "Yes" ? n(values.ltp_terms_window_days) : undefined,
-      noteLeasetoPurchase: values.ltp_yes === "Yes" ? s(values.ltp_notes) : undefined,
+      Lease_to_purchase_term_window_months: values.ltp_yes === "Yes" ? n(values.ltp_terms_window_days) : undefined,
+      // ltp_terms_window_days: values.ltp_yes === "Yes" ? s(values.ltp_notes) : undefined,
 
-      subordination_automatic: s(values.subordination_automatic),
-      non_disturbance_required: s(values.non_disturbance_required),
-      nondisturbance_condition:
-        values.non_disturbance_required === "Yes" ? s(values.nondisturbance_condition) : undefined,
-      estoppel_delivery_days: n(values.estoppel_delivery_days),
+      snda_required: b(values.snda_required),
     },
 
     // === STEP 7: ADMIN/MISC ===

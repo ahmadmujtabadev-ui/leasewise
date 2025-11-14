@@ -30,8 +30,8 @@ type NavItem = { name: string; href: string; icon: IconType };
 const NAV_TENANT: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
   { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
-  { name: "Upload Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
-  { name: "Leases", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
+  { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
+  { name: "Review Leases", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon as unknown as IconType },
@@ -89,9 +89,9 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return DashboardIcon;
       case "LOI":
         return LoiIcon;
-      case "Upload Lease":
+      case "Draft Lease":
         return uploadLeaseIcon;
-      case "Leases":
+      case "Review Leases":
         return leaseIcon;
       case "E-Signature":
         return eSignIcon;

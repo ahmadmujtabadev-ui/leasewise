@@ -415,13 +415,21 @@ export const VALIDATION_SCHEMAS = {
   }),
 };
 
+export type CustomInsurance = {
+  id: string;
+  label: string;
+  limit: string;
+  customLimitValue?: string;
+};
+
 
 export interface LeaseFormValues {
   // === STEP 1: BASIC INFORMATION ===
   title: string;
   addFileNumber: boolean;
-  lease_type: string;
-
+  lease_type: string,
+  lease_type_other: string, // add this
+  tenant_trade_name: string,
   // Party Quick-select IDs (from PartyDropdowns)
   landlordId: string;
   landlordName: string;
@@ -503,12 +511,30 @@ export interface LeaseFormValues {
   nnn_est_annual: number | string; // Triple Net only
 
   // Insurance & Risk - Coverage rows with only Party + Limit
+  // Insurance (existing)
   insurance_party_cgl: string;
   insurance_limit_cgl: string;
   insurance_party_workers_comp: string;
   insurance_limit_workers_comp: string;
   insurance_party_liquor_liability: string;
   insurance_limit_liquor_liability: string;
+
+  // per-coverage custom limits (used when select = "custom")
+  insurance_custom_limit_cgl: string;
+  insurance_custom_limit_workers_comp: string;
+  insurance_custom_limit_liquor_liability: string;
+  insurance_custom_limit_property_insurance: string;
+  insurance_custom_limit_umbrella: string;
+
+
+  // New insurance categories (if InsuranceRow uses them)
+  insurance_party_property_insurance: string;
+  insurance_limit_property_insurance: string;
+  insurance_party_umbrella: string;
+  insurance_limit_umbrella: string;
+
+  // Custom insurance rows
+  customInsurance: CustomInsurance[];
   audit_right: boolean;
   gross_estimate_amount: number;
   // Maintenance - Radio buttons (mutually exclusive per category)
@@ -522,6 +548,7 @@ export interface LeaseFormValues {
   maintenance_special_equipment: "landlord" | "tenant" | "";
 
   hvac_contract_required: boolean;
+  hvac_contract_months: number | string; // new
 
   // Utilities & Services
   service_hours: string;
@@ -559,11 +586,8 @@ export interface LeaseFormValues {
   ltp_terms_window_days: number | string;
   ltp_notes: string;
 
-  // Subordination / SNDA / Estoppel
-  subordination_automatic: string;
-  non_disturbance_required: string;
-  nondisturbance_condition: string;
-  estoppel_delivery_days: number | string;
+  snda_required: boolean,
+
 
   // Exhibits
   exhibits: Array<{
@@ -575,7 +599,7 @@ export interface LeaseFormValues {
 
   // Final Admin
   confidentiality_required: boolean;
-  submit_status:string;
+  submit_status: string;
 }
 
 // === INITIAL VALUES ===
@@ -584,6 +608,7 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   title: "",
   addFileNumber: false,
   lease_type: "",
+  lease_type_other: "", // add this
   landlordId: "",
   landlordName: "",
   landlordEmail: "",
@@ -593,6 +618,8 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   landlord_address_S1: "",
   landlord_address_S2: "",
   landlord_city: "",
+  tenant_trade_name: "",
+
   landlord_state: "",
   landlord_zip: "",
   tenant_address_S1: "",
@@ -601,7 +628,6 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   tenant_state: "",
   tenant_zip: "",
   base_rent_schedule: "",
-
 
   // STEP 2a
   premisses_property_address_S1: "",
@@ -644,6 +670,12 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   audit_right: false,
   gross_estimate_amount: 0,
 
+  insurance_custom_limit_cgl: "",
+  insurance_custom_limit_workers_comp: "",
+  insurance_custom_limit_liquor_liability: "",
+  insurance_custom_limit_property_insurance: "",
+  insurance_custom_limit_umbrella: "",
+
   // Insurance
   insurance_party_cgl: "",
   insurance_limit_cgl: "",
@@ -651,6 +683,15 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   insurance_limit_workers_comp: "",
   insurance_party_liquor_liability: "",
   insurance_limit_liquor_liability: "",
+
+  // New insurance categories
+  insurance_party_property_insurance: "",
+  insurance_limit_property_insurance: "",
+  insurance_party_umbrella: "",
+  insurance_limit_umbrella: "",
+
+  // Custom insurance rows start empty
+  customInsurance: [],
 
   // Maintenance (radio groups)
   maintenance_structural: "",
@@ -663,6 +704,8 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   maintenance_special_equipment: "",
 
   hvac_contract_required: false,
+  hvac_contract_months: "", // new
+
   service_hours: "",
   vent_hood: false,
   grease_trap: false,
@@ -690,12 +733,9 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   ltp_yes: "",
   ltp_terms_window_days: "",
   ltp_notes: "",
-  subordination_automatic: "",
-  non_disturbance_required: "",
-  nondisturbance_condition: "",
-  estoppel_delivery_days: "",
+  snda_required: false,
   exhibits: [],
   confidentiality_required: false,
-    submit_status:""
+  submit_status: ""
 
 };
