@@ -147,11 +147,11 @@ const step4Schema = Yup.object({
   // }),
 
   // Only for Triple Net, require annual estimate too
-  nnn_est_annual: positiveNumber().when("lease_structure", {
-    is: "Triple Net",
-    then: (s) => s.required("Estimated NNN (Annual) is required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // nnn_est_annual: positiveNumber().when("lease_structure", {
+  //   is: "Triple Net",
+  //   then: (s) => s.required("Estimated NNN (Annual) is required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
   // base_rent_schedule_rows is allowed to be empty; if you need rows, add a .min(1)
   base_rent_schedule_rows: Yup.array()
