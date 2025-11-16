@@ -25,8 +25,8 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
   const cgl = insurance.cgl ?? {};
   const workers = insurance.workers_comp ?? {};
   const liquor = insurance.liquor_liability ?? {};
-  const prop = insurance.property_insurance ?? {};
-  const umb = insurance.umbrella ?? {};
+  // const prop = insurance.property_insurance ?? {};
+  // const umb = insurance.umbrella ?? {};
 
   const apiOutdoorSize = Number(pp.outdoor_size ?? 0);
   const apiHasExtraSpace = (v: any) =>
