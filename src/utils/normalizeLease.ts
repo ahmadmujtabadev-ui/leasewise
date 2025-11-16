@@ -137,7 +137,7 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
   const effectiveDocId = id
 
   return {
-    submit_status: "submitted",
+    submit_status: "Submitted",
     ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
 
     // === STEP 1: BASIC INFORMATION (flat address fields required by API) ===

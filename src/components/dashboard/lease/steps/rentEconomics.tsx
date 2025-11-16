@@ -358,7 +358,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                 </div>
 
                 {/* Keep your existing NNN field if needed */}
-                {isNNN && (
+                {/* {isNNN && (
                   <div>
                     <label className="block text-sm font-medium mb-2">
                       Estimated NNN (Annual $)
@@ -370,7 +370,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
                       className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
-                )}
+                )} */}
               </div>
             )}
           </>

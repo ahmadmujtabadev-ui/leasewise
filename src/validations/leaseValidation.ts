@@ -128,17 +128,17 @@ const step4Schema = Yup.object({
   //   otherwise: (s) => s.optional(),
   // }),
 
-  est_cam_per_sf: positiveNumber().when("lease_structure", {
-    is: (v: string) => v === "Modified Gross" || v === "Triple Net",
-    then: (s) => s.required("Estimated CAM per SF is required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // est_cam_per_sf: positiveNumber().when("lease_structure", {
+  //   is: (v: string) => v === "Modified Gross" || v === "Triple Net",
+  //   then: (s) => s.required("Estimated CAM per SF is required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
-  est_taxes_per_sf: positiveNumber().when("lease_structure", {
-    is: (v: string) => v === "Modified Gross" || v === "Triple Net",
-    then: (s) => s.required("Estimated Taxes per SF is required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // est_taxes_per_sf: positiveNumber().when("lease_structure", {
+  //   is: (v: string) => v === "Modified Gross" || v === "Triple Net",
+  //   then: (s) => s.required("Estimated Taxes per SF is required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
   // est_insurance_per_sf: positiveNumber().when("lease_structure", {
   //   is: (v: string) => v === "Modified Gross" || v === "Triple Net",
