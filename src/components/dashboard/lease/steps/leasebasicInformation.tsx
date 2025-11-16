@@ -57,6 +57,8 @@ export const BasicInformationStep: React.FC = () => {
             <option value="Food Truck">Food Truck</option>
             <option value="Gas Station">Gas Station</option>
             <option value="Grazing Animal">Grazing</option>
+            <option value="Restaurant">Restaurant</option>
+            <option value="Shopping Center">Shopping Center</option>
             <option value="Other">Other</option>
           </Field>
           <ErrorMessage
