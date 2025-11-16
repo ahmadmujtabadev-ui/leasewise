@@ -3,32 +3,33 @@ interface ConfigType {
   API_ENDPOINT: string;
   API_TIMEOUT?: number;
   MAX_RETRIES?: number;
+  
   DEBUG?: boolean;
 }
 
 const local: ConfigType = {
-  API_ENDPOINT: "https://ffb73ae99e25.ngrok-free.app",
+  API_ENDPOINT: "https://a63c371cafad.ngrok-free.app",
   API_TIMEOUT: 10000,
   MAX_RETRIES: 3,
   DEBUG: true
 };
 
 const dev: ConfigType = {
-  API_ENDPOINT: "https://ffb73ae99e25.ngrok-free.app",  
+  API_ENDPOINT: "https://a63c371cafad.ngrok-free.app",  
   API_TIMEOUT: 15000,
   MAX_RETRIES: 2,
   DEBUG: true,
 };
 
 const stag: ConfigType = {
-API_ENDPOINT:  "https://ffb73ae99e25.ngrok-free.app", 
+API_ENDPOINT:  "https://a63c371cafad.ngrok-free.app", 
   API_TIMEOUT: 20000,
   MAX_RETRIES: 2,
   DEBUG: false,
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://ffb73ae99e25.ngrok-free.app", 
+  API_ENDPOINT:"https://a63c371cafad.ngrok-free.app", 
   API_TIMEOUT: 30000,
   MAX_RETRIES: 1,
   DEBUG: false,

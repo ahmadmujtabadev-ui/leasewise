@@ -20,6 +20,7 @@ import Toast from "@/components/Toast";
 // utils/clauseKey.ts
 export const clauseKey = (clause: any) => {
   // prefer existing id, warna section:bullet_number
+  console.log("clause")
   if (clause?.id) return String(clause.id);
   const s = clause?.section ?? clause?.section_key ?? "";
   const b = clause?.bullet_number ?? clause?.bullet ?? "";
@@ -32,6 +33,7 @@ export default function SectionClausesPage() {
   const { currentLease } = useAppSelector(selectLease);
 
   const [localClauses, setLocalClauses] = useState<Record<string, any>>({});
+  console.log("35",localClauses)
   const [isSubmittingLoi, setIsSubmittingLoi] = useState(false);
   const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
 
@@ -46,11 +48,17 @@ export default function SectionClausesPage() {
     currentLease
   );
 
+  console.log("display", originalClauses )
   // originalClauses -> displayClauses (stable key se merge)
   const displayClauses = useMemo(() => {
     return originalClauses.map((clause: any) => {
       const key = clauseKey(clause);
+      console.log("key 53", key)
       const localUpdate = localClauses[key];
+      console.log("local key local clause", localClauses)
+      console.log("local key 53", localUpdate)
+
+
       return localUpdate ? { ...clause, ...localUpdate } : clause;
     });
   }, [originalClauses, localClauses]);
@@ -234,7 +242,7 @@ export default function SectionClausesPage() {
                 className="flex items-center gap-1 text-sm text-gray-600 hover:text-gray-900"
               >
                 <ChevronLeft className="w-4 h-4" />
-                Back 
+                Back
               </button>
 
               <span className="h-10 w-px bg-gray-200" />
@@ -285,8 +293,8 @@ export default function SectionClausesPage() {
                 onCancel={() => {
                   setIsEditing(false);
                   setEditedText(
-                    selectedClause.current_version 
-            
+                    selectedClause.current_version
+
 
                   );
                 }}
