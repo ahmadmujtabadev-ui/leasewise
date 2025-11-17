@@ -10,17 +10,17 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
 import { useClauseActions } from "@/hooks/useClauseActions";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-import { ClauseReviewPanel } from "@/components/dashboard/lease/viewleaseSection/clauseReviewPanel";
-import { CommentsPanel } from "@/components/dashboard/lease/viewleaseSection/commentsPanel";
 import { useSectionClauses } from "@/hooks/useSectionClauses";
 import { ClausesList } from "@/components/dashboard/lease/viewleaseSection/clauseList";
+
 import Config from "@/config/index";
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
+import ClauseDetailsModel, { ClauseHistoryComment, ClauseHistoryEntry } from "@/components/models/clauseDetailsModel";
+
 // utils/clauseKey.ts
 export const clauseKey = (clause: any) => {
   // prefer existing id, warna section:bullet_number
-  console.log("clause")
   if (clause?.id) return String(clause.id);
   const s = clause?.section ?? clause?.section_key ?? "";
   const b = clause?.bullet_number ?? clause?.bullet ?? "";
@@ -33,14 +33,17 @@ export default function SectionClausesPage() {
   const { currentLease } = useAppSelector(selectLease);
 
   const [localClauses, setLocalClauses] = useState<Record<string, any>>({});
-  console.log("35",localClauses)
   const [isSubmittingLoi, setIsSubmittingLoi] = useState(false);
   const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
 
   const submittingLoi = useRef(false);
   const downloadingRef = useRef(false);
   const isMountedRef = useRef(true);
-  const reviewPanelRef = useRef<HTMLDivElement | null>(null);
+
+  // NEW: modal state
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [detailsClause, setDetailsClause] = useState<any | null>(null);
+  const [detailsHistory, setDetailsHistory] = useState<ClauseHistoryEntry | undefined>();
 
   const { id, section, displayClauses: originalClauses } = useSectionClauses(
     router,
@@ -48,32 +51,26 @@ export default function SectionClausesPage() {
     currentLease
   );
 
-  console.log("display", originalClauses )
   // originalClauses -> displayClauses (stable key se merge)
   const displayClauses = useMemo(() => {
     return originalClauses.map((clause: any) => {
       const key = clauseKey(clause);
-      console.log("key 53", key)
       const localUpdate = localClauses[key];
-      console.log("local key local clause", localClauses)
-      console.log("local key 53", localUpdate)
-
-
       return localUpdate ? { ...clause, ...localUpdate } : clause;
     });
   }, [originalClauses, localClauses]);
 
   const handleClauseUpdate = useCallback((updatedClause: any) => {
     const key = clauseKey(updatedClause);
-    setLocalClauses(prev => ({
+    setLocalClauses((prev) => ({
       ...prev,
       [key]: {
         // make sure the same key/id travels with the object
         ...updatedClause,
         id: clauseKey(updatedClause),
-      }
+      },
     }));
-  }, [])
+  }, []);
 
   const {
     selectedClause,
@@ -100,15 +97,27 @@ export default function SectionClausesPage() {
     [handleClauseClick, localClauses]
   );
 
-  // NEW: jab bhi selectedClause change ho, niche scroll karo
-  React.useEffect(() => {
-    if (selectedClause && reviewPanelRef.current) {
-      reviewPanelRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }
-  }, [selectedClause]);
+  // Open modal helper – keeps API logic the same
+  const openDetailsModalForClause = useCallback(
+    (clause: any) => {
+      onClauseClickWrapper(clause);
+      setDetailsClause(clause);
+
+      // If you have history per clause, you can inject it here.
+      // Example (adjust to your actual structure):
+      //
+      // const hist =
+      //   currentLease?.clauses?.history?.[section]?.[clauseKey(clause)];
+      // setDetailsHistory(hist);
+      //
+      setDetailsHistory(undefined);
+
+      setDetailsOpen(true);
+    },
+    [onClauseClickWrapper, section, currentLease]
+  );
+
+  // ---- LOI submit / download handlers stay the same ----
 
   const handleSubmitLOI = async () => {
     if (submittingLoi.current) return;
@@ -125,8 +134,8 @@ export default function SectionClausesPage() {
         {
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
@@ -137,10 +146,10 @@ export default function SectionClausesPage() {
 
       const msg = maybe?.data?.message || "LOI submitted successfully";
       Toast.fire({ icon: "success", title: msg });
-
     } catch (err: unknown) {
       console.error("Submit LOI error:", err);
-      const errorMsg = err instanceof Error ? err.message : "Failed to submit LOI";
+      const errorMsg =
+        err instanceof Error ? err.message : "Failed to submit LOI";
       Toast.fire({ icon: "error", title: errorMsg });
     } finally {
       submittingLoi.current = false;
@@ -190,7 +199,6 @@ export default function SectionClausesPage() {
 
       await new Promise((resolve) => setTimeout(resolve, 5000));
 
-      // Open in a new tab and set a download filename (best effort)
       const link = document.createElement("a");
       link.href = pdfUrl;
       link.target = "_blank";
@@ -209,7 +217,6 @@ export default function SectionClausesPage() {
     }
   };
 
-
   React.useEffect(() => {
     isMountedRef.current = true;
     return () => {
@@ -225,15 +232,12 @@ export default function SectionClausesPage() {
     );
   }
 
-  // const handleBack = () => router.push(`/dashboard/pages/lease/view/${id}`);
-
   return (
     <DashboardLayout>
       <div className="min-h-screen bg-gray-50">
-
         <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Top bar */}
           <div className="bg-white border-b border-gray-200">
-
             <div className="px-6 h-20 pb-1 flex items-center gap-3">
               <button
                 onClick={() => {
@@ -256,7 +260,6 @@ export default function SectionClausesPage() {
                 >
                   Download
                   <DownloadIcon className="w-4 h-4" />
-                  {isDownloadingLoi && (<LoadingOverlay visible />)}
                 </button>
 
                 <button
@@ -265,53 +268,57 @@ export default function SectionClausesPage() {
                   className="inline-flex items-center justify-center h-9 px-4 rounded-md bg-blue-600 text-white text-sm font-medium shadow-sm hover:bg-blue-700"
                 >
                   Finalize Lease
-                  {isSubmittingLoi && (<LoadingOverlay visible fullscreen />)}
-
                 </button>
               </div>
             </div>
-
           </div>
 
+          {/* MAIN TABLE LIST – per section */}
           <ClausesList
             clauses={displayClauses}
             section={section}
             onClauseClick={onClauseClickWrapper}
+            onApproveClause={(clause) => {
+              // Approve directly from the row
+              onClauseClickWrapper(clause);
+              handleAccept();
+            }}
+            onEditClause={(clause) => {
+              openDetailsModalForClause(clause);
+            }}
+            onCommentClause={(clause) => {
+              openDetailsModalForClause(clause);
+            }}
           />
-          {selectedClause && (
-            <div ref={reviewPanelRef} className="mt-6 flex gap-6">
-              <ClauseReviewPanel
-                clause={selectedClause}
-                isEditing={isEditing}
-                editedText={editedText}
-                loading={loading}
-                onEditChange={setEditedText}
-                onAccept={handleAccept}
-                onReject={handleReject}
-                onEdit={() => setIsEditing(true)}
-                onSave={handleSaveEdit}
-                onCancel={() => {
-                  setIsEditing(false);
-                  setEditedText(
-                    selectedClause.current_version
-
-
-                  );
-                }}
-              />
-
-              <CommentsPanel
-                comments={selectedClause.comments || []}
-                commentText={commentText}
-                loading={loading}
-                onCommentChange={setCommentText}
-                onAddComment={handleAddComment}
-              />
-            </div>
-          )}
-
         </div>
       </div>
+
+      {/* EDIT / REVIEW MODAL */}
+      {detailsOpen && selectedClause && (
+        <ClauseDetailsModel
+          onClose={() => setDetailsOpen(false)}
+          clause={selectedClause}
+          history={detailsHistory}
+          onApprove={handleAccept}
+          onReject={handleReject}
+          onSaveCurrentVersion={async (text: string) => {
+            // Keep same API: push text into hook, then call existing save
+            setEditedText(text);
+            await handleSaveEdit();
+          }}
+          onAddComment={async (text: string): Promise<ClauseHistoryComment | undefined> => {
+            // Same API: push into hook state, call existing handler
+            setCommentText(text);
+            await handleAddComment();
+            // Local echo of comment so modal UI updates immediately
+            return {
+              text,
+              author: "You",
+              created_at: new Date().toISOString(),
+            };
+          }}
+        />
+      )}
 
       {/* Loading overlays */}
       {isDownloadingLoi && <LoadingOverlay visible />}

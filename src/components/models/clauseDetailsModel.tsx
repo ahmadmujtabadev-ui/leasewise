@@ -1,9 +1,10 @@
-// src/components/models/ClauseDetailsModel.tsx
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X, Check, Pencil } from 'lucide-react';
-import type { ExtendedClause } from '@/types/loi';
+// import type { ExtendedClause } from '@/types/loi';
 
 export type ClauseHistoryComment = {
   text: string;
@@ -30,7 +31,7 @@ export type ClauseHistoryEntry = {
 
 type Props = {
   onClose: () => void;
-  clause: ExtendedClause;
+  clause: any;
   history?: ClauseHistoryEntry;
 
   onApprove?: () => void;
