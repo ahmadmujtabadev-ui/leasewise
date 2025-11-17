@@ -1,35 +1,46 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// components/dashboard/lease/viewleaseSection/clauseList.tsx
-import React from "react";
+import React, { useMemo, useState } from "react";
+import Pill from "@/components/ui/Pill";
 import { AlertTriangle, MessageSquare } from "lucide-react";
 import { clauseKey } from "@/pages/dashboard/pages/lease/[id]/section/[sectionType]";
 
 interface ClausesListProps {
   clauses: any[];
   section: string;
+
+  // primary click (optional – e.g. select row)
   onClauseClick: (clause: any) => void;
+
+  // row actions – all of these go back into useClauseActions via SectionClausesPage
   onApproveClause?: (clause: any) => void;
   onEditClause?: (clause: any) => void;
   onCommentClause?: (clause: any) => void;
+
+  isLoading?: boolean;
 }
 
-const statusTone = (status?: string) => {
-  const s = (status || "").toLowerCase();
-  if (s === "approved") return "bg-emerald-50 text-emerald-700 border-emerald-200";
-  if (s === "edited") return "bg-indigo-50 text-indigo-700 border-indigo-200";
-  if (s === "ai suggested" || s === "ai_suggested")
-    return "bg-sky-50 text-sky-700 border-sky-200";
-  if (s === "needs review" || s === "need-review")
-    return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-gray-50 text-gray-700 border-gray-200";
+const statusLabel = (raw?: string) => {
+  const s = (raw || "").toLowerCase();
+  if (s === "approved") return "Approved";
+  if (s === "rejected") return "Needs Review";
+  if (s === "pending") return "Pending";
+  return raw || "Pending";
 };
 
-const riskTone = (risk?: string) => {
-  const r = (risk || "").toLowerCase();
-  if (r === "high") return "bg-red-50 text-red-700 border-red-200";
-  if (r === "medium") return "bg-amber-50 text-amber-700 border-amber-200";
-  return "bg-emerald-50 text-emerald-700 border-emerald-200";
+const statusTone = (raw?: string) => {
+  const s = (raw || "").toLowerCase();
+  if (s === "approved") return "green";
+  if (s === "rejected") return "red";
+  if (s === "pending") return "yellow";
+  return "blue";
+};
+
+const riskTone = (raw?: string) => {
+  const r = (raw || "").toLowerCase();
+  if (r === "high") return "red";
+  if (r === "medium") return "yellow";
+  return "green";
 };
 
 export const ClausesList: React.FC<ClausesListProps> = ({
@@ -39,155 +50,231 @@ export const ClausesList: React.FC<ClausesListProps> = ({
   onApproveClause,
   onEditClause,
   onCommentClause,
+  isLoading = false,
 }) => {
+  // filters like the old ClauseTable
+  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [riskFilter, setRiskFilter] = useState("All Risk Levels");
+  const [categoryFilter, setCategoryFilter] = useState("All Categories");
+
+  const allCategories = useMemo(() => {
+    const set = new Set<string>();
+    clauses.forEach((c) => {
+      const cat = c.category || c.section || section || "Other";
+      set.add(cat);
+    });
+    return Array.from(set);
+  }, [clauses, section]);
+
+  const filtered = useMemo(
+    () =>
+      clauses.filter((c) => {
+        const status = (c.status || "").toLowerCase();
+        const risk = (c.risk || "").toLowerCase();
+        const category = (c.category || c.section || section || "Other").toLowerCase();
+
+        const okStatus =
+          statusFilter === "All Status" ||
+          status === statusFilter.toLowerCase();
+
+        const okRisk =
+          riskFilter === "All Risk Levels" ||
+          risk === riskFilter.toLowerCase();
+
+        const okCategory =
+          categoryFilter === "All Categories" ||
+          category === categoryFilter.toLowerCase();
+
+        return okStatus && okRisk && okCategory;
+      }),
+    [clauses, statusFilter, riskFilter, categoryFilter, section]
+  );
+
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-6 mb-6">
+    <div className="bg-white rounded-lg border border-gray-200 p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Lease Clauses</h2>
-          <p className="text-sm text-gray-500">
-            {clauses.length} clauses in <span className="font-medium">{section}</span>
+          <h2 className="text-base font-semibold text-gray-900">
+            Lease Clauses ({clauses.length})
+          </h2>
+          <p className="text-xs text-gray-500">
+            {section ? `Clauses in ${section}` : "Review lease clauses"}
           </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2 text-xs">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-md bg-white"
+            disabled={isLoading}
+          >
+            <option>All Status</option>
+            <option>Approved</option>
+            <option>Pending</option>
+            <option>Rejected</option>
+          </select>
+
+          <select
+            value={riskFilter}
+            onChange={(e) => setRiskFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-md bg-white"
+            disabled={isLoading}
+          >
+            <option>All Risk Levels</option>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-md bg-white"
+            disabled={isLoading}
+          >
+            <option>All Categories</option>
+            {allCategories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {clauses.length === 0 ? (
-        <div className="py-10 text-center text-sm text-gray-500">
-          No clauses found for this section.
-        </div>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 text-xs font-semibold text-gray-500">
-              <tr>
-                <th className="px-4 py-3 text-left">Clause</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-left">Risk</th>
-                <th className="px-4 py-3 text-left">Last Edited</th>
-                <th className="px-4 py-3 text-left">Comments</th>
-                <th className="px-4 py-3 text-left">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {clauses.map((clause) => {
-                const key = clauseKey(clause);
-                const commentCount = clause.comments?.length || 0;
-                const lastEditedRaw =
-                  clause.last_edited_at ||
-                  clause.updated_at ||
-                  clause.lastEdited ||
-                  clause.created_at;
-                const lastEdited =
-                  lastEditedRaw && !Number.isNaN(Date.parse(lastEditedRaw))
-                    ? new Date(lastEditedRaw).toLocaleString()
-                    : "—";
+      <div className="overflow-x-auto">
+        <table className="min-w-full text-sm">
+          <thead className="text-xs font-semibold text-gray-600 border-b border-gray-100">
+            <tr>
+              <th className="px-4 py-3 text-left">Clause</th>
+              <th className="px-4 py-3 text-left">Status</th>
+              <th className="px-4 py-3 text-left">Risk</th>
+              <th className="px-4 py-3 text-left">Last Edited</th>
+              <th className="px-4 py-3 text-left">Comments</th>
+              <th className="px-4 py-3 text-left">Actions</th>
+            </tr>
+          </thead>
 
-                const statusText =
-                  clause.status === "ai_suggested" ? "AI Suggested" : clause.status || "Pending";
-                const riskText = clause.risk || "Low";
+          <tbody>
+            {filtered.map((clause) => {
+              const key = clauseKey(clause);
+              const name =
+                clause.name ||
+                clause.title ||
+                clause.bullet_title ||
+                "Untitled clause";
 
-                return (
-                  <tr key={key} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 align-top">
+              const subline =
+                clause.category ||
+                clause.section ||
+                clause.section_key ||
+                section;
+
+              const lastEdited =
+                clause.updated_at ||
+                clause.last_edited ||
+                clause.created_at ||
+                "";
+
+              const commentsCount =
+                clause.commentsUnresolved ??
+                (Array.isArray(clause.comments)
+                  ? clause.comments.length
+                  : 0);
+
+              return (
+                <tr
+                  key={key}
+                  className="border-t border-gray-100 hover:bg-gray-50 cursor-pointer"
+                  onClick={() => onClauseClick(clause)}
+                >
+                  <td className="px-4 py-3 align-top">
+                    <div className="font-medium text-gray-900">{name}</div>
+                    {subline && (
+                      <div className="text-xs text-gray-500">{subline}</div>
+                    )}
+                  </td>
+
+                  <td className="px-4 py-3 align-top">
+                    <Pill tone={statusTone(clause.status)}>
+                      {statusLabel(clause.status)}
+                    </Pill>
+                  </td>
+
+                  <td className="px-4 py-3 align-top">
+                    <div className="inline-flex items-center gap-1.5">
+                      {String(clause.risk || "").toLowerCase() === "high" && (
+                        <AlertTriangle className="w-4 h-4 text-red-600" />
+                      )}
+                      <Pill tone={riskTone(clause.risk)}>
+                        {clause.risk || "Low"}
+                      </Pill>
+                    </div>
+                  </td>
+
+                  <td className="px-4 py-3 align-top text-xs text-gray-600">
+                    {lastEdited
+                      ? new Date(lastEdited).toLocaleString()
+                      : "—"}
+                  </td>
+
+                  <td className="px-4 py-3 align-top">
+                    <div className="inline-flex items-center gap-1 text-xs text-gray-700">
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      <span>
+                        {commentsCount > 0
+                          ? `${commentsCount} unresolved`
+                          : "0"}
+                      </span>
+                    </div>
+                  </td>
+
+                  <td
+                    className="px-4 py-3 align-top"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => onClauseClick(clause)}
-                        className="text-left"
+                        onClick={() => onApproveClause?.(clause)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-emerald-500 text-white hover:bg-emerald-600"
                       >
-                        <div className="font-medium text-gray-900 truncate max-w-xs">
-                          {clause.name ||
-                            clause.title ||
-                            clause.current_version ||
-                            clause.clause_details ||
-                            "Untitled Clause"}
-                        </div>
-                        {clause.category && (
-                          <div className="text-xs text-gray-500">{clause.category}</div>
-                        )}
+                        Approve
                       </button>
-                    </td>
 
-                    <td className="px-4 py-3 align-top">
-                      <span
-                        className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs border ${statusTone(
-                          clause.status
-                        )}`}
+                      <button
+                        type="button"
+                        onClick={() => onEditClause?.(clause)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
                       >
-                        {statusText}
-                      </span>
-                    </td>
+                        Edit
+                      </button>
 
-                    <td className="px-4 py-3 align-top">
-                      <div className="inline-flex items-center gap-1.5">
-                        {riskText.toLowerCase() === "high" && (
-                          <AlertTriangle className="w-4 h-4 text-red-600" />
-                        )}
-                        <span
-                          className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs border ${riskTone(
-                            riskText
-                          )}`}
-                        >
-                          {riskText}
-                        </span>
-                      </div>
-                    </td>
+                      <button
+                        type="button"
+                        onClick={() => onCommentClause?.(clause)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
+                      >
+                        Comment
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
 
-                    <td className="px-4 py-3 align-top text-gray-700 text-xs">
-                      {lastEdited}
-                    </td>
-
-                    <td className="px-4 py-3 align-top">
-                      <div className="inline-flex items-center gap-1 text-xs text-gray-600">
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>{commentCount}</span>
-                        {clause.commentsUnresolved ? (
-                          <span className="ml-1 px-1.5 py-0.5 rounded bg-red-50 text-red-700">
-                            {clause.commentsUnresolved} unresolved
-                          </span>
-                        ) : null}
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-3 align-top">
-                      <div className="flex flex-wrap gap-2">
-                        {onApproveClause && (
-                          <button
-                            type="button"
-                            onClick={() => onApproveClause(clause)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-green-600 text-white hover:bg-green-700"
-                          >
-                            {clause.status === "approved" ? "Approved" : "Approve"}
-                          </button>
-                        )}
-
-                        {onEditClause && (
-                          <button
-                            type="button"
-                            onClick={() => onEditClause(clause)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
-                          >
-                            Edit
-                          </button>
-                        )}
-
-                        {onCommentClause && (
-                          <button
-                            type="button"
-                            onClick={() => onCommentClause(clause)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
-                          >
-                            Comment
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+            {filtered.length === 0 && (
+              <tr>
+                <td
+                  className="px-4 py-6 text-center text-xs text-gray-500"
+                  colSpan={6}
+                >
+                  No clauses match the selected filters.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };
