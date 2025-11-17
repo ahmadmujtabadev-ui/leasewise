@@ -5,6 +5,8 @@ import { HttpService } from "../index";
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
 import { LeaseFormValues } from "@/constants/formData";
+import axios from "axios";
+import { API_ENDPOINT } from "@/config";
 
 type UploadLeaseResponse = {
   Lease: { _id: string; name: string; lease_title: string; startDate?: string; endDate?: string; property_address?: string; };
@@ -87,18 +89,15 @@ export const getDraftLeasesAsync = createAsyncThunk(
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
 
-      // ❌ const response = await leaseBaseService.draftLease;  // not invoked
-      // ✅ invoke it:
       const response = await leaseBaseService.draftLease();
 
       if (!response?.success || response?.status === 400) {
         return rejectWithValue(response?.message || "Failed to fetch drafts");
       }
 
-      // Return a normalized shape for the slice
       const data =
         Array.isArray(response?.data) ? response.data
-        : response?.data?.my_lease ?? response?.data?.leases ?? response?.data?.items ?? [];
+          : response?.data?.my_lease ?? response?.data?.leases ?? response?.data?.items ?? [];
 
       return { my_lease: data };
     } catch (error: any) {
@@ -107,6 +106,24 @@ export const getDraftLeasesAsync = createAsyncThunk(
   }
 );
 
+export async function uploadLeaseApi(formData: FormData) {
+  // get token first
+  const token = ls.get('access_token', { decrypt: true });
+
+  const res = await axios.post(
+    `${API_ENDPOINT}/leases/submit_by_file_lease`,
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+        // only send header if token exists
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }
+  );
+
+  return res;
+}
 
 export const getClauseDetailsAsync = createAsyncThunk(
   'lease/getClauseDetails',
@@ -231,12 +248,12 @@ export const submitLeaseAsync = createAsyncThunk(
 
 export const getallUserLeasesAsync = createAsyncThunk(
   "lease/listForClauses",
-  async ({  }: { page?: number; limit?: number } = {}, { rejectWithValue }) => {
+  async ({ }: { page?: number; limit?: number } = {}, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
 
-      const response = await leaseBaseService.getUserLeases( );
+      const response = await leaseBaseService.getUserLeases();
 
       if (!response?.success || response?.status === 400) {
         return rejectWithValue(response?.message ?? "Failed to fetch leases");

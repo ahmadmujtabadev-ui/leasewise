@@ -231,8 +231,8 @@ const RowActionMenu: React.FC<{
 export const LOITable: React.FC<LOITableProps> = ({
   lois,
   isLoading,
-  onViewAll,
-  onAddNew,
+  // onViewAll,
+  // onAddNew,
 }) => {
 
   const router = useRouter();
@@ -404,7 +404,7 @@ export const LOITable: React.FC<LOITableProps> = ({
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-gray-900">My LOIs</h2>
         </div>
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           {onAddNew && (
             <button
               onClick={onAddNew}
@@ -421,7 +421,7 @@ export const LOITable: React.FC<LOITableProps> = ({
               View All
             </button>
           )}
-        </div>
+        </div> */}
       </div>
 
       {(isLoading || downloadingId) && <LoadingOverlay visible />}

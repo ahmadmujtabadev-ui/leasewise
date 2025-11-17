@@ -3,7 +3,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Upload } from 'lucide-react'; // ⬅️ added Upload
 import { useRouter } from 'next/navigation';
 
 import { DashboardLayout } from '@/components/layouts';
@@ -43,21 +43,17 @@ export default function LeasesPage() {
 
     if (!src) return [];
 
-    // Already an array
     if (Array.isArray(src)) return src as ApiLeaseItem[];
 
-    // Common container keys
     if (hasArrayField(src, 'my_lease')) return src.my_lease;
     if (hasArrayField(src, 'leases')) return src.leases;
     if (hasArrayField(src, 'results')) return src.results;
     if (hasArrayField(src, 'items')) return src.items;
     if (hasArrayField(src, 'data')) return src.data;
 
-    // Nested { data: { data: [...] } }
     const inner = (src as any)?.data;
     if (inner && Array.isArray(inner.data)) return inner.data as ApiLeaseItem[];
 
-    // Single lease object case: coerce into an array
     if (typeof src === 'object' && (src as any)?._id) return [src as ApiLeaseItem];
     if (typeof src === 'object' && (src as any)?.id) return [src as ApiLeaseItem];
 
@@ -66,7 +62,6 @@ export default function LeasesPage() {
 
   const leases: UILeaseBriefRow[] = useMemo(() => mapLeaseListToUI(apiItems), [apiItems]);
 
-  // Pagination: prefer { data: { total, page, limit } } if present
   const apiEnvelope = (leaseList as any)?.data;
   const totalFromApi = typeof apiEnvelope?.total === 'number' ? apiEnvelope.total : undefined;
   const limitFromApi = typeof apiEnvelope?.limit === 'number' ? apiEnvelope.limit : undefined;
@@ -87,26 +82,38 @@ export default function LeasesPage() {
 
       <div className="p-4 bg-white shadow-sm border border-gray-200 rounded mb-4">
         <div className="flex items-center justify-between">
-          <button
-            onClick={() => router.back()}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
-            type="button"
-          >
-            <ArrowLeft className="h-5 w-5" />
-            <span className="text-sm">Back to Review</span>
-          </button>
+          {/* Left side: Back + title */}
+          <div className="flex items-center gap-4">
+            <button
+              onClick={() => router.back()}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+              type="button"
+            >
+              <ArrowLeft className="h-5 w-5" />
+              <span className="text-sm">Back to Review</span>
+            </button>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-blue-100">
-              <span className="text-blue-600 font-semibold text-lg">D</span>
-            </div>
-            <div>
-              <h1 className="text-base font-medium text-gray-900">Leases</h1>
-              <p className="text-xs text-gray-500">
-                Edit, review, and approve lease clauses before proceeding to signature.
-              </p>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-blue-100">
+                <span className="text-blue-600 font-semibold text-lg">D</span>
+              </div>
+              <div>
+                <h1 className="text-base font-medium text-gray-900">Leases</h1>
+                <p className="text-xs text-gray-500">
+                  Review and manage lease agreements from tenants.
+                </p>
+              </div>
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => router.push('/dashboard/pages/upload')} // adjust route if needed
+            className="inline-flex items-center gap-2 px-4 h-10 rounded-lg bg-blue-600 text-white text-sm font-medium shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+          >
+            <Upload className="h-4 w-4" />
+            <span>Upload Lease</span>
+          </button>
         </div>
       </div>
 

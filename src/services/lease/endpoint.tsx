@@ -113,6 +113,8 @@ class LeaseBaseService extends HttpService {
       action: "manual_edit",
     });
   }
+
+  
 }
 
 export const leaseBaseService = new LeaseBaseService();
