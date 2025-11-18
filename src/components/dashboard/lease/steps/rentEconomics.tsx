@@ -31,7 +31,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
   const clearIfGross = () => {
     if (values.lease_structure === "Gross") {
       [
-      "cam_include_exclude",
+        "cam_include_exclude",
         "management_fee_cap_percent",
         "capital_amortization_rules",
         "est_cam_per_sf",
@@ -80,23 +80,23 @@ export const LeaseRentEconomicsStep: React.FC = () => {
           </div>
 
           {/* Base Rent (only when Fixed) */}
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Base Rent ($) *
-              </label>
-              <Field
-                name="base_rent_schedule"
-                type="number"
-                placeholder="10000"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
-              <ErrorMessage
-                name="base_rent_schedule"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
-            </div>
-      
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Base Rent ($) *
+            </label>
+            <Field
+              name="base_rent_schedule"
+              type="number"
+              placeholder="10000"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            <ErrorMessage
+              name="base_rent_schedule"
+              component="div"
+              className="text-red-500 text-sm mt-1"
+            />
+          </div>
+
 
           {/* Monthly Rent (for non-percentage i.e. Fixed / blank) */}
           {/* {values.rent_type !== "Percent" && (
@@ -317,99 +317,62 @@ export const LeaseRentEconomicsStep: React.FC = () => {
 
         {(isModGross || isNNN) && (
           <>
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                CAM Include / Exclude
+            {/* CAM Yes/No checkbox */}
+            <div className="mb-4">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Field
+                  type="checkbox"
+                  name="cam_covers_taxes_insurance"
+                />
+                <span>CAM (Yes/No) – Property Taxes – Property Insurance</span>
               </label>
-              <Field
-                name="cam_include_exclude"
-                as="textarea"
-                rows={2}
-                placeholder="e.g., exclude capital except code-required; management fee capped at 3%"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Mgmt Fee Cap (%)
-                </label>
-                <Field
-                  name="management_fee_cap_percent"
-                  type="number"
-                  step="0.1"
-                  placeholder="3.0"
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div className="lg:col-span-2">
-                <label className="block text-sm font-medium mb-2">
-                  Capital Amortization Rules
-                </label>
-                <Field
-                  as="textarea"
-                  name="capital_amortization_rules"
-                  rows={2}
-                  placeholder="e.g., amortize code-required over useful life @6%"
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            </div>
-
-            {/* Disclosure Estimates */}
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Est. CAM per SF ($)
-                </label>
-                <Field
-                  name="est_cam_per_sf"
-                  type="number"
-                  step="0.01"
-                  placeholder="3.50"
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Est. Taxes per SF ($)
-                </label>
-                <Field
-                  name="est_taxes_per_sf"
-                  type="number"
-                  step="0.01"
-                  placeholder="2.25"
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  Est. Insurance per SF ($)
-                </label>
-                <Field
-                  name="est_insurance_per_sf"
-                  type="number"
-                  step="0.01"
-                  placeholder="0.75"
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-
-              {isNNN && (
+            {/* Show these only if CAM is checked */}
+            {values.cam_covers_taxes_insurance && (
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    Estimated NNN (Annual $)
+                    Est. CAM per SF ($)
                   </label>
                   <Field
-                    name="nnn_est_annual"
+                    name="est_cam_per_sf"
                     type="number"
-                    placeholder="e.g., 18,000"
+                    step="0.01"
+                    placeholder="3.50"
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-              )}
-            </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Est. Taxes per SF ($)
+                  </label>
+                  <Field
+                    name="est_taxes_per_sf"
+                    type="number"
+                    step="0.01"
+                    placeholder="2.25"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+
+                {/* Keep your existing NNN field if needed */}
+                {/* {isNNN && (
+                  <div>
+                    <label className="block text-sm font-medium mb-2">
+                      Estimated NNN (Annual $)
+                    </label>
+                    <Field
+                      name="nnn_est_annual"
+                      type="number"
+                      placeholder="e.g., 18,000"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    />
+                  </div>
+                )} */}
+              </div>
+            )}
           </>
         )}
 

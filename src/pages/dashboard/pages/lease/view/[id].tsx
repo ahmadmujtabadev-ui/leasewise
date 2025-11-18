@@ -40,7 +40,7 @@ export default function LeaseDetailPage() {
 
     Object.keys(history).forEach((categoryKey) => {
       const categoryData = history[categoryKey];
-            if (typeof categoryData === 'object' && categoryData !== null) {
+      if (typeof categoryData === 'object' && categoryData !== null) {
         const clauses = Object.entries(categoryData).map(([key, clause]: [string, any]) => ({
           id: key,
           title: `${categoryKey} - Clause ${key}`,
@@ -71,49 +71,48 @@ export default function LeaseDetailPage() {
       title: basic?.title || "Untitled Lease",
       leaseType: basic?.lease_type || "N/A",
       propertyAddress:
-        `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${prem?.property_state || ""} ${
-          prem?.property_zip || ""
-        }`.trim() || "—",
+        `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${prem?.property_state || ""} ${prem?.property_zip || ""
+          }`.trim() || "—",
       landlordName: tpl?.header?.landlord_name || basic?.landlord_legal_name || "N/A",
       tenantName: tpl?.header?.tenant_name || basic?.tenant_legal_name || "N/A",
     };
   }, [currentLease]);
 
   // Filter categories based on search + status
-const filteredClausesData = useMemo(() => {
-  const q = searchQuery.trim().toLowerCase();
-  const status = filterStatus.toLowerCase();
+  const filteredClausesData = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const status = filterStatus.toLowerCase();
 
-  const filteredCategories: Record<string, any[]> = {};
-  const filteredKeys: string[] = [];
+    const filteredCategories: Record<string, any[]> = {};
+    const filteredKeys: string[] = [];
 
-  // If nothing to filter, return as-is
-  if (!clausesData || !clausesData.allCategories?.length) {
-    return { categories: {}, allCategories: [] };
-  }
+    // If nothing to filter, return as-is
+    if (!clausesData || !clausesData.allCategories?.length) {
+      return { categories: {}, allCategories: [] };
+    }
 
-  clausesData.allCategories.forEach((key) => {
-    const clauses = (clausesData.categories[key] || []).filter((c) => {
-      const matchesStatus =
-        status === "all" ? true : (c.status || "").toLowerCase() === status;
+    clausesData.allCategories.forEach((key) => {
+      const clauses = (clausesData.categories[key] || []).filter((c) => {
+        const matchesStatus =
+          status === "all" ? true : (c.status || "").toLowerCase() === status;
 
-      if (!matchesStatus) return false;
+        if (!matchesStatus) return false;
 
-      if (!q) return true;
+        if (!q) return true;
 
-      // Search across a few helpful fields
-      const haystack = `${c.title ?? ""} ${c.details ?? ""} ${c.category ?? ""} ${c.risk_level ?? ""} ${c.id ?? ""}`.toLowerCase();
-      return haystack.includes(q);
+        // Search across a few helpful fields
+        const haystack = `${c.title ?? ""} ${c.details ?? ""} ${c.category ?? ""} ${c.risk_level ?? ""} ${c.id ?? ""}`.toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (clauses.length > 0) {
+        filteredCategories[key] = clauses;
+        filteredKeys.push(key);
+      }
     });
 
-    if (clauses.length > 0) {
-      filteredCategories[key] = clauses;
-      filteredKeys.push(key);
-    }
-  });
-
-  return { categories: filteredCategories, allCategories: filteredKeys };
-}, [clausesData, searchQuery, filterStatus]);
+    return { categories: filteredCategories, allCategories: filteredKeys };
+  }, [clausesData, searchQuery, filterStatus]);
 
 
   const handleSectionClick = (categoryName: string) => {
@@ -163,7 +162,6 @@ const filteredClausesData = useMemo(() => {
                 </p>
               </div>
               <div className="flex gap-3">
-
                 <button
                   onClick={handleUpload}
                   className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -198,32 +196,57 @@ const filteredClausesData = useMemo(() => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
-            {filteredClausesData.allCategories.map((categoryKey) => (
-              <div
-                key={categoryKey}
-                onClick={() => handleSectionClick(categoryKey)}
-                className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md hover:border-gray-300 transition-all cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-lg font-semibold text-gray-900">{categoryKey}</h2>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {filteredClausesData.categories[categoryKey].length} clauses
-                    </p>
-                  </div>
-                  <ChevronRight className="w-6 h-6 text-gray-400" />
-                </div>
-              </div>
-            ))}
-          </div>
+          {/* CATEGORY LIST AS TABLE */}
+          <div className="mt-6 bg-white rounded-lg border border-gray-200 overflow-hidden">
 
-          {clausesData.allCategories.length === 0 && (
-            <div className="text-center py-12">
-              <FileText className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <p className="text-gray-600">No clause categories found in this lease.</p>
-            </div>
-          )}
+            {filteredClausesData.allCategories.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-gray-50 text-xs font-semibold text-gray-500">
+                    <tr>
+                      <th className="px-6 py-3 text-left">Clause Category</th>
+                      <th className="px-6 py-3 text-left">Total Clauses</th>
+                      <th className="px-6 py-3 text-right">Open</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {filteredClausesData.allCategories.map((categoryKey) => {
+                      const count =
+                        filteredClausesData.categories[categoryKey]?.length || 0;
+
+                      return (
+                        <tr
+                          key={categoryKey}
+                          onClick={() => handleSectionClick(categoryKey)}
+                          className="cursor-pointer hover:bg-gray-50 transition-colors"
+                        >
+                          <td className="px-6 py-3 align-middle">
+                            <div className="font-medium text-gray-900">
+                              {categoryKey}
+                            </div>
+                            <div className="text-xs text-gray-500">
+                              Click to review clauses
+                            </div>
+                          </td>
+                          <td className="px-6 py-3 align-middle text-gray-700">
+                            {count}
+                          </td>
+                          <td className="px-6 py-3 align-middle text-right">
+                            <div className="inline-flex items-center text-xs font-medium text-blue-600">
+                              View details
+                              <ChevronRight className="w-4 h-4 ml-1" />
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              ""
+            )}
+          </div>
         </div>
       </div>
     </DashboardLayout>

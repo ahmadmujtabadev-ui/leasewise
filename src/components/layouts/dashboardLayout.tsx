@@ -13,6 +13,7 @@ import StorageIcon from '@/icons/storage.svg'
 import SettingIcon from '@/icons/setting.svg'
 import LIcon from '@/icons/logout-icon.svg'
 import DashboardIcon from '@/icons/dashboard-icon.svg'
+import ReviewLeaase from '@/icons/lease-review.svg'
 
 import { userLogout } from "../../redux/slices/userSlice";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
@@ -30,11 +31,10 @@ type NavItem = { name: string; href: string; icon: IconType };
 const NAV_TENANT: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
   { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
-  { name: "Upload Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
-  { name: "Leases", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
-  { name: "Assignments", href: "/dashboard/pages/assignments", icon: terminateLeaseIcon as unknown as IconType },
-
+  { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
+  { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
+  { name: "Assignments", href: "/dashboard/pages/assignments", icon: terminateLeaseIcon as unknown as IconType },
 
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon as unknown as IconType },
 
@@ -46,10 +46,10 @@ const NAV_TENANT: NavItem[] = [
 const NAV_LANDLORD: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
   { name: "Letter of Intents", href: "/landlordDashboard/pages/letterofIntent", icon: LoiIcon as unknown as IconType },
-  { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
-  { name: "Upload Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
-  { name: "Leases", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
-  { name: "Upload Lease", href: "/dashboard/landlord/requests", icon: uploadLeaseIcon as unknown as IconType },
+  { name: "Draft LOI", href: "/dashboard/pages/start", icon: LoiIcon },
+  { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
+  { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
+  // { name: "Upload Lease", href: "/dashboard/landlord/requests", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Legal Notices", href: "/dashboard/pages/billings", icon: eSignIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/tenantStorage", icon: BillingIcon as unknown as IconType },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon as unknown as IconType },
@@ -93,9 +93,13 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return DashboardIcon;
       case "LOI":
         return LoiIcon;
-      case "Upload Lease":
-        return uploadLeaseIcon;
-      case "Leases":
+         case "Draft LOI":
+        return ReviewLeaase;
+      case "Letter of Intents":
+        return LoiIcon;
+      case "Draft Lease":
+        return ReviewLeaase;
+      case "Lease Review":
         return leaseIcon;
       case "E-Signature":
         return eSignIcon;

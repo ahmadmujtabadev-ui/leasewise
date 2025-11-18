@@ -36,20 +36,14 @@ interface Props {
 
 const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
   const { currentStep, nextStep, prevStep, isStepComplete, steps, jumpToStep } = useFormStepper();
-
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const [initialData, setInitialData] = useState<LeaseFormValues | null>(null);
-
-  // Optional AI-related controls to satisfy <FormHeader> props (no-ops by default)
   const [aiEnabled] = useState(false);
   const [, setShowAiModal] = useState(false);
   const [applyingAI] = useState(false);
-
-  // Prevent double submit
   const isSubmittingRef = useRef(false);
-  // Prevent double draft-save
   const isSavingRef = useRef(false);
 
   const STEP_TITLES: Record<number, string> = {
@@ -85,7 +79,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
   const dispatch = useAppDispatch();
   const router = useRouter();
 
-  // On create, clear any session lease id
   useEffect(() => {
     if (mode === 'create') {
       clearLeaseIdInSession();
@@ -93,7 +86,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
     }
   }, [mode]);
 
-  // On edit, load initial data
   useEffect(() => {
     if (mode === 'edit' && leaseId) {
       (async () => {
@@ -108,13 +100,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
     }
   }, [mode, leaseId, dispatch]);
 
-  // Final submit (Submitted)
   const handleSubmit = async (formValues: LeaseFormValues) => {
     if (isSubmittingRef.current) {
       console.log('Already submitting, ignoring duplicate request');
       return;
     }
-
     try {
       isSubmittingRef.current = true;
       setSubmitting(true);
@@ -125,6 +115,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
       const storedLeaseId = getLeaseIdFromSession();
       const effectiveLeaseId = storedLeaseId || leaseId || undefined;
       const apiPayload = normalizeLease(formValues, effectiveLeaseId);
+      console.log("apiPayload", apiPayload)
 
       Toast.fire({
         icon: 'info',
@@ -141,7 +132,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
         `${API_ENDPOINT}/leases/submit`,
         { ...apiPayload, submit_status: 'Submitted' },
         {
-          timeout: 660000, // 11 minutes
+          timeout: 660000, 
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
@@ -173,13 +164,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
     }
   };
 
-  // Save as Draft (same endpoint as submit; just submit_status = "Draft")
   const saveAsDraft = async (formValues: LeaseFormValues) => {
     if (isSavingRef.current) {
       console.log('Already saving draft, ignoring duplicate request');
       return;
     }
-
     try {
       isSavingRef.current = true;
       setSaving(true);
@@ -203,10 +192,9 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
 
       const response = await axios.post(
         `${API_ENDPOINT}/leases/submit`,
-        { ...draftPayload, submitted_status: 'Draft' },
+        { ...draftPayload, submit_status: 'Draft' },
         {
-          // Draft usually faster; keep a decent timeout
-          timeout: 180000, // 3 minutes
+          timeout: 180000, 
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
@@ -220,8 +208,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
 
       setLastSaved(new Date().toLocaleTimeString());
 
-      // Stay on the same page so the user can continue editing
-      // If you prefer redirect, uncomment:
       router.push({ pathname: '/dashboard/pages/uploadLeaseform', query: { success: 'lease_draft_saved' } });
     } catch (error: any) {
       console.error('Failed to save draft:', error);

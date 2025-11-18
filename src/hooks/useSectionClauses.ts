@@ -36,18 +36,21 @@ export const useSectionClauses = (
   const clausesData = useMemo(() => {
     return parseClausesData(currentLease);
   }, [currentLease]);
+  console.log("clauseData", clausesData)
 
   const displayClauses = useMemo(() => {
     if (clausesData.categories[section]) {
       return clausesData.categories[section];
     }
-
     const matchedKey = clausesData.allCategories.find(
       key => key.toLowerCase() === section.toLowerCase()
     );
 
+    
     return matchedKey ? clausesData.categories[matchedKey] : [];
   }, [clausesData, section]);
+
+
 
   const title = section || 'Lease Clauses';
 

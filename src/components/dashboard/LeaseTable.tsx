@@ -201,8 +201,8 @@ const RowActionMenu: React.FC<{
 export const LeaseTable: React.FC<LeaseTableProps> = ({
   leases,
   isLoading,
-  onViewAll,
-  onAddNew,
+  // onViewAll,
+  // onAddNew,
 }) => {
   const dispatch = useAppDispatch()
   const router = useRouter();
@@ -311,7 +311,7 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
       {/* Header */}
       <div className="px-6 py-5 border-gray-100 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900">My Leases</h2>
-        <div className="flex items-center gap-2">
+        {/* <div className="flex items-center gap-2">
           {onAddNew && (
             <button
               onClick={onAddNew}
@@ -328,7 +328,7 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
               View All
             </button>
           )}
-        </div>
+        </div> */}
       </div>
 
       {/* Global Loading Overlay - shows when downloading */}

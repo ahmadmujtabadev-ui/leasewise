@@ -36,7 +36,7 @@ export interface LeaseData {
   termDisplay?: string;
   startDate?: string | number | Date;
   endDate?: string | number | Date;
-  rentAmount?:  number;
+  rentAmount?: number;
   securityDeposit?: string;
   BASIC_INFORMATION?: {
     landlord_legal_name?: string;
@@ -87,11 +87,13 @@ export interface LeaseData {
   };
   clauses?: Record<string, Clause> | Clause[];
 }
-
 export interface LeaseFormValues {
   title: string;
   addFileNumber: boolean;
   lease_type: string;
+  lease_type_other: string;
+  tenant_trade_name: string,
+
 
   landlordId: string;
   landlordName: string;
@@ -149,13 +151,14 @@ export interface LeaseFormValues {
   lease_structure: string;
   gross_estimate_amount: number;
 
-  cam_include_exclude: string;
-  management_fee_cap_percent: number | string;
-  capital_amortization_rules: string;
+  // cam_include_exclude: string;
+  // management_fee_cap_percent: number | string;
+  // capital_amortization_rules: string;
+  cam_covers_taxes_insurance: string;
 
   est_cam_per_sf: number | string;
   est_taxes_per_sf: number | string;
-  est_insurance_per_sf: number | string;
+  // est_insurance_per_sf: number | string;
   nnn_est_annual: number | string;
 
   insurance_party_cgl: string;
@@ -176,6 +179,7 @@ export interface LeaseFormValues {
   maintenance_special_equipment: "landlord" | "tenant" | "";
 
   hvac_contract_required: boolean;
+  hvac_contract_months: number | string; // new
 
   service_hours: string;
   vent_hood: boolean;
@@ -207,11 +211,7 @@ export interface LeaseFormValues {
   ltp_terms_window_days: number | string;
   ltp_notes: string;
 
-  subordination_automatic: string;
-  non_disturbance_required: string;
-  nondisturbance_condition: string;
-  estoppel_delivery_days: number | string;
-
+  snda_required: boolean;
   exhibits: Array<{
     title: string;
     notes?: string;
@@ -226,6 +226,7 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   title: "",
   addFileNumber: false,
   lease_type: "",
+  tenant_trade_name: "",
   landlordId: "",
   landlordName: "",
   landlordEmail: "",
@@ -242,7 +243,7 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   tenant_city: "",
   tenant_state: "",
   tenant_zip: "",
-
+  lease_type_other: "",
   premisses_property_address_S1: "",
   premisses_property_address_S2: "",
   premisses_property_city: "",
@@ -254,7 +255,7 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   outdoor_size: "",
   exclusive_parking_spaces: false,
   reserved_spaces: "",
-  base_rent_schedule:"",
+  base_rent_schedule: "",
 
   initial_term_years: "",
   delivery_condition: "",
@@ -272,12 +273,13 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
 
   lease_structure: "",
   gross_estimate_amount: 0,
-  cam_include_exclude: "",
-  management_fee_cap_percent: "",
-  capital_amortization_rules: "",
+  // cam_include_exclude: "",
+  // management_fee_cap_percent: "",
+  // capital_amortization_rules: "",
+  cam_covers_taxes_insurance: "",
   est_cam_per_sf: "",
   est_taxes_per_sf: "",
-  est_insurance_per_sf: "",
+  // est_insurance_per_sf: "",
   nnn_est_annual: "",
   audit_right: false,
 
@@ -298,6 +300,7 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   maintenance_special_equipment: "",
 
   hvac_contract_required: false,
+  hvac_contract_months: "", // new
   service_hours: "",
   vent_hood: false,
   grease_trap: false,
@@ -324,10 +327,7 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   ltp_yes: "",
   ltp_terms_window_days: "",
   ltp_notes: "",
-  subordination_automatic: "",
-  non_disturbance_required: "",
-  nondisturbance_condition: "",
-  estoppel_delivery_days: "",
+  snda_required: false,
   exhibits: [],
   confidentiality_required: false,
 };

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { CheckCircle, Bell } from 'lucide-react';
 
 export const AIBenefits: React.FC = () => (
-    <div className="bg-blue-50 rounded-lg border border-blue-200 p-4 sm:p-6">
+    <div className="bg-[#DBEAFE] rounded-lg border border-blue-200 p-4 sm:p-6">
         <h2 className="text-lg sm:text-xl font-semibold text-blue-900 mb-4 flex items-center">
             <Image alt="ai" src="/ai.png" height={30} width={30} className='mr-3 flex-shrink-0' />
             <span className="flex-1">AI Processing Benefits</span>

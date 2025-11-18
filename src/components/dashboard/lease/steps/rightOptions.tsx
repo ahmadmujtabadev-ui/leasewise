@@ -135,7 +135,7 @@ export const UseHoursExclusivesSection = () => {
                 name="cotenancy_applicable"
                 className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
               />
-            <span className="text-sm font-medium">Co-tenancy Applies (Retail)</span>
+              <span className="text-sm font-medium">Co-tenancy Applies (Retail)</span>
             </label>
 
             {values.cotenancy_applicable && (
@@ -179,28 +179,38 @@ export const UseHoursExclusivesSection = () => {
         <div className="border border-gray-300 rounded-lg p-6 space-y-6">
           <h4 className="font-semibold">Options & Special Rights</h4>
 
-          {/* ROFR only (no ROFO; scope mentions demised premises) */}
+          {/* ROFR only (no ROFO; now shows Term window when Yes) */}
           <div className="space-y-3">
             <label className="block text-sm font-medium">
               Right of First Refusal (ROFR)?
             </label>
+
             <div className="flex flex-wrap gap-6">
-              <label className="flex items-center gap-2"><Field type="radio" name="rofr_yes" value="No" /><span>No</span></label>
-              <label className="flex items-center gap-2"><Field type="radio" name="rofr_yes" value="Yes" /><span>Yes</span></label>
+              <label className="flex items-center gap-2">
+                <Field type="radio" name="rofr_yes" value="No" />
+                <span>No</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <Field type="radio" name="rofr_yes" value="Yes" />
+                <span>Yes</span>
+              </label>
             </div>
+
             {values.rofr_yes === "Yes" && (
               <div>
-                <label className="block text-sm font-medium mb-2">ROFR Scope</label>
+                <label className="block text-sm font-medium mb-2">
+                  Term window (Months)
+                </label>
                 <Field
-                  as="textarea"
-                  rows={2}
-                  name="rofr_scope"
-                  placeholder="e.g., Applies to Tenant’s demised premises / immediately adjacent space per LL’s bona fide offer"
+                  name="rofr_scope" // keep same field name, mapped already in normalizeLease
+                  type="number"
+                  placeholder="e.g., 30"
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                 />
               </div>
             )}
           </div>
+
 
           {/* Lease-to-Purchase (keep; replaces separate Purchase Option) */}
           <div className="space-y-3">
@@ -212,7 +222,7 @@ export const UseHoursExclusivesSection = () => {
             {values.ltp_yes === "Yes" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Terms Window (days)</label>
+                  <label className="block text-sm font-medium mb-2">Terms Window (Months)</label>
                   <Field
                     name="ltp_terms_window_days"
                     type="number"
@@ -220,16 +230,18 @@ export const UseHoursExclusivesSection = () => {
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2">Notes (optional)</label>
+                {/* <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Term window (Months)
+                  </label>
                   <Field
-                    as="textarea"
-                    rows={2}
+                    type="number"
                     name="ltp_notes"
-                    placeholder="e.g., Portion of base rent credited to price cap"
+                    placeholder="e.g., 30"
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
-                </div>
+                </div> */}
+
               </div>
             )}
           </div>
@@ -292,58 +304,20 @@ export const UseHoursExclusivesSection = () => {
           </div>
         </div>
 
-        {/* Subordination / SNDA / Estoppel (kept) */}
+        {/* SNDA Section */}
         <div className="border border-gray-300 rounded-lg p-6 space-y-6">
-          <h4 className="font-semibold">Subordination / SNDA / Estoppel</h4>
+          <h4 className="font-semibold">SNDA</h4>
 
-          <div className="space-y-2">
-            <label className="block text-sm font-medium">Subordination to current/future mortgages?</label>
-            <div className="flex gap-6">
-              <label className="flex items-center gap-2">
-                <Field type="radio" name="subordination_automatic" value="No" />
-                <span>No</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <Field type="radio" name="subordination_automatic" value="Yes" />
-                <span>Yes (default)</span>
-              </label>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <label className="block text-sm font-medium">Non-disturbance required?</label>
-            <div className="flex gap-6">
-              <label className="flex items-center gap-2">
-                <Field type="radio" name="non_disturbance_required" value="No" />
-                <span>No</span>
-              </label>
-              <label className="flex items-center gap-2">
-                <Field type="radio" name="non_disturbance_required" value="Yes" />
-                <span>Yes</span>
-              </label>
-            </div>
-            {values.non_disturbance_required === "Yes" && (
-              <div>
-                <label className="block text-sm font-medium mb-1">Lender NDS condition</label>
-                <Field
-                  name="nondisturbance_condition"
-                  placeholder="e.g., So long as Tenant is not in default, possession honored"
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
-              </div>
-            )}
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-1">Estoppel delivery window (days)</label>
+          <label className="flex items-center gap-3">
             <Field
-              name="estoppel_delivery_days"
-              type="number"
-              placeholder="10"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              type="checkbox"
+              name="snda_required"
+              className="w-5 h-5 text-blue-600 rounded focus:ring-2 focus:ring-blue-500"
             />
-          </div>
+            <span className="text-sm font-medium">Subordination Non Disturbance Agreement</span>
+          </label>
         </div>
+
 
         {/* Exhibits (attach only; not editable) */}
         <ExhibitsRepeater />

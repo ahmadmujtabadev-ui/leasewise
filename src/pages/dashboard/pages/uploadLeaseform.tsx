@@ -9,7 +9,6 @@ import Config from '@/config/index';
 import ls from 'localstorage-slim';
 
 import { FileData } from '@/types/loi';
-import { PageHeader } from '@/components/uploadLeaseForm/PageHeader';
 import { FileUpload } from '@/components/uploadLeaseForm/FileUpload';
 import { UploadedFiles } from '@/components/uploadLeaseForm/UploadedFile';
 import { ContextForm } from '@/components/uploadLeaseForm/ContextForm';
@@ -27,8 +26,8 @@ import { selectLease } from '@/redux/slices/leaseSlice';
 
 type UploadFormValues = {
   title: string;
-  leaseId: string;     
-  leaseTitle: string; 
+  leaseId: string;
+  leaseTitle: string;
 };
 
 type LeaseDraft = {
@@ -81,7 +80,6 @@ const UploadLeaseForm: React.FC = () => {
         row.title ??
         'Untitled Lease';
 
-      // Use parentheses to avoid TS5076, then allow empty-string fallback with ||
       const propertyAddressCandidate =
         row.propertyAddress ??
         row.property_address ??
@@ -195,54 +193,127 @@ const UploadLeaseForm: React.FC = () => {
 
   return (
     <DashboardLayout>
-      <button
+      {/* <button
         className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
         onClick={goCreate}
       >
         <Plus className="w-4 h-4" />
         Add Lease
-      </button>
+      </button> */}
 
-      <div className="flex items-center justify-between mt-6">
-        <PageHeader />
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 mt-6">
+        <div className="flex items-start gap-4">
+          <div className="bg-blue-500 rounded-lg p-3 flex-shrink-0">
+            <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+          <div className="flex-1">
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">Upload LOI Document</h2>
+            <p className="text-gray-600">Upload your lease document and let our AI analyze the terms and conditions automatically.</p>
+            <div className="flex flex-wrap gap-4 mt-4">
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>Supported formats: PDF, DOCX</span>
+              </div>
+              <div className="flex items-center gap-2 text-sm text-gray-600">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                </svg>
+                <span>AI-powered analysis included</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div className="w-full max-w-7xl xl:max-w-none mt-6 mx-auto px-4 sm:px-0">
         <Formik<UploadFormValues> initialValues={initialValues} onSubmit={handleSubmit}>
           {({ setFieldValue, isSubmitting }: FormikProps<UploadFormValues>) => (
             <Form>
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                <div className="xl:col-span-2 space-y-6">
-                  <FileUpload
-                    uploadedFile={uploadedFile}
-                    setUploadedFile={setUploadedFile}
-                    setFieldValue={setFieldValue}
-                  />
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div className="lg:col-span-2 space-y-6">
+                  <div className="bg-white rounded-lg shadow-sm p-6">
+                    <div className="flex items-start gap-3 mb-6">
+                      <div className="bg-blue-100 rounded p-2 flex-shrink-0">
+                        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-semibold text-gray-900">Upload Document</h3>
+                        <p className="text-sm text-gray-600 mt-1">Upload your lease document and let our AI analyze the terms and conditions automatically.</p>
+                      </div>
+                    </div>
 
-                  {uploadedFile && (
-                    <UploadedFiles
-                      uploadedFile={uploadedFile}
-                      setUploadedFile={setUploadedFile}
-                      setFieldValue={setFieldValue}
-                      check={false}
-                    />
-                  )}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-4">
+                        <FileUpload
+                          uploadedFile={uploadedFile}
+                          setUploadedFile={setUploadedFile}
+                          setFieldValue={setFieldValue}
+                        />
+
+                        {uploadedFile && (
+                          <UploadedFiles
+                            uploadedFile={uploadedFile}
+                            setUploadedFile={setUploadedFile}
+                            setFieldValue={setFieldValue}
+                            check={false}
+                          />
+                        )}
+
+                        <div className="pt-4 border-t border-gray-200  ">
+                          <div className="text-center text-sm text-gray-600 mb-3">Or</div>
+                          <ContextForm />
+                        </div>
+                      </div>
+
+                      <div className="space-y-4 h-full">
+                        <div className="h-full rounded-2xl border border-gray-200 bg-white px-6 py-6 flex flex-col items-center justify-center text-center">
+                          <h4 className="text-sm font-semibold text-gray-900 mb-3">
+                            Or draft a lease from scratch
+                          </h4>
+
+                          <button
+                            type="button"
+                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
+                            onClick={goCreate}
+                          >
+                            <Plus className="w-4 h-4" />
+                            Draft Lease
+                          </button>
+
+                          <p className="text-xs text-gray-500 mt-3 max-w-xs">
+                            Use the guided form to create a new lease without uploading any documents.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="space-y-6">
-                  <ContextForm />
+                  <div className="flex items-start gap-3 mb-4">
+                  </div>
                   <AIBenefits />
+
+                  <div className="flex items-start gap-3 mb-4">
+                  </div>
                   <HelpSection />
                 </div>
               </div>
 
-              <SubmitButton isSubmitting={isSubmitting} />
+              <div className="mt-6 flex justify-end">
+                <SubmitButton isSubmitting={isSubmitting} />
+              </div>
             </Form>
           )}
         </Formik>
       </div>
 
-      {/* Draft Leases List */}
       <div className="bg-white rounded-lg shadow-sm mt-8 overflow-hidden">
         <div className="border-b p-6">
           <h2 className="text-xl font-semibold text-gray-900">My Draft Leases</h2>
@@ -256,12 +327,10 @@ const UploadLeaseForm: React.FC = () => {
           <div className="px-6 py-8 text-center text-sm text-gray-500">Loading drafts…</div>
         ) : (
           <>
-            {/* Desktop */}
             <div className="hidden md:block overflow-x-auto min-w-[880px]">
               <DraftLeasesList items={drafts} onView={openDetail} onEdit={onEdit} />
             </div>
 
-            {/* Mobile */}
             <div className="md:hidden divide-y divide-gray-200">
               {drafts?.length ? (
                 drafts.map((d) => (
@@ -340,7 +409,6 @@ const UploadLeaseForm: React.FC = () => {
   );
 };
 
-/** Desktop list (table-like) for Draft Leases */
 function DraftLeasesList({
   items,
   onView,

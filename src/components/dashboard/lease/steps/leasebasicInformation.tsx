@@ -2,8 +2,9 @@
 
 // components/steps/BasicInformationStep.tsx
 import React from 'react';
-import { Field, ErrorMessage } from 'formik';
+import { Field, ErrorMessage, useFormikContext } from 'formik';
 import { Info } from 'lucide-react';
+import { LeaseFormValues } from '@/types/lease';
 
 const US_STATES = [
   "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
@@ -14,6 +15,7 @@ const US_STATES = [
 ];
 
 export const BasicInformationStep: React.FC = () => {
+  const { values } = useFormikContext<LeaseFormValues>();
 
   return (
     <div className="space-y-6">
@@ -39,6 +41,7 @@ export const BasicInformationStep: React.FC = () => {
           <ErrorMessage name="title" component="div" className="text-red-500 text-sm mt-1" />
         </div>
 
+
         <div>
           <label className="block text-sm font-medium mb-2">Lease Type *</label>
           <Field
@@ -50,9 +53,55 @@ export const BasicInformationStep: React.FC = () => {
             <option value="Office">Office</option>
             <option value="Retail">Retail</option>
             <option value="Industrial">Industrial</option>
+            <option value="Deli">Deli</option>
+            <option value="Food Truck">Food Truck</option>
+            <option value="Gas Station">Gas Station</option>
+            <option value="Grazing Animal">Grazing</option>
+            <option value="Restaurant">Restaurant</option>
+            <option value="Shopping Center">Shopping Center</option>
             <option value="Other">Other</option>
           </Field>
-          <ErrorMessage name="lease_type" component="div" className="text-red-500 text-sm mt-1" />
+          <ErrorMessage
+            name="lease_type"
+            component="div"
+            className="text-red-500 text-sm mt-1"
+          />
+
+          {values.lease_type === "Other" && (
+            <div className="mt-3">
+              <label className="block text-sm font-medium mb-2">
+                Other Lease Type *
+              </label>
+              <Field
+                type="text"
+                name="lease_type_other"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                placeholder="Enter other lease type"
+              />
+              <ErrorMessage
+                name="lease_type_other"
+                component="div"
+                className="text-red-500 text-sm mt-1"
+              />
+            </div>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium mb-2">
+            Trade Name
+          </label>
+          <Field
+            name="tenant_trade_name"
+            type="text"
+            placeholder="e.g., Sugar Creek Dental Care"
+            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+          />
+          <ErrorMessage
+            name="tenant_trade_name"
+            component="div"
+            className="text-red-500 text-sm mt-1"
+          />
         </div>
 
         {/* Optional: automatic file number */}

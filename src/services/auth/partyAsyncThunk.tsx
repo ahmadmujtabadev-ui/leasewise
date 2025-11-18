@@ -14,7 +14,7 @@ export const fetchLandlordsAsync = createAsyncThunk<
   void,
   { rejectValue: string }
 >("party/fetch-landlords", async (_, { rejectWithValue }) => {
-  try {
+  try {   
     const res = await authBaseService.getAllLandlords();
     // ✔ pull out the array
     const list = res?.data?.landlords ?? [];

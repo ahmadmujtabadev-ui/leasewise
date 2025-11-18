@@ -36,12 +36,14 @@ export const ClauseCard: React.FC<ClauseCardProps> = ({
     }
   };
 
+  console.log("clause", clause)
+
   return (
     <div onClick={handleClick} className="border hover:border-[#EFF6FF] border-gray-200 rounded-lg p-4 hover:shadow-md hover:bg-[#EFF6FF] transition-all cursor-pointer">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-gray-900 mb-1">
-            {clause.current_version || clause.clause_details ||  clause.title || clause.name || "Untitled Clause"}
+            {  clause.id || clause.current_version || clause.clause_details || clause.name || "Untitled Clause"}
           </h3>
           <p className="text-sm text-gray-700 leading-relaxed">
           {/* {clause.clause_details || clause.current_version} */}

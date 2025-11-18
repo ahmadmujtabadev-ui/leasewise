@@ -141,7 +141,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         >
           {({ values, isValid, validateForm }) => (
             <Form>
-              <FormHeader
+              {/* <FormHeader
                 mode={mode}
                 onSaveDraft={() => saveAsDraft(values)}
                 isLoading={saving}
@@ -149,7 +149,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                 aiEnabled={false}
                 onOpenAi={() => { }}
                 aiBusy={false}
-              />
+              /> */}
 
               <StepperNavigation
                 steps={stepTitles}
