@@ -244,22 +244,9 @@ export default function LeaseDetailPage() {
                 </table>
               </div>
             ) : (
-              <div className="px-6 py-10 text-center text-sm text-gray-600">
-                <FileText className="w-8 h-8 text-gray-400 mx-auto mb-3" />
-                <p>No clause categories found for the current filters.</p>
-              </div>
+              ""
             )}
           </div>
-
-          {/* Original empty-state check can be removed or kept as a safety fallback */}
-          {clausesData.allCategories.length === 0 && (
-            <div className="text-center py-12">
-              <FileText className="w-12 h-12 text-gray-400 mx-auto mb-3" />
-              <p className="text-gray-600">
-                No clause categories found in this lease.
-              </p>
-            </div>
-          )}
         </div>
       </div>
     </DashboardLayout>

@@ -26,7 +26,6 @@ export const useSectionClauses = (
     const decoded = Array.isArray(raw) ? raw[0] : raw || "";
     return decodeURIComponent(decoded);
   }, [sectionType]);
-  console.log("section", section)
 
   useEffect(() => {
     if (!router.isReady || !id) return;
@@ -46,13 +45,11 @@ export const useSectionClauses = (
     const matchedKey = clausesData.allCategories.find(
       key => key.toLowerCase() === section.toLowerCase()
     );
-    console.log("99",matchedKey)
 
     
     return matchedKey ? clausesData.categories[matchedKey] : [];
   }, [clausesData, section]);
 
-      console.log("55",displayClauses)
 
 
   const title = section || 'Lease Clauses';

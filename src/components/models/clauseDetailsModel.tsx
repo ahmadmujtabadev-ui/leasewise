@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // src/components/models/ClauseDetailsModel.tsx
 "use client";
 
@@ -29,7 +31,7 @@ export type ClauseHistoryEntry = {
 
 type Props = {
   onClose: () => void;
-  clause: any;                     // <- keep loose, we just read fields
+  clause: any;                  
   history?: ClauseHistoryEntry;
 
   onApprove?: () => void;
@@ -37,8 +39,8 @@ type Props = {
 
   onSaveCurrentVersion?: (text: string) => Promise<boolean | void>;
   onAddComment?:
-    | ((text: string) => Promise<ClauseHistoryComment | undefined>)
-    | ((text: string) => ClauseHistoryComment | undefined);
+  | ((text: string) => Promise<ClauseHistoryComment | undefined>)
+  | ((text: string) => ClauseHistoryComment | undefined);
 };
 
 export default function ClauseDetailsModel({
@@ -63,15 +65,12 @@ export default function ClauseDetailsModel({
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  // ---- DATA MAPPING -------------------------------------------------
 
-  // status / risk
   const displayStatus =
     history?.status ?? clause.status ?? "Pending";
   const displayRisk =
     history?.risk ?? clause.risk ?? "Low";
 
-  // Original clause text
   const originalText =
     history?.clause_details ??
     clause.clause_details ??
@@ -80,7 +79,6 @@ export default function ClauseDetailsModel({
     clause.currentVersion ??
     "—";
 
-  // AI suggested
   const aiSuggested =
     history?.ai_suggested_clause_details ??
     clause.ai_suggested_clause_details ??
@@ -88,12 +86,11 @@ export default function ClauseDetailsModel({
     clause.ai_suggested_clause_details_landlord ??
     "—";
 
-  // Current version (editable column)
   const initialCurrent =
     history?.current_version ??
     clause.current_version ??
     clause.currentVersion ??
-    clause.clause_details ?? // fallback: same as original
+    clause.clause_details ?? 
     "";
 
   const aiScore =
@@ -101,14 +98,19 @@ export default function ClauseDetailsModel({
       ? `${Math.round(history.ai_confidence_score * 100)}%`
       : undefined;
 
-  // comments
-  const initialComments = useMemo<ClauseHistoryComment[]>(
-    () => (Array.isArray(history?.comment) ? history!.comment : []),
+  // const initialComments = useMemo<ClauseHistoryComment[]>(
+  //   () => (Array.isArray(history?.comment) ? history!.comment : []),
+  //   [history]
+  // );
+
+  const allcomments = useMemo<ClauseHistoryComment[]>(
+    () => (Array.isArray(clause?.comments) ? clause!.comments : []),
     [history]
   );
-  const [localComments, setLocalComments] =
-    useState<ClauseHistoryComment[]>(initialComments);
-  useEffect(() => setLocalComments(initialComments), [initialComments]);
+
+  // const [localComments, f] =
+  //   useState<ClauseHistoryComment[]>(initialComments);
+  // useEffect(() => setLocalComments(initialComments), [initialComments]);
 
   const [currentText, setCurrentText] =
     useState<string>(initialCurrent);
@@ -125,16 +127,14 @@ export default function ClauseDetailsModel({
 
   const hasUnsaved = currentText !== initialCurrentRef.current;
 
-  // ---- HANDLERS -----------------------------------------------------
-
   const handleSubmitComment = async () => {
     const text = commentText.trim();
     if (!text || !onAddComment) return;
     setSubmitting(true);
     try {
-      const created = await onAddComment(text);
-      if (created) setLocalComments((prev) => [...prev, created]);
+      await onAddComment(text);
       setCommentText("");
+      onClose()
     } finally {
       setSubmitting(false);
     }
@@ -147,6 +147,7 @@ export default function ClauseDetailsModel({
       await onSaveCurrentVersion(currentText);
       initialCurrentRef.current = currentText;
       setIsEditing(false);
+      // onClose()
     } finally {
       setIsSaving(false);
     }
@@ -190,8 +191,6 @@ export default function ClauseDetailsModel({
     }
   };
 
-  // ---- RENDER -------------------------------------------------------
-
   const title =
     clause.name ??
     clause.title ??
@@ -210,7 +209,6 @@ export default function ClauseDetailsModel({
           className="bg-white rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Header bar (matches design) */}
           <div className="flex items-center justify-between p-4 border-b border-gray-200">
             <div>
               <h2 className="text-lg font-semibold">
@@ -244,9 +242,7 @@ export default function ClauseDetailsModel({
             </button>
           </div>
 
-          {/* Body */}
           <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)] space-y-6">
-            {/* 3 columns: Original / AI / Current */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
                 <h3 className="font-medium text-gray-900 mb-2">
@@ -315,21 +311,20 @@ export default function ClauseDetailsModel({
               </div>
             </div>
 
-            {/* Comments + Accept AI */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-medium text-gray-900">
-                  Comments ({localComments.length})
+                  Comments ({clause.comments.length})
                 </h3>
               </div>
 
               <div className="space-y-3">
-                {localComments.length === 0 && (
+                {clause.comments.length === 0 && (
                   <div className="text-sm text-gray-500">
                     No comments yet.
                   </div>
                 )}
-                {localComments.map((cm, i) => (
+                {allcomments.map((cm, i) => (
                   <div
                     key={`${cm.created_at ?? i}-${i}`}
                     className="border border-gray-200 rounded p-3"
@@ -341,8 +336,8 @@ export default function ClauseDetailsModel({
                       {cm.author ? cm.author : "by System"}
                       {cm.created_at
                         ? ` • ${new Date(
-                            cm.created_at
-                          ).toLocaleString()}`
+                          cm.created_at
+                        ).toLocaleString()}`
                         : ""}
                     </div>
                   </div>
@@ -387,7 +382,6 @@ export default function ClauseDetailsModel({
               )}
             </div>
 
-            {/* Footer actions */}
             <div className="flex justify-end mt-2 space-x-3">
               <button
                 className="flex items-center px-4 py-2 border border-red-500 text-red-600 rounded-md hover:bg-red-50 text-sm"

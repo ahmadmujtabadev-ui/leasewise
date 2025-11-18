@@ -18,6 +18,7 @@ export const addBulletCommentAsync = createAsyncThunk<
 >("clause/bullet/comment", async ({ leaseId, ...payload }, { rejectWithValue }) => {
   try {
     setToken();
+    console.log("payload", payload)
     const res = await clauseBaseService.addBulletComment(leaseId, payload);
     if (res?.status === 200 || res?.success) return payload;
     return rejectWithValue(res?.message || "Failed to add comment");

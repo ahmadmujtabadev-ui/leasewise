@@ -14,7 +14,6 @@ import { clauseKey } from "@/pages/dashboard/pages/lease/[id]/section/[sectionTy
 export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedClause: any) => void) => {
   const dispatch = useAppDispatch();
   const [selectedClause, setSelectedClause] = useState<any>(null);
-  console.log("selectedClause", selectedClause)
   const [isEditing, setIsEditing] = useState(false);
   const [editedText, setEditedText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -80,7 +79,7 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
     }
   };
 
-  const handleSaveEdit = async () => {
+  const handleSaveEdit = async (text:string) => {
     if (!selectedClause || !currentLease) return;
     setLoading(true);
 
@@ -91,15 +90,15 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
           leaseId: getLeaseId(currentLease),
           section,
           bullet_number,
-          text: editedText,
+          text: text,
         })
       ).unwrap();
 
       const updatedClause = {
         ...selectedClause,
-        clause_details: editedText,
-        current_version: editedText,
-        title: editedText, // <- add this so cards bound to `title` update instantly
+        clause_details: text,
+        current_version: text,
+        title: text, // <- add this so cards bound to `title` update instantly
       };
 
       updateClauseState(updatedClause);
@@ -111,40 +110,42 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
     }
   };
 
-  const handleAddComment = async () => {
-    if (!selectedClause || !currentLease || !commentText.trim()) return;
-    setLoading(true);
+ const handleAddComment = async (text: string) => {
+  const trimmed = text.trim();
+  if (!selectedClause || !currentLease || !trimmed) return;
 
-    try {
-      const { section, bullet_number } = bulletKeyFromClause(selectedClause);
-      await dispatch(
-        addBulletCommentAsync({
-          leaseId: getLeaseId(currentLease),
-          section,
-          bullet_number,
-          text: commentText,
-        })
-      ).unwrap();
+  setLoading(true);
 
-      const newComment = {
-        text: commentText,
-        author: "You",
-        created_at: new Date().toISOString(),
-      };
+  try {
+    const { section, bullet_number } = bulletKeyFromClause(selectedClause);
 
-      const updatedClause = {
-        ...selectedClause,
-        comments: [...(selectedClause.comments || []), newComment]
-      };
+    await dispatch(
+      addBulletCommentAsync({
+        leaseId: getLeaseId(currentLease),
+        section,
+        bullet_number,
+        text: trimmed,
+      })
+    ).unwrap();
 
-      updateClauseState(updatedClause);
-      setCommentText("");
-    } catch (error) {
-      console.error("Failed to add comment:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const newComment = {
+      text: trimmed,
+      author: "You",
+      created_at: new Date().toISOString(),
+    };
+
+    const updatedClause = {
+      ...selectedClause,
+      comments: [...(selectedClause.comments || []), newComment],
+    };
+
+    updateClauseState(updatedClause);
+  } catch (error) {
+    console.error("Failed to add comment:", error);
+  } finally {
+    setLoading(false);
+  }
+};
 
   return {
     selectedClause,
