@@ -193,14 +193,6 @@ const UploadLeaseForm: React.FC = () => {
 
   return (
     <DashboardLayout>
-      {/* <button
-        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
-        onClick={goCreate}
-      >
-        <Plus className="w-4 h-4" />
-        Add Lease
-      </button> */}
-
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 mt-6">
         <div className="flex items-start gap-4">
           <div className="bg-blue-500 rounded-lg p-3 flex-shrink-0">

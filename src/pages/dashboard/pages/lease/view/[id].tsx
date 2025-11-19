@@ -3,7 +3,7 @@
 // pages/lease/[id].tsx - DYNAMIC CLAUSE CATEGORIES
 import React, { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/router";
-import { FileText, ChevronRight, Upload, Search } from "lucide-react";
+import { FileText, ChevronRight, Search } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
@@ -122,9 +122,9 @@ export default function LeaseDetailPage() {
 
   const handleBack = () => router.push(`/dashboard/pages/lease/view${id}`);
 
-  const handleUpload = () => {
-    console.log(router.push("/dashboard/pages/uploadLeaseform"))
-  };
+  // const handleUpload = () => {
+  //   console.log(router.push("/dashboard/pages/uploadLeaseform"))
+  // };
 
   if (!currentLease || !leaseInfo) {
     return (
@@ -161,7 +161,7 @@ export default function LeaseDetailPage() {
                   Review and manage lease agreements from tenants
                 </p>
               </div>
-              <div className="flex gap-3">
+              {/* <div className="flex gap-3">
                 <button
                   onClick={handleUpload}
                   className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
@@ -169,7 +169,7 @@ export default function LeaseDetailPage() {
                   <Upload className="w-4 h-4" />
                   Upload Lease
                 </button>
-              </div>
+              </div> */}
             </div>
 
             <div className="flex gap-3">
