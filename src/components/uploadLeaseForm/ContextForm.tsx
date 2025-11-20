@@ -1,10 +1,8 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useFormikContext } from 'formik';
-import { CustomField } from './CustomFeilds';
 import { getloiDataAsync } from '@/services/dashboard/asyncThunk';
-import { LoadingOverlay } from '../loaders/overlayloader';
-import type { RootState, AppDispatch } from '@/redux/store';  
+import type { RootState, AppDispatch } from '@/redux/store';
 import { LoiSummary } from '@/redux/slices/dashboardSlice';
 
 type FormValues = {
@@ -16,24 +14,35 @@ type FormValues = {
   notes: string;
 };
 
-export const ContextForm: React.FC = () => {
+type ContextFormProps = {
+  isDocSelected?: boolean;
+};
+
+export const ContextForm: React.FC<ContextFormProps> = ({ isDocSelected }) => {
   const dispatch = useDispatch<AppDispatch>();
   const { myLOIs, isLoading } = useSelector((s: RootState) => s.dashboard);
   const { setFieldValue, values } = useFormikContext<FormValues>();
 
   useEffect(() => {
-   
-      dispatch(getloiDataAsync());
-    
-  }, [dispatch]); 
+    dispatch(getloiDataAsync());
+  }, [dispatch]);
 
   const handleSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const id = e.target.value;
-    const selected = myLOIs?.find((x: LoiSummary) => (x.id ?? x._id) === id);
+
+    // always update leaseId so Formik controls the select
+    setFieldValue('leaseId', id);
+
+    const selected = myLOIs?.find(
+      (x: LoiSummary) => (x.id ?? x._id) === id
+    );
 
     if (selected) {
-      setFieldValue('leaseId', id);
-
+      // optionally populate other fields if you want
+      setFieldValue('leaseTitle', selected.title ?? '');
+      setFieldValue('propertyAddress', selected.propertyAddress ?? '');
+      // setFieldValue('startDate', selected.startDate ?? '');
+      // setFieldValue('endDate', selected.endDate ?? '');
     } else {
       setFieldValue('leaseTitle', '');
       setFieldValue('propertyAddress', '');
@@ -43,29 +52,38 @@ export const ContextForm: React.FC = () => {
   };
 
   return (
-    <div>
-      <div className="space-y-4">
-        {/* LOI Select */}
-        <CustomField
-          name="leaseId"
-          label="Select LOI"
-          as="select"
-          onChange={handleSelect}
-          value={values.leaseId}
-        >
-          <option value="">-- Select a LOI --</option>
-          {isLoading && <LoadingOverlay visible={true} />}
-          {myLOIs?.map((loi) => (
-            <option key={loi.id} value={loi.id}>
-              {loi.title} {loi.propertyAddress ? `— ${loi.propertyAddress}` : ''}
-            </option>
-          ))}
-          {!isLoading && (!myLOIs || myLOIs.length === 0) && (
-            <option disabled>No LOIs found</option>
-          )}
-        </CustomField>
+    <div className="space-y-2">
+      <label
+        htmlFor="leaseId"
+        className="block text-xs font-medium text-slate-700"
+      >
+        Select LOI
+      </label>
 
-      </div>
+      <select
+        id="leaseId"
+        name="leaseId"
+        value={values.leaseId}
+        onChange={isDocSelected ? undefined : handleSelect}
+        disabled={isDocSelected}
+        className={`block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm
+                    focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
+                    ${isDocSelected ? 'opacity-50 cursor-not-allowed' : ''}`}
+      >
+        <option value="">-- Select a LOI --</option>
+        {myLOIs?.map((loi) => {
+          const id = loi.id ?? loi._id;
+          return (
+            <option key={id} value={id}>
+              {loi.title}
+              {loi.propertyAddress ? ` — ${loi.propertyAddress}` : ''}
+            </option>
+          );
+        })}
+        {!isLoading && (!myLOIs || myLOIs.length === 0) && (
+          <option disabled>No LOIs found</option>
+        )}
+      </select>
     </div>
   );
 };

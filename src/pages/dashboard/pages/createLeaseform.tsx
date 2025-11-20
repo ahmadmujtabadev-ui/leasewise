@@ -80,7 +80,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
   const router = useRouter();
 
   useEffect(() => {
-    if (mode === 'create') {
+    if (mode === 'create' ||  mode === 'edit') {
       clearLeaseIdInSession();
       console.log('[LEASE] reset lease_id for new Create session');
     }
@@ -115,7 +115,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
       const storedLeaseId = getLeaseIdFromSession();
       const effectiveLeaseId = storedLeaseId || leaseId || undefined;
       const apiPayload = normalizeLease(formValues, effectiveLeaseId);
-      console.log("apiPayload", apiPayload)
 
       Toast.fire({
         icon: 'info',
@@ -128,7 +127,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
         },
       });
 
-      const response = await axios.post(
+       await axios.post(
         `${API_ENDPOINT}/leases/submit`,
         { ...apiPayload, submit_status: 'Submitted' },
         {
@@ -139,8 +138,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
           },
         }
       );
-
-      console.log('Lease submitted successfully:', response.data);
       Toast.close();
       Toast.fire({ icon: 'success', title: 'Lease Submitted Successfully!', timer: 2000 });
 
@@ -177,7 +174,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
       if (!token) throw new Error('Authentication token not found');
 
       const effectiveLeaseId = leaseId || undefined;
-      console.log("effectiveIds",effectiveLeaseId)
       const draftPayload = normalizeLease(formValues, effectiveLeaseId);
 
       Toast.fire({
@@ -190,7 +186,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
         },
       });
 
-      const response = await axios.post(
+       await axios.post(
         `${API_ENDPOINT}/leases/submit`,
         { ...draftPayload, submit_status: 'Draft' },
         {
@@ -202,7 +198,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
         }
       );
 
-      console.log('Draft saved:', response.data);
       Toast.close();
       Toast.fire({ icon: 'success', title: 'Draft Saved', timer: 1500 });
 
@@ -254,7 +249,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
             LEASE_VALIDATION_SCHEMAS[currentStep as keyof typeof LEASE_VALIDATION_SCHEMAS]
           }
           onSubmit={(values) => {
-            // Only submit on last step
             if (currentStep === steps.length) {
               handleSubmit(values);
             } else {
@@ -318,7 +312,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
                     return;
                   }
 
-                  // Final submit at last step
                   if (Object.keys(validationErrors).length === 0) {
                     submitForm();
                   } else {

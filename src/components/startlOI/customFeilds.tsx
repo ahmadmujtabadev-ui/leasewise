@@ -6,7 +6,7 @@ import {
   type FormikValues,
 } from "formik";
 
-type FormShape = FormikValues; // or your concrete FormValues
+type FormShape = FormikValues;
 
 type FieldValue = string | number | readonly string[];
 
@@ -28,7 +28,7 @@ type Props = BaseProps & {
   children?: React.ReactNode;
 };
 
-export const CustomField: React.FC<Props> = ({
+export const CustomField: React.FC<Props> = ({  
   name,
   label,
   as = "input",
