@@ -8,6 +8,7 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
 import { ALL_CLAUSES_SECTION } from "@/hooks/useSectionClauses";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 export default function LeaseDetailPage() {
   const router = useRouter();
@@ -264,9 +265,7 @@ export default function LeaseDetailPage() {
                 </table>
               </div>
             ) : (
-              <div className="p-8 text-center text-gray-500">
-                No clauses found matching your criteria
-              </div>
+             <LoadingOverlay visible/>
             )}
           </div>
         </div>
