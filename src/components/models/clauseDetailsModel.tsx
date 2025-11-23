@@ -5,6 +5,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Check, Pencil } from "lucide-react";
+import { LoadingOverlay } from "../loaders/overlayloader";
 
 export type ClauseHistoryComment = {
   text: string;
@@ -30,8 +31,9 @@ export type ClauseHistoryEntry = {
 };
 
 type Props = {
+  loading?: boolean,
   onClose: () => void;
-  clause: any;                  
+  clause: any;
   history?: ClauseHistoryEntry;
 
   onApprove?: () => void;
@@ -44,6 +46,7 @@ type Props = {
 };
 
 export default function ClauseDetailsModel({
+  loading,
   onClose,
   clause,
   history,
@@ -64,7 +67,6 @@ export default function ClauseDetailsModel({
   const [isAccepting, setIsAccepting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
 
   const displayStatus =
     history?.status ?? clause.status ?? "Pending";
@@ -90,7 +92,7 @@ export default function ClauseDetailsModel({
     history?.current_version ??
     clause.current_version ??
     clause.currentVersion ??
-    clause.clause_details ?? 
+    clause.clause_details ??
     "";
 
   const aiScore =
@@ -98,19 +100,10 @@ export default function ClauseDetailsModel({
       ? `${Math.round(history.ai_confidence_score * 100)}%`
       : undefined;
 
-  // const initialComments = useMemo<ClauseHistoryComment[]>(
-  //   () => (Array.isArray(history?.comment) ? history!.comment : []),
-  //   [history]
-  // );
-
   const allcomments = useMemo<ClauseHistoryComment[]>(
     () => (Array.isArray(clause?.comments) ? clause!.comments : []),
     [history]
   );
-
-  // const [localComments, f] =
-  //   useState<ClauseHistoryComment[]>(initialComments);
-  // useEffect(() => setLocalComments(initialComments), [initialComments]);
 
   const [currentText, setCurrentText] =
     useState<string>(initialCurrent);
@@ -199,6 +192,7 @@ export default function ClauseDetailsModel({
 
   return (
     <>
+      {loading ? <LoadingOverlay /> : ""}
       <div
         className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"
         onClick={onClose}

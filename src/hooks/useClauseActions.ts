@@ -98,7 +98,7 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
         ...selectedClause,
         // clause_details: text,
         current_version: text,
-        title: text,
+        // title: text,
       };
 
       updateClauseState(updatedClause);

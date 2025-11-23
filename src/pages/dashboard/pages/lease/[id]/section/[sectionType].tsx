@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useRef } from "react";
 import { useRouter } from "next/router";
-import { ChevronLeft, Eye, CheckCircle, Clock, AlertTriangle } from "lucide-react";
+import { ChevronLeft, Eye, CheckCircle, Clock, AlertTriangle, ArrowLeft, Layers } from "lucide-react";
 import axios from "axios";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -232,7 +232,7 @@ export default function SectionClausesPage() {
     return { total, approved, unresolved, completionRate, canProceed };
   }, [displayClauses]);
 
-const handleClauseUpdate = useCallback((updatedClause: any) => {
+  const handleClauseUpdate = useCallback((updatedClause: any) => {
     const key = clauseKey(updatedClause);
     setLocalClauses((prev) => ({
       ...prev,
@@ -436,7 +436,7 @@ const handleClauseUpdate = useCallback((updatedClause: any) => {
 
   return (
     <DashboardLayout>
-      {isDownloadingLoi || isSubmittingLoi ? <LoadingOverlay visible/> :""} 
+      {isDownloadingLoi || isSubmittingLoi ? <LoadingOverlay visible /> : ""}
       <div className="min-h-screen bg-gray-50">
         <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
@@ -451,7 +451,18 @@ const handleClauseUpdate = useCallback((updatedClause: any) => {
                 <ChevronLeft className="h-5 w-5" />
                 <span className="text-sm font-medium">Back to Review</span>
               </button>
-          
+
+              <button
+                type="button"
+                onClick={() => router.push(`/dashboard/pages/lease/view/${id}`)}
+                className="border rounded-lg flex w-[ items-center justify-between rounpded-md bg-blue-500 px-6 py-3 text-white shadow hover:bg-blue-600"
+              >
+                <div className="flex items-center gap-2">
+                  <Layers className="h-5 w-5" />
+                  <span className="font-semibold">View Clause Categories</span>
+                </div>
+
+              </button>
             </div>
 
             <div className="mb-3">
@@ -487,7 +498,7 @@ const handleClauseUpdate = useCallback((updatedClause: any) => {
                 onsubmit={handleSubmitLOI}
               />
             </div>
-      
+
             <div className="lg:col-span-4 space-y-4">
               <ManagementProgress
                 approved={stats.approved}
@@ -503,7 +514,6 @@ const handleClauseUpdate = useCallback((updatedClause: any) => {
                 canProceed={stats.canProceed}
                 onProceed={handleSubmitLOI}
               />
-
               <QuickStats
                 total={stats.total}
                 completionRate={stats.completionRate}
@@ -523,6 +533,7 @@ const handleClauseUpdate = useCallback((updatedClause: any) => {
           onReject={handleModalReject}
           onSaveCurrentVersion={handleModalSaveEdit}
           onAddComment={handleModalAddComment}
+          loading= {loading}
         />
       )}
 
@@ -530,7 +541,7 @@ const handleClauseUpdate = useCallback((updatedClause: any) => {
         <DocumentPreviewModal
           onClose={() => setPreviewOpen(false)}
           onDownload={handleDownload}
-          clauses= {displayClauses}
+          clauses={displayClauses}
         />
       )}
 

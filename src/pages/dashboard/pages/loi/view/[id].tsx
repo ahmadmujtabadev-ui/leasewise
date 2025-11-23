@@ -13,7 +13,6 @@ import {
   rejectLoiClauseApi,
   updateClauseCurrentVersionAsync,
 } from "@/services/lease/asyncThunk";
-// import { commentOnClauseAsync } from "@/services/clause/asyncThunk";
 
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
@@ -23,7 +22,6 @@ import Config from "@/config/index";
 
 import ClauseDetailsModel from "@/components/models/clauseDetailsModel";
 
-// ---------- local types ----------
 type ClauseHistoryComment = { text: string; author?: string; created_at?: string };
 type ClauseHistoryEntry = {
   status?: string;
@@ -51,7 +49,6 @@ type ClausesBlock = {
   updated_at?: string;
 };
 
-// Overview types from your payload sample
 type PartyInfo = {
   landlord_name?: string;
   landlord_email?: string;
@@ -136,7 +133,6 @@ type ShapedLoi = {
   rawClausesMap?: Record<string, ClauseHistoryEntry>;
   clauseDocId?: string;
 
-  // overview extras
   property_address_S1?: string;
   property_address_S2?: string;
   property_city?: string;
@@ -149,7 +145,6 @@ type ShapedLoi = {
   additionalDetails?: AdditionalDetails;
 };
 
-// server DTO
 type LoiDTO = {
   id?: string | number;
   _id?: string;
@@ -177,6 +172,7 @@ type LoiDTO = {
 export type LoiServerData = Record<string, unknown>;
 
 type RiskLevel = "Low" | "Medium" | "High";
+
 const toRisk = (raw?: string): RiskLevel => {
   const s = (raw || "").trim().toLowerCase();
   if (s === "low") return "Low";
@@ -184,6 +180,7 @@ const toRisk = (raw?: string): RiskLevel => {
   if (s === "high") return "High";
   return "Medium";
 };
+
 type ExtendedClause = {
   // ...
   status:
@@ -197,7 +194,6 @@ type ExtendedClause = {
 };
 
 type UiStatus = Exclude<ExtendedClause["status"], "Rejected">;
-// type UiStatus = "AI Suggested" | "Edited" | "Approved" | "Needs Review" | "Pending" | "Suggested";
 
 export const toUiStatus = (raw?: string): UiStatus => {
   const s = (raw ?? "")
@@ -227,7 +223,6 @@ export const toUiStatus = (raw?: string): UiStatus => {
       return "Pending";
   }
 };
-// ---------- helpers ----------
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 
@@ -492,7 +487,6 @@ const downloadingRef = useRef(false);
       Toast.fire({ icon: "warning", title: "Missing clauseDocId" });
       return;
     }
-    // await dispatch(commentOnClauseAsync({ clauseDocId, clause_key: clauseName, comment: text })).unwrap();
     await refreshLoi();
     Toast.fire({ icon: "success", title: "Comment added" });
   };
@@ -989,7 +983,6 @@ const downloadingRef = useRef(false);
         )}
       </div>
 
-      {/* Details modal */}
       {detailsOpen && detailsClause && (
         <ClauseDetailsModel
           onClose={() => setDetailsOpen(false)}
@@ -997,7 +990,7 @@ const downloadingRef = useRef(false);
             id: detailsClause.id,
             name: detailsClause.name,
             title: detailsClause.title,
-            status: toUiStatus(detailsClause.status),  // <- returns UiStatus (no "Rejected")
+            status: toUiStatus(detailsClause.status),
             risk: toRisk(detailsClause.risk),
             originalText: detailsClause.originalText,
             aiSuggestion: detailsClause.aiSuggestion,
