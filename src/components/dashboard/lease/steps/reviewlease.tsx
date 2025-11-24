@@ -61,7 +61,7 @@ export const LeaseReviewSubmitStep: React.FC<ReviewSubmitStepProps> = ({ values,
       const token = ls.get("access_token", { decrypt: true }) as string | null;
       if (!token) throw new Error("Authentication token not found");
 
-      const id = savedLeaseId || getLeaseIdFromSession() || leaseId;
+      const id =  getLeaseIdFromSession() || leaseId;
 
       const clientPayload = normalizeLease(values, id);
 

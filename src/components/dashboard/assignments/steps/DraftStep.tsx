@@ -83,14 +83,14 @@ export const DraftStep: React.FC<Props> = ({ lastSaved, onSave, onContinue }) =>
           <label className="block text-[11px] text-gray-500 mb-1 tracking-wide">ASSIGNEELEGALNAME</label>
           <input
             className={`${inputBase} mb-3`}
-            value={values.assignee.legalName}
+            value={values?.assignee?.legalName}
             onChange={(e) => setFieldValue('assignee.legalName', e.target.value)}
           />
 
           <label className="block text-[11px] text-gray-500 mb-1 tracking-wide">EFFECTIVEDATE</label>
           <input
             className={`${inputBase} mb-3 bg-gray-50`}
-            value={prettyDate(values.assignmentStructure.effectiveDate)}
+            value={prettyDate(values?.assignmentStructure?.effectiveDate)}
             readOnly
           />
 

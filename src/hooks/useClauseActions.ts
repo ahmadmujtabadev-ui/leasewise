@@ -96,9 +96,9 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
 
       const updatedClause = {
         ...selectedClause,
-        clause_details: text,
+        // clause_details: text,
         current_version: text,
-        title: text, // <- add this so cards bound to `title` update instantly
+        // title: text,
       };
 
       updateClauseState(updatedClause);
@@ -140,7 +140,7 @@ export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedCla
     };
 
     updateClauseState(updatedClause);
-  } catch (error) {
+  } catch (error){
     console.error("Failed to add comment:", error);
   } finally {
     setLoading(false);

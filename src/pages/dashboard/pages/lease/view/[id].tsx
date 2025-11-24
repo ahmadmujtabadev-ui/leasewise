@@ -1,13 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// pages/lease/[id].tsx - DYNAMIC CLAUSE CATEGORIES
 import React, { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/router";
-import { FileText, ChevronRight, Upload, Search } from "lucide-react";
+import { FileText, ChevronRight, Search, Layers } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
+import { ALL_CLAUSES_SECTION } from "@/hooks/useSectionClauses";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 export default function LeaseDetailPage() {
   const router = useRouter();
@@ -31,34 +32,38 @@ export default function LeaseDetailPage() {
 
   const clausesData = useMemo(() => {
     if (!currentLease?.clauses?.history) {
-      return { categories: {}, allCategories: [] };
+      return { categories: {}, allCategories: [], totalClausesCount: 0 };
     }
 
     const history = currentLease.clauses.history;
     const categories: Record<string, any[]> = {};
     const allCategories: string[] = [];
+    let totalClausesCount = 0;
 
     Object.keys(history).forEach((categoryKey) => {
       const categoryData = history[categoryKey];
-      if (typeof categoryData === 'object' && categoryData !== null) {
-        const clauses = Object.entries(categoryData).map(([key, clause]: [string, any]) => ({
-          id: key,
-          title: `${categoryKey} - Clause ${key}`,
-          category: categoryKey,
-          status: clause.status || "pending",
-          ai_score: Math.round((clause.ai_confidence_score || 0) * 100),
-          risk_level: clause.risk || "Low",
-          comments: clause.comment || [],
-          details: clause.clause_details || "",
-          ...clause
-        }));
+      if (typeof categoryData === "object" && categoryData !== null) {
+        const clauses = Object.entries(categoryData).map(
+          ([key, clause]: [string, any]) => ({
+            id: key,
+            title: `${categoryKey} - Clause ${key}`,
+            category: categoryKey,
+            status: clause.status || "pending",
+            ai_score: Math.round((clause.ai_confidence_score || 0) * 100),
+            risk_level: clause.risk || "Low",
+            comments: clause.comment || [],
+            details: clause.clause_details || "",
+            ...clause,
+          })
+        );
 
         categories[categoryKey] = clauses;
         allCategories.push(categoryKey);
+        totalClausesCount += clauses.length;
       }
     });
 
-    return { categories, allCategories };
+    return { categories, allCategories, totalClausesCount };
   }, [currentLease]);
 
   const leaseInfo = useMemo(() => {
@@ -71,10 +76,13 @@ export default function LeaseDetailPage() {
       title: basic?.title || "Untitled Lease",
       leaseType: basic?.lease_type || "N/A",
       propertyAddress:
-        `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${prem?.property_state || ""} ${prem?.property_zip || ""
-          }`.trim() || "—",
-      landlordName: tpl?.header?.landlord_name || basic?.landlord_legal_name || "N/A",
-      tenantName: tpl?.header?.tenant_name || basic?.tenant_legal_name || "N/A",
+        `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${
+          prem?.property_state || ""
+        } ${prem?.property_zip || ""}`.trim() || "—",
+      landlordName:
+        tpl?.header?.landlord_name || basic?.landlord_legal_name || "N/A",
+      tenantName:
+        tpl?.header?.tenant_name || basic?.tenant_legal_name || "N/A",
     };
   }, [currentLease]);
 
@@ -86,7 +94,6 @@ export default function LeaseDetailPage() {
     const filteredCategories: Record<string, any[]> = {};
     const filteredKeys: string[] = [];
 
-    // If nothing to filter, return as-is
     if (!clausesData || !clausesData.allCategories?.length) {
       return { categories: {}, allCategories: [] };
     }
@@ -97,11 +104,12 @@ export default function LeaseDetailPage() {
           status === "all" ? true : (c.status || "").toLowerCase() === status;
 
         if (!matchesStatus) return false;
-
         if (!q) return true;
 
-        // Search across a few helpful fields
-        const haystack = `${c.title ?? ""} ${c.details ?? ""} ${c.category ?? ""} ${c.risk_level ?? ""} ${c.id ?? ""}`.toLowerCase();
+        const haystack =
+          `${c.title ?? ""} ${c.details ?? ""} ${c.category ?? ""} ${
+            c.risk_level ?? ""
+          } ${c.id ?? ""}`.toLowerCase();
         return haystack.includes(q);
       });
 
@@ -114,17 +122,16 @@ export default function LeaseDetailPage() {
     return { categories: filteredCategories, allCategories: filteredKeys };
   }, [clausesData, searchQuery, filterStatus]);
 
-
   const handleSectionClick = (categoryName: string) => {
     const encodedCategory = encodeURIComponent(categoryName);
     router.push(`/dashboard/pages/lease/${id}/section/${encodedCategory}`);
   };
 
-  const handleBack = () => router.push(`/dashboard/pages/lease/view${id}`);
-
-  const handleUpload = () => {
-    console.log(router.push("/dashboard/pages/uploadLeaseform"))
+  const handleViewAllClauses = () => {
+    router.push(`/dashboard/pages/lease/${id}/section/${ALL_CLAUSES_SECTION}`);
   };
+
+  const handleBack = () => router.push(`/dashboard/pages/lease/view${id}`);
 
   if (!currentLease || !leaseInfo) {
     return (
@@ -132,9 +139,12 @@ export default function LeaseDetailPage() {
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center max-w-md">
             <FileText className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Lease Not Found</h2>
+            <h2 className="text-2xl font-bold text-gray-900 mb-2">
+              Lease Not Found
+            </h2>
             <p className="text-gray-600 mb-6">
-              The lease you are looking for does not exist or you do not have access to it.
+              The lease you are looking for does not exist or you do not have
+              access to it.
             </p>
             <button
               onClick={handleBack}
@@ -160,15 +170,6 @@ export default function LeaseDetailPage() {
                 <p className="text-sm text-gray-600 mt-1">
                   Review and manage lease agreements from tenants
                 </p>
-              </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={handleUpload}
-                  className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  <Upload className="w-4 h-4" />
-                  Upload Lease
-                </button>
               </div>
             </div>
 
@@ -196,9 +197,28 @@ export default function LeaseDetailPage() {
             </div>
           </div>
 
+          {/* VIEW ALL CLAUSES BUTTON */}
+          <div className="mb-4">
+            <button
+              onClick={handleViewAllClauses}
+              className="w-full flex items-center justify-between px-6 py-4 bg-[#2D8EEF] text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all shadow-md"
+            >
+              <div className="flex items-center gap-3">
+                <Layers className="w-5 h-5" />
+                <div className="text-left">
+                  <div className="font-semibold">View All Clauses</div>
+                  <div className="text-xs text-blue-100">
+                    Review all {clausesData.totalClausesCount} clauses across{" "}
+                    {clausesData.allCategories.length} categories
+                  </div>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+
           {/* CATEGORY LIST AS TABLE */}
           <div className="mt-6 bg-white rounded-lg border border-gray-200 overflow-hidden">
-
             {filteredClausesData.allCategories.length > 0 ? (
               <div className="overflow-x-auto">
                 <table className="min-w-full text-sm">
@@ -212,7 +232,8 @@ export default function LeaseDetailPage() {
                   <tbody className="divide-y divide-gray-100">
                     {filteredClausesData.allCategories.map((categoryKey) => {
                       const count =
-                        filteredClausesData.categories[categoryKey]?.length || 0;
+                        filteredClausesData.categories[categoryKey]?.length ||
+                        0;
 
                       return (
                         <tr
@@ -244,7 +265,7 @@ export default function LeaseDetailPage() {
                 </table>
               </div>
             ) : (
-              ""
+             <LoadingOverlay visible/>
             )}
           </div>
         </div>

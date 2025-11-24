@@ -25,12 +25,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
         const token = ls.get('access_token', { decrypt: true });
         
         if (!token) {
-          // No token found, redirect to login
           router.replace(redirectTo);
           return;
         }
-
-        // If we have a token but no profile, verify the token
       
       } catch (error) {
         console.error('Auth check failed:', error);

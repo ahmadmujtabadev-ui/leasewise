@@ -1,23 +1,26 @@
-// pages/.../AssignmentsForm.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Formik, Form } from 'formik';
+import { useRouter } from 'next/router';
+import { useSelector } from 'react-redux';
 import { DashboardLayout } from '@/components/layouts';
 import { useAppDispatch } from '@/hooks/hooks';
 import { useFormStepper } from '@/hooks/useFormStepper';
-import { useRouter } from 'next/router';
-
-import { FormHeader } from '@/components/FormHeader';
 import { StepperNavigation } from '@/components/StepperNavigation';
 import { FormNavigation } from '@/components/FormNavigation';
 import { AssignmentFormValues } from '@/types/assignments';
-import { ASSIGNMENT_INITIAL_VALUES, ASSIGNMENT_VALIDATION_SCHEMAS, toAssignmentApiPayload } from '@/constants/assignmentFormData';
+import {
+  ASSIGNMENT_INITIAL_VALUES,
+  ASSIGNMENT_VALIDATION_SCHEMAS,
+  toAssignmentApiPayload,
+} from '@/constants/assignmentFormData';
 import { StartStep } from '@/components/dashboard/assignments/steps/StartStep';
 import { DraftStep } from '@/components/dashboard/assignments/steps/DraftStep';
 import { InternalReviewStep } from '@/components/dashboard/assignments/steps/InternelStep';
 import { SignatureStep } from '@/components/dashboard/assignments/steps/Signature';
 import { ExecutedStep } from '@/components/dashboard/assignments/steps/Executed';
-
-// Stubs for later steps – create when you share designs
+import { Step } from '@/types/loi';
+import { saveAssignmentAsync, submitAssignmentAsync } from '@/services/assignment/asyncThunk';
+import { selectAssignment } from '@/redux/slices/assignmentSlice';
 
 interface Props {
   mode?: 'edit' | 'create';
@@ -27,70 +30,53 @@ interface Props {
 const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => {
   const dispatch = useAppDispatch();
   const router = useRouter();
-
-  const { currentStep, nextStep, prevStep, isStepComplete, steps, jumpToStep } = useFormStepper({
-
-  });
- 
-  const [initialData, setInitialData] = useState<AssignmentFormValues | null>(null);
+  const { current, lastCreatedId } = useSelector(selectAssignment);
+  const { currentStep, nextStep, prevStep, isStepComplete, steps, jumpToStep } = useFormStepper({});
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
 
-  // Preload Edit data (stubbed – wire to your thunk)
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      if (mode === 'edit' && assignmentId) {
-        try {
-          // const result = await dispatch(getAssignmentById(assignmentId));
-          // const assignment = unwrapResult(result);
-          // setInitialData(editTransform(assignment));
-          // For now, reuse INITIAL and let you wire later:
-          if (mounted) setInitialData(ASSIGNMENT_INITIAL_VALUES);
-        } catch (e) {
-          console.error('Error loading assignment', e);
-        }
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, [mode, assignmentId, dispatch]);
+  const effectiveAssignmentId = useMemo(
+    () => assignmentId || lastCreatedId || undefined,
+    [assignmentId, lastCreatedId],
+  );
 
   const handleSubmit = async (formValues: AssignmentFormValues) => {
     try {
+      const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+      const file = formValues.baseLease.uploadFile || undefined;
+
       if (currentStep === steps.length) {
         setSubmitting(true);
-
-        console.log("formData", formValues)
-        // const payload = toAssignmentApiPayload(formValues, assignmentId);
-        // await dispatch(submitAssignmentAsync(payload)).unwrap();
-
+        await dispatch(submitAssignmentAsync({ body: baseBody, file })).unwrap();
         setLastSaved(new Date().toLocaleTimeString());
         router.push({
           pathname: '/dashboard/pages/mainpage',
           query: { success: 'assignment_submitted' },
         });
       } else {
+        setSaving(true);
+        const body = { ...baseBody, submit_status: 'Draft' as const };
+        await dispatch(saveAssignmentAsync({ body, file })).unwrap();
+        setLastSaved(new Date().toLocaleTimeString());
         nextStep();
       }
     } catch (e) {
       console.error('Submit failed', e);
     } finally {
       setSubmitting(false);
+      setSaving(false);
     }
   };
 
   const saveAsDraft = async (formValues: AssignmentFormValues) => {
     try {
       setSaving(true);
-      console.log("formData", formValues)
-      const payload = { ...toAssignmentApiPayload(formValues, assignmentId), submit_status: 'Draft' as const };
-      // await dispatch(saveAssignmentAsync(payload)).unwrap();
-
+      const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+      const body = { ...baseBody, submit_status: 'Draft' as const };
+      const file = formValues.baseLease.uploadFile || undefined;
+      await dispatch(saveAssignmentAsync({ body, file })).unwrap();
       setLastSaved(new Date().toLocaleTimeString());
-      router.push({ pathname: '/dashboard/pages/start', query: { success: 'assignment_saved' } });
     } catch (e) {
       console.error('Save draft failed', e);
     } finally {
@@ -106,10 +92,11 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         return (
           <DraftStep
             lastSaved={lastSaved}
-            onSave={(v) => saveAsDraft(v)}
-            onContinue={() => nextStep()}
+            onSave={saveAsDraft}
+            onContinue={nextStep}
           />
-        ); case 3:
+        );
+      case 3:
         return <InternalReviewStep />;
       case 4:
         return <SignatureStep />;
@@ -121,36 +108,28 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   };
 
   const stepTitles: Step[] = [
-    { id: 1, title: "Start", subtitle: "Property and party details" },
-    { id: 2, title: "Draft", subtitle: "Key lease particulars" },
-    { id: 3, title: " Internal Review", subtitle: "Size and specifications" },
-    { id: 4, title: "Signature", subtitle: "Options and conditions" },
-    { id: 5, title: "Executed", subtitle: "Final review" },
+    { id: 1, title: 'Start', subtitle: 'Property and party details' },
+    { id: 2, title: 'Draft', subtitle: 'Key lease particulars' },
+    { id: 3, title: 'Internal Review', subtitle: 'Size and specifications' },
+    { id: 4, title: 'Signature', subtitle: 'Options and conditions' },
+    { id: 5, title: 'Executed', subtitle: 'Final review' },
   ];
 
   return (
     <DashboardLayout>
       <div className="w-full mx-auto">
         <Formik
-          initialValues={initialData || ASSIGNMENT_INITIAL_VALUES}
+          initialValues={current || ASSIGNMENT_INITIAL_VALUES}
           enableReinitialize
           validationSchema={
-            ASSIGNMENT_VALIDATION_SCHEMAS[currentStep as keyof typeof ASSIGNMENT_VALIDATION_SCHEMAS]
+            ASSIGNMENT_VALIDATION_SCHEMAS[
+              currentStep as keyof typeof ASSIGNMENT_VALIDATION_SCHEMAS
+            ]
           }
           onSubmit={handleSubmit}
         >
           {({ values, isValid, validateForm }) => (
             <Form>
-              {/* <FormHeader
-                mode={mode}
-                onSaveDraft={() => saveAsDraft(values)}
-                isLoading={saving}
-                lastSaved={lastSaved}
-                aiEnabled={false}
-                onOpenAi={() => { }}
-                aiBusy={false}
-              /> */}
-
               <StepperNavigation
                 steps={stepTitles}
                 currentStep={currentStep}
@@ -160,9 +139,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
               />
 
               <div className="mt-4 grid grid-cols-12 gap-4">
-                {/* Left context panel like screenshot */}
                 <aside className="col-span-12 lg:col-span-3">
-                  {/* This panel reflects chosen base lease; mocked until wired */}
                   <div className="bg-white rounded-lg p-4 border border-gray-200">
                     <h3 className="text-sm font-semibold mb-3">Lease Context</h3>
 
@@ -192,8 +169,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                       <div className="pt-2 border-t">
                         <div className="text-gray-500">Assignment Clause</div>
                         <p className="mt-1">
-                          {values.context.assignmentClause ||
-                            '—'}
+                          {values.context.assignmentClause || '—'}
                         </p>
                       </div>
 
@@ -217,7 +193,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                   </div>
                 </aside>
 
-                {/* Right content */}
                 <section className="col-span-12 lg:col-span-9">
                   <div className="p-6 space-y-6 bg-white rounded-lg border border-gray-300">
                     {renderStepContent(values)}
@@ -228,7 +203,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                       currentStep={currentStep}
                       totalSteps={stepTitles.length}
                       isStepValid={isValid}
-                      isSubmitting={submitting}
+                      isSubmitting={submitting || saving}
                       onPrevStep={prevStep}
                       onSubmit={async () => {
                         const errors = await validateForm();

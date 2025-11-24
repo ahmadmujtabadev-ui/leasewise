@@ -63,7 +63,6 @@ const handleBaseLeaseSelect = (leaseId: string) => {
             </select>
           </div>
 
-          {/* OR with thin dividers */}
           <div className="flex items-center gap-3 my-1">
             <span className="h-px flex-1 bg-gray-200" />
             <span className="text-[12px] text-gray-500">OR</span>
@@ -84,7 +83,6 @@ const handleBaseLeaseSelect = (leaseId: string) => {
         </div>
       </section>
 
-      {/* Assignee details */}
       <section>
         <h3 className="text-[15px] font-semibold mb-3">Assignee Details</h3>
         <div className="grid md:grid-cols-2 gap-4">

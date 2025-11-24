@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Formik, Form, FormikProps, FormikHelpers } from 'formik';
 import { useRouter } from 'next/router';
 import { DashboardLayout } from '@/components/layouts';
@@ -58,6 +58,7 @@ const UploadLeaseForm: React.FC = () => {
   const goCreate = () => router.push('/dashboard/pages/createLeaseform');
 
   const dispatch = useAppDispatch();
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const { isLoading: loadingDrafts, leaseList, leaseError } = useAppSelector(selectLease);
 
   useEffect(() => {
@@ -191,16 +192,13 @@ const UploadLeaseForm: React.FC = () => {
     router.push(`/dashboard/pages/lease/edit/${id}`);
   };
 
+  const clearInput = () => {
+    if (inputRef.current) {
+      inputRef.current.value = '';
+    }
+  };
   return (
     <DashboardLayout>
-      {/* <button
-        className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
-        onClick={goCreate}
-      >
-        <Plus className="w-4 h-4" />
-        Add Lease
-      </button> */}
-
       <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 mt-6">
         <div className="flex items-start gap-4">
           <div className="bg-blue-500 rounded-lg p-3 flex-shrink-0">
@@ -231,87 +229,92 @@ const UploadLeaseForm: React.FC = () => {
 
       <div className="w-full max-w-7xl xl:max-w-none mt-6 mx-auto px-4 sm:px-0">
         <Formik<UploadFormValues> initialValues={initialValues} onSubmit={handleSubmit}>
-          {({ setFieldValue, isSubmitting }: FormikProps<UploadFormValues>) => (
-            <Form>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 space-y-6">
-                  <div className="bg-white rounded-lg shadow-sm p-6">
-                    <div className="flex items-start gap-3 mb-6">
-                      <div className="bg-blue-100 rounded p-2 flex-shrink-0">
-                        <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-gray-900">Upload Document</h3>
-                        <p className="text-sm text-gray-600 mt-1">Upload your lease document and let our AI analyze the terms and conditions automatically.</p>
-                      </div>
-                    </div>
+          {({ values, setFieldValue, isSubmitting }: FormikProps<UploadFormValues>) => {
+            const isLOISelected = !!values.leaseId;      // LOI chosen
+            const isDocSelected = !!uploadedFile;        // document uploaded
+            const disableDraft = isLOISelected || isDocSelected;
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-4">
-                        <FileUpload
-                          uploadedFile={uploadedFile}
-                          setUploadedFile={setUploadedFile}
-                          setFieldValue={setFieldValue}
-                        />
+            return (
+              <Form>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <div className="lg:col-span-2 space-y-6">
+                    <div className="bg-white rounded-lg shadow-sm p-6">
+                      {/* ... header ... */}
 
-                        {uploadedFile && (
-                          <UploadedFiles
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-4">
+                          {/* File upload – disable when LOI selected */}
+                          <FileUpload
                             uploadedFile={uploadedFile}
                             setUploadedFile={setUploadedFile}
                             setFieldValue={setFieldValue}
-                            check={false}
+                            isLOISelected={isLOISelected}
                           />
-                        )}
 
-                        <div className="pt-4 border-t border-gray-200  ">
-                          <div className="text-center text-sm text-gray-600 mb-3">Or</div>
-                          <ContextForm />
+                          {uploadedFile && (
+                            <UploadedFiles
+                              uploadedFile={uploadedFile}
+                              setUploadedFile={setUploadedFile}
+                              setFieldValue={setFieldValue}
+                              check={false}
+                              onClear={clearInput}   // <—— this is what fixes the “second time” issue
+                            />
+                          )}
+
+                          {/* LOI select – disable when document selected */}
+                          <div className={`pt-4 ${!isLOISelected ? 'border-t border-gray-200' : ''}`}>
+                            {!isLOISelected && (
+                              <div className="text-center text-sm text-gray-600 mb-3">Or</div>
+                            )}
+                            <ContextForm isDocSelected={isDocSelected} />
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="space-y-4 h-full">
-                        <div className="h-full rounded-2xl border border-gray-200 bg-white px-6 py-6 flex flex-col items-center justify-center text-center">
-                          <h4 className="text-sm font-semibold text-gray-900 mb-3">
-                            Or draft a lease from scratch
-                          </h4>
+                        {/* Draft Lease – disable when LOI or document chosen */}
+                        <div className="space-y-4 h-full">
+                          <div className="h-full rounded-2xl border border-gray-200 bg-white px-6 py-6 flex flex-col items-center justify-center text-center">
+                            <h4 className="text-sm font-semibold text-gray-900 mb-3">
+                              Or draft a lease from scratch
+                            </h4>
 
-                          <button
-                            type="button"
-                            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
-                            onClick={goCreate}
-                          >
-                            <Plus className="w-4 h-4" />
-                            Draft Lease
-                          </button>
+                            <button
+                              type="button"
+                              onClick={!disableDraft ? goCreate : undefined}
+                              disabled={disableDraft}
+                              className={`flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg
+                        ${disableDraft ? 'opacity-50 cursor-not-allowed hover:from-blue-600 hover:to-blue-700' : ''}`}
+                            >
+                              <Plus className="w-4 h-4" />
+                              Draft Lease
+                            </button>
 
-                          <p className="text-xs text-gray-500 mt-3 max-w-xs">
-                            Use the guided form to create a new lease without uploading any documents.
-                          </p>
+                            <p className="text-xs text-gray-500 mt-3 max-w-xs">
+                              Use the guided form to create a new lease without uploading any documents.
+                            </p>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
+
+                  <div className="space-y-6">
+                    <div className="flex items-start gap-3 mb-4">
+                    </div>
+                    <AIBenefits />
+
+                    <div className="flex items-start gap-3 mb-4">
+                    </div>
+                    <HelpSection />
+                  </div>                </div>
+
+                <div className="mt-6 flex justify-end">
+                  <SubmitButton isSubmitting={isSubmitting} />
                 </div>
-
-                <div className="space-y-6">
-                  <div className="flex items-start gap-3 mb-4">
-                  </div>
-                  <AIBenefits />
-
-                  <div className="flex items-start gap-3 mb-4">
-                  </div>
-                  <HelpSection />
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end">
-                <SubmitButton isSubmitting={isSubmitting} />
-              </div>
-            </Form>
-          )}
+              </Form>
+            );
+          }}
         </Formik>
+
       </div>
 
       <div className="bg-white rounded-lg shadow-sm mt-8 overflow-hidden">

@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-
-// hooks/useSectionClauses.ts
-import {  useMemo, useEffect } from "react";
+import { useMemo, useEffect } from "react";
 import { NextRouter } from "next/router";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
 import { parseClausesData } from "@/components/dashboard/lease/utils/viewleaseSectionHelpers/clauseParser";
+
+export const ALL_CLAUSES_SECTION = "all";
 
 export const useSectionClauses = (
   router: NextRouter,
@@ -27,6 +27,10 @@ export const useSectionClauses = (
     return decodeURIComponent(decoded);
   }, [sectionType]);
 
+  const isAllClauses = useMemo(() => {
+    return section.toLowerCase() === ALL_CLAUSES_SECTION;
+  }, [section]);
+
   useEffect(() => {
     if (!router.isReady || !id) return;
     if (currentLease?._id === id || currentLease?.id === id) return;
@@ -36,23 +40,54 @@ export const useSectionClauses = (
   const clausesData = useMemo(() => {
     return parseClausesData(currentLease);
   }, [currentLease]);
-  console.log("clauseData", clausesData)
+
+  const allClausesCombined = useMemo(() => {
+    if (!clausesData.allCategories.length) return [];
+    
+    const combined: any[] = [];
+    clausesData.allCategories.forEach((categoryKey) => {
+      const categoryClauses = clausesData.categories[categoryKey] || [];
+      categoryClauses.forEach((clause: any) => {
+        combined.push({
+          ...clause,
+          categoryName: categoryKey, 
+        });
+      });
+    });
+    
+    return combined;
+  }, [clausesData]);
 
   const displayClauses = useMemo(() => {
+    if (isAllClauses) {
+      return allClausesCombined;
+    }
+
     if (clausesData.categories[section]) {
       return clausesData.categories[section];
     }
+    
     const matchedKey = clausesData.allCategories.find(
-      key => key.toLowerCase() === section.toLowerCase()
+      (key) => key.toLowerCase() === section.toLowerCase()
     );
 
-    
     return matchedKey ? clausesData.categories[matchedKey] : [];
-  }, [clausesData, section]);
+  }, [clausesData, section, isAllClauses, allClausesCombined]);
 
+  const title = useMemo(() => {
+    if (isAllClauses) {
+      return "All Clauses";
+    }
+    return section || "Lease Clauses";
+  }, [isAllClauses, section]);
 
-
-  const title = section || 'Lease Clauses';
-
-  return { id, section, clausesData, displayClauses, title };
+  return {
+    id,
+    section,
+    clausesData,
+    displayClauses,
+    title,
+    isAllClauses, 
+    allCategories: clausesData.allCategories, 
+  };
 };

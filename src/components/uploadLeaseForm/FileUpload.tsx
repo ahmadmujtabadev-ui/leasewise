@@ -6,11 +6,13 @@ interface FileUploadProps {
   uploadedFile: FileData | null;
   setUploadedFile: (file: FileData | null) => void;
   setFieldValue: SetFieldValue;
+  isLOISelected?: boolean;
 }
 
 export const FileUpload: React.FC<FileUploadProps> = ({
   setUploadedFile,
   setFieldValue,
+  isLOISelected,
 }) => {
   const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -73,11 +75,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
         onDrop={handleDrop}
-        className={`mt-1 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center text-sm transition-all sm:px-10 sm:py-12 ${
-          dragActive
+        className={`mt-1 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center text-sm transition-all sm:px-10 sm:py-12 ${dragActive
             ? "border-blue-500 bg-blue-50"
             : "border-slate-200 bg-slate-50/70 hover:border-blue-300 hover:bg-slate-50"
-        }`}
+          }`}
       >
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-sm">
           <Image alt="upload" src="/file.png" height={60} width={60} />
@@ -92,11 +93,16 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
         <button
           type="button"
-          onClick={openFilePicker}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+          onClick={!isLOISelected ? openFilePicker : undefined}
+          disabled={isLOISelected}
+          className={`rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm 
+              hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 
+              focus:ring-offset-1
+              ${isLOISelected ? 'opacity-50 cursor-not-allowed hover:bg-blue-600' : ''}`}
         >
           Choose Files
         </button>
+
 
         <div className="mt-4 space-y-1 text-xs text-slate-500 sm:text-sm">
           <p>

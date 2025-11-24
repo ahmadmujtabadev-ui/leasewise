@@ -1,23 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Pill from "@/components/ui/Pill";
 import { AlertTriangle, MessageSquare } from "lucide-react";
 import { clauseKey } from "@/pages/dashboard/pages/lease/[id]/section/[sectionType]";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { RootState } from "@/redux/store";
 
 interface ClausesListProps {
   clauses: any[];
   section: string;
-
-  // primary click (optional – e.g. select row)
   onClauseClick: (clause: any) => void;
-
-  // row actions – all of these go back into useClauseActions via SectionClausesPage
   onApproveClause?: (clause: any) => void;
   onEditClause?: (clause: any) => void;
   onCommentClause?: (clause: any) => void;
   onsubmit?: (clause: any) => void;
-
   isLoading?: boolean;
 }
 
@@ -55,6 +53,9 @@ export const ClausesList: React.FC<ClausesListProps> = ({
 }) => {
   console.log("clause", clauses)
   // filters like the old ClauseTable
+  const dispatch = useAppDispatch()
+  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [riskFilter, setRiskFilter] = useState("All Risk Levels");
   const [categoryFilter, setCategoryFilter] = useState("All Categories");
@@ -91,6 +92,10 @@ export const ClausesList: React.FC<ClausesListProps> = ({
       }),
     [clauses, statusFilter, riskFilter, categoryFilter, section]
   );
+
+  useEffect(() => {
+    dispatch(getLoggedInUserAsync());
+  }, [dispatch, loggedInUser?.role]);
 
   return (
     <>
@@ -290,7 +295,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
                bg-[#2D8EEF] text-white 
                disabled:opacity-60 shadow-sm"
         >
-          Send To Landlord
+          {loggedInUser?.role === "landlord" ? "Send To Tenant" : " Send To Landlord"}
         </button>
       </div>
     </>

@@ -93,6 +93,15 @@ export default function LeasesPage() {
               <span className="text-sm">Back to Review</span>
             </button>
 
+              <button
+              onClick={() => router.back()}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
+              type="button"
+            >
+              <ArrowLeft className="h-5 w-5" />
+              <span className="text-sm">View lease categories</span>
+            </button>
+
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-blue-100">
                 <span className="text-blue-600 font-semibold text-lg">D</span>

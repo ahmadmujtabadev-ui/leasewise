@@ -313,7 +313,7 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       cotenancy_ongoing: b(values.cotenancy_applicable) ? s(values.cotenancy_ongoing) : undefined,
       cotenancy_remedies: b(values.cotenancy_applicable) ? s(values.cotenancy_remedies) : undefined,
 
-      rent_escalation_type: s(values.rentEscalationType),
+      // rent_escalation_type: s(values.rentEscalationType),
       rentEscalationPercent:
         values.rentEscalationType === "percent" ? n(values.rentEscalationPercent) : undefined,
       include_renewal_option: b(values.includeRenewalOption),
