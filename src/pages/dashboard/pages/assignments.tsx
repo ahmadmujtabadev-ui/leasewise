@@ -1,34 +1,12 @@
-// pages/.../assignments/index.tsx
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import { DashboardLayout } from '@/components/layouts';
 import { useRouter } from 'next/router';
+import { getAssignmentsAsync, getAssignmentDetailsAsync } from '@/services/assignment/asyncThunk';
+import { AssignmentRow, AssignmentStatus } from '@/types/assignments';
+import { mapAssignmentsToRows } from '@/utils/mappers/assignments';
 
-// ---- Types ----
-type AssignmentStatus = 'Draft' | 'In Internal Review' | 'Signature Pending' | 'Executed' | 'Rejected';
-interface AssignmentRow {
-  id: string;
-  title: string;
-  baseLeaseTitle: string;
-  baseLeaseSub: string;
-  assigneeName: string;
-  assigneeEmail: string;
-  status: AssignmentStatus;
-  updatedAt: string; // ISO
-}
-
-// ---- Mock (wire to API later) ----
-const DATA: AssignmentRow[] = new Array(4).fill(null).map((_, i) => ({
-  id: `a${i + 1}`,
-  title: 'Acme Retail LLC → BluePeak Logistics Inc. Assignment',
-  baseLeaseTitle: '123 Main Street Suite 400 Downtown',
-  baseLeaseSub: 'Lease #lease-123 • Acme Retail LLC',
-  assigneeName: 'BluePeak Logistics Inc.',
-  assigneeEmail: 'jamie@bluepeaklogistics.com',
-  status: 'In Internal Review',
-  updatedAt: '2025-09-24T21:46:23Z',
-}));
-
-// ---- UI helpers ----
 const formatDate = (iso: string) => {
   const d = new Date(iso);
   const dd = String(d.getDate()).padStart(2, '0');
@@ -56,16 +34,26 @@ const StatusPill = ({ status }: { status: AssignmentStatus }) => (
 
 const Magnifier = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-    <path d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <path
+      d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
   </svg>
 );
+
 const CalendarIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-    <path d="M7 3v3M17 3v3M3 9h18M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"
-      stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <path
+      d="M7 3v3M17 3v3M3 9h18M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+    />
   </svg>
 );
+
 const Kebab = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" className="text-gray-600">
     <circle cx="12" cy="5" r="1.8" fill="currentColor" />
@@ -74,27 +62,36 @@ const Kebab = () => (
   </svg>
 );
 
-// ---- Page ----
 const AssignmentsIndexPage: React.FC = () => {
   const router = useRouter();
-
-  const [rows, setRows] = useState<AssignmentRow[]>([]);
-  const [status, setStatus] = useState<string>('All Status');
+  const dispatch = useDispatch();
+  const { list, listLoading, listError, details, detailsLoading } = useSelector(
+    (state: any) => state.assignment
+  );
+  console.log("list", list)
+  const [status, setStatus] = useState('All Status');
   const [q, setQ] = useState('');
   const [range, setRange] = useState('Last 30 days');
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   useEffect(() => {
-    // fetch and set
-    setRows(DATA);
-  }, []);
+    dispatch(getAssignmentsAsync() as any);
+  }, [dispatch]);
+
+  const rows = useMemo<AssignmentRow[]>(() => {
+    const source = Array.isArray(list) ? list : list?.assignments ?? [];
+    return mapAssignmentsToRows(source);
+  }, [list]);
 
   const filtered = useMemo(() => {
     const query = q.trim().toLowerCase();
     const days = range === 'Last 7 days' ? 7 : range === 'Last 90 days' ? 90 : 30;
-    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - days);
-    return rows.filter(r => {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    return rows.filter((r) => {
       const sOk = status === 'All Status' || r.status === (status as AssignmentStatus);
-      const qOk = !query ||
+      const qOk =
+        !query ||
         r.title.toLowerCase().includes(query) ||
         r.baseLeaseTitle.toLowerCase().includes(query) ||
         r.assigneeName.toLowerCase().includes(query) ||
@@ -104,10 +101,17 @@ const AssignmentsIndexPage: React.FC = () => {
     });
   }, [rows, status, q, range]);
 
+  const handleRowClick = (id: string) => {
+    router.push({
+      pathname: '/dashboard/pages/assignmentform',
+      query: { mode: 'edit', assignmentId: id },
+    });
+  };
+
+
   return (
     <DashboardLayout>
       <div className="w-full border border-gray-300 bg-white p-5 mx-auto">
-        {/* Page header */}
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-[22px] font-semibold leading-7 text-gray-900">Assignments</h2>
@@ -133,9 +137,7 @@ const AssignmentsIndexPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Card */}
         <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
-          {/* Filters */}
           <div className="grid grid-cols-12 gap-4">
             <div className="col-span-12 sm:col-span-3">
               <label className="block text-[12px] text-gray-600 mb-1">Status</label>
@@ -187,7 +189,12 @@ const AssignmentsIndexPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Table */}
+          {listError && (
+            <div className="mt-3 text-sm text-rose-600">
+              {listError}
+            </div>
+          )}
+
           <div className="mt-4 overflow-hidden rounded-lg border border-gray-200">
             <table className="min-w-full text-[14px]">
               <thead>
@@ -202,7 +209,15 @@ const AssignmentsIndexPage: React.FC = () => {
               </thead>
 
               <tbody className="divide-y divide-gray-100">
-                {filtered.length === 0 && (
+                {listLoading && (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-gray-500">
+                      Loading assignments...
+                    </td>
+                  </tr>
+                )}
+
+                {!listLoading && filtered.length === 0 && (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-gray-500">
                       No assignments found for the selected filters.
@@ -210,48 +225,79 @@ const AssignmentsIndexPage: React.FC = () => {
                   </tr>
                 )}
 
-                {filtered.map((r) => (
-                  <tr key={r.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-4">
-                      <div className="text-gray-900">{r.title}</div>
-                    </td>
+                {!listLoading &&
+                  filtered.map((r) => (
+                    <tr
+                      key={r.id}
+                      className="hover:bg-gray-50 cursor-pointer"
+                      onClick={() => handleRowClick(r.id)}
+                    >
+                      <td className="px-4 py-4">
+                        <div className="text-gray-900">{r.title}</div>
+                      </td>
 
-                    <td className="px-4 py-4">
-                      <div className="text-gray-900">{r.baseLeaseTitle}</div>
-                      <div className="text-[12px] text-gray-500">{r.baseLeaseSub}</div>
-                    </td>
+                      <td className="px-4 py-4">
+                        <div className="text-gray-900">{r.baseLeaseTitle}</div>
+                        <div className="text-[12px] text-gray-500">{r.baseLeaseSub}</div>
+                      </td>
 
-                    <td className="px-4 py-4">
-                      <div className="text-gray-900">{r.assigneeName}</div>
-                      <div className="text-[12px] text-gray-500">{r.assigneeEmail}</div>
-                    </td>
+                      <td className="px-4 py-4">
+                        <div className="text-gray-900">{r.assigneeName}</div>
+                        <div className="text-[12px] text-gray-500">{r.assigneeEmail}</div>
+                      </td>
 
-                    <td className="px-4 py-4">
-                      <StatusPill status={r.status} />
-                    </td>
+                      <td className="px-4 py-4">
+                        <StatusPill status={r.status} />
+                      </td>
 
-                    <td className="px-4 py-4 text-gray-900">{formatDate(r.updatedAt)}</td>
+                      <td className="px-4 py-4 text-gray-900">{formatDate(r.updatedAt)}</td>
 
-                    <td className="px-3 py-4">
-                      <div className="flex justify-end">
-                        <button
-                          className="p-1.5 rounded hover:bg-gray-100"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // TODO: open actions menu
-                          }}
-                          aria-label="Actions"
-                        >
-                          <Kebab />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      <td className="px-3 py-4">
+                        <div className="flex justify-end">
+                          <button
+                            className="p-1.5 rounded hover:bg-gray-100"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                            }}
+                            aria-label="Actions"
+                          >
+                            <Kebab />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
         </div>
+
+        {detailsOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+            <div className="w-full max-w-2xl rounded-lg bg-white p-4 shadow-lg">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-lg font-semibold text-gray-900">Assignment details</h3>
+                <button
+                  className="rounded p-1.5 hover:bg-gray-100"
+                  onClick={() => setDetailsOpen(false)}
+                >
+                  ×
+                </button>
+              </div>
+              {detailsLoading && (
+                <div className="py-6 text-center text-gray-500">Loading...</div>
+              )}
+              {!detailsLoading && details && (
+                <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-[13px] text-gray-800 bg-gray-50 rounded p-3">
+                  {JSON.stringify(details, null, 2)}
+                </pre>
+              )}
+              {!detailsLoading && !details && (
+                <div className="py-6 text-center text-gray-500">No data</div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </DashboardLayout>
   );

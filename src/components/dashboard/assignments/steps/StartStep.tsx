@@ -1,46 +1,133 @@
-// components/dashboard/assignments/steps/StartStep.tsx
-import React from 'react';
+import React, { useState } from 'react';
 import { Field, useFormikContext } from 'formik';
 import { AssignmentFormValues, DepositHandlingOption } from '@/types/assignments';
 import { BASE_LEASE_OPTIONS, DEPOSIT_HANDLING_OPTIONS } from '@/constants/assignmentFormData';
+import { LoggedInUser } from '@/services/dashboard/asyncThunk';
 
-const inputBase =
-  'h-10 w-full rounded-md border border-gray-300 px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
+const inputBase = 'h-10 w-full rounded-md border border-gray-300 px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
 const selectBase = inputBase;
-const textAreaBase =
-  'w-full rounded-md border border-gray-300 px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
+const textAreaBase = 'w-full rounded-md border border-gray-300 px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
 
-export const StartStep: React.FC<{ values: AssignmentFormValues }> = ({ values }) => {
-  const { setFieldValue } = useFormikContext<AssignmentFormValues>();
+interface StartStepProps {
+  loggedInUser: LoggedInUser | null;
+}
 
-// components/dashboard/assignments/steps/StartStep.tsx (only the handler changed)
-const handleBaseLeaseSelect = (leaseId: string) => {
-  setFieldValue('baseLease.leaseId', leaseId);
+export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
+  const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
+  const [userRole, setUserRole] = useState<'assignor' | 'assignee' | ''>('');
 
-  const lease = BASE_LEASE_OPTIONS.find((l) => l?.id === leaseId);
-  if (lease) {
-    const m = lease.meta;
-    setFieldValue('context.property', m.property || lease.title);  // ← was title onlyf
-    setFieldValue('context.term', m.term);
-    setFieldValue('context.rent', m.rent);
-    setFieldValue('context.deposit', m.deposit);
-    setFieldValue('context.assignmentClause', m.assignmentClause);
-    setFieldValue('context.reminders', m.reminders || []);
-    setFieldValue('context.riskFlags', m.riskFlags || []);         // ← store for right panel
-    // Use the same boolean the UI pill expects
-    setFieldValue('landlordConsentRequired', m.requiresLandlordConsent ?? true);
-    setFieldValue('requiresLandlordConsent', m.requiresLandlordConsent ?? true);
-  }
-};
+  const handleBaseLeaseSelect = (leaseId: string) => {
+    setFieldValue('baseLease.leaseId', leaseId);
 
+    const lease = BASE_LEASE_OPTIONS.find((l) => l?.id === leaseId);
+    if (lease) {
+      const m = lease.meta;
+      setFieldValue('context.property', m.property || lease.title);
+      setFieldValue('context.term', m.term);
+      setFieldValue('context.rent', m.rent);
+      setFieldValue('context.deposit', m.deposit);
+      setFieldValue('context.assignmentClause', m.assignmentClause);
+      setFieldValue('context.reminders', m.reminders || []);
+      setFieldValue('context.riskFlags', m.riskFlags || []);
+      setFieldValue('landlordConsentRequired', m.requiresLandlordConsent ?? true);
+      setFieldValue('requiresLandlordConsent', m.requiresLandlordConsent ?? true);
+    }
+  };
 
   const handleDepositHandling = (opt: DepositHandlingOption) => {
     setFieldValue('assignmentStructure.depositHandling', opt);
   };
 
+  const handleRoleSelection = (role: 'assignor' | 'assignee') => {
+    setUserRole(role);
+    
+    if (loggedInUser?.role === 'tenant') {
+      if (role === 'assignor') {
+        setFieldValue('assignor.name', loggedInUser.name || '');
+        setFieldValue('assignor.email', loggedInUser.email || '');
+      } else {
+        setFieldValue('assignee.legalName', loggedInUser.name || '');
+        setFieldValue('assignee.email', loggedInUser.email || '');
+      }
+    } else if (loggedInUser?.role === 'Landlord') {
+      if (role === 'assignor') {
+        setFieldValue('landlord.name', loggedInUser.name || '');
+        setFieldValue('landlord.email', loggedInUser.email || '');
+      } else {
+        setFieldValue('landlord.name', loggedInUser.name || '');
+        setFieldValue('landlord.email', loggedInUser.email || '');
+      }
+    }
+  };
+
   return (
     <div className="space-y-8">
-      {/* Base lease */}
+      {loggedInUser && (
+        <section className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="space-y-3">
+            {loggedInUser.role === 'tenant' && (
+              <div className="space-y-2">
+                <label className="block text-[13px] font-medium text-gray-700">Select Role:</label>
+                <div className="flex gap-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="userRole"
+                      value="assignor"
+                      checked={userRole === 'assignor'}
+                      onChange={() => handleRoleSelection('assignor')}
+                      className="h-4 w-4"
+                    />
+                    <span className="text-[14px]">Existing Tenant (Assignor)</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="userRole"
+                      value="assignee"
+                      checked={userRole === 'assignee'}
+                      onChange={() => handleRoleSelection('assignee')}
+                      className="h-4 w-4"
+                    />
+                    <span className="text-[14px]">New Tenant (Assignee)</span>
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {loggedInUser.role === 'Landlord' && (
+              <div className="space-y-2">
+                <label className="block text-[13px] font-medium text-gray-700">Select your role:</label>
+                <div className="flex gap-3">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="userRole"
+                      value="assignor"
+                      checked={userRole === 'assignor'}
+                      onChange={() => handleRoleSelection('assignor')}
+                      className="h-4 w-4"
+                    />
+                    <span className="text-[14px]">Existing Landlord (Assignor)</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="userRole"
+                      value="assignee"
+                      checked={userRole === 'assignee'}
+                      onChange={() => handleRoleSelection('assignee')}
+                      className="h-4 w-4"
+                    />
+                    <span className="text-[14px]">New Landlord (Assignee)</span>
+                  </label>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       <section>
         <h3 className="text-[15px] font-semibold mb-3">Base lease</h3>
 
@@ -83,130 +170,266 @@ const handleBaseLeaseSelect = (leaseId: string) => {
         </div>
       </section>
 
-      <section>
-        <h3 className="text-[15px] font-semibold mb-3">Assignee Details</h3>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-[13px] text-gray-700 mb-1">Assignee legal name</label>
-            <Field name="assignee.legalName" className={inputBase} />
+      {userRole === 'assignor' && (
+        <section>
+          <h3 className="text-[15px] font-semibold mb-3">Assignor Details (You)</h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Assignor legal name</label>
+              <Field name="assignor.name" className={inputBase} placeholder="Enter assignor name" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Assignor email</label>
+              <Field name="assignor.email" type="email" className={inputBase} placeholder="assignor@example.com" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
+              <Field name="assignor.addressLine" className={inputBase} placeholder="123 Main Street" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">City</label>
+              <Field name="assignor.city" className={inputBase} placeholder="New York" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">State</label>
+              <Field name="assignor.state" className={inputBase} placeholder="NY" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Zip code</label>
+              <Field name="assignor.zipCode" className={inputBase} placeholder="10001" />
+            </div>
           </div>
-          <div>
-            <label className="block text-[13px] text-gray-700 mb-1">Primary contact</label>
-            <Field name="assignee.primaryContact" className={inputBase} />
+        </section>
+      )}
+
+      {userRole === 'assignor' && (
+        <section>
+          <h3 className="text-[15px] font-semibold mb-3">Assignee Details (Other Party)</h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Assignee legal name</label>
+              <Field name="assignee.legalName" className={inputBase} placeholder="Enter assignee name" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Primary contact</label>
+              <Field name="assignee.primaryContact" className={inputBase} placeholder="Contact person" />
+            </div>
+
+            <div className="relative">
+              <label className="block text-[13px] text-gray-700 mb-1">Contact email</label>
+              <Field name="assignee.email" type="email" className={`${inputBase} pr-10`} placeholder="assignee@example.com" />
+              <span className="pointer-events-none absolute right-3 top-9 -translate-y-1/2 text-gray-400">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm0 0l8 6 8-6"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Contact phone</label>
+              <Field name="assignee.phone" className={inputBase} placeholder="+1 (555) 123-4567" />
+            </div>
+
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
+              <Field name="assignee.addressLine" className={inputBase} placeholder="456 Oak Avenue" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">City</label>
+              <Field name="assignee.city" className={inputBase} placeholder="Los Angeles" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">State</label>
+              <Field name="assignee.state" className={inputBase} placeholder="CA" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Zip code</label>
+              <Field name="assignee.zipCode" className={inputBase} placeholder="90001" />
+            </div>
           </div>
+        </section>
+      )}
 
-          <div className="relative">
-            <label className="block text-[13px] text-gray-700 mb-1">Contact email</label>
-            <Field name="assignee.email" type="email" className={`${inputBase} pr-10`} />
-            <span className="pointer-events-none absolute right-3 top-9 -translate-y-1/2 text-gray-400">
-              {/* mail icon */}
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm0 0l8 6 8-6"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
+      {userRole === 'assignee' && (
+        <section>
+          <h3 className="text-[15px] font-semibold mb-3">Assignee Details (You)</h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Assignee legal name</label>
+              <Field name="assignee.legalName" className={inputBase} placeholder="Enter assignee name" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Primary contact</label>
+              <Field name="assignee.primaryContact" className={inputBase} placeholder="Contact person" />
+            </div>
+
+            <div className="relative">
+              <label className="block text-[13px] text-gray-700 mb-1">Contact email</label>
+              <Field name="assignee.email" type="email" className={`${inputBase} pr-10`} placeholder="assignee@example.com" />
+              <span className="pointer-events-none absolute right-3 top-9 -translate-y-1/2 text-gray-400">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm0 0l8 6 8-6"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Contact phone</label>
+              <Field name="assignee.phone" className={inputBase} placeholder="+1 (555) 123-4567" />
+            </div>
+
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
+              <Field name="assignee.addressLine" className={inputBase} placeholder="456 Oak Avenue" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">City</label>
+              <Field name="assignee.city" className={inputBase} placeholder="Los Angeles" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">State</label>
+              <Field name="assignee.state" className={inputBase} placeholder="CA" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Zip code</label>
+              <Field name="assignee.zipCode" className={inputBase} placeholder="90001" />
+            </div>
           </div>
+        </section>
+      )}
 
-          <div>
-            <label className="block text-[13px] text-gray-700 mb-1">Contact phone</label>
-            <Field name="assignee.phone" className={inputBase} />
+      {userRole === 'assignee' && (
+        <section>
+          <h3 className="text-[15px] font-semibold mb-3">Assignor Details (Other Party)</h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Assignor legal name</label>
+              <Field name="assignor.name" className={inputBase} placeholder="Enter assignor name" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Assignor email</label>
+              <Field name="assignor.email" type="email" className={inputBase} placeholder="assignor@example.com" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
+              <Field name="assignor.addressLine" className={inputBase} placeholder="123 Main Street" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">City</label>
+              <Field name="assignor.city" className={inputBase} placeholder="New York" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">State</label>
+              <Field name="assignor.state" className={inputBase} placeholder="NY" />
+            </div>
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Zip code</label>
+              <Field name="assignor.zipCode" className={inputBase} placeholder="10001" />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Assignment Structure */}
-      <section>
-        <h3 className="text-[15px] font-semibold mb-3">Assignment Structure</h3>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="relative">
-            <label className="block text-[13px] text-gray-700 mb-1">Effective date</label>
-            <Field
-              name="assignmentStructure.effectiveDate"
-              type="date"
-              placeholder="dd-mm-yyyy"
-              className={`${inputBase} pr-10`}
-            />
-            <span className="pointer-events-none absolute right-3 top-9 -translate-y-1/2 text-gray-400">
-              {/* calendar icon */}
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M7 3v3M17 3v3M3 9h18M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </span>
+      {userRole && (
+        <section>
+          <h3 className="text-[15px] font-semibold mb-3">Assignment Structure</h3>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div className="relative">
+              <label className="block text-[13px] text-gray-700 mb-1">Effective date</label>
+              <Field
+                name="assignmentStructure.effectiveDate"
+                type="date"
+                placeholder="dd-mm-yyyy"
+                className={`${inputBase} pr-10`}
+              />
+              <span className="pointer-events-none absolute right-3 top-9 -translate-y-1/2 text-gray-400">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M7 3v3M17 3v3M3 9h18M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </span>
+            </div>
+
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">Security Deposit handling</label>
+              <select
+                value={values.assignmentStructure.depositHandling}
+                onChange={(e) => handleDepositHandling(e.target.value as DepositHandlingOption)}
+                className={selectBase}
+              >
+                {DEPOSIT_HANDLING_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+        </section>
+      )}
 
-          <div>
-            <label className="block text-[13px] text-gray-700 mb-1">Security Deposit handling</label>
-            <select
-              value={values.assignmentStructure.depositHandling}
-              onChange={(e) => handleDepositHandling(e.target.value as DepositHandlingOption)}
-              className={selectBase}
-            >
-              {DEPOSIT_HANDLING_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-      </section>
+      {userRole && (
+        <section>
+          <h3 className="text-[15px] font-semibold mb-3">Consent &amp; Attachments</h3>
 
-      {/* Consent & Attachments */}
-      <section>
-        <h3 className="text-[15px] font-semibold mb-3">Consent &amp; Attachments</h3>
-
-        <div className="space-y-3">
-          <label className="flex items-start gap-2 text-[14px]">
-            <Field type="checkbox" name="requiresLandlordConsent" className="mt-1 h-4 w-4" />
-            <span>Lease requires landlord consent. You can override if clause is ambiguous.</span>
-          </label>
-
-          <label className="flex items-start gap-2 text-[14px]">
-            <Field type="checkbox" name="landlordConsentRequired" className="mt-1 h-4 w-4" />
-            <span>Landlord consent required</span>
-          </label>
-
-          <div>
-            <label className="block text-[13px] text-gray-700 mb-1">
-              Attachments (comma-separated file names)
+          <div className="space-y-3">
+            <label className="flex items-start gap-2 text-[14px]">
+              <Field type="checkbox" name="requiresLandlordConsent" className="mt-1 h-4 w-4" />
+              <span>Lease requires landlord consent. You can override if clause is ambiguous.</span>
             </label>
-            <Field
-              name="attachments.list"
-              as="textarea"
-              rows={2}
-              className={textAreaBase}
-              placeholder="BluePeak Financials FY 2024.pdf, KYC Package.zip"
-            />
-          </div>
 
-          <div className="rounded-md border border-gray-300 p-4 text-[14px] text-gray-600">
-            <div className="mb-2">Drag &amp; drop financials, guarantor letters, KYC here (demo only)</div>
-            <input
-              type="file"
-              multiple
-              onChange={(e) => {
-                const files = Array.from(e.currentTarget.files || []).map((f) => f.name);
-                const existing = values.attachments.list?.trim();
-                const merged = [existing, files.join(', ')].filter(Boolean).join(', ');
-                setFieldValue('attachments.list', merged);
-              }}
-              className="block"
-            />
-          </div>
-        </div>
-      </section>
+            <label className="flex items-start gap-2 text-[14px]">
+              <Field type="checkbox" name="landlordConsentRequired" className="mt-1 h-4 w-4" />
+              <span>Landlord consent required</span>
+            </label>
 
-      {/* The bottom actions are provided by your FormNavigation; keep Cancel here for parity */}
+            <div>
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Attachments (comma-separated file names)
+              </label>
+              <Field
+                name="attachments.list"
+                as="textarea"
+                rows={2}
+                className={textAreaBase}
+                placeholder="BluePeak Financials FY 2024.pdf, KYC Package.zip"
+              />
+            </div>
+
+            <div className="rounded-md border border-gray-300 p-4 text-[14px] text-gray-600">
+              <div className="mb-2">Drag &amp; drop financials, guarantor letters, KYC here (demo only)</div>
+              <input
+                type="file"
+                multiple
+                onChange={(e) => {
+                  const files = Array.from(e.currentTarget.files || []).map((f) => f.name);
+                  const existing = values.attachments.list?.trim();
+                  const merged = [existing, files.join(', ')].filter(Boolean).join(', ');
+                  setFieldValue('attachments.list', merged);
+                }}
+                className="block"
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
       <div className="flex justify-between pt-2">
         <button
           type="button"

@@ -68,9 +68,9 @@ export default function LeaseDetailPage() {
 
   const leaseInfo = useMemo(() => {
     if (!currentLease) return null;
-    const basic = currentLease.lease_data?.BASIC_INFORMATION;
-    const prem = currentLease.lease_data?.PREMISES_PROPERTY_DETAILS;
-    const tpl = currentLease.lease_data?.template_data;
+    const basic = currentLease?.lease_data?.BASIC_INFORMATION;
+    const prem = currentLease?.lease_data?.PREMISES_PROPERTY_DETAILS;
+    const tpl = currentLease?.lease_data?.template_data;
 
     return {
       title: basic?.title || "Untitled Lease",

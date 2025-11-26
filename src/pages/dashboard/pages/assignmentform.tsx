@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, { useEffect, useMemo, useState } from 'react';
 import { Formik, Form } from 'formik';
 import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
@@ -12,6 +13,7 @@ import {
   ASSIGNMENT_INITIAL_VALUES,
   ASSIGNMENT_VALIDATION_SCHEMAS,
   toAssignmentApiPayload,
+  mapAssignmentApiToFormValues,
 } from '@/constants/assignmentFormData';
 import { StartStep } from '@/components/dashboard/assignments/steps/StartStep';
 import { DraftStep } from '@/components/dashboard/assignments/steps/DraftStep';
@@ -19,8 +21,15 @@ import { InternalReviewStep } from '@/components/dashboard/assignments/steps/Int
 import { SignatureStep } from '@/components/dashboard/assignments/steps/Signature';
 import { ExecutedStep } from '@/components/dashboard/assignments/steps/Executed';
 import { Step } from '@/types/loi';
-import { saveAssignmentAsync, submitAssignmentAsync } from '@/services/assignment/asyncThunk';
+import {
+  saveAssignmentAsync,
+  submitAssignmentAsync,
+  getAssignmentDetailsAsync,
+} from '@/services/assignment/asyncThunk';
 import { selectAssignment } from '@/redux/slices/assignmentSlice';
+import { getLoggedInUserAsync, LoggedInUser } from '@/services/dashboard/asyncThunk';
+import { RootState } from '@/redux/store';
+import { ArrowLeft } from 'lucide-react';
 
 interface Props {
   mode?: 'edit' | 'create';
@@ -30,16 +39,82 @@ interface Props {
 const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const { current, lastCreatedId } = useSelector(selectAssignment);
+
+  const { current, lastCreatedId, details } = useSelector(selectAssignment);
+  const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+  
   const { currentStep, nextStep, prevStep, isStepComplete, steps, jumpToStep } = useFormStepper({});
+
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [lastSaved, setLastSaved] = useState<string | null>(null);
+  const [formInitialized, setFormInitialized] = useState(false);
+
+  const derivedMode: 'edit' | 'create' = useMemo(() => {
+    const qMode = router.query.mode as string | undefined;
+    if (qMode === 'edit') return 'edit';
+    return mode === 'edit' ? 'edit' : 'create';
+  }, [router.query.mode, mode]);
 
   const effectiveAssignmentId = useMemo(
-    () => assignmentId || lastCreatedId || undefined,
-    [assignmentId, lastCreatedId],
+    () =>
+      assignmentId ||
+      (router.query.assignmentId as string | undefined) ||
+      lastCreatedId ||
+      undefined,
+    [assignmentId, router.query.assignmentId, lastCreatedId],
   );
+
+  useEffect(() => {
+    dispatch(getLoggedInUserAsync());
+  }, [dispatch]);
+
+  useEffect(() => {
+    if (derivedMode === 'edit' && effectiveAssignmentId && !formInitialized) {
+      dispatch(getAssignmentDetailsAsync(effectiveAssignmentId) as any);
+      setFormInitialized(true);
+    }
+  }, [derivedMode, effectiveAssignmentId, dispatch, formInitialized]);
+
+  const statusFromDetails = useMemo(() => {
+    if (!details) return '';
+    return ((details as any).status || (details as any).submit_status || '') as string;
+  }, [details]);
+
+  useEffect(() => {
+    if (derivedMode !== 'edit' || !statusFromDetails) return;
+
+    const s = statusFromDetails.toLowerCase();
+
+    if (s === 'draft') {
+      jumpToStep(1);
+      return;
+    }
+    if (s === 'review') {
+      jumpToStep(3);
+      return;
+    }
+    if (s === 'signature') {
+      jumpToStep(4);
+      return;
+    }
+    if (s === 'executed') {
+      jumpToStep(5);
+      return;
+    }
+    jumpToStep(1);
+  }, [derivedMode, statusFromDetails, jumpToStep]);
+
+  const initialValues = useMemo(() => {
+    if (derivedMode === 'create') {
+      return ASSIGNMENT_INITIAL_VALUES;
+    }
+    
+    if (details && derivedMode === 'edit') {
+      return mapAssignmentApiToFormValues(details);
+    }
+    
+    return current || ASSIGNMENT_INITIAL_VALUES;
+  }, [derivedMode, details, current]);
 
   const handleSubmit = async (formValues: AssignmentFormValues) => {
     try {
@@ -49,16 +124,14 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
       if (currentStep === steps.length) {
         setSubmitting(true);
         await dispatch(submitAssignmentAsync({ body: baseBody, file })).unwrap();
-        setLastSaved(new Date().toLocaleTimeString());
         router.push({
           pathname: '/dashboard/pages/mainpage',
           query: { success: 'assignment_submitted' },
         });
       } else {
         setSaving(true);
-        const body = { ...baseBody, submit_status: 'Draft' as const };
+        const body = { ...baseBody, status: 'Review' as const };
         await dispatch(saveAssignmentAsync({ body, file })).unwrap();
-        setLastSaved(new Date().toLocaleTimeString());
         nextStep();
       }
     } catch (e) {
@@ -69,33 +142,12 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     }
   };
 
-  const saveAsDraft = async (formValues: AssignmentFormValues) => {
-    try {
-      setSaving(true);
-      const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
-      const body = { ...baseBody, submit_status: 'Draft' as const };
-      const file = formValues.baseLease.uploadFile || undefined;
-      await dispatch(saveAssignmentAsync({ body, file })).unwrap();
-      setLastSaved(new Date().toLocaleTimeString());
-    } catch (e) {
-      console.error('Save draft failed', e);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const renderStepContent = (values: AssignmentFormValues) => {
     switch (currentStep) {
       case 1:
-        return <StartStep values={values} />;
+        return <StartStep loggedInUser={loggedInUser} />;
       case 2:
-        return (
-          <DraftStep
-            lastSaved={lastSaved}
-            onSave={saveAsDraft}
-            onContinue={nextStep}
-          />
-        );
+        return <DraftStep />;
       case 3:
         return <InternalReviewStep />;
       case 4:
@@ -109,17 +161,25 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const stepTitles: Step[] = [
     { id: 1, title: 'Start', subtitle: 'Property and party details' },
-    { id: 2, title: 'Draft', subtitle: 'Key lease particulars' },
-    { id: 3, title: 'Internal Review', subtitle: 'Size and specifications' },
-    { id: 4, title: 'Signature', subtitle: 'Options and conditions' },
-    { id: 5, title: 'Executed', subtitle: 'Final review' },
+    { id: 2, title: 'Draft', subtitle: 'Assignment document' },
+    { id: 3, title: 'Internal Review', subtitle: 'Review clauses' },
+    { id: 4, title: 'Signature', subtitle: 'Collect signatures' },
+    { id: 5, title: 'Executed', subtitle: 'Completed assignment' },
   ];
 
   return (
     <DashboardLayout>
+      <button
+        onClick={() => router.back()}
+        className="flex items-center text-gray-600 hover:text-gray-900 disabled:opacity-50"
+      >
+        <ArrowLeft className="h-5 w-5 m-2" />
+        Back
+      </button>
+      
       <div className="w-full mx-auto">
         <Formik
-          initialValues={current || ASSIGNMENT_INITIAL_VALUES}
+          initialValues={initialValues}
           enableReinitialize
           validationSchema={
             ASSIGNMENT_VALIDATION_SCHEMAS[

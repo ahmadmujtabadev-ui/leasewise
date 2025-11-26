@@ -1,4 +1,4 @@
-import { AssignmentFormValues, DepositHandlingOption, TimelineEvent } from '@/types/assignments';
+import { AssignmentFormValues, AssignmentRow, AssignmentStatus, ClauseStatus, DepositHandlingOption, SignerStatus, TimelineEvent } from '@/types/assignments';
 import * as Yup from 'yup';
 
 export const BASE_LEASE_OPTIONS = [
@@ -10,45 +10,10 @@ export const BASE_LEASE_OPTIONS = [
       term: '2022-03-01 → 2027-02-27',
       rent: '$8,500',
       deposit: '$15,000',
-      assignmentClause:
-        'Assignment permitted with landlord consent. Landlord consent may not be unreasonably withheld if assignee has comparable financial strength.',
-      reminders: [
-        'Consent clause requires landlord response within 15 business days.',
-        'Ensure liability tail includes arrears responsibility.',
-      ],
+      assignmentClause: 'Assignment permitted with landlord consent.',
+      reminders: ['Consent clause requires landlord response within 15 business days.'],
       requiresLandlordConsent: true,
-      riskFlags: [
-        'Consent clause requires landlord response within 15 business days.',
-        'Ensure liability tail includes arrears responsibility.',
-      ],
-    },
-  },
-  {
-    id: 'lease-2',
-    title: 'Cascade Fitness at 220 Harbor Plaza Suite 12',
-    meta: {
-      property: '220 Harbor Plaza Suite 12',
-      term: '2023-01-01 → 2028-12-31',
-      rent: '$21,400',
-      deposit: '$32,000',
-      assignmentClause: 'Assignment requires landlord approval.',
-      reminders: ['Verify guarantor standing.', 'Check insurance obligations.'],
-      requiresLandlordConsent: true,
-      riskFlags: ['Verify guarantor standing.', 'Check insurance obligations.'],
-    },
-  },
-  {
-    id: 'lease-3',
-    title: 'Maple Workspace at 900 Lakeside Blvd Floor 8',
-    meta: {
-      property: '900 Lakeside Blvd Floor 8',
-      term: '2021-07-15 → 2026-07-14',
-      rent: '$12,750',
-      deposit: '$18,000',
-      assignmentClause: 'No assignment without consent.',
-      reminders: ['Add indemnity language if required.'],
-      requiresLandlordConsent: true,
-      riskFlags: ['Add indemnity language if required.'],
+      riskFlags: ['Verify guarantor standing.'],
     },
   },
 ];
@@ -59,24 +24,19 @@ export const DEPOSIT_HANDLING_OPTIONS = [
   { value: 'return', label: 'Return to assigner' },
 ] as const;
 
+const DEPOSIT_HANDLING_MAP: Record<DepositHandlingOption, string> = {
+  transfer: 'Transfer existing deposit',
+  topup: 'Top-up required',
+  return: 'Return to assigner',
+};
+
 export const ASSIGNMENT_INITIAL_VALUES: AssignmentFormValues = {
   baseLease: { leaseId: '', uploadFile: null },
-  assignee: {
-    legalName: '',
-    primaryContact: '',
-    email: '',
-    phone: '',
-  },
-  assignmentStructure: {
-    effectiveDate: '',
-    depositHandling: 'transfer',
-  },
+  assignee: { legalName: '', primaryContact: '', email: '', phone: '' },
+  assignmentStructure: { effectiveDate: '', depositHandling: 'transfer' },
   requiresLandlordConsent: true,
   landlordConsentRequired: true,
-  attachments: {
-    list: '',
-    files: [],
-  },
+  attachments: { list: '', files: [] },
   draftText: '',
   variables: { noticesAddress: '' },
   context: {
@@ -88,92 +48,22 @@ export const ASSIGNMENT_INITIAL_VALUES: AssignmentFormValues = {
     reminders: [],
     riskFlags: [],
   },
+  clauses: [],
   internalReview: {
     status: 'in_internal_review',
-    clauses: [
-      {
-        id: 'c1',
-        title: 'Clause # 1',
-        dueAt: '2025-09-23T20:48:44Z',
-        status: 'approved',
-      },
-      {
-        id: 'c2',
-        title: 'Clause # 2',
-        dueAt: '2025-09-25T08:48:44Z',
-        status: 'pending',
-      },
-    ],
+    clauses: [],
   },
   signature: {
     state: 'waiting_on_landlord',
     documentUrl: '#',
-    signers: [
-      {
-        id: 's1',
-        name: 'Kelly Morgan',
-        email: 'kelly@acmeretail.com',
-        role: 'assignor',
-        status: 'signed',
-        signedAt: '2025-09-20T10:00:00Z',
-      },
-      {
-        id: 's2',
-        name: 'Jamie Collins',
-        email: 'jamie@bluepeaklogistics.com',
-        role: 'assignee',
-        status: 'pending',
-      },
-      {
-        id: 's3',
-        name: 'Priya Patel',
-        email: 'landlordlegal@northstar.com',
-        role: 'landlord',
-        status: 'signed',
-        signedAt: '2025-09-21T12:00:00Z',
-      },
-    ],
+    signers: [],
   },
   executed: {
     pdfUrl: '#',
     certificateUrl: '#',
-    responsibilityTransferDate: '2026-01-01',
-    noticesUpdated: true,
-    timeline: [
-      {
-        id: 't5',
-        title: 'Assignment.Esign.Executed',
-        at: '2025-09-26T17:52:16Z',
-        actor: 'System',
-        detail: 'Executed via simulation.',
-      },
-      {
-        id: 't4',
-        title: 'Assignment.Consent.Sent',
-        at: '2025-09-26T17:52:12Z',
-        actor: 'You',
-        detail: 'Consent package dispatched.',
-      },
-      {
-        id: 't3',
-        title: 'Assignment.Review.Completed',
-        at: '2025-09-26T17:52:09Z',
-        actor: 'You',
-      },
-      {
-        id: 't2',
-        title: 'Assignment.Review.Entered',
-        at: '2025-09-26T17:52:05Z',
-        actor: 'You',
-      },
-      {
-        id: 't1',
-        title: 'Assignment.Esign.Executed',
-        at: '2025-09-26T00:33:51Z',
-        actor: 'System',
-        detail: 'Executed via simulation.',
-      },
-    ],
+    responsibilityTransferDate: '',
+    noticesUpdated: false,
+    timeline: [],
   },
 };
 
@@ -181,11 +71,7 @@ export const startStepSchema = Yup.object({
   baseLease: Yup.object({
     leaseId: Yup.string().nullable(),
     uploadFile: Yup.mixed().nullable(),
-  }).test(
-    'leaseOrUpload',
-    'Select a base lease or upload a lease',
-    (val) => Boolean(val?.leaseId || val?.uploadFile),
-  ),
+  }).test('leaseOrUpload', 'Select a base lease or upload a lease', (val) => Boolean(val?.leaseId || val?.uploadFile)),
   assignee: Yup.object({
     legalName: Yup.string().required('Required'),
     primaryContact: Yup.string().required('Required'),
@@ -194,15 +80,10 @@ export const startStepSchema = Yup.object({
   }),
   assignmentStructure: Yup.object({
     effectiveDate: Yup.string().required('Required'),
-    depositHandling: Yup.mixed<DepositHandlingOption>()
-      .oneOf(['transfer', 'topup', 'return'])
-      .required('Required'),
+    depositHandling: Yup.mixed<DepositHandlingOption>().oneOf(['transfer', 'topup', 'return']).required('Required'),
   }),
   requiresLandlordConsent: Yup.boolean().required(),
   landlordConsentRequired: Yup.boolean().required(),
-  attachments: Yup.object({
-    list: Yup.string().nullable(),
-  }),
 });
 
 const passthrough = Yup.object({});
@@ -215,28 +96,13 @@ export const ASSIGNMENT_VALIDATION_SCHEMAS = {
   5: passthrough,
 };
 
-const DEPOSIT_HANDLING_MAP: Record<DepositHandlingOption, string> = {
-  transfer: 'Transfer existing deposit',
-  topup: 'Top-up required',
-  return: 'Return to assigner',
-};
-
-const DEPOSIT_LABEL_TO_VALUE: Record<string, DepositHandlingOption> = {
-  'Transfer existing deposit': 'transfer',
-  'Top-up required': 'topup',
-  'Return to assigner': 'return',
-};
-
 export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string) => {
   const attachmentsList = values.attachments.list
-    ? values.attachments.list
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
+    ? values.attachments.list.split(',').map(s => s.trim()).filter(Boolean)
     : [];
 
-  return {
-    id,
+  const payload: any = {
+    doc_id: id,
     base_lease_id: values.baseLease.leaseId || null,
     assignee_details: {
       legal_name: values.assignee.legalName,
@@ -252,85 +118,202 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
     landlord_consent_required: values.landlordConsentRequired,
     attachments: attachmentsList,
   };
+
+  if (values.context.property) {
+    payload.Lease_data = {
+      Title: values.context.property,
+      property_address: values.context.property,
+      Term: values.context.term,
+      Rent: values.context.rent,
+      Deposit: values.context.deposit,
+      Assignment_Clause: values.context.assignmentClause,
+    };
+  }
+
+  if (Array.isArray(values.clauses) && values.clauses.length) {
+    payload.clauses = values.clauses.map((cl: any, idx: number) => {
+      const reviewClause = values.internalReview?.clauses?.[idx];
+      return {
+        text: typeof cl === 'string' ? cl : cl.text ?? '',
+        status: reviewClause?.status === 'approved',
+      };
+    });
+  }
+
+  return payload;
 };
 
-export const mapAssignmentApiToFormValues = (api: any): AssignmentFormValues => {
-  const lease = api.Lease_data || {};
-  const structure = api.assignment_structure || {};
-  const assignee = api.assignee_details || {};
-  const attachments: string[] = api.attachments || [];
-  const draftLines: string[] = api.assignment_draft_content || [];
-  const timelineRaw: any[] = api.timeline_and_audit || [];
+const normalizeDepositHandling = (value?: string): DepositHandlingOption => {
+  if (!value) return 'transfer';
+  const normalized = value.toLowerCase();
+  if (normalized.includes('top') || normalized.includes('topup')) return 'topup';
+  if (normalized.includes('return')) return 'return';
+  return 'transfer';
+};
 
-  const draftText =
-    draftLines && draftLines.length ? draftLines.join('\n\n') : '';
+const normalizeSignerStatus = (value?: string): SignerStatus => {
+  const s = (value || '').toLowerCase();
+  if (s === 'signed') return 'signed';
+  if (s === 'sent') return 'sent';
+  return 'pending';
+};
 
-  const effectiveDateRaw: string = structure.effective_date || '';
-  const effectiveDate = effectiveDateRaw.includes('T')
-    ? effectiveDateRaw.split('T')[0]
-    : effectiveDateRaw;
+const formatDateFromAPI = (dateStr?: string | null): string => {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  } catch {
+    return '';
+  }
+};
 
-  const depositHandlingLabel: string = structure.security_deposit_handling || '';
-  const depositHandling: DepositHandlingOption =
-    DEPOSIT_LABEL_TO_VALUE[depositHandlingLabel] || 'transfer';
+export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues => {
+  const assignment = source.assignment || source;
+  
+  const landlordSigner = assignment.signers_details?.landlord;
+  const tenantSigner = assignment.signers_details?.tenant;
+  const assigneeSigner = assignment.signers_details?.assignee;
+  const assignorSigner = assignment.signers_details?.assignor;
 
-  const timeline: TimelineEvent[] = (timelineRaw || []).map((ev, idx) => ({
-    id: ev.id || `t-${idx}`,
-    title: ev.title || ev.event || '',
-    at: ev.at || ev.timestamp || new Date().toISOString(),
-    actor: ev.actor || 'System',
-    detail: ev.detail || ev.description || undefined,
-  }));
+  const leaseData = assignment.Lease_data || {};
+  const assignmentStructure = assignment.assignment_structure || {};
+
+  const clausesArray = assignment.clauses 
+    ? Object.entries(assignment.clauses).map(([key, value]: [string, any]) => ({
+        id: key.toLowerCase().replace(/\s+/g, '_'),
+        title: key,
+        text: value.current_version || value.clause_details || '',
+        status: value.status?.toLowerCase() === 'approved' ? 'approved' : 'pending',
+      }))
+    : [];
+
+  const signers = [
+    landlordSigner && {
+      id: 'landlord',
+      name: landlordSigner.name || '',
+      email: landlordSigner.email || '',
+      role: 'landlord' as const,
+      status: normalizeSignerStatus(landlordSigner.status),
+      signedAt: landlordSigner.assignment_sign_time,
+      sentAt: landlordSigner.assignment_deliver_time,
+    },
+    tenantSigner && {
+      id: 'tenant',
+      name: tenantSigner.name || '',
+      email: tenantSigner.email || '',
+      role: 'tenant' as const,
+      status: normalizeSignerStatus(tenantSigner.status),
+      signedAt: tenantSigner.assignment_sign_time,
+      sentAt: tenantSigner.assignment_deliver_time,
+    },
+    assigneeSigner && {
+      id: 'assignee',
+      name: assigneeSigner.name || '',
+      email: assigneeSigner.email || '',
+      role: 'assignee' as const,
+      status: normalizeSignerStatus(assigneeSigner.status),
+      signedAt: assigneeSigner.assignment_sign_time,
+      sentAt: assigneeSigner.assignment_deliver_time,
+    },
+    assignorSigner && {
+      id: 'assignor',
+      name: assignorSigner.name || '',
+      email: assignorSigner.email || '',
+      role: 'assignor' as const,
+      status: normalizeSignerStatus(assignorSigner.status),
+      signedAt: assignorSigner.assignment_sign_time,
+      sentAt: assignorSigner.assignment_deliver_time,
+    },
+  ].filter(Boolean);
 
   return {
     baseLease: {
-      leaseId: api.base_lease_id || '',
+      leaseId: assignment.base_lease_id || '',
       uploadFile: null,
     },
     assignee: {
-      legalName: assignee.legal_name || '',
-      primaryContact: assignee.primary_contact || '',
-      email: assignee.contact_email || '',
-      phone: assignee.contact_phone || '',
+      legalName: assigneeSigner?.name || '',
+      primaryContact: assigneeSigner?.name || '',
+      email: assigneeSigner?.email || '',
+      phone: '',
     },
     assignmentStructure: {
-      effectiveDate,
-      depositHandling,
+      effectiveDate: formatDateFromAPI(assignmentStructure.effective_date),
+      depositHandling: normalizeDepositHandling(assignmentStructure.security_deposit_handling),
     },
-    requiresLandlordConsent: !!api.landlord_consent_required,
-    landlordConsentRequired: !!api.landlord_consent_required,
+    requiresLandlordConsent: assignment.landlord_consent_required ?? true,
+    landlordConsentRequired: assignment.landlord_consent_required ?? true,
     attachments: {
-      list: attachments.join(', '),
+      list: Array.isArray(assignment.attachments) ? assignment.attachments.join(', ') : '',
       files: [],
     },
-    draftText,
+    draftText: '',
     variables: {
-      noticesAddress: '',
+      noticesAddress: assigneeSigner?.address_line 
+        ? `${assigneeSigner.address_line}, ${assigneeSigner.city}, ${assigneeSigner.state} ${assigneeSigner.zip_code}`
+        : '',
     },
     context: {
-      property: lease.property_address || '',
-      term: lease.Term || '',
-      rent: lease.Rent || '',
-      deposit: lease.Deposit || '',
-      assignmentClause: lease.Assignment_Clause || '',
+      property: leaseData.property_address || leaseData.Title || '',
+      term: leaseData.Term || '',
+      rent: leaseData.Rent || '',
+      deposit: leaseData.Deposit?.toString() || '',
+      assignmentClause: leaseData.Assignment_Clause || '',
       reminders: [],
       riskFlags: [],
     },
+    clauses: clausesArray.map(c => ({ id: c.id, text: c.text })),
     internalReview: {
-      status: 'in_internal_review',
-      clauses: [],
+      status: clausesArray.every(c => c.status === 'approved') ? 'approved' : 'in_internal_review',
+      clauses: clausesArray.map(c => ({
+        id: c.id,
+        title: c.title,
+        status: c.status as ClauseStatus,
+      })),
     },
     signature: {
-      state: 'idle',
-      signers: [],
-      documentUrl: api.file_url || '',
+      state: assignment.status === 'Signature' ? 'in_progress' : 'waiting_on_landlord',
+      documentUrl: assignment.file_url || '#',
+      signers: signers as any[],
     },
     executed: {
-      pdfUrl: api.executed_pdf_url || '',
-      certificateUrl: api.completion_certificate_url || '',
-      responsibilityTransferDate: '',
-      noticesUpdated: !!api.notice_addresses_updated,
-      timeline,
+      pdfUrl: assignment.executed_pdf_url || '#',
+      certificateUrl: assignment.completion_certificate_url || '#',
+      responsibilityTransferDate: formatDateFromAPI(assignmentStructure.effective_date),
+      noticesUpdated: assignment.notice_addresses_updated ?? false,
+      timeline: [],
     },
   };
 };
+
+const normalizeStatus = (raw?: string | null): AssignmentStatus => {
+  if (!raw) return 'Draft';
+  const value = String(raw).toLowerCase();
+  if (value.includes('review')) return 'In Internal Review';
+  if (value.includes('signature') || value === 'signature') return 'Signature Pending';
+  if (value === 'executed') return 'Executed';
+  if (value === 'rejected') return 'Rejected';
+  return 'Draft';
+};
+
+export const mapAssignmentsToRows = (items: any[]): AssignmentRow[] =>
+  items.map(a => {
+    const assignment = a.assignment || a;
+    const assigneeSigner = assignment.signers_details?.assignee;
+    const assignorSigner = assignment.signers_details?.assignor;
+
+    return {
+      id: String(assignment._id || assignment.assignment_id || a.id),
+      title: assignment.title || 'Assignment',
+      baseLeaseTitle: assignment.Lease_data?.Title || '',
+      baseLeaseSub: assignment.Lease_data?.property_address || '',
+      assigneeName: assigneeSigner?.name || '',
+      assigneeEmail: assigneeSigner?.email || '',
+      status: normalizeStatus(assignment.status || assignment.submit_status),
+      updatedAt: assignment.updated_at || assignment.created_at || new Date().toISOString(),
+    };
+  });
