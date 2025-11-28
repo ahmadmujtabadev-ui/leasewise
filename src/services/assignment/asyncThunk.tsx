@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
 import { HttpService } from "../index";
@@ -179,35 +181,83 @@ export interface UpdateClausesPayload {
 
 export const updateUsersDetailsAsync = createAsyncThunk<
   AssignmentDetailsResult,
-  UpdateClausesPayload,
+  UpdateUsersDetailsPayload,
   { rejectValue: string }
 >(
-  "assignment/updateClauses",
-  async ({ id, clauses, draftText }, { rejectWithValue }) => {
+  "assignment/updateUsersDetails",
+  async ({ id, userDetails, clauses, draftText }, { rejectWithValue }) => {
     try {
       setBearer();
 
-      // Adjust keys to whatever your API expects
-      const body: any = {
-        clauses,
-      };
+      // Build the request body dynamically
+      const body: any = {};
 
-      if (draftText !== undefined) {
-        body.draft_text = draftText; // or `draftText` if your API uses camelCase
+      // Add user details if provided
+      if (userDetails) {
+        if (userDetails.assignor) {
+          body.assignor = {
+            name: userDetails.assignor.name,
+            email: userDetails.assignor.email,
+            address_line: userDetails.assignor.addressLine,
+            city: userDetails.assignor.city,
+            state: userDetails.assignor.state,
+            zip_code: userDetails.assignor.zipCode,
+          };
+        }
+
+        if (userDetails.assignee) {
+          body.assignee = {
+            legal_name: userDetails.assignee.legalName,
+            email: userDetails.assignee.email,
+            address_line: userDetails.assignee.addressLine,
+            city: userDetails.assignee.city,
+            state: userDetails.assignee.state,
+            zip_code: userDetails.assignee.zipCode,
+          };
+        }
+
+        if (userDetails.landlord) {
+          body.landlord = {
+            name: userDetails.landlord.name,
+            email: userDetails.landlord.email,
+            address_line: userDetails.landlord.addressLine,
+            city: userDetails.landlord.city,
+            state: userDetails.landlord.state,
+            zip_code: userDetails.landlord.zipCode,
+          };
+        }
+
+        if (userDetails.tenant) {
+          body.tenant = {
+            name: userDetails.tenant.name,
+            email: userDetails.tenant.email,
+          };
+        }
       }
 
+      // Add clauses if provided
+      if (clauses !== undefined) {
+        body.clauses = clauses;
+      }
+
+      // Add draft text if provided
+      if (draftText !== undefined) {
+        body.draft_text = draftText;
+      }
+
+      // Make the API call
       const res = (await assignmentBaseService.updateUsersDetails(
         id,
         body
       )) as ApiResponse<unknown>;
 
       if (isErrorResponse(res)) {
-        return rejectWithValue(res.message || "Failed to update clauses");
+        return rejectWithValue(res.message || "Failed to update user details");
       }
 
       return normalizeAssignmentDetails(res);
     } catch (err) {
-      const msg = extractErrorMessage(err, "Failed to update clauses");
+      const msg = extractErrorMessage(err, "Failed to update user details");
       return rejectWithValue(msg);
     }
   }
@@ -239,15 +289,8 @@ export const updateClauseTextAsync = createAsyncThunk<
   }
 );
 
-interface DownloadTemplateResponse {
-  status: number;
-  data: Blob;
-  message?: string; // optional, exists on error responses
-}
-
-
 export const downloadAssignmentTemplateAsync = createAsyncThunk<
-  Blob,               // return type when fulfilled
+  string,               // return type when fulfilled
   string,             // argument type (assignmentId)
   { rejectValue: string }
 >(
@@ -258,11 +301,56 @@ export const downloadAssignmentTemplateAsync = createAsyncThunk<
 
       const res = (await assignmentBaseService.downloadTemplate(
         assignmentId
-      )) as DownloadTemplateResponse;
+      )) as any;
 
       if (res.status === 200) {
-        // success: just return the Blob
-        return res.data;
+        const pdfUrl = res.data.link?.pdf_url
+
+        if (!pdfUrl) {
+          return rejectWithValue('No PDF URL returned from server');
+        }
+
+        return pdfUrl;
+      }
+
+      // fallback error message if API didn't send one
+      const err = res.message ?? "Failed to download document";
+
+      if (res.status === 400) {
+        Toast.fire({ icon: "error", title: err });
+      }
+
+      return rejectWithValue(err);
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to download document");
+      return rejectWithValue(msg);
+    }
+  }
+);
+
+
+export const downloadCertificareAssignmentTemplateAsync = createAsyncThunk<
+  string,               // return type when fulfilled
+  string,             // argument type (assignmentId)
+  { rejectValue: string }
+>(
+  "assignment/certificateTemplate",
+  async (assignmentId, { rejectWithValue }) => {
+    try {
+      setBearer();
+
+      const res = (await assignmentBaseService.downloadCertificate(
+        assignmentId
+      )) as any;
+
+      if (res.status === 200) {
+        const pdfUrl = res.data.link?.pdf_url
+
+        if (!pdfUrl) {
+          return rejectWithValue('No PDF URL returned from server');
+        }
+
+        return pdfUrl;
       }
 
       // fallback error message if API didn't send one

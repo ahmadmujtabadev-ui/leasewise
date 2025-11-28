@@ -41,12 +41,19 @@ class AssignmentBaseService extends HttpService {
   ): Promise<ApiResponse> {
     return this.put(`/${this.prefix}/update_clause/${id}`, body, {});
   }
-  
+
 downloadTemplate(id: string): Promise<{ status: number; data: Blob }> {
   return this.get(`/${this.prefix}/download_template/${id}`, {
     responseType: "blob",
   }) as unknown as Promise<{ status: number; data: Blob }>;
 }
+
+downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
+  return this.get(`/${this.prefix}/download_certificate/${id}`, {
+    responseType: "blob",
+  }) as unknown as Promise<{ status: number; data: Blob }>;
+}
+
 
 }
 

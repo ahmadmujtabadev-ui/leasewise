@@ -14,6 +14,7 @@ import {
 import Toast from "@/components/Toast";
 import {
   downloadAssignmentTemplateAsync,
+  downloadCertificareAssignmentTemplateAsync,
   getAssignmentDetailsAsync,
   getAssignmentsAsync,
   saveAssignmentAsync,
@@ -205,6 +206,22 @@ export const assignmentSlice = createSlice({
         state.documentError = "";
       })
       .addCase(downloadAssignmentTemplateAsync.rejected, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = null;
+        state.documentError =
+          action.payload || action.error.message || "Failed to download document";
+        Toast.fire({ icon: "error", title: state.documentError });
+      })
+         .addCase(downloadCertificareAssignmentTemplateAsync.pending, (state) => {
+        state.documentLoading = true;
+        state.documentError = "";
+      })
+      .addCase(downloadCertificareAssignmentTemplateAsync.fulfilled, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = action.payload;
+        state.documentError = "";
+      })
+      .addCase(downloadCertificareAssignmentTemplateAsync.rejected, (state, action) => {
         state.documentLoading = false;
         state.documentBlob = null;
         state.documentError =

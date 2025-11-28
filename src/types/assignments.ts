@@ -241,7 +241,38 @@ export interface SignersDetailsUpdateBody {
 
 export interface UpdateUsersDetailsPayload {
   id: string;
-  signersDetails: SignersDetailsUpdateBody['signers_details'];
+  userDetails?: {
+    assignor?: {
+      name?: string;
+      email?: string;
+      addressLine?: string;
+      city?: string;
+      state?: string;
+      zipCode?: string;
+    };
+    assignee?: {
+      legalName?: string;
+      email?: string;
+      addressLine?: string;
+      city?: string;
+      state?: string;
+      zipCode?: string;
+    };
+    landlord?: {
+      name?: string;
+      email?: string;
+      addressLine?: string;
+      city?: string;
+      state?: string;
+      zipCode?: string;
+    };
+    tenant?: {
+      name?: string;
+      email?: string;
+    };
+  };
+  clauses?: any[];
+  draftText?: string;
 }
 
 export interface AssignmentDetailsResult {

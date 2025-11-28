@@ -40,6 +40,7 @@ export const SignatureStep: React.FC = () => {
       console.error("Error viewing document:", error);
     }
   };  
+  
   const sendForSignature = async (signatureData: { sign_type: string; sign_text?: string; signature_img?: File }) => {
     if (!selectedSigner) return;
     try {
