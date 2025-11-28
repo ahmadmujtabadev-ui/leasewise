@@ -1,4 +1,3 @@
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Formik, Form } from 'formik';
@@ -42,12 +41,11 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const router = useRouter();
   const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const { current, lastCreatedId, details } = useSelector(selectAssignment);
-  console.log("current", current)
-  console.log("details", details)
-  const { currentStep, nextStep, prevStep, isStepComplete, steps, jumpToStep } = useFormStepper({});
+  const { currentStep, nextStep, prevStep, isStepComplete, jumpToStep } = useFormStepper();
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formInitialized, setFormInitialized] = useState(false);
+  const [statusSynced, setStatusSynced] = useState(false);
 
   const derivedMode: 'edit' | 'create' = useMemo(() => {
     const qMode = router.query.mode as string | undefined;
@@ -81,30 +79,37 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   }, [details]);
 
   useEffect(() => {
-    if (derivedMode !== 'edit' || !statusFromDetails) return;
+    if (derivedMode !== 'edit') return;
+    if (!statusFromDetails) return;
+    if (statusSynced) return;
 
     const s = statusFromDetails.toLowerCase();
-    
+
     if (s === 'draft') {
       jumpToStep(2);
+      setStatusSynced(true);
       return;
     }
     if (s === 'review') {
       jumpToStep(3);
+      setStatusSynced(true);
       return;
     }
     if (s === 'signature') {
       jumpToStep(4);
+      setStatusSynced(true);
       return;
     }
     if (s === 'executed') {
       jumpToStep(5);
+      setStatusSynced(true);
       return;
     }
     jumpToStep(1);
-  }, [derivedMode, jumpToStep]);
+    setStatusSynced(true);
+  }, [derivedMode, statusFromDetails, statusSynced, jumpToStep]);
 
-    const initialValues = useMemo(() => {
+  const initialValues = useMemo(() => {
     if (derivedMode === 'create') {
       return current || ASSIGNMENT_INITIAL_VALUES;
     }
@@ -116,14 +121,19 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     return current || ASSIGNMENT_INITIAL_VALUES;
   }, [derivedMode, details, current]);
 
-
+  const stepTitles: Step[] = [
+    { id: 1, title: 'Start', subtitle: 'Property and party details' },
+    { id: 2, title: 'Draft', subtitle: 'Assignment document' },
+    { id: 3, title: 'Internal Review', subtitle: 'Review clauses' },
+    { id: 4, title: 'Signature', subtitle: 'Collect signatures' },
+    { id: 5, title: 'Executed', subtitle: 'Completed assignment' },
+  ];
 
   const handleSubmit = async (formValues: AssignmentFormValues) => {
     try {
       const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
       const file = formValues.baseLease.uploadFile || undefined;
 
-      // Determine the status based on current step
       const getStatusForStep = (step: number): string => {
         switch (step) {
           case 1:
@@ -133,13 +143,16 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
           case 3:
             return 'Signature';
           case 4:
+          case 5:
             return 'Executed';
           default:
             return 'Draft';
         }
       };
 
-      if (currentStep === steps.length) {
+      const isLastStep = currentStep === stepTitles.length;
+
+      if (isLastStep) {
         setSubmitting(true);
         await dispatch(submitAssignmentAsync({ body: baseBody, file })).unwrap();
         router.push({
@@ -148,10 +161,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         });
       } else {
         setSaving(true);
-        const status = derivedMode === 'create'
-          ? getStatusForStep(currentStep)
-          : getStatusForStep(currentStep);
-
+        const status = getStatusForStep(currentStep);
         const body = { ...baseBody, status };
         await dispatch(saveAssignmentAsync({ body, file })).unwrap();
         nextStep();
@@ -164,7 +174,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     }
   };
 
-  const renderStepContent = (values: AssignmentFormValues) => {
+  const renderStepContent = ( ) => {
     switch (currentStep) {
       case 1:
         return <StartStep loggedInUser={loggedInUser} />;
@@ -181,14 +191,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     }
   };
 
-  const stepTitles: Step[] = [
-    { id: 1, title: 'Start', subtitle: 'Property and party details' },
-    { id: 2, title: 'Draft', subtitle: 'Assignment document' },
-    { id: 3, title: 'Internal Review', subtitle: 'Review clauses' },
-    { id: 4, title: 'Signature', subtitle: 'Collect signatures' },
-    { id: 5, title: 'Executed', subtitle: 'Completed assignment' },
-  ];
-
   return (
     <DashboardLayout>
       <button
@@ -202,10 +204,10 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
       <div className="w-full mx-auto">
         <Formik
           initialValues={initialValues}
-          enableReinitialize={true} 
+          enableReinitialize={true}
           validationSchema={
             ASSIGNMENT_VALIDATION_SCHEMAS[
-            currentStep as keyof typeof ASSIGNMENT_VALIDATION_SCHEMAS
+              currentStep as keyof typeof ASSIGNMENT_VALIDATION_SCHEMAS
             ]
           }
           onSubmit={handleSubmit}
@@ -217,7 +219,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                 currentStep={currentStep}
                 isStepComplete={isStepComplete}
                 values={values}
-                onStepClick={jumpToStep}
               />
 
               <div className="mt-4 grid grid-cols-12 gap-4">
@@ -255,29 +256,29 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                         </p>
                       </div>
 
-                      <div className="pt-2 border-t">
+                      {/* <div className="pt-2 border-t">
                         <div className="text-gray-500">Reminders</div>
                         <ul className="list-disc ml-5 mt-1 space-y-1">
                           {values.context.reminders?.length
                             ? values.context.reminders.map((r, i) => <li key={i}>{r}</li>)
                             : [<li key="empty">—</li>]}
                         </ul>
-                      </div>
-
+                      </div> */}
+{/* 
                       <div className="pt-2">
                         {values.requiresLandlordConsent && (
                           <div className="inline-flex items-center text-xs px-2 py-1 rounded bg-blue-50 border text-blue-700">
                             Landlord consent required
                           </div>
                         )}
-                      </div>
+                      </div> */}
                     </div>
                   </div>
                 </aside>
 
                 <section className="col-span-12 lg:col-span-9">
                   <div className="p-6 space-y-6 bg-white rounded-lg border border-gray-300">
-                    {renderStepContent(values)}
+                    {renderStepContent()}
                   </div>
 
                   <div className="mt-4">

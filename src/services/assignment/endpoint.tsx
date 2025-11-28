@@ -24,7 +24,7 @@ class AssignmentBaseService extends HttpService {
     return this.get(`/${this.prefix}/${id}`, {});
   }
 
-  approveClause(
+  approveClause(  
     id: string,
     data: { clause_name: string; status: ClauseApprovalApiStatus }
   ): Promise<ApiResponse> {
@@ -41,6 +41,13 @@ class AssignmentBaseService extends HttpService {
   ): Promise<ApiResponse> {
     return this.put(`/${this.prefix}/update_clause/${id}`, body, {});
   }
+  
+downloadTemplate(id: string): Promise<{ status: number; data: Blob }> {
+  return this.get(`/${this.prefix}/download_template/${id}`, {
+    responseType: "blob",
+  }) as unknown as Promise<{ status: number; data: Blob }>;
+}
+
 }
 
 export const assignmentBaseService = new AssignmentBaseService();

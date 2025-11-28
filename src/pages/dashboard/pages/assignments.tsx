@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { DashboardLayout } from '@/components/layouts';
 import { useRouter } from 'next/router';
-import { getAssignmentsAsync, getAssignmentDetailsAsync } from '@/services/assignment/asyncThunk';
+import { getAssignmentsAsync } from '@/services/assignment/asyncThunk';
 import { AssignmentRow, AssignmentStatus } from '@/types/assignments';
 import { mapAssignmentsToRows } from '@/utils/mappers/assignments';
 

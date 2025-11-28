@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Field, useFormikContext } from 'formik';
 import { AssignmentFormValues, DepositHandlingOption } from '@/types/assignments';
-import { BASE_LEASE_OPTIONS, DEPOSIT_HANDLING_OPTIONS } from '@/constants/assignmentFormData';
+import { DEPOSIT_HANDLING_OPTIONS } from '@/constants/assignmentFormData';
 import { LoggedInUser } from '@/services/dashboard/asyncThunk';
-import { getUserLeasesAsync, terminateLeaseAsync } from "@/services/lease/asyncThunk";
+import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
 import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
 
 const inputBase =
@@ -16,18 +16,15 @@ interface StartStepProps {
   loggedInUser: LoggedInUser | null;
 }
 
-type BaseLeaseOption = (typeof BASE_LEASE_OPTIONS)[number];
-
-
 export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
   const dispatch = useAppDispatch();
 
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
   const [userRole, setUserRole] = useState<'assignor' | 'assignee' | ''>('');
-  const [leaseOptions, setLeaseOptions] = useState<BaseLeaseOption[]>(BASE_LEASE_OPTIONS);
-  const [leasesLoading, setLeasesLoading] = useState(false);
-    const { leaseList: leases, isLoading } = useAppSelector((s) => s.lease);
+  // const [leaseOptions, setLeaseOptions] = useState<BaseLeaseOption[]>(BASE_LEASE_OPTIONS);
+  // const [leasesLoading, setLeasesLoading] = useState(false);
+    const { leaseList: leases } = useAppSelector((s) => s.lease);
     console.log("leaseList", leases)
 
   useEffect(() => {
@@ -37,19 +34,19 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const handleBaseLeaseSelect = (leaseId: string) => {
     setFieldValue('baseLease.leaseId', leaseId);
 
-    const lease = leaseOptions.find((l) => l?.id === leaseId);
-    if (lease) {
-      const m = lease.meta;
-      setFieldValue('context.property', m.property || lease.title);
-      setFieldValue('context.term', m.term);
-      setFieldValue('context.rent', m.rent);
-      setFieldValue('context.deposit', m.deposit);
-      setFieldValue('context.assignmentClause', m.assignmentClause);
-      setFieldValue('context.reminders', m.reminders || []);
-      setFieldValue('context.riskFlags', m.riskFlags || []);
-      setFieldValue('landlordConsentRequired', m.requiresLandlordConsent ?? true);
-      setFieldValue('requiresLandlordConsent', m.requiresLandlordConsent ?? true);
-    }
+    // const lease = leaseOptions.find((l) => l?.id === leaseId);
+    // if (lease) {
+    //   const m = lease.meta;
+    //   setFieldValue('context.property', m.property || lease.title);
+    //   setFieldValue('context.term', m.term);
+    //   setFieldValue('context.rent', m.rent);
+    //   setFieldValue('context.deposit', m.deposit);
+    //   setFieldValue('context.assignmentClause', m.assignmentClause);
+    //   setFieldValue('context.reminders', m.reminders || []);
+    //   setFieldValue('context.riskFlags', m.riskFlags || []);
+    //   setFieldValue('landlordConsentRequired', m.requiresLandlordConsent ?? true);
+    //   setFieldValue('requiresLandlordConsent', m.requiresLandlordConsent ?? true);
+    // }
   };
 
   const handleDepositHandling = (opt: DepositHandlingOption) => {
@@ -170,9 +167,9 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
               onChange={(e) => handleBaseLeaseSelect(e.target.value)}
               className={selectBase}
             >
-              <option value="" disabled>
+              {/* <option value="" disabled>
                 {leasesLoading ? 'Loading leases…' : 'Select a lease...'}
-              </option>
+              </option> */}
               {leases?.my_lease.map((l) => (
                 <option key={l.lease_id} value={l.lease_id}>
                   {l.lease_title}

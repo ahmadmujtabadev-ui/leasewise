@@ -1,10 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import {
   AssignmentFormValues,
   AssignmentRow,
   AssignmentStatus,
-  ClauseStatus,
   DepositHandlingOption,
-  SignerStatus,
   TimelineEvent,
 } from '@/types/assignments';
 import * as Yup from 'yup';
@@ -38,20 +38,8 @@ const DEPOSIT_HANDLING_MAP: Record<DepositHandlingOption, string> = {
   return: 'Return to assignor',
 };
 
-/**
- * IMPORTANT:
- * Make sure AssignmentFormValues has these fields:
- *
- * assignor: { name, email, addressLine, city, state, zipCode }
- * assignee: { legalName, primaryContact, email, phone, addressLine, city, state, zipCode }
- * landlord?: { name, email, addressLine, city, state, zipCode }
- * tenant?: { name, email, addressLine, city, state, zipCode }
- * meta?: { userRole?: 'assignor' | 'assignee' | '' }
- */
 export const ASSIGNMENT_INITIAL_VALUES: AssignmentFormValues = {
   baseLease: { leaseId: '', uploadFile: null },
-
-  // NEW: assignor / landlord / tenant structures
   assignor: {
     name: '',
     email: '',
@@ -168,25 +156,6 @@ export const ASSIGNMENT_VALIDATION_SCHEMAS = {
   5: passthrough,
 };
 
-/**
- * MAIN FUNCTION 1:
- * Map form values -> backend payload
- * Matches the sample:
- *
- * {
- *  "doc_id": "...",
- *  "status": "Signature",
- *  "assignee_details": {...},
- *  "assignor_details": {...},
- *  "landlord_details": {...},
- *  "tenant_details": {...},
- *  "assignment_structure": {...},
- *  "landlord_consent_required": false,
- *  "attachments": [...],
- *  "assignor": true,
- *  "base_lease_id": null
- * }
- */
 export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string) => {
   const toNumberOrNull = (val: string | number | undefined | null): number | null => {
     if (val === undefined || val === null || val === '') return null;
@@ -201,10 +170,7 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
         .filter(Boolean)
     : [];
 
-  const userRole = values.meta?.userRole ?? '';
-  const isAssignor = userRole === 'assignor';
-
-  const tenantSource = isAssignor ? values.assignor : values.assignee;
+  const isAssignor = (values.meta?.userRole ?? '') === 'assignor';
 
   const payload: any = {
     doc_id: id,
@@ -241,16 +207,23 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
         }
       : null,
 
-    tenant_details: tenantSource
+    tenant_details: isAssignor
       ? {
-          name: tenantSource.name || tenantSource.legalName || '',
-          email: tenantSource.email || '',
-          address_line: tenantSource.addressLine || '',
-          city: tenantSource.city || '',
-          zip_code: toNumberOrNull(tenantSource.zipCode),
-          state: tenantSource.state || '',
+          name: values.assignor.name || '',
+          email: values.assignor.email || '',
+          address_line: values.assignor.addressLine || '',
+          city: values.assignor.city || '',
+          zip_code: toNumberOrNull(values.assignor.zipCode),
+          state: values.assignor.state || '',
         }
-      : null,
+      : {
+          name: values.assignee.legalName || '',
+          email: values.assignee.email || '',
+          address_line: values.assignee.addressLine || '',
+          city: values.assignee.city || '',
+          zip_code: toNumberOrNull(values.assignee.zipCode),
+          state: values.assignee.state || '',
+        },
 
     assignment_structure: {
       effective_date: values.assignmentStructure.effectiveDate,
@@ -258,14 +231,10 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
     },
 
     landlord_consent_required: values.landlordConsentRequired,
-
     attachments: attachmentsList,
-
-    // backend boolean: is current user the assignor?
     assignor: isAssignor,
   };
 
-  // Lease_data is optional, but still useful if your backend uses it
   if (values.context.property) {
     payload.Lease_data = {
       Title: values.context.property,
@@ -277,7 +246,6 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
     };
   }
 
-  // Clauses – keep as before if your backend still expects them
   if (Array.isArray(values.clauses) && values.clauses.length) {
     payload.clauses = values.clauses.map((cl: any, idx: number) => {
       const reviewClause = values.internalReview?.clauses?.[idx];
@@ -291,32 +259,123 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
   return payload;
 };
 
-/**
- * MAIN FUNCTION 2:
- * Map API response -> form values
- * Uses assignor_details / assignee_details / landlord_details / tenant_details
- * and assignment_structure, signers, etc.
- */
-// COMPLETE FIXED mapAssignmentApiToFormValues function
+// export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string) => {
+//   const toNumberOrNull = (val: string | number | undefined | null): number | null => {
+//     if (val === undefined || val === null || val === '') return null;
+//     const num = typeof val === 'number' ? val : Number(String(val).trim());
+//     return Number.isNaN(num) ? null : num;
+//   };
+
+//   const attachmentsList = values.attachments.list
+//     ? values.attachments.list
+//       .split(',')
+//       .map((s) => s.trim())
+//       .filter(Boolean)
+//     : [];
+
+//   const userRole = values.meta?.userRole ?? '';
+//   const isAssignor = userRole === 'assignor';
+
+//   const tenantSource = isAssignor ? values.assignor : values.assignee;
+
+//   const payload: any = {
+//     doc_id: id,
+//     status: values.status || 'Draft',
+
+//     base_lease_id: values.baseLease.leaseId || null,
+
+//     assignee_details: {
+//       name: values.assignee.legalName || '',
+//       email: values.assignee.email || '',
+//       address_line: values.assignee.addressLine || '',
+//       city: values.assignee.city || '',
+//       zip_code: toNumberOrNull(values.assignee.zipCode),
+//       state: values.assignee.state || '',
+//     },
+
+//     assignor_details: {
+//       name: values.assignor.name || '',
+//       email: values.assignor.email || '',
+//       address_line: values.assignor.addressLine || '',
+//       city: values.assignor.city || '',
+//       zip_code: toNumberOrNull(values.assignor.zipCode),
+//       state: values.assignor.state || '',
+//     },
+
+//     landlord_details: values.landlord
+//       ? {
+//         name: values.landlord.name || '',
+//         email: values.landlord.email || '',
+//         address_line: values.landlord.addressLine || '',
+//         city: values.landlord.city || '',
+//         zip_code: toNumberOrNull(values.landlord.zipCode),
+//         state: values.landlord.state || '',
+//       }
+//       : null,
+
+//     tenant_details:  tenantSource 
+//       ? {
+//         name: tenantSource.name || tenantSource.legalName || '',
+//         email: tenantSource.email || '',
+//         address_line: tenantSource.addressLine || '',
+//         city: tenantSource.city || '',
+//         zip_code: toNumberOrNull(tenantSource.zipCode),
+//         state: tenantSource.state || '',
+//       }
+//       : null,
+
+//     assignment_structure: {
+//       effective_date: values.assignmentStructure.effectiveDate,
+//       security_deposit_handling: DEPOSIT_HANDLING_MAP[values.assignmentStructure.depositHandling],
+//     },
+
+//     landlord_consent_required: values.landlordConsentRequired,
+
+//     attachments: attachmentsList,
+
+//     // backend boolean: is current user the assignor?
+//     assignor: isAssignor,
+//   };
+
+//   // Lease_data is optional, but still useful if your backend uses it
+//   if (values.context.property) {
+//     payload.Lease_data = {
+//       Title: values.context.property,
+//       property_address: values.context.property,
+//       Term: values.context.term,
+//       Rent: values.context.rent,
+//       Deposit: values.context.deposit,
+//       Assignment_Clause: values.context.assignmentClause,
+//     };
+//   }
+
+//   // Clauses – keep as before if your backend still expects them
+//   if (Array.isArray(values.clauses) && values.clauses.length) {
+//     payload.clauses = values.clauses.map((cl: any, idx: number) => {
+//       const reviewClause = values.internalReview?.clauses?.[idx];
+//       return {
+//         text: typeof cl === 'string' ? cl : cl.text ?? '',
+//         status: reviewClause?.status === 'approved',
+//       };
+//     });
+//   }
+
+//   return payload;
+// };
 
 export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues => {
   const assignment = source.assignment || source;
-  console.log("✅ Raw assignment:", assignment);
-
   const landlordSigner = assignment.signers_details?.landlord;
   const tenantSigner = assignment.signers_details?.tenant;
   const assigneeSigner = assignment.signers_details?.assignee;
   const assignorSigner = assignment.signers_details?.assignor;
-
   const leaseData = assignment.Lease_data || {};
   const assignmentStructure = assignment.assignment_structure || {};
-  
   const assigneeDetails = assignment.assignee_details || {};
   const assignorDetails = assignment.assignor_details || {};
   const landlordDetails = assignment.landlord_details || {};
   const tenantDetails = assignment.tenant_details || {};
 
-  // ✅ Correct: map from assignment.clauses (not assignment)
   let clausesArray: {
     id: string;
     title: string;
@@ -326,7 +385,6 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
   }[] = [];
 
   if (Array.isArray(assignment.clauses)) {
-    // If backend ever returns an array, normalize it here
     clausesArray = assignment.clauses.map((c: any) => ({
       id: (c.id || c.title || '').toLowerCase().replace(/\s+/g, '_'),
       title: c.title || '',
@@ -336,7 +394,6 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
         (c.status || '').toLowerCase() === 'approved' ? 'approved' : 'pending',
     }));
   } else if (assignment.clauses && typeof assignment.clauses === 'object') {
-    // Object shape like in your sample
     clausesArray = Object.entries(assignment.clauses).map(
       ([title, value]: [string, any]) => ({
         id: title.toLowerCase().replace(/\s+/g, '_'),
@@ -351,49 +408,23 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
     );
   }
 
-  console.log("✅ Mapped clausesArray:", clausesArray);
 
-  const signers = [
-    landlordSigner && {
-      id: 'landlord',
-      name: landlordSigner.name || '',
-      email: landlordSigner.email || '',
-      role: 'landlord' as const,
-      signedAt: landlordSigner.assignment_sign_time,
-      sentAt: landlordSigner.assignment_deliver_time,
-    },
-    tenantSigner && {
-      id: 'tenant',
-      name: tenantSigner.name || '',
-      email: tenantSigner.email || '',
-      role: 'tenant' as const,
-      signedAt: tenantSigner.assignment_sign_time,
-      sentAt: tenantSigner.assignment_deliver_time,
-    },
-    assigneeSigner && {
-      id: 'assignee',
-      name: assigneeSigner.name || '',
-      email: assigneeSigner.email || '',
-      role: 'assignee' as const,
-      signedAt: assigneeSigner.assignment_sign_time,
-      sentAt: assigneeSigner.assignment_deliver_time,
-    },
-    assignorSigner && {
-      id: 'assignor',
-      name: assignorSigner.name || '',
-      email: assignorSigner.email || '',
-      role: 'assignor' as const,
-      signedAt: assignorSigner.assignment_sign_time,
-      sentAt: assignorSigner.assignment_deliver_time,
-    },
-  ].filter(Boolean);
+  const signersDetails = assignment.signers_details || {};
+  const signers = Object.entries(signersDetails).map(
+    ([id, signer]: [string, any]) => ({
+      id,                 
+      ...signer,         
+      signedAt: signer.assignment_sign_time,
+      sentAt: signer.assignment_deliver_time,
+    })
+  );
 
   const noticesAddress =
     assigneeDetails.address_line && assigneeDetails.city
       ? `${assigneeDetails.address_line}, ${assigneeDetails.city}, ${assigneeDetails.state || ''} ${assigneeDetails.zip_code || ''}`
       : assigneeSigner?.address_line
-      ? `${assigneeSigner.address_line}, ${assigneeSigner.city || ''}, ${assigneeSigner.state || ''} ${assigneeSigner.zip_code || ''}`
-      : '';
+        ? `${assigneeSigner.address_line}, ${assigneeSigner.city || ''}, ${assigneeSigner.state || ''} ${assigneeSigner.zip_code || ''}`
+        : '';
 
   const mappedValues: AssignmentFormValues = {
     assignmentId: source._id || assignment._id,
@@ -472,7 +503,6 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
       riskFlags: [],
     },
 
-    // ✅ Now correctly mapped
     clauses: clausesArray,
 
     internalReview: {
@@ -513,11 +543,6 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
   return mappedValues;
 };
 
-/**
- * MAIN FUNCTION 3:
- * Map list response -> table rows
- * Single function, no extra exports.
- */
 export const mapAssignmentsToRows = (items: any[]): AssignmentRow[] => {
   const normalizeStatus = (raw?: string | null): AssignmentStatus => {
     if (!raw) return 'Draft';

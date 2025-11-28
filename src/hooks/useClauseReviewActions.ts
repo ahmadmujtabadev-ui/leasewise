@@ -1,4 +1,4 @@
-// src/hooks/useClauseReviewActions.ts
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { useCallback, useState } from "react";
 import { AssignmentFormValues, ClauseStatus } from "@/types/assignments";

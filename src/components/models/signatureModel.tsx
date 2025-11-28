@@ -1,17 +1,19 @@
-import React, { useState, useRef } from 'react';
-import { useFormikContext } from 'formik';
-import { AssignmentFormValues, Signer, SignerStatus } from '@/types/assignments';
-import Link from 'next/link';
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
-const card = 'rounded-xl border border-gray-200 bg-white';
-const rowBox = 'rounded-lg border border-gray-200 bg-white';
-const pill = {
-  signed: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  pending: 'bg-amber-50 text-amber-700 border border-amber-200',
-  sent: 'bg-blue-50 text-blue-700 border border-blue-200',
-};
-const headerBadge =
-  'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200';
+import React, { useState, useRef } from 'react';
+// import { useFormikContext } from 'formik';
+import {  Signer } from '@/types/assignments';
+// import Link from 'next/link';
+
+// const card = 'rounded-xl border border-gray-200 bg-white';
+// const rowBox = 'rounded-lg border border-gray-200 bg-white';
+// const pill = {
+//   signed: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
+//   pending: 'bg-amber-50 text-amber-700 border border-amber-200',
+//   sent: 'bg-blue-50 text-blue-700 border border-blue-200',
+// };
+// const headerBadge =
+//   'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200';
 
 interface SignatureModalProps {
   isOpen: boolean;

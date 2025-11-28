@@ -14,6 +14,7 @@ import {
   UpdateUsersDetailsPayload,
 } from "@/types/assignments";
 import { mapAssignmentApiToFormValues } from "@/constants/assignmentFormData";
+import Toast from "@/components/Toast";
 
 export const setBearer = () => {
   const token = ls.get<string>("access_token", { decrypt: true });
@@ -96,7 +97,7 @@ export const saveAssignmentAsync = createAsyncThunk<
     const raw = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
     const apiAssignment =
       (raw.assignment as AssignmentApi) || (raw as unknown as AssignmentApi);
-          console.log("apiAssignment", apiAssignment)
+    console.log("apiAssignment", apiAssignment)
 
     const assignmentId = raw.assignment_id || apiAssignment?._id || undefined;
     const mapped = mapAssignmentApiToFormValues(apiAssignment);
@@ -169,29 +170,48 @@ export const updateClauseStatusAsync = createAsyncThunk<
   }
 });
 
+export interface UpdateClausesPayload {
+  id: string;
+  clauses: any[];        // replace `any` with your Clause type if you have one
+  draftText?: string;    // optional: include if your API accepts updated draft text
+}
+
+
 export const updateUsersDetailsAsync = createAsyncThunk<
   AssignmentDetailsResult,
-  UpdateUsersDetailsPayload,
+  UpdateClausesPayload,
   { rejectValue: string }
->("assignment/updateUsersDetails", async ({ id, signersDetails }, { rejectWithValue }) => {
-  try {
-    setBearer();
-    const body = { signers_details: signersDetails };
-    const res = (await assignmentBaseService.updateUsersDetails(
-      id,
-      body
-    )) as ApiResponse<unknown>;
-    if (isErrorResponse(res)) {
-      return rejectWithValue(
-        res.message || "Failed to update users/signers details"
-      );
+>(
+  "assignment/updateClauses",
+  async ({ id, clauses, draftText }, { rejectWithValue }) => {
+    try {
+      setBearer();
+
+      // Adjust keys to whatever your API expects
+      const body: any = {
+        clauses,
+      };
+
+      if (draftText !== undefined) {
+        body.draft_text = draftText; // or `draftText` if your API uses camelCase
+      }
+
+      const res = (await assignmentBaseService.updateUsersDetails(
+        id,
+        body
+      )) as ApiResponse<unknown>;
+
+      if (isErrorResponse(res)) {
+        return rejectWithValue(res.message || "Failed to update clauses");
+      }
+
+      return normalizeAssignmentDetails(res);
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to update clauses");
+      return rejectWithValue(msg);
     }
-    return normalizeAssignmentDetails(res);
-  } catch (err) {
-    const msg = extractErrorMessage(err, "Failed to update users/signers details");
-    return rejectWithValue(msg);
   }
-});
+);
 
 export const updateClauseTextAsync = createAsyncThunk<
   AssignmentDetailsResult,
@@ -218,3 +238,45 @@ export const updateClauseTextAsync = createAsyncThunk<
     }
   }
 );
+
+interface DownloadTemplateResponse {
+  status: number;
+  data: Blob;
+  message?: string; // optional, exists on error responses
+}
+
+
+export const downloadAssignmentTemplateAsync = createAsyncThunk<
+  Blob,               // return type when fulfilled
+  string,             // argument type (assignmentId)
+  { rejectValue: string }
+>(
+  "assignment/downloadTemplate",
+  async (assignmentId, { rejectWithValue }) => {
+    try {
+      setBearer();
+
+      const res = (await assignmentBaseService.downloadTemplate(
+        assignmentId
+      )) as DownloadTemplateResponse;
+
+      if (res.status === 200) {
+        // success: just return the Blob
+        return res.data;
+      }
+
+      // fallback error message if API didn't send one
+      const err = res.message ?? "Failed to download document";
+
+      if (res.status === 400) {
+        Toast.fire({ icon: "error", title: err });
+      }
+
+      return rejectWithValue(err);
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to download document");
+      return rejectWithValue(msg);
+    }
+  }
+);
+

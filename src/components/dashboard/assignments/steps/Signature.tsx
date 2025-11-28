@@ -1,10 +1,11 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState } from 'react';
 import { useFormikContext } from 'formik';
 import { AssignmentFormValues, Signer, SignerStatus } from '@/types/assignments';
-import ls from "localstorage-slim";
-import Link from 'next/link';
+import ls from 'localstorage-slim';
 import { API_ENDPOINT } from '@/config';
 import { SignatureModal } from '@/components/models/signatureModel';
+import { useAppDispatch } from '@/hooks/hooks';
+import { downloadAssignmentTemplateAsync } from '@/services/assignment/asyncThunk';
 
 const card = 'rounded-xl border border-gray-200 bg-white';
 const pill = {
@@ -17,39 +18,57 @@ const headerBadge =
 
 export const SignatureStep: React.FC = () => {
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
-  const sig = values.signature!;
+  const sig = values.signature;
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSigner, setSelectedSigner] = useState<Signer | null>(null);
+  const dispatch = useAppDispatch();
 
+  const handleViewDocument = async () => {
+    if (!values.assignmentId) {
+      console.error("Missing assignmentId for document download");
+      return;
+    }
+
+    try {
+      const blob = await dispatch(
+        downloadAssignmentTemplateAsync(values.assignmentId)
+      ).unwrap();
+
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, "_blank");
+    } catch (error) {
+      console.error("Error viewing document:", error);
+    }
+  };  
   const sendForSignature = async (signatureData: { sign_type: string; sign_text?: string; signature_img?: File }) => {
     if (!selectedSigner) return;
-
     try {
       const formData = new FormData();
       formData.append('sign_type', signatureData.sign_type);
-
       if (signatureData.sign_type === 'text' && signatureData.sign_text) {
         formData.append('sign_text', signatureData.sign_text);
       } else if (signatureData.signature_img) {
         formData.append('signature_img', signatureData.signature_img);
       }
-
-      const token = ls.get<string>("access_token", { decrypt: true });
-
+      const token = ls.get<string>('access_token', { decrypt: true });
       const response = await fetch(
         `${API_ENDPOINT}/assignment/add_sign/${values.assignmentId}`,
         {
-          method: "PUT",
-          headers: token
-            ? { Authorization: `Bearer ${token}` }
-            : undefined,
+          method: 'PUT',
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
           body: formData,
         }
       );
-
       if (response.ok) {
         const updated = sig.signers.map((s) =>
-          s.id === selectedSigner.id ? { ...s, status: 'sent' as SignerStatus, sentAt: new Date().toISOString() } : s
+          s.id === selectedSigner.id
+            ? {
+                ...s,
+                status: 'sent' as SignerStatus,
+                signed: false,
+                sentAt: new Date().toISOString(),
+              }
+            : s
         );
         setFieldValue('signature.signers', updated);
         setFieldValue('signature.state', 'in_progress');
@@ -70,29 +89,28 @@ export const SignatureStep: React.FC = () => {
 
   const markSigned = (id: string) => {
     const updated = sig.signers.map((s) =>
-      s.id === id ? { ...s, status: 'signed' as SignerStatus, signedAt: new Date().toISOString() } : s
+      s.id === id
+        ? {
+            ...s,
+            status: 'signed' as SignerStatus,
+            signed: true,
+            signedAt: new Date().toISOString(),
+          }
+        : s
     );
     setFieldValue('signature.signers', updated);
-    if (updated.every((s) => s.status === 'signed')) {
+    if (updated.every((s) => s.status === 'signed' || s.signed === true)) {
       setFieldValue('signature.state', 'ready');
     }
   };
 
-  const addSigner = () => {
-    const n: Signer = {
-      id: `s${Date.now()}`,
-      name: '',
-      email: '',
-      role: 'cc',
-      status: 'pending',
-    };
-    setFieldValue('signature.signers', [...sig.signers, n]);
-  };
+  const waitingOnLandlord = sig.signers.some(
+    (s) => s.role === 'landlord' && !(s.status === 'signed' || s.signed === true)
+  );
 
-  const waitingOnLandlord =
-    sig.signers.some((s) => s.role === 'landlord' && s.status !== 'signed');
-
-  const canExecute = sig.signers.length > 0 && sig.signers.every((s) => s.status === 'signed');
+  const canExecute =
+    sig.signers.length > 0 &&
+    sig.signers.every((s) => s.status === 'signed' || s.signed === true);
 
   return (
     <>
@@ -102,8 +120,8 @@ export const SignatureStep: React.FC = () => {
             <div>
               <h3 className="text-[16px] font-semibold text-gray-900">Signature Setup</h3>
               <p className="text-[13px] text-gray-600">
-                Configure signers, CCs, reminders, and anchor locations. Consent is required before execution if the
-                clause mandates it.
+                Configure signers, CCs, reminders, and anchor locations. Consent is required before
+                execution if the clause mandates it.
               </p>
             </div>
             {waitingOnLandlord && (
@@ -115,59 +133,83 @@ export const SignatureStep: React.FC = () => {
         <div className={`${card} p-0`}>
           <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
             <svg width="16" height="16" viewBox="0 0 24 24" className="text-gray-600">
-              <path d="M12 12a5 5 0 100-10 5 5 0 000 10zM20 21a8 8 0 10-16 0" stroke="currentColor" strokeWidth="1.6" fill="none" />
+              <path
+                d="M12 12a5 5 0 100-10 5 5 0 000 10zM20 21a8 8 0 10-16 0"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                fill="none"
+              />
             </svg>
             <span className="text-[14px] font-medium text-gray-900">Signers</span>
           </div>
 
           <div className="p-3 space-y-3">
-            {sig.signers.map((s) => (
-              <div key={s.id} className="flex items-center justify-between px-3 py-3 bg-gray-50 rounded-lg border border-gray-200">
-                <div>
-                  <div className="text-[14px] font-semibold text-gray-900">{s.name || '—'}</div>
-                  <div className="text-[13px] text-gray-600">{s.email || '—'}</div>
-                  <div className="text-[12px] text-gray-500">Role: {s.role}</div>
-                </div>
+            {sig.signers.map((s) => {
+              const isSigned = s.status === 'signed' || s.signed === true;
+              const isPending = s.status === 'Pending' && !isSigned;
+              const isSent = s.status === 'sent' && !isSigned;
 
-                <div className="flex items-center gap-2">
-                  {s.status === 'signed' && (
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.signed}`}>Signed</span>
-                  )}
-                  {s.status === 'pending' && (
-                    <>
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.pending}`}>Pending</span>
-                      <button
-                        type="button"
-                        onClick={() => openSignatureModal(s)}
-                        className="h-8 px-3 rounded-md bg-blue-600 text-white text-[12px] hover:bg-blue-700"
+              return (
+                <div
+                  key={s.id}
+                  className="flex items-center justify-between px-3 py-3 bg-gray-50 rounded-lg border border-gray-200"
+                >
+                  <div>
+                    <div className="text-[14px] font-semibold text-gray-900">
+                      {s.name || '—'}
+                    </div>
+                    <div className="text-[13px] text-gray-600">
+                      {s.email || '—'}
+                    </div>
+                    <div className="text-[12px] text-gray-500">Role: {s.role}</div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {isSigned && (
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.signed}`}
                       >
-                        Send for Signature
-                      </button>
-                    </>
-                  )}
-                  {s.status === 'sent' && (
-                    <>
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.sent}`}>Sent</span>
-                      <button
-                        type="button"
-                        onClick={() => markSigned(s.id)}
-                        className="h-8 px-3 rounded-md border border-gray-300 bg-white text-[12px] hover:bg-gray-50"
-                      >
-                        Mark Signed
-                      </button>
-                    </>
-                  )}
+                        Signed
+                      </span>
+                    )}
+
+                    {isPending && (
+                      <>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.pending}`}
+                        >
+                          Pending
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => openSignatureModal(s)}
+                          className="h-8 px-3 rounded-md bg-blue-600 text-white text-[12px] hover:bg-blue-700"
+                        >
+                          Send for Signature
+                        </button>
+                      </>
+                    )}
+
+                    {isSent && (
+                      <>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.sent}`}
+                        >
+                          Sent
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => markSigned(s.id)}
+                          className="h-8 px-3 rounded-md border border-gray-300 bg-white text-[12px] hover:bg-gray-50"
+                        >
+                          Mark Signed
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
-{/* 
-            <button
-              type="button"
-              onClick={addSigner}
-              className="h-9 px-3 rounded-md border border-gray-300 bg-white text-[14px] hover:bg-gray-50"
-            >
-              Add Signer
-            </button> */}
+              );
+            })}
           </div>
         </div>
 
@@ -179,16 +221,21 @@ export const SignatureStep: React.FC = () => {
             </div>
           </div>
           <div className="p-3">
-            <Link
-              href={sig.documentUrl || '#'}
-              target="_blank"
+            <button
+              type="button"
+              onClick={handleViewDocument}
               className="inline-flex items-center gap-2 h-10 px-3 rounded-md border border-gray-300 bg-white text-[14px] hover:bg-gray-50"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" className="text-gray-600">
-                <path d="M7 7h7l3 3v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" stroke="currentColor" strokeWidth="1.6" fill="none" />
+                <path
+                  d="M7 7h7l3 3v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  fill="none"
+                />
               </svg>
               View Document
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -199,10 +246,12 @@ export const SignatureStep: React.FC = () => {
           <button
             type="button"
             disabled={!canExecute}
-            className={`h-10 px-4 rounded-md text-[14px] ${canExecute ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-300 text-white cursor-not-allowed'
-              }`}
-            onClick={() => {
-            }}
+            className={`h-10 px-4 rounded-md text-[14px] ${
+              canExecute
+                ? 'bg-blue-600 text-white hover:bg-blue-700'
+                : 'bg-gray-300 text-white cursor-not-allowed'
+            }`}
+            onClick={() => {}}
           >
             Execute
           </button>
@@ -223,3 +272,5 @@ export const SignatureStep: React.FC = () => {
     </>
   );
 };
+
+// ::contentReference[oaicite:0]{index=0}

@@ -108,7 +108,7 @@ export const InternalReviewStep: React.FC<InternalReviewStepProps> = ({
                 text: clauseText,
                 originalText: originalClause,
                 status: reviewClause.status,
-                dueAt: reviewClause.dueAt,
+                // dueAt: reviewClause.dueAt,
                 risk: "LOW RISK",
               });
 

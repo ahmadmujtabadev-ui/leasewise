@@ -31,7 +31,7 @@ export function AssignmentDetailsModal({
   clause,
   onApprove,
   onReject,
-  onRequestReview,
+  // onRequestReview,
 }: AssignmentDetailsModalProps) {
   useEffect(() => {
     document.body.style.overflow = "hidden";

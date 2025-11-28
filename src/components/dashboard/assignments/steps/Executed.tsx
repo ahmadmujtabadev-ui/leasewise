@@ -15,16 +15,16 @@ const formatDate = (iso?: string) => {
     .join('-'); // YYYY-MM-DD
 };
 
-const formatDT = (iso: string) => {
-  const d = new Date(iso);
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mi = String(d.getMinutes()).padStart(2, '0');
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  return `${dd}/${mm}/${yyyy}, ${hh}:${mi}:${ss}`;
-};
+// const formatDT = (iso: string) => {
+//   const d = new Date(iso);
+//   const dd = String(d.getDate()).padStart(2, '0');
+//   const mm = String(d.getMonth() + 1).padStart(2, '0');
+//   const yyyy = d.getFullYear();
+//   const hh = String(d.getHours()).padStart(2, '0');
+//   const mi = String(d.getMinutes()).padStart(2, '0');
+//   const ss = String(d.getSeconds()).padStart(2, '0');
+//   return `${dd}/${mm}/${yyyy}, ${hh}:${mi}:${ss}`;
+// };
 
 export const ExecutedStep: React.FC<{ onFinish?: () => void }> = ({ onFinish }) => {
   const { values } = useFormikContext<AssignmentFormValues>();
@@ -108,10 +108,10 @@ export const ExecutedStep: React.FC<{ onFinish?: () => void }> = ({ onFinish }) 
             {ex.timeline.map((t) => (
               <li key={t.id}>
                 <div className="text-[14px] font-semibold text-gray-800">{t.title}</div>
-                <div className="text-[13px] text-gray-600">
+                {/* <div className="text-[13px] text-gray-600">
                   {formatDT(t.at)} • {t.actor}
                   {t.detail ? ` — ${t.detail}` : ''}
-                </div>
+                </div> */}
               </li>
             ))}
           </ul>

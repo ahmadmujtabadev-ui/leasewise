@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { createSlice } from "@reduxjs/toolkit";
 import {
   AssignmentApi,
@@ -11,6 +13,7 @@ import {
 } from "@/constants/assignmentFormData";
 import Toast from "@/components/Toast";
 import {
+  downloadAssignmentTemplateAsync,
   getAssignmentDetailsAsync,
   getAssignmentsAsync,
   saveAssignmentAsync,
@@ -20,7 +23,7 @@ import {
   updateUsersDetailsAsync,
 } from "@/services/assignment/asyncThunk";
 
-const initialState: AssignmentState = {
+const initialState: any = {
   isLoading: false,
   error: "",
   current: ASSIGNMENT_INITIAL_VALUES,
@@ -31,6 +34,9 @@ const initialState: AssignmentState = {
   details: null,
   detailsLoading: false,
   detailsError: "",
+  documentBlob: "",
+  documentLoading: false,
+  documentError: "",
 };
 
 const getAssignmentFromResult = (payload: AssignmentDetailsResult): AssignmentApi | null =>
@@ -178,7 +184,7 @@ export const assignmentSlice = createSlice({
         const payload = action.payload as AssignmentDetailsResult;
         const assignment = getAssignmentFromResult(payload);
         state.details = assignment;
-          state.current = mapAssignmentApiToFormValues(assignment);
+        state.current = mapAssignmentApiToFormValues(assignment);
 
         const title = payload.message || "Clause text updated";
         Toast.fire({ icon: "success", title });
@@ -188,6 +194,22 @@ export const assignmentSlice = createSlice({
         state.detailsError =
           action.payload || action.error.message || "Failed to update clause text";
         Toast.fire({ icon: "error", title: state.detailsError });
+      })
+      .addCase(downloadAssignmentTemplateAsync.pending, (state) => {
+        state.documentLoading = true;
+        state.documentError = "";
+      })
+      .addCase(downloadAssignmentTemplateAsync.fulfilled, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = action.payload;
+        state.documentError = "";
+      })
+      .addCase(downloadAssignmentTemplateAsync.rejected, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = null;
+        state.documentError =
+          action.payload || action.error.message || "Failed to download document";
+        Toast.fire({ icon: "error", title: state.documentError });
       });
   },
 });
