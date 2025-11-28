@@ -71,6 +71,7 @@ export const submitAssignmentAsync = createAsyncThunk<
     const apiAssignment = data.assignment as AssignmentApi;
     const assignmentId = data.assignment_id || apiAssignment?._id || undefined;
     const mapped = mapAssignmentApiToFormValues(apiAssignment);
+    console.log("mapped", mapped)
     return { form: mapped, assignmentId, message: res.message };
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to submit assignment");
@@ -95,8 +96,12 @@ export const saveAssignmentAsync = createAsyncThunk<
     const raw = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
     const apiAssignment =
       (raw.assignment as AssignmentApi) || (raw as unknown as AssignmentApi);
+          console.log("apiAssignment", apiAssignment)
+
     const assignmentId = raw.assignment_id || apiAssignment?._id || undefined;
     const mapped = mapAssignmentApiToFormValues(apiAssignment);
+    console.log("mapped", mapped)
+
     return { form: mapped, assignmentId, message: res.message };
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to save draft");

@@ -301,7 +301,8 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
 
 export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues => {
   const assignment = source.assignment || source;
-  
+  console.log("✅ Raw assignment:", assignment);
+
   const landlordSigner = assignment.signers_details?.landlord;
   const tenantSigner = assignment.signers_details?.tenant;
   const assigneeSigner = assignment.signers_details?.assignee;
@@ -315,16 +316,40 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
   const landlordDetails = assignment.landlord_details || {};
   const tenantDetails = assignment.tenant_details || {};
 
-  // ✅ Map clauses with title included
-  const clausesArray = assignment.clauses 
-    ? Object.entries(assignment.clauses).map(([key, value]: [string, any]) => ({
-        id: key.toLowerCase().replace(/\s+/g, '_'),
-        title: key,
-        text: value.current_version || value.clause_details || '',
-        original: value.clause_details || '',
-        status: value.status?.toLowerCase() === 'approved' ? 'approved' : 'pending',
-      }))
-    : [];
+  // ✅ Correct: map from assignment.clauses (not assignment)
+  let clausesArray: {
+    id: string;
+    title: string;
+    text: string;
+    original: string;
+    status: 'approved' | 'pending';
+  }[] = [];
+
+  if (Array.isArray(assignment.clauses)) {
+    // If backend ever returns an array, normalize it here
+    clausesArray = assignment.clauses.map((c: any) => ({
+      id: (c.id || c.title || '').toLowerCase().replace(/\s+/g, '_'),
+      title: c.title || '',
+      text: c.current_version || c.text || c.clause_details || '',
+      original: c.clause_details || c.original || c.text || '',
+      status:
+        (c.status || '').toLowerCase() === 'approved' ? 'approved' : 'pending',
+    }));
+  } else if (assignment.clauses && typeof assignment.clauses === 'object') {
+    // Object shape like in your sample
+    clausesArray = Object.entries(assignment.clauses).map(
+      ([title, value]: [string, any]) => ({
+        id: title.toLowerCase().replace(/\s+/g, '_'),
+        title,
+        text: value?.current_version || value?.clause_details || '',
+        original: value?.clause_details || '',
+        status:
+          (value?.status || '').toLowerCase() === 'approved'
+            ? 'approved'
+            : 'pending',
+      })
+    );
+  }
 
   console.log("✅ Mapped clausesArray:", clausesArray);
 
@@ -366,13 +391,13 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
   const noticesAddress =
     assigneeDetails.address_line && assigneeDetails.city
       ? `${assigneeDetails.address_line}, ${assigneeDetails.city}, ${assigneeDetails.state || ''} ${assigneeDetails.zip_code || ''}`
-      : assigneeSigner?.address_line 
+      : assigneeSigner?.address_line
       ? `${assigneeSigner.address_line}, ${assigneeSigner.city || ''}, ${assigneeSigner.state || ''} ${assigneeSigner.zip_code || ''}`
       : '';
 
-  const mappedValues = {
+  const mappedValues: AssignmentFormValues = {
     assignmentId: source._id || assignment._id,
-    
+
     baseLease: {
       leaseId: assignment.base_lease_id || '',
       uploadFile: null,
@@ -425,12 +450,14 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
     landlordConsentRequired: assignment.landlord_consent_required ?? true,
 
     attachments: {
-      list: Array.isArray(assignment.attachments) ? assignment.attachments.join(', ') : '',
+      list: Array.isArray(assignment.attachments)
+        ? assignment.attachments.join(', ')
+        : '',
       files: [],
     },
 
     draftText: '',
-    
+
     variables: {
       noticesAddress,
     },
@@ -445,11 +472,14 @@ export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues 
       riskFlags: [],
     },
 
-    // ✅ CRITICAL: Map clauses directly from clausesArray
+    // ✅ Now correctly mapped
     clauses: clausesArray,
 
     internalReview: {
-      status: clausesArray.every(c => c.status === 'approved') ? 'approved' : 'in_internal_review',
+      status: clausesArray.length > 0 &&
+        clausesArray.every(c => c.status === 'approved')
+        ? 'approved'
+        : 'in_internal_review',
       clauses: clausesArray.map(c => ({
         id: c.id,
         title: c.title,
