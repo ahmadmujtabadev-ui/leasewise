@@ -1,25 +1,43 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Field, useFormikContext } from 'formik';
 import { AssignmentFormValues, DepositHandlingOption } from '@/types/assignments';
 import { BASE_LEASE_OPTIONS, DEPOSIT_HANDLING_OPTIONS } from '@/constants/assignmentFormData';
 import { LoggedInUser } from '@/services/dashboard/asyncThunk';
+import { getUserLeasesAsync, terminateLeaseAsync } from "@/services/lease/asyncThunk";
+import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
 
-const inputBase = 'h-10 w-full rounded-md border border-gray-300 px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
+const inputBase =
+  'h-10 w-full rounded-md border border-gray-300 px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
 const selectBase = inputBase;
-const textAreaBase = 'w-full rounded-md border border-gray-300 px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
+const textAreaBase =
+  'w-full rounded-md border border-gray-300 px-3 py-2 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200';
 
 interface StartStepProps {
   loggedInUser: LoggedInUser | null;
 }
 
+type BaseLeaseOption = (typeof BASE_LEASE_OPTIONS)[number];
+
+
 export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
+
+  const dispatch = useAppDispatch();
+
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
   const [userRole, setUserRole] = useState<'assignor' | 'assignee' | ''>('');
+  const [leaseOptions, setLeaseOptions] = useState<BaseLeaseOption[]>(BASE_LEASE_OPTIONS);
+  const [leasesLoading, setLeasesLoading] = useState(false);
+    const { leaseList: leases, isLoading } = useAppSelector((s) => s.lease);
+    console.log("leaseList", leases)
+
+  useEffect(() => {
+    dispatch(getUserLeasesAsync());
+  }, [dispatch]);
 
   const handleBaseLeaseSelect = (leaseId: string) => {
     setFieldValue('baseLease.leaseId', leaseId);
 
-    const lease = BASE_LEASE_OPTIONS.find((l) => l?.id === leaseId);
+    const lease = leaseOptions.find((l) => l?.id === leaseId);
     if (lease) {
       const m = lease.meta;
       setFieldValue('context.property', m.property || lease.title);
@@ -40,23 +58,29 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
   const handleRoleSelection = (role: 'assignor' | 'assignee') => {
     setUserRole(role);
-    
+    setFieldValue('meta.userRole', role); // used later to compute payload.assignor = true/false
+
     if (loggedInUser?.role === 'tenant') {
+      const userName = loggedInUser.name || '';
+      const userEmail = loggedInUser.email || '';
+
       if (role === 'assignor') {
-        setFieldValue('assignor.name', loggedInUser.name || '');
-        setFieldValue('assignor.email', loggedInUser.email || '');
+        // Existing tenant is Assignor
+        setFieldValue('assignor.name', userName);
+        setFieldValue('assignor.email', userEmail);
       } else {
-        setFieldValue('assignee.legalName', loggedInUser.name || '');
-        setFieldValue('assignee.email', loggedInUser.email || '');
+        // New tenant is Assignee
+        setFieldValue('assignee.legalName', userName);
+        setFieldValue('assignee.email', userEmail);
       }
-    } else if (loggedInUser?.role === 'Landlord') {
-      if (role === 'assignor') {
-        setFieldValue('landlord.name', loggedInUser.name || '');
-        setFieldValue('landlord.email', loggedInUser.email || '');
-      } else {
-        setFieldValue('landlord.name', loggedInUser.name || '');
-        setFieldValue('landlord.email', loggedInUser.email || '');
-      }
+    }
+
+    if (loggedInUser?.role === 'Landlord') {
+      const userName = loggedInUser.name || '';
+      const userEmail = loggedInUser.email || '';
+      // Logged-in landlord is the landlord on the lease
+      setFieldValue('landlord.name', userName);
+      setFieldValue('landlord.email', userEmail);
     }
   };
 
@@ -67,7 +91,9 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
           <div className="space-y-3">
             {loggedInUser.role === 'tenant' && (
               <div className="space-y-2">
-                <label className="block text-[13px] font-medium text-gray-700">Select Role:</label>
+                <label className="block text-[13px] font-medium text-gray-700">
+                  Select Role:
+                </label>
                 <div className="flex gap-3">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -97,7 +123,9 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
             {loggedInUser.role === 'Landlord' && (
               <div className="space-y-2">
-                <label className="block text-[13px] font-medium text-gray-700">Select your role:</label>
+                <label className="block text-[13px] font-medium text-gray-700">
+                  Select your role:
+                </label>
                 <div className="flex gap-3">
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
@@ -128,23 +156,26 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
         </section>
       )}
 
+      {/* Base lease */}
       <section>
         <h3 className="text-[15px] font-semibold mb-3">Base lease</h3>
 
         <div className="grid gap-4">
           <div>
-            <label className="block text-[13px] text-gray-700 mb-1">Select base lease</label>
+            <label className="block text-[13px] text-gray-700 mb-1">
+              Select base lease
+            </label>
             <select
               value={values.baseLease.leaseId || ''}
               onChange={(e) => handleBaseLeaseSelect(e.target.value)}
               className={selectBase}
             >
               <option value="" disabled>
-                Select a lease...
+                {leasesLoading ? 'Loading leases…' : 'Select a lease...'}
               </option>
-              {BASE_LEASE_OPTIONS.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title}
+              {leases?.my_lease.map((l) => (
+                <option key={l.lease_id} value={l.lease_id}>
+                  {l.lease_title}
                 </option>
               ))}
             </select>
@@ -170,21 +201,41 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
         </div>
       </section>
 
+      {/* Assignor / Assignee details (no contact/phone fields) */}
       {userRole === 'assignor' && (
         <section>
-          <h3 className="text-[15px] font-semibold mb-3">Assignor Details (You)</h3>
+          <h3 className="text-[15px] font-semibold mb-3">Assignor Details</h3>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Assignor legal name</label>
-              <Field name="assignor.name" className={inputBase} placeholder="Enter assignor name" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignor legal name
+              </label>
+              <Field
+                name="assignor.name"
+                className={inputBase}
+                placeholder="Enter assignor name"
+              />
             </div>
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Assignor email</label>
-              <Field name="assignor.email" type="email" className={inputBase} placeholder="assignor@example.com" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignor email
+              </label>
+              <Field
+                name="assignor.email"
+                type="email"
+                className={inputBase}
+                placeholder="assignor@example.com"
+              />
             </div>
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
-              <Field name="assignor.addressLine" className={inputBase} placeholder="123 Main Street" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Address line
+              </label>
+              <Field
+                name="assignor.addressLine"
+                className={inputBase}
+                placeholder="123 Main Street"
+              />
             </div>
             <div>
               <label className="block text-[13px] text-gray-700 mb-1">City</label>
@@ -204,20 +255,31 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
       {userRole === 'assignor' && (
         <section>
-          <h3 className="text-[15px] font-semibold mb-3">Assignee Details (Other Party)</h3>
+          <h3 className="text-[15px] font-semibold mb-3">
+            Assignee Details
+          </h3>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Assignee legal name</label>
-              <Field name="assignee.legalName" className={inputBase} placeholder="Enter assignee name" />
-            </div>
-            <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Primary contact</label>
-              <Field name="assignee.primaryContact" className={inputBase} placeholder="Contact person" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignee legal name
+              </label>
+              <Field
+                name="assignee.legalName"
+                className={inputBase}
+                placeholder="Enter assignee name"
+              />
             </div>
 
             <div className="relative">
-              <label className="block text-[13px] text-gray-700 mb-1">Contact email</label>
-              <Field name="assignee.email" type="email" className={`${inputBase} pr-10`} placeholder="assignee@example.com" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignee email
+              </label>
+              <Field
+                name="assignee.email"
+                type="email"
+                className={`${inputBase} pr-10`}
+                placeholder="assignee@example.com"
+              />
               <span className="pointer-events-none absolute right-3 top-9 -translate-y-1/2 text-gray-400">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                   <path
@@ -232,17 +294,22 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
             </div>
 
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Contact phone</label>
-              <Field name="assignee.phone" className={inputBase} placeholder="+1 (555) 123-4567" />
-            </div>
-
-            <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
-              <Field name="assignee.addressLine" className={inputBase} placeholder="456 Oak Avenue" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Address line
+              </label>
+              <Field
+                name="assignee.addressLine"
+                className={inputBase}
+                placeholder="456 Oak Avenue"
+              />
             </div>
             <div>
               <label className="block text-[13px] text-gray-700 mb-1">City</label>
-              <Field name="assignee.city" className={inputBase} placeholder="Los Angeles" />
+              <Field
+                name="assignee.city"
+                className={inputBase}
+                placeholder="Los Angeles"
+              />
             </div>
             <div>
               <label className="block text-[13px] text-gray-700 mb-1">State</label>
@@ -258,20 +325,29 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
       {userRole === 'assignee' && (
         <section>
-          <h3 className="text-[15px] font-semibold mb-3">Assignee Details (You)</h3>
+          <h3 className="text-[15px] font-semibold mb-3">Assignee Details</h3>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Assignee legal name</label>
-              <Field name="assignee.legalName" className={inputBase} placeholder="Enter assignee name" />
-            </div>
-            <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Primary contact</label>
-              <Field name="assignee.primaryContact" className={inputBase} placeholder="Contact person" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignee legal name
+              </label>
+              <Field
+                name="assignee.legalName"
+                className={inputBase}
+                placeholder="Enter assignee name"
+              />
             </div>
 
             <div className="relative">
-              <label className="block text-[13px] text-gray-700 mb-1">Contact email</label>
-              <Field name="assignee.email" type="email" className={`${inputBase} pr-10`} placeholder="assignee@example.com" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignee email
+              </label>
+              <Field
+                name="assignee.email"
+                type="email"
+                className={`${inputBase} pr-10`}
+                placeholder="assignee@example.com"
+              />
               <span className="pointer-events-none absolute right-3 top-9 -translate-y-1/2 text-gray-400">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                   <path
@@ -286,17 +362,22 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
             </div>
 
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Contact phone</label>
-              <Field name="assignee.phone" className={inputBase} placeholder="+1 (555) 123-4567" />
-            </div>
-
-            <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
-              <Field name="assignee.addressLine" className={inputBase} placeholder="456 Oak Avenue" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Address line
+              </label>
+              <Field
+                name="assignee.addressLine"
+                className={inputBase}
+                placeholder="456 Oak Avenue"
+              />
             </div>
             <div>
               <label className="block text-[13px] text-gray-700 mb-1">City</label>
-              <Field name="assignee.city" className={inputBase} placeholder="Los Angeles" />
+              <Field
+                name="assignee.city"
+                className={inputBase}
+                placeholder="Los Angeles"
+              />
             </div>
             <div>
               <label className="block text-[13px] text-gray-700 mb-1">State</label>
@@ -312,19 +393,40 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
       {userRole === 'assignee' && (
         <section>
-          <h3 className="text-[15px] font-semibold mb-3">Assignor Details (Other Party)</h3>
+          <h3 className="text-[15px] font-semibold mb-3">
+            Assignor Details
+          </h3>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Assignor legal name</label>
-              <Field name="assignor.name" className={inputBase} placeholder="Enter assignor name" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignor legal name
+              </label>
+              <Field
+                name="assignor.name"
+                className={inputBase}
+                placeholder="Enter assignor name"
+              />
             </div>
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Assignor email</label>
-              <Field name="assignor.email" type="email" className={inputBase} placeholder="assignor@example.com" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Assignor email
+              </label>
+              <Field
+                name="assignor.email"
+                type="email"
+                className={inputBase}
+                placeholder="assignor@example.com"
+              />
             </div>
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Address line</label>
-              <Field name="assignor.addressLine" className={inputBase} placeholder="123 Main Street" />
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Address line
+              </label>
+              <Field
+                name="assignor.addressLine"
+                className={inputBase}
+                placeholder="123 Main Street"
+              />
             </div>
             <div>
               <label className="block text-[13px] text-gray-700 mb-1">City</label>
@@ -341,13 +443,75 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
           </div>
         </section>
       )}
+
+      {/* Landlord details – shown for tenant users and landlord users */}
+      {loggedInUser &&
+        (loggedInUser.role === 'tenant' || loggedInUser.role === 'Landlord') &&
+        userRole && (
+          <section>
+            <h3 className="text-[15px] font-semibold mb-3">Landlord Details</h3>
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[13px] text-gray-700 mb-1">
+                  Landlord name
+                </label>
+                <Field
+                  name="landlord.name"
+                  className={inputBase}
+                  placeholder="Landlord name"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] text-gray-700 mb-1">
+                  Landlord email
+                </label>
+                <Field
+                  name="landlord.email"
+                  type="email"
+                  className={inputBase}
+                  placeholder="landlord@example.com"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] text-gray-700 mb-1">
+                  Address line
+                </label>
+                <Field
+                  name="landlord.addressLine"
+                  className={inputBase}
+                  placeholder="2336 Madison Avenue"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] text-gray-700 mb-1">City</label>
+                <Field
+                  name="landlord.city"
+                  className={inputBase}
+                  placeholder="Reynoldsburg"
+                />
+              </div>
+              <div>
+                <label className="block text-[13px] text-gray-700 mb-1">State</label>
+                <Field name="landlord.state" className={inputBase} placeholder="OH" />
+              </div>
+              <div>
+                <label className="block text-[13px] text-gray-700 mb-1">
+                  Zip code
+                </label>
+                <Field name="landlord.zipCode" className={inputBase} placeholder="43004" />
+              </div>
+            </div>
+          </section>
+        )}
 
       {userRole && (
         <section>
           <h3 className="text-[15px] font-semibold mb-3">Assignment Structure</h3>
           <div className="grid md:grid-cols-2 gap-4">
             <div className="relative">
-              <label className="block text-[13px] text-gray-700 mb-1">Effective date</label>
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Effective date
+              </label>
               <Field
                 name="assignmentStructure.effectiveDate"
                 type="date"
@@ -367,10 +531,14 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
             </div>
 
             <div>
-              <label className="block text-[13px] text-gray-700 mb-1">Security Deposit handling</label>
+              <label className="block text-[13px] text-gray-700 mb-1">
+                Security Deposit handling
+              </label>
               <select
                 value={values.assignmentStructure.depositHandling}
-                onChange={(e) => handleDepositHandling(e.target.value as DepositHandlingOption)}
+                onChange={(e) =>
+                  handleDepositHandling(e.target.value as DepositHandlingOption)
+                }
                 className={selectBase}
               >
                 {DEPOSIT_HANDLING_OPTIONS.map((o) => (
@@ -390,12 +558,22 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
           <div className="space-y-3">
             <label className="flex items-start gap-2 text-[14px]">
-              <Field type="checkbox" name="requiresLandlordConsent" className="mt-1 h-4 w-4" />
-              <span>Lease requires landlord consent. You can override if clause is ambiguous.</span>
+              <Field
+                type="checkbox"
+                name="requiresLandlordConsent"
+                className="mt-1 h-4 w-4"
+              />
+              <span>
+                Lease requires landlord consent. You can override if clause is ambiguous.
+              </span>
             </label>
 
             <label className="flex items-start gap-2 text-[14px]">
-              <Field type="checkbox" name="landlordConsentRequired" className="mt-1 h-4 w-4" />
+              <Field
+                type="checkbox"
+                name="landlordConsentRequired"
+                className="mt-1 h-4 w-4"
+              />
               <span>Landlord consent required</span>
             </label>
 
@@ -413,14 +591,20 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
             </div>
 
             <div className="rounded-md border border-gray-300 p-4 text-[14px] text-gray-600">
-              <div className="mb-2">Drag &amp; drop financials, guarantor letters, KYC here (demo only)</div>
+              <div className="mb-2">
+                Drag &amp; drop financials, guarantor letters, KYC here (demo only)
+              </div>
               <input
                 type="file"
                 multiple
                 onChange={(e) => {
-                  const files = Array.from(e.currentTarget.files || []).map((f) => f.name);
+                  const files = Array.from(e.currentTarget.files || []).map(
+                    (f) => f.name
+                  );
                   const existing = values.attachments.list?.trim();
-                  const merged = [existing, files.join(', ')].filter(Boolean).join(', ');
+                  const merged = [existing, files.join(', ')]
+                    .filter(Boolean)
+                    .join(', ');
                   setFieldValue('attachments.list', merged);
                 }}
                 className="block"

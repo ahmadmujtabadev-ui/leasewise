@@ -21,12 +21,11 @@ import Toast from "@/components/Toast";
 type LeaseItem = {
   lease_id: string | number;
   lease_title: string;
-  id?: string | number; // Add id for delete functionality
+  id?: string | number; 
 };
 
-// ✅ FIX: Update LeaseList to match actual usage
 type LeaseList = {
-  my_lease: LeaseItem[];  // Changed from 'data' to 'my_lease'
+  my_lease: LeaseItem[]; 
   meta?: Record<string, any>;
 };
 
@@ -71,7 +70,7 @@ const initialState: LeaseState = {
     clauses: {},
   },
   leaseList: {
-    my_lease: []  // ✅ Now matches the type
+    my_lease: []  
   },
   metaData: {},
   filters: {},
@@ -110,7 +109,6 @@ export const leaseSlice = createSlice({
         Toast.fire({ icon: "error", title: state.leaseError });
       })
 
-      // ✅ Delete Lease - now uses my_lease
       .addCase(deleteLeaseAsync.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";
@@ -148,7 +146,6 @@ export const leaseSlice = createSlice({
         Toast.fire({ icon: "error", title: state.leaseError });
       })
 
-      // ✅ Get User Leases - updated to use my_lease
       .addCase(getUserLeasesAsync.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";
@@ -168,7 +165,6 @@ export const leaseSlice = createSlice({
         state.leaseError = (action.payload as string) ?? "Failed to fetch leases";
       })
 
-      // ✅ Get All User Leases - updated to use my_lease
       .addCase(getallUserLeasesAsync.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";

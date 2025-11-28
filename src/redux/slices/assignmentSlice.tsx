@@ -1,127 +1,193 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { createSlice } from '@reduxjs/toolkit';
-import { ASSIGNMENT_INITIAL_VALUES, mapAssignmentApiToFormValues } from '@/constants/assignmentFormData';
-import { AssignmentState } from '@/types/assignments';
-import Toast from '@/components/Toast';
+import { createSlice } from "@reduxjs/toolkit";
+import {
+  AssignmentApi,
+  AssignmentDetailsResult,
+  AssignmentRow,
+  AssignmentState,
+} from "@/types/assignments";
+import {
+  ASSIGNMENT_INITIAL_VALUES,
+  mapAssignmentApiToFormValues,
+} from "@/constants/assignmentFormData";
+import Toast from "@/components/Toast";
 import {
   getAssignmentDetailsAsync,
   getAssignmentsAsync,
   saveAssignmentAsync,
   submitAssignmentAsync,
-} from '@/services/assignment/asyncThunk';
-
+  updateClauseStatusAsync,
+  updateClauseTextAsync,
+  updateUsersDetailsAsync,
+} from "@/services/assignment/asyncThunk";
 
 const initialState: AssignmentState = {
   isLoading: false,
-  error: '',
+  error: "",
   current: ASSIGNMENT_INITIAL_VALUES,
   lastCreatedId: undefined,
   list: [],
   listLoading: false,
-  listError: '',
+  listError: "",
   details: null,
   detailsLoading: false,
-  detailsError: '',
+  detailsError: "",
 };
 
+const getAssignmentFromResult = (payload: AssignmentDetailsResult): AssignmentApi | null =>
+  payload.assignment ?? null;
+
 export const assignmentSlice = createSlice({
-  name: 'assignment',
+  name: "assignment",
   initialState,
   reducers: {
     resetAssignment(state) {
       state.current = ASSIGNMENT_INITIAL_VALUES;
-      state.error = '';
+      state.error = "";
       state.lastCreatedId = undefined;
       state.details = null;
-      state.detailsError = '';
+      state.detailsError = "";
     },
     resetAssignmentList(state) {
       state.list = [];
-      state.listError = '';
+      state.listError = "";
     },
     resetAssignmentDetails(state) {
       state.details = null;
-      state.detailsError = '';
+      state.detailsError = "";
     },
   },
   extraReducers: (builder) => {
     builder
       .addCase(submitAssignmentAsync.pending, (state) => {
         state.isLoading = true;
-        state.error = '';
+        state.error = "";
       })
-      .addCase(submitAssignmentAsync.fulfilled, (state, action: any) => {
+      .addCase(submitAssignmentAsync.fulfilled, (state, action) => {
         state.isLoading = false;
         state.current = action.payload.form;
         state.lastCreatedId = action.payload.assignmentId;
-        if (action.payload.message) {
-          Toast.fire({ icon: 'success', title: action.payload.message });
-        } else {
-          Toast.fire({ icon: 'success', title: 'Assignment submitted' });
-        }
+        const title = action.payload.message || "Assignment submitted";
+        Toast.fire({ icon: "success", title });
       })
-      .addCase(submitAssignmentAsync.rejected, (state, action: any) => {
+      .addCase(submitAssignmentAsync.rejected, (state, action) => {
         state.isLoading = false;
         state.error =
-          action.payload || action.error?.message || 'Failed to submit assignment';
-        Toast.fire({ icon: 'error', title: state.error });
+          action.payload || action.error.message || "Failed to submit assignment";
+        Toast.fire({ icon: "error", title: state.error });
       })
       .addCase(saveAssignmentAsync.pending, (state) => {
         state.isLoading = true;
-        state.error = '';
+        state.error = "";
       })
-      .addCase(saveAssignmentAsync.fulfilled, (state, action: any) => {
+      .addCase(saveAssignmentAsync.fulfilled, (state, action) => {
         state.isLoading = false;
         state.current = action.payload.form;
         state.lastCreatedId = action.payload.assignmentId;
-        if (action.payload.message) {
-          Toast.fire({ icon: 'success', title: action.payload.message });
-        } else {
-          Toast.fire({ icon: 'success', title: 'Draft saved' });
-        }
+        const title = action.payload.message || "Draft saved";
+        Toast.fire({ icon: "success", title });
       })
-      .addCase(saveAssignmentAsync.rejected, (state, action: any) => {
+      .addCase(saveAssignmentAsync.rejected, (state, action) => {
         state.isLoading = false;
         state.error =
-          action.payload || action.error?.message || 'Failed to save draft';
-        Toast.fire({ icon: 'error', title: state.error });
+          action.payload || action.error.message || "Failed to save draft";
+        Toast.fire({ icon: "error", title: state.error });
       })
       .addCase(getAssignmentsAsync.pending, (state) => {
         state.listLoading = true;
-        state.listError = '';
+        state.listError = "";
       })
-      .addCase(getAssignmentsAsync.fulfilled, (state, action: any) => {
+      .addCase(getAssignmentsAsync.fulfilled, (state, action) => {
         state.listLoading = false;
-        state.list = action.payload ?? [];
+        state.list = (action.payload as AssignmentRow[]) ?? [];
       })
-      .addCase(getAssignmentsAsync.rejected, (state, action: any) => {
+      .addCase(getAssignmentsAsync.rejected, (state, action) => {
         state.listLoading = false;
         state.listError =
-          action.payload || action.error?.message || 'Failed to fetch assignments';
-        Toast.fire({ icon: 'error', title: state.listError });
+          action.payload || action.error.message || "Failed to fetch assignments";
+        Toast.fire({ icon: "error", title: state.listError });
       })
       .addCase(getAssignmentDetailsAsync.pending, (state) => {
         state.detailsLoading = true;
-        state.detailsError = '';
+        state.detailsError = "";
       })
-      .addCase(getAssignmentDetailsAsync.fulfilled, (state, action: any) => {
+      .addCase(getAssignmentDetailsAsync.fulfilled, (state, action) => {
         state.detailsLoading = false;
-        const payload = action.payload;
-        const assignment =
-          payload?.assignment ||
-          payload?.data?.assignment ||
-          payload ||
-          null;
+        const payload = action.payload as AssignmentDetailsResult;
+        const assignment = getAssignmentFromResult(payload);
         state.details = assignment;
         if (assignment) {
           state.current = mapAssignmentApiToFormValues(assignment);
         }
       })
-      .addCase(getAssignmentDetailsAsync.rejected, (state, action: any) => {
+      .addCase(getAssignmentDetailsAsync.rejected, (state, action) => {
         state.detailsLoading = false;
         state.detailsError =
-          action.payload || action.error?.message || 'Failed to fetch assignment';
-        Toast.fire({ icon: 'error', title: state.detailsError });
+          action.payload || action.error.message || "Failed to fetch assignment";
+        Toast.fire({ icon: "error", title: state.detailsError });
+      })
+      .addCase(updateClauseStatusAsync.pending, (state) => {
+        state.detailsLoading = true;
+        state.detailsError = "";
+      })
+      .addCase(updateClauseStatusAsync.fulfilled, (state, action) => {
+        state.detailsLoading = false;
+        const payload = action.payload as AssignmentDetailsResult;
+        const assignment = getAssignmentFromResult(payload);
+        state.details = assignment;
+        if (assignment) {
+          state.current = mapAssignmentApiToFormValues(assignment);
+        }
+        const title = payload.message || "Clause status updated";
+        Toast.fire({ icon: "success", title });
+      })
+      .addCase(updateClauseStatusAsync.rejected, (state, action) => {
+        state.detailsLoading = false;
+        state.detailsError =
+          action.payload || action.error.message || "Failed to update clause status";
+        Toast.fire({ icon: "error", title: state.detailsError });
+      })
+      .addCase(updateUsersDetailsAsync.pending, (state) => {
+        state.detailsLoading = true;
+        state.detailsError = "";
+      })
+      .addCase(updateUsersDetailsAsync.fulfilled, (state, action) => {
+        state.detailsLoading = false;
+        const payload = action.payload as AssignmentDetailsResult;
+        const assignment = getAssignmentFromResult(payload);
+        state.details = assignment;
+        if (assignment) {
+          state.current = mapAssignmentApiToFormValues(assignment);
+        }
+        const title = payload.message || "Signer details updated";
+        Toast.fire({ icon: "success", title });
+      })
+      .addCase(updateUsersDetailsAsync.rejected, (state, action) => {
+        state.detailsLoading = false;
+        state.detailsError =
+          action.payload ||
+          action.error.message ||
+          "Failed to update signer details";
+        Toast.fire({ icon: "error", title: state.detailsError });
+      })
+      .addCase(updateClauseTextAsync.pending, (state) => {
+        state.detailsLoading = true;
+        state.detailsError = "";
+      })
+      .addCase(updateClauseTextAsync.fulfilled, (state, action) => {
+        state.detailsLoading = false;
+        const payload = action.payload as AssignmentDetailsResult;
+        const assignment = getAssignmentFromResult(payload);
+        state.details = assignment;
+          state.current = mapAssignmentApiToFormValues(assignment);
+
+        const title = payload.message || "Clause text updated";
+        Toast.fire({ icon: "success", title });
+      })
+      .addCase(updateClauseTextAsync.rejected, (state, action) => {
+        state.detailsLoading = false;
+        state.detailsError =
+          action.payload || action.error.message || "Failed to update clause text";
+        Toast.fire({ icon: "error", title: state.detailsError });
       });
   },
 });
@@ -132,6 +198,7 @@ export const {
   resetAssignmentDetails,
 } = assignmentSlice.actions;
 
-export const selectAssignment = (state: any) => state.assignment as AssignmentState;
+export const selectAssignment = (state: { assignment: AssignmentState }) =>
+  state.assignment;
 
 export default assignmentSlice.reducer;
