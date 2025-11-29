@@ -173,7 +173,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const initialValues = useMemo(() => {
     if (derivedMode === 'create') {
-      return current || ASSIGNMENT_INITIAL_VALUES;
+      return ASSIGNMENT_INITIAL_VALUES || current  ;
     }
 
     if (derivedMode === 'edit' && details) {
