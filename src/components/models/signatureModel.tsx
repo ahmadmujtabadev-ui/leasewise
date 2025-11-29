@@ -1,25 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React, { useState, useRef } from 'react';
-// import { useFormikContext } from 'formik';
-import {  Signer } from '@/types/assignments';
-// import Link from 'next/link';
 
-// const card = 'rounded-xl border border-gray-200 bg-white';
-// const rowBox = 'rounded-lg border border-gray-200 bg-white';
-// const pill = {
-//   signed: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-//   pending: 'bg-amber-50 text-amber-700 border border-amber-200',
-//   sent: 'bg-blue-50 text-blue-700 border border-blue-200',
-// };
-// const headerBadge =
-//   'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200';
+interface Signer {
+  name: string;
+}
 
 interface SignatureModalProps {
   isOpen: boolean;
   onClose: () => void;
   signer: Signer;
-  onSubmit: (signatureData: { sign_type: string; sign_text?: string; signature_img?: File }) => void;
+  onSubmit: (signatureData: { sign_type: string; sign_text?: string; signature_img?: File }) => Promise<void>;
 }
 
 export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose, signer, onSubmit }) => {
@@ -27,6 +18,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
   const [signText, setSignText] = useState('');
   const [signatureFile, setSignatureFile] = useState<File | null>(null);
   const [isDrawing, setIsDrawing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -107,22 +99,30 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
   };
 
   const handleSubmit = async () => {
-    const data: any = {
-      sign_type: signType === 'draw' ? 'image' : signType,
-    };
+    setIsSubmitting(true);
+    
+    try {
+      const data: any = {
+        sign_type: signType === 'draw' ? 'image' : signType,
+      };
 
-    if (signType === 'text') {
-      data.sign_text = signText;
-    } else if (signType === 'image' && signatureFile) {
-      data.signature_img = signatureFile;
-    } else if (signType === 'draw') {
-      const drawnSignature = await canvasToFile();
-      if (drawnSignature) {
-        data.signature_img = drawnSignature;
+      if (signType === 'text') {
+        data.sign_text = signText;
+      } else if (signType === 'image' && signatureFile) {
+        data.signature_img = signatureFile;
+      } else if (signType === 'draw') {
+        const drawnSignature = await canvasToFile();
+        if (drawnSignature) {
+          data.signature_img = drawnSignature;
+        }
       }
-    }
 
-    onSubmit(data);
+      await onSubmit(data);
+    } catch (error) {
+      console.error('Error submitting signature:', error);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,6 +130,11 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
       setSignatureFile(e.target.files[0]);
     }
   };
+
+  const isSubmitDisabled = 
+    (signType === 'text' && !signText) || 
+    (signType === 'image' && !signatureFile) ||
+    isSubmitting;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-[1px]">
@@ -140,7 +145,8 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
             <h3 className="text-lg font-semibold text-gray-900">Add Signature</h3>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
+              disabled={isSubmitting}
+              className="text-gray-400 hover:text-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="M18 6L6 18M6 6l12 12" strokeWidth="2" strokeLinecap="round" />
@@ -163,7 +169,8 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
               <button
                 type="button"
                 onClick={() => setSignType('text')}
-                className={`flex-1 px-3 py-2 rounded-lg border text-sm ${
+                disabled={isSubmitting}
+                className={`flex-1 px-3 py-2 rounded-lg border text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
                   signType === 'text'
                     ? 'border-blue-500 bg-blue-50 text-blue-700'
                     : 'border-gray-300 bg-white text-gray-700'
@@ -174,7 +181,8 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
               <button
                 type="button"
                 onClick={() => setSignType('draw')}
-                className={`flex-1 px-3 py-2 rounded-lg border text-sm ${
+                disabled={isSubmitting}
+                className={`flex-1 px-3 py-2 rounded-lg border text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
                   signType === 'draw'
                     ? 'border-blue-500 bg-blue-50 text-blue-700'
                     : 'border-gray-300 bg-white text-gray-700'
@@ -185,7 +193,8 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
               <button
                 type="button"
                 onClick={() => setSignType('image')}
-                className={`flex-1 px-3 py-2 rounded-lg border text-sm ${
+                disabled={isSubmitting}
+                className={`flex-1 px-3 py-2 rounded-lg border text-sm disabled:opacity-50 disabled:cursor-not-allowed ${
                   signType === 'image'
                     ? 'border-blue-500 bg-blue-50 text-blue-700'
                     : 'border-gray-300 bg-white text-gray-700'
@@ -206,8 +215,9 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
                 type="text"
                 value={signText}
                 onChange={(e) => setSignText(e.target.value)}
-                placeholder="e.g., Shakeel"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                disabled={isSubmitting}
+                placeholder="e.g., abc"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
                 style={{ fontFamily: 'Brush Script MT, cursive', fontSize: '24px' }}
               />
             </div>
@@ -229,13 +239,14 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
                   onMouseUp={stopDrawing}
                   onMouseLeave={stopDrawing}
                   className="w-full cursor-crosshair bg-white"
-                  style={{ touchAction: 'none' }}
+                  style={{ touchAction: 'none', pointerEvents: isSubmitting ? 'none' : 'auto' }}
                 />
               </div>
               <button
                 type="button"
                 onClick={clearCanvas}
-                className="mt-2 px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50"
+                disabled={isSubmitting}
+                className="mt-2 px-3 py-1.5 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Clear
               </button>
@@ -253,12 +264,14 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
                 type="file"
                 accept="image/*"
                 onChange={handleFileChange}
+                disabled={isSubmitting}
                 className="hidden"
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-colors"
+                disabled={isSubmitting}
+                className="w-full px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {signatureFile ? (
                   <div className="flex items-center justify-center gap-2 text-blue-600">
@@ -285,24 +298,32 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose,
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+            disabled={isSubmitting}
+            className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={handleSubmit}
-            disabled={
-              (signType === 'text' && !signText) || 
-              (signType === 'image' && !signatureFile)
-            }
-            className={`px-4 py-2 rounded-lg ${
-              ((signType === 'text' && signText) || (signType === 'image' && signatureFile) || signType === 'draw')
+            disabled={isSubmitDisabled}
+            className={`px-4 py-2 rounded-lg flex items-center gap-2 min-w-[180px] justify-center ${
+              !isSubmitDisabled && !isSubmitting
                 ? 'bg-blue-600 text-white hover:bg-blue-700'
                 : 'bg-gray-300 text-white cursor-not-allowed'
             }`}
           >
-            Send for Signature
+            {isSubmitting ? (
+              <>
+                <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Submitting...</span>
+              </>
+            ) : (
+              'Send for Signature'
+            )}
           </button>
         </div>
       </div>

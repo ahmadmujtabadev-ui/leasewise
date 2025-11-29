@@ -122,12 +122,12 @@ const AssignmentsIndexPage: React.FC = () => {
           </div>
 
           <div className="flex gap-2 shrink-0">
-            <button
+            {/* <button
               type="button"
               className="h-10 px-3 rounded-md border border-gray-300 bg-white text-[14px] hover:bg-gray-50"
             >
               Upload Lease
-            </button>
+            </button> */}
             <button
               type="button"
               onClick={() => router.push('/dashboard/pages/assignmentform')}

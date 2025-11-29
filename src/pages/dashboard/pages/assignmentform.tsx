@@ -41,7 +41,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const router = useRouter();
   const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const { current, lastCreatedId, details } = useSelector(selectAssignment);
-  
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formInitialized, setFormInitialized] = useState(false);
@@ -108,7 +107,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     }
   }, []);
 
-  // Update step whenever status changes in edit mode
   useEffect(() => {
     if (derivedMode !== 'edit') {
       console.log('📍 Create mode - starting at step 1');
@@ -116,7 +114,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
       return;
     }
     
-    // Keep loading until we have both details AND status
     if (!details || !statusFromDetails) {
       console.log('📍 Waiting for details and status...', { hasDetails: !!details, hasStatus: !!statusFromDetails });
       setStepReady(false);
@@ -124,13 +121,10 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     }
     
     const targetStep = getStepFromStatus(statusFromDetails);
-    console.log('🎯 UPDATING STEP TO:', targetStep, 'based on status:', statusFromDetails);
     
-    // Set step and mark as ready in the same tick
     setLocalCurrentStep(targetStep);
     setStepReady(true);
     
-    // Hide loader after a brief delay to ensure render is complete
     requestAnimationFrame(() => {
       setTimeout(() => setIsLoadingStep(false), 300);
     });

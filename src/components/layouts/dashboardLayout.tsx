@@ -34,11 +34,9 @@ const NAV_TENANT: NavItem[] = [
   { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
   { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
-  { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
-
+  { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon as unknown as IconType },
-
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon as unknown as IconType },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon as unknown as IconType },
 ];
@@ -50,6 +48,7 @@ const NAV_LANDLORD: NavItem[] = [
   { name: "Draft LOI", href: "/dashboard/pages/start", icon: LoiIcon },
   { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
+  { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
   // { name: "Upload Lease", href: "/dashboard/landlord/requests", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Legal Notices", href: "/dashboard/pages/billings", icon: eSignIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/tenantStorage", icon: BillingIcon as unknown as IconType },
@@ -94,7 +93,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return DashboardIcon;
       case "LOI":
         return LoiIcon;
-         case "Draft LOI":
+      case "Draft LOI":
         return ReviewLeaase;
       case "Letter of Intents":
         return LoiIcon;
@@ -104,7 +103,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return leaseIcon;
       case "E-Signature":
         return eSignIcon;
-        case "Assignments":
+      case "Assignments":
         return AssignmentIcon;
       case "Terminate Lease":
         return terminateLeaseIcon;
