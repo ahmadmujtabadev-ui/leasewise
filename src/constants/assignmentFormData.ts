@@ -124,26 +124,26 @@ export const ASSIGNMENT_INITIAL_VALUES: AssignmentFormValues = {
 };
 
 export const startStepSchema = Yup.object({
-  baseLease: Yup.object({
-    leaseId: Yup.string().nullable(),
-    uploadFile: Yup.mixed().nullable(),
-  }).test('leaseOrUpload', 'Select a base lease or upload a lease', (val) =>
-    Boolean(val?.leaseId || val?.uploadFile)
-  ),
+  // baseLease: Yup.object({
+  //   leaseId: Yup.string().nullable(),
+  //   uploadFile: Yup.mixed().nullable(),
+  // }).test('leaseOrUpload', 'Select a base lease or upload a lease', (val) =>
+  //   Boolean(val?.leaseId || val?.uploadFile)
+  // ),
   // assignee: Yup.object({
   //   legalName: Yup.string().required('Required'),
   //   primaryContact: Yup.string().required('Required'),
   //   email: Yup.string().email('Invalid email').required('Required'),
   //   phone: Yup.string().required('Required'),
   // }),
-  assignmentStructure: Yup.object({
-    effectiveDate: Yup.string().required('Required'),
-    depositHandling: Yup.mixed<DepositHandlingOption>()
-      .oneOf(['transfer', 'topup', 'return'])
-      .required('Required'),
-  }),
-  requiresLandlordConsent: Yup.boolean().required(),
-  landlordConsentRequired: Yup.boolean().required(),
+  // assignmentStructure: Yup.object({
+  //   effectiveDate: Yup.string().required('Required'),
+  //   depositHandling: Yup.mixed<DepositHandlingOption>()
+  //     .oneOf(['transfer', 'topup', 'return'])
+  //     .required('Required'),
+  // }),
+  // requiresLandlordConsent: Yup.boolean().required(),
+  // landlordConsentRequired: Yup.boolean().required(),
 });
 
 const passthrough = Yup.object({});

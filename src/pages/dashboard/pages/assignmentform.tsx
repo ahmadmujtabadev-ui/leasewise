@@ -89,10 +89,10 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const getStepFromStatus = useCallback((status: string): number => {
     if (!status) return 1;
-    
+
     const s = status.toLowerCase().trim();
     console.log("🔍 Determining step from status:", s);
-    
+
     switch (s) {
       case 'draft':
         return 2;
@@ -113,25 +113,25 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
       setStepReady(true);
       return;
     }
-    
+
     if (!details || !statusFromDetails) {
       console.log('📍 Waiting for details and status...', { hasDetails: !!details, hasStatus: !!statusFromDetails });
       setStepReady(false);
       return;
     }
-    
+
     const targetStep = getStepFromStatus(statusFromDetails);
-    
+
     setLocalCurrentStep(targetStep);
     setStepReady(true);
-    
+
     requestAnimationFrame(() => {
       setTimeout(() => setIsLoadingStep(false), 300);
     });
   }, [derivedMode, details, statusFromDetails, getStepFromStatus]);
 
   const currentStep = localCurrentStep;
-  
+
   console.log('🔄 RENDERING - currentStep:', currentStep, '| status:', statusFromDetails);
 
   const nextStep = () => {
@@ -149,15 +149,15 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const goToStep = (step: number) => {
     if (step >= 1 && step <= 5) {
       console.log('👆 Manual navigation to step:', step);
-      
+
       // Show loader during step transition
       setStepReady(false);
       setIsLoadingStep(true);
-      
+
       // Use requestAnimationFrame to ensure smooth transition
       requestAnimationFrame(() => {
         setLocalCurrentStep(step);
-        
+
         // Hide loader after a brief delay
         setTimeout(() => {
           setStepReady(true);
@@ -217,10 +217,10 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
       if (isLastStep) {
         setSubmitting(true);
-                 const status = 'Submit'
-                const body = { ...baseBody, status };
+        const status = 'Submit'
+        const body = { ...baseBody, status };
 
-        await dispatch(submitAssignmentAsync({ body ,file })).unwrap();
+        await dispatch(submitAssignmentAsync({ body, file })).unwrap();
 
         router.push({
           pathname: '/dashboard/pages/mainpage',
@@ -230,11 +230,11 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         setSaving(true);
         const status = getStatusForStep(currentStep);
         const body = { ...baseBody, status };
-        
+
         console.log('💾 Saving - Current step:', currentStep, '| Status:', status);
-        
+
         await dispatch(saveAssignmentAsync({ body, file })).unwrap();
-        
+
         console.log('✅ Save successful, moving to next step');
         nextStep();
       }
@@ -248,7 +248,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const renderStepContent = () => {
     console.log('🎨 Rendering step content for step:', currentStep);
-    
+
     switch (currentStep) {
       case 1:
         return <StartStep loggedInUser={loggedInUser} />;
@@ -278,7 +278,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
       <div className="w-full mx-auto">
         {isLoadingStep ? (
           <div className="flex items-center justify-center min-h-[400px]">
-           <LoadingOverlay visible/>
+            <LoadingOverlay visible />
           </div>
         ) : (
           <Formik
@@ -286,7 +286,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
             enableReinitialize={true}
             validationSchema={
               ASSIGNMENT_VALIDATION_SCHEMAS[
-                currentStep as keyof typeof ASSIGNMENT_VALIDATION_SCHEMAS
+              currentStep as keyof typeof ASSIGNMENT_VALIDATION_SCHEMAS
               ]
             }
             onSubmit={handleSubmit}
@@ -674,7 +674,7 @@ export default AssignmentsForm;
 //                             : [<li key="empty">—</li>]}
 //                         </ul>
 //                       </div> */}
-//                       {/* 
+//                       {/*
 //                       <div className="pt-2">
 //                         {values.requiresLandlordConsent && (
 //                           <div className="inline-flex items-center text-xs px-2 py-1 rounded bg-blue-50 border text-blue-700">
