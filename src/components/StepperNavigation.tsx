@@ -10,13 +10,15 @@ interface StepperNavigationProps<T = any> {
   currentStep: number;
   isStepComplete: (stepId: number, values: T) => boolean;
   values: T;
+  onStepClick?: (stepId: number) => void; // ✅ optional
+
 }
 
 export const StepperNavigation = <T extends Record<string, any>>({
   steps,
   currentStep,
   isStepComplete,
-  values
+  values,
 }: StepperNavigationProps<T>) => (
   <div className="bg-white mt-4 rounded-lg shadow-sm px-3 py-4 overflow-x-auto">
     <div className="flex items-start justify-between min-w-[600px] sm:min-w-full">
@@ -42,12 +44,12 @@ export const StepperNavigation = <T extends Record<string, any>>({
             </div>
           </div>
           {index < steps.length - 1 && (
-            <div 
+            <div
               className="h-0.5 mx-2 sm:mx-4"
-              style={{ 
-                width: '60px', 
-                backgroundColor: currentStep > step.id ? '#22c55e' : '#e5e7eb' 
-              }} 
+              style={{
+                width: '60px',
+                backgroundColor: currentStep > step.id ? '#22c55e' : '#e5e7eb'
+              }}
             />
           )}
         </div>

@@ -71,9 +71,9 @@ export const assignmentSlice = createSlice({
       })
       .addCase(submitAssignmentAsync.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.current = action.payload.form;
-        state.lastCreatedId = action.payload.assignmentId;
-        const title = action.payload.message || "Assignment submitted";
+        state.current = action?.payload?.form;
+        state.lastCreatedId = action?.payload?.assignmentId;
+        const title = action?.payload?.message || "Assignment submitted";
         Toast.fire({ icon: "success", title });
       })
       .addCase(submitAssignmentAsync.rejected, (state, action) => {

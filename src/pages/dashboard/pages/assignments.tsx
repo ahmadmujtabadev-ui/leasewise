@@ -6,6 +6,7 @@ import { useRouter } from 'next/router';
 import { getAssignmentsAsync } from '@/services/assignment/asyncThunk';
 import { AssignmentRow, AssignmentStatus } from '@/types/assignments';
 import { mapAssignmentsToRows } from '@/utils/mappers/assignments';
+import { LoadingOverlay } from '@/components/loaders/overlayloader';
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
@@ -212,7 +213,7 @@ const AssignmentsIndexPage: React.FC = () => {
                 {listLoading && (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-gray-500">
-                      Loading assignments...
+                      <LoadingOverlay visible/>
                     </td>
                   </tr>
                 )}
@@ -285,7 +286,7 @@ const AssignmentsIndexPage: React.FC = () => {
                 </button>
               </div>
               {detailsLoading && (
-                <div className="py-6 text-center text-gray-500">Loading...</div>
+                <LoadingOverlay visible/>
               )}
               {!detailsLoading && details && (
                 <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-[13px] text-gray-800 bg-gray-50 rounded p-3">

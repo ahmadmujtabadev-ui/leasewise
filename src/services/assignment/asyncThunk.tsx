@@ -57,11 +57,12 @@ const normalizeAssignmentDetails = (res: ApiResponse<unknown>): AssignmentDetail
 };
 
 export const submitAssignmentAsync = createAsyncThunk<
-  AssignmentThunkReturn,
-  SubmitPayload,
+  any,
+  any,
   { rejectValue: string }
 >("assignment/submit", async ({ body, file }, { rejectWithValue }) => {
   try {
+    console.log("test working ")
     setBearer();
     const form = new FormData();
     form.append("body", JSON.stringify(body));
@@ -70,12 +71,14 @@ export const submitAssignmentAsync = createAsyncThunk<
     if (isErrorResponse(res)) {
       return rejectWithValue(res.message || "Failed to submit assignment");
     }
-    const data = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
-    const apiAssignment = data.assignment as AssignmentApi;
-    const assignmentId = data.assignment_id || apiAssignment?._id || undefined;
-    const mapped = mapAssignmentApiToFormValues(apiAssignment);
-    console.log("mapped", mapped)
-    return { form: mapped, assignmentId, message: res.message };
+    console.log(res)
+  // const data = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
+  //   const apiAssignment = data.assignment as AssignmentApi;
+  //   const assignmentId = data.assignment_id || apiAssignment?._id || undefined;
+  //   const mapped = mapAssignmentApiToFormValues(apiAssignment);
+    // console.log("mapped", mapped)
+    // return {  message: res.message };
+    return null
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to submit assignment");
     return rejectWithValue(msg);
