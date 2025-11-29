@@ -181,9 +181,9 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
     (s) => s.role === 'landlord' && !(s.status === 'signed' || s.signed === true)
   );
 
-  const canExecute =
-    sig.signers.length > 0 &&
-    sig.signers.every((s) => s.status === 'signed' || s.signed === true);
+  // const 4canExecute =
+  //   sig.signers.length > 0 &&
+  //   sig.signers.every((s) => s.status === 'signed' || s.signed === true);
 
   return (
     <>

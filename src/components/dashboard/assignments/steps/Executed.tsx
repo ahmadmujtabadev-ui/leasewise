@@ -42,7 +42,7 @@ type TimelineItem = {
   detail?: string;
 };
 
-export const ExecutedStep: React.FC<{ onFinish?: () => void }> = ({ onFinish }) => {
+export const ExecutedStep: React.FC<{ onFinish?: () => void }> = () => {
   const dispatch = useAppDispatch();
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
   const ex = values.executed!;
