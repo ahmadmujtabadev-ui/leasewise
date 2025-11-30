@@ -79,6 +79,18 @@ const AssignmentsIndexPage: React.FC = () => {
     dispatch(getAssignmentsAsync() as any);
   }, [dispatch]);
 
+  // const isAssignmentMapped = (): boolean => {
+  //   if (typeof window === 'undefined') return false;
+  //   return localStorage.getItem('assignmentMapped') === 'true';
+  // };
+
+
+  // useEffect(() => {
+  //   // runs only on client
+  //   const mapped = isAssignmentMapped();
+  //   setAssignmentMapped(mapped);
+  // }, []);
+
   const rows = useMemo<AssignmentRow[]>(() => {
     const source = Array.isArray(list) ? list : list?.assignments ?? [];
     return mapAssignmentsToRows(source);
@@ -109,7 +121,6 @@ const AssignmentsIndexPage: React.FC = () => {
     });
   };
 
-
   return (
     <DashboardLayout>
       <div className="w-full border border-gray-300 bg-white p-5 mx-auto">
@@ -130,11 +141,17 @@ const AssignmentsIndexPage: React.FC = () => {
             </button> */}
             <button
               type="button"
-              onClick={() => router.push('/dashboard/pages/assignmentform')}
+              onClick={() => {
+                // const mapped = isAssignmentMapped(); // checks localStorage
+
+                const mode = "new"; // or 'create' instead of 'new'
+                router.push(`/dashboard/pages/assignmentform?mode=${mode}`);
+              }}
               className="h-10 px-3 rounded-md bg-blue-600 text-white text-[14px] hover:bg-blue-700"
             >
               <span className="mr-1">+</span> New Assignment
             </button>
+
           </div>
         </div>
 
@@ -213,7 +230,7 @@ const AssignmentsIndexPage: React.FC = () => {
                 {listLoading && (
                   <tr>
                     <td colSpan={6} className="py-8 text-center text-gray-500">
-                      <LoadingOverlay visible/>
+                      <LoadingOverlay visible />
                     </td>
                   </tr>
                 )}
@@ -286,7 +303,7 @@ const AssignmentsIndexPage: React.FC = () => {
                 </button>
               </div>
               {detailsLoading && (
-                <LoadingOverlay visible/>
+                <LoadingOverlay visible />
               )}
               {!detailsLoading && details && (
                 <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-[13px] text-gray-800 bg-gray-50 rounded p-3">

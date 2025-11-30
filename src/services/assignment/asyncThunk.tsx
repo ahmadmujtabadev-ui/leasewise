@@ -72,10 +72,10 @@ export const submitAssignmentAsync = createAsyncThunk<
       return rejectWithValue(res.message || "Failed to submit assignment");
     }
     console.log(res)
-  // const data = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
-  //   const apiAssignment = data.assignment as AssignmentApi;
-  //   const assignmentId = data.assignment_id || apiAssignment?._id || undefined;
-  //   const mapped = mapAssignmentApiToFormValues(apiAssignment);
+    // const data = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
+    //   const apiAssignment = data.assignment as AssignmentApi;
+    //   const assignmentId = data.assignment_id || apiAssignment?._id || undefined;
+    //   const mapped = mapAssignmentApiToFormValues(apiAssignment);
     // console.log("mapped", mapped)
     // return {  message: res.message };
     return null
@@ -106,7 +106,9 @@ export const saveAssignmentAsync = createAsyncThunk<
 
     const assignmentId = raw.assignment_id || apiAssignment?._id || undefined;
     const mapped = mapAssignmentApiToFormValues(apiAssignment);
-    console.log("mapped", mapped)
+    if (mapped) {
+      localStorage.setItem('assignmentMapped', 'true');
+    }
 
     return { form: mapped, assignmentId, message: res.message };
   } catch (err) {

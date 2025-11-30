@@ -8,6 +8,7 @@ import { useAppDispatch } from '@/hooks/hooks';
 import { StepperNavigation } from '@/components/StepperNavigation';
 import { FormNavigation } from '@/components/FormNavigation';
 import { AssignmentFormValues } from '@/types/assignments';
+import { useSearchParams } from 'next/navigation';
 import {
   ASSIGNMENT_INITIAL_VALUES,
   ASSIGNMENT_VALIDATION_SCHEMAS,
@@ -47,7 +48,13 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const [localCurrentStep, setLocalCurrentStep] = useState<number>(1);
   const [isLoadingStep, setIsLoadingStep] = useState(false);
   const [stepReady, setStepReady] = useState(false);
+  const [assignmentMapped, setAssignmentMapped] = useState(false);
   console.log(stepReady)
+  const searchParams = useSearchParams();
+  const assignmentMode = searchParams.get('mode');
+  const isMappedMode = assignmentMode === 'new';
+  const [assignmentValue, setAssignmentValues] = useState(isMappedMode)
+  console.log("------------------------> next pr value ", assignmentValue)
 
   const derivedMode: 'edit' | 'create' = useMemo(() => {
     const qMode = router.query.mode as string | undefined;
@@ -63,6 +70,17 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
       undefined,
     [assignmentId, router.query.assignmentId, lastCreatedId],
   );
+
+  const isAssignmentMapped = (): boolean => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem('assignmentMapped') === 'true';
+  };
+
+  useEffect(() => {
+    const mapped = isAssignmentMapped();
+    console.log("mapped status from localstorage", mapped)
+    setAssignmentMapped(mapped);
+  }, []);
 
   useEffect(() => {
     dispatch(getLoggedInUserAsync());
@@ -138,6 +156,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     const next = Math.min(currentStep + 1, 5);
     console.log('➡️ Next step:', currentStep, '->', next);
     setLocalCurrentStep(next);
+    setAssignmentValues(false)
   };
 
   const prevStep = () => {
@@ -171,17 +190,34 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     return step < currentStep;
   }, [currentStep]);
 
-  const initialValues = useMemo(() => {
-    if (derivedMode === 'create') {
-      return  current || ASSIGNMENT_INITIAL_VALUES  ;
-    }
+  // const initialValues = useMemo(() => {
+  //   if (derivedMode === 'create') {
+  //     return current || ASSIGNMENT_INITIAL_VALUES;
+  //   }
 
+  //   if (derivedMode === 'edit' && details) {
+  //     return mapAssignmentApiToFormValues(details);
+  //   }
+
+  //   return current || ASSIGNMENT_INITIAL_VALUES;
+  // }, [derivedMode, details, current]);
+
+  const initialValues = useMemo(() => {
+
+    if (derivedMode === 'create' && isMappedMode && assignmentValue === true) {
+      return ASSIGNMENT_INITIAL_VALUES;
+    }
+    if (derivedMode === 'create' && assignmentMapped && assignmentValue === false ) {
+      return current
+    }
     if (derivedMode === 'edit' && details) {
       return mapAssignmentApiToFormValues(details);
     }
 
-    return current || ASSIGNMENT_INITIAL_VALUES;
-  }, [derivedMode, details, current]);
+    return ASSIGNMENT_INITIAL_VALUES;
+  }, [derivedMode, details, current, isMappedMode]);
+
+  console.log("initialValues", initialValues)
 
   const stepTitles: Step[] = [
     { id: 1, title: 'Start', subtitle: 'Property and party details' },
@@ -193,6 +229,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const handleSubmit = async (formValues: AssignmentFormValues) => {
     try {
+      nextStep();
       const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
       const file = formValues.baseLease.uploadFile || undefined;
 
@@ -236,7 +273,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         await dispatch(saveAssignmentAsync({ body, file })).unwrap();
 
         console.log('✅ Save successful, moving to next step');
-        nextStep();
       }
     } catch (e) {
       console.error('❌ Submit failed', e);

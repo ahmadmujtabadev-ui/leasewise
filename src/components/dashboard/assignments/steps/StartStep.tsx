@@ -32,8 +32,8 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const [userRole, setUserRole] = useState<'assignor' | 'assignee' | ''>('');
   // const [leaseOptions, setLeaseOptions] = useState<BaseLeaseOption[]>(BASE_LEASE_OPTIONS);
   // const [leasesLoading, setLeasesLoading] = useState(false);
-    const { leaseList: leases } = useAppSelector((s) => s.lease);
-    console.log("leaseList", leases)
+  const { leaseList: leases } = useAppSelector((s) => s.lease);
+  console.log("leaseList", leases)
 
   useEffect(() => {
     dispatch(getUserLeasesAsync());
@@ -175,10 +175,9 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
               onChange={(e) => handleBaseLeaseSelect(e.target.value)}
               className={selectBase}
             >
-              {/* <option value="" disabled>
-                {leasesLoading ? 'Loading leases…' : 'Select a lease...'}
-              </option> */}
+              <option value="">Select Lease</option>
               {leases?.my_lease.map((l) => (
+
                 <option key={l.lease_id} value={l.lease_id}>
                   {l.lease_title}
                 </option>
