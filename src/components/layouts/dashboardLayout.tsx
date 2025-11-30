@@ -15,6 +15,7 @@ import LIcon from '@/icons/logout-icon.svg'
 import DashboardIcon from '@/icons/dashboard-icon.svg'
 import ReviewLeaase from '@/icons/lease-review.svg'
 import AssignmentIcon from '@/icons/assignment.svg'
+import AmmendmentIcon from '@/icons/ammendment-icon.svg'
 
 import { userLogout } from "../../redux/slices/userSlice";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
@@ -35,6 +36,7 @@ const NAV_TENANT: NavItem[] = [
   { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
+  { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon as unknown as IconType },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon as unknown as IconType },
@@ -101,6 +103,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return ReviewLeaase;
       case "Lease Review":
         return leaseIcon;
+      case "Ammendments":
+        return AmmendmentIcon
       case "E-Signature":
         return eSignIcon;
       case "Assignments":

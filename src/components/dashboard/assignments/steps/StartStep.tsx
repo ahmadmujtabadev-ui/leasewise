@@ -42,19 +42,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const handleBaseLeaseSelect = (leaseId: string) => {
     setFieldValue('baseLease.leaseId', leaseId);
 
-    // const lease = leaseOptions.find((l) => l?.id === leaseId);
-    // if (lease) {
-    //   const m = lease.meta;
-    //   setFieldValue('context.property', m.property || lease.title);
-    //   setFieldValue('context.term', m.term);
-    //   setFieldValue('context.rent', m.rent);
-    //   setFieldValue('context.deposit', m.deposit);
-    //   setFieldValue('context.assignmentClause', m.assignmentClause);
-    //   setFieldValue('context.reminders', m.reminders || []);
-    //   setFieldValue('context.riskFlags', m.riskFlags || []);
-    //   setFieldValue('landlordConsentRequired', m.requiresLandlordConsent ?? true);
-    //   setFieldValue('requiresLandlordConsent', m.requiresLandlordConsent ?? true);
-    // }
   };
 
   const handleDepositHandling = (opt: DepositHandlingOption) => {

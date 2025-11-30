@@ -179,10 +179,9 @@ export const updateClauseStatusAsync = createAsyncThunk<
 
 export interface UpdateClausesPayload {
   id: string;
-  clauses: any[];        // replace `any` with your Clause type if you have one
-  draftText?: string;    // optional: include if your API accepts updated draft text
+  clauses: any[];       
+  draftText?: string;   
 }
-
 
 export const updateUsersDetailsAsync = createAsyncThunk<
   AssignmentDetailsResult,
@@ -194,10 +193,8 @@ export const updateUsersDetailsAsync = createAsyncThunk<
     try {
       setBearer();
 
-      // Build the request body dynamically
       const body: any = {};
 
-      // Add user details if provided
       if (userDetails) {
         if (userDetails.assignor) {
           body.assignor = {
@@ -240,17 +237,14 @@ export const updateUsersDetailsAsync = createAsyncThunk<
         }
       }
 
-      // Add clauses if provided
       if (clauses !== undefined) {
         body.clauses = clauses;
       }
 
-      // Add draft text if provided
       if (draftText !== undefined) {
         body.draft_text = draftText;
       }
 
-      // Make the API call
       const res = (await assignmentBaseService.updateUsersDetails(
         id,
         body

@@ -1,0 +1,197 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+import { createAsyncThunk } from "@reduxjs/toolkit";
+import ls from "localstorage-slim";
+import { HttpService } from "../index";
+import { amendmentBaseService } from "./endpoint";
+import type { ApiResponse } from "@/types/assignments";
+import type {
+  Amendment,
+  AmendmentRow,
+  AmendmentSubmitBody,
+} from "./endpoint"; // or "@/types/amendments" if you move them
+import Toast from "@/components/Toast";
+
+// Reuse the same bearer helper as assignments
+export const setBearer = () => {
+  const token = ls.get<string>("access_token", { decrypt: true });
+  if (token) HttpService.setToken(token);
+};
+
+const extractErrorMessage = (err: unknown, fallback: string): string => {
+  if (typeof err === "string") return err;
+  const e = err as {
+    response?: { data?: { message?: string }; message?: string };
+    message?: string;
+  };
+  return (
+    e?.response?.data?.message ||
+    e?.response?.message ||
+    e?.message ||
+    fallback
+  );
+};
+
+const isErrorResponse = (res: ApiResponse): boolean =>
+  res?.success === false || res?.status === 400;
+
+export interface AmendmentDetailsResult {
+  amendment: Amendment | null;
+  message?: string;
+}
+
+const normalizeAmendmentDetails = (
+  res: ApiResponse<unknown>
+): AmendmentDetailsResult => {
+  const raw = res.data ?? (res as unknown);
+  const maybe = raw as {
+    amendment?: Amendment;
+    data?: { amendment?: Amendment };
+  };
+  const amendment =
+    maybe.amendment ?? maybe.data?.amendment ?? (raw as Amendment) ?? null;
+
+  return {
+    amendment,
+    message: res.message,
+  };
+};
+
+interface SubmitAmendmentPayload {
+  body: AmendmentSubmitBody;
+  file?: File | null;
+}
+
+export const submitAmendmentAsync = createAsyncThunk<
+  AmendmentDetailsResult,
+  SubmitAmendmentPayload,
+  { rejectValue: string }
+>("amendment/submit", async ({ body, file }, { rejectWithValue }) => {
+  try {
+    setBearer();
+
+    const form = new FormData();
+
+    (Object.entries(body) as [keyof AmendmentSubmitBody, string | undefined][])
+      .forEach(([key, value]) => {
+        if (value !== undefined && value !== null) {
+          form.append(key, value);
+        }
+      });
+
+    if (file) {
+      form.append("file", file);
+    }
+
+    const res = (await amendmentBaseService.submitAmendment(
+      form
+    )) as ApiResponse<unknown>;
+
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to submit amendment");
+    }
+
+    return normalizeAmendmentDetails(res);
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to submit amendment");
+    return rejectWithValue(msg);
+  }
+});
+
+export const getAmendmentsAsync = createAsyncThunk<
+  AmendmentRow[],
+  void,
+  { rejectValue: string }
+>("amendment/list", async (_, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res =
+      (await amendmentBaseService.getAmendments()) as ApiResponse<AmendmentRow[]>;
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to fetch amendments");
+    }
+    const payload = (res.data as AmendmentRow[]) ?? [];
+    return payload;
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to fetch amendments");
+    return rejectWithValue(msg);
+  }
+});
+
+export const getAmendmentDetailsAsync = createAsyncThunk<
+  AmendmentDetailsResult,
+  string,
+  { rejectValue: string }
+>("amendment/details", async (amendmentId, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res =
+      (await amendmentBaseService.getAmendmentById(
+        amendmentId
+      )) as ApiResponse<unknown>;
+
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to fetch amendment");
+    }
+
+    return normalizeAmendmentDetails(res);
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to fetch amendment");
+    return rejectWithValue(msg);
+  }
+});
+
+interface UpdateAmendmentPayload {
+  id: string;
+  body: Partial<AmendmentSubmitBody>;
+}
+
+export const updateAmendmentAsync = createAsyncThunk<
+  AmendmentDetailsResult,
+  UpdateAmendmentPayload,
+  { rejectValue: string }
+>("amendment/update", async ({ id, body }, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res =
+      (await amendmentBaseService.updateAmendment(
+        id,
+        body
+      )) as ApiResponse<unknown>;
+
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to update amendment");
+    }
+
+    return normalizeAmendmentDetails(res);
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to update amendment");
+    return rejectWithValue(msg);
+  }
+});
+
+export const deleteAmendmentAsync = createAsyncThunk<
+  string, // return the deleted id
+  string, // amendment id
+  { rejectValue: string }
+>("amendment/delete", async (id, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res = (await amendmentBaseService.deleteAmendment(
+      id
+    )) as ApiResponse<unknown>;
+
+    if (isErrorResponse(res)) {
+      // you can toast here if you want, similar to assignment download
+      if (res.status === 400 && res.message) {
+        Toast.fire({ icon: "error", title: res.message });
+      }
+      return rejectWithValue(res.message || "Failed to delete amendment");
+    }
+
+    return id;
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to delete amendment");
+    return rejectWithValue(msg);
+  }
+});

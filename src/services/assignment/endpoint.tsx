@@ -53,8 +53,6 @@ downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
     responseType: "blob",
   }) as unknown as Promise<{ status: number; data: Blob }>;
 }
-
-
 }
 
 export const assignmentBaseService = new AssignmentBaseService();
