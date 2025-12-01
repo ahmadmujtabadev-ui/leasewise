@@ -1,9 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { deleteAmendmentAsync, getAmendmentDetailsAsync, getAmendmentsAsync, submitAmendmentAsync, updateAmendmentAsync } from "@/services/ammendment/asyncThunk";
-import { AmendmentRow } from "@/services/ammendment/endpoint";
+import {
+  deleteAmendmentAsync,
+  getAmendmentDetailsAsync,
+  getAmendmentsAsync,
+  getAmendmentSignatureAsync,
+  submitAmendmentAsync,
+  updateAmendmentAsync,
+  updateAmendmentVariablesAsync,
+  updateClauseAsync
+} from "@/services/ammendment/asyncThunk";
+import { AmendmentRow, Amendment, AmendmentSignatureData } from "@/services/ammendment/endpoint";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-// <-- adjust path if needed
 
 export interface AmendmentDetailsResult {
   amendment: Amendment | null;
@@ -11,17 +19,14 @@ export interface AmendmentDetailsResult {
 }
 
 interface AmendmentState {
-  // List view
   rows: AmendmentRow[];
   rowsLoading: boolean;
   rowsError: string | null;
 
-  // Details view
   current: Amendment | null;
   currentLoading: boolean;
   currentError: string | null;
 
-  // Actions
   submitLoading: boolean;
   submitError: string | null;
 
@@ -30,6 +35,14 @@ interface AmendmentState {
 
   deleteLoading: boolean;
   deleteError: string | null;
+
+  clauseUpdateLoading: boolean;
+  clauseUpdateError: string | null;
+
+  // NEW
+  signatureData: AmendmentSignatureData | null;
+  signatureLoading: boolean;
+  signatureError: string | null;
 }
 
 const initialState: AmendmentState = {
@@ -49,13 +62,20 @@ const initialState: AmendmentState = {
 
   deleteLoading: false,
   deleteError: null,
+
+  clauseUpdateLoading: false,
+  clauseUpdateError: null,
+
+  signatureData: null,          // NEW
+  signatureLoading: false,
+  signatureError: null,
 };
+
 
 const amendmentSlice = createSlice({
   name: "amendment",
   initialState,
   reducers: {
-    // In case you want to manually set the current amendment from UI
     setCurrentAmendment(state, action: PayloadAction<Amendment | null>) {
       state.current = action.payload;
       state.currentError = null;
@@ -66,6 +86,7 @@ const amendmentSlice = createSlice({
       state.submitError = null;
       state.updateError = null;
       state.deleteError = null;
+      state.clauseUpdateError = null;
     },
     resetAmendmentState() {
       return initialState;
@@ -111,8 +132,6 @@ const amendmentSlice = createSlice({
       .addCase(submitAmendmentAsync.fulfilled, (state, action) => {
         state.submitLoading = false;
         state.current = action.payload.amendment || null;
-        // you can optionally push into rows if API returns list-compatible data
-        // state.rows.unshift(mapAmendmentToRow(action.payload.amendment));
       })
       .addCase(submitAmendmentAsync.rejected, (state, action) => {
         state.submitLoading = false;
@@ -131,7 +150,6 @@ const amendmentSlice = createSlice({
         state.current = updated || state.current;
 
         if (updated) {
-          // try to keep list in sync if ids match
           const idx = state.rows.findIndex((r) => r.id === updated._id);
           if (idx !== -1) {
             state.rows[idx] = {
@@ -165,6 +183,60 @@ const amendmentSlice = createSlice({
         state.deleteLoading = false;
         state.deleteError = action.payload || "Failed to delete amendment";
       });
+
+    // ============ UPDATE CLAUSE ============
+    builder
+      .addCase(updateClauseAsync.pending, (state) => {
+        state.clauseUpdateLoading = true;
+        state.clauseUpdateError = null;
+      })
+      .addCase(updateClauseAsync.fulfilled, (state, action) => {
+        state.clauseUpdateLoading = false;
+        const updated = action.payload.amendment;
+        if (updated) {
+          state.current = updated;
+        }
+      })
+      .addCase(updateClauseAsync.rejected, (state, action) => {
+        state.clauseUpdateLoading = false;
+        state.clauseUpdateError = action.payload || "Failed to update clause";
+      });
+
+    builder
+      .addCase(updateAmendmentVariablesAsync.pending, (state) => {
+        state.updateLoading = true;
+        state.updateError = null;
+      })
+      .addCase(updateAmendmentVariablesAsync.fulfilled, (state, action) => {
+        state.updateLoading = false;
+        const updated = action.payload.amendment;
+        if (updated) {
+          state.current = updated;
+        }
+      })
+      .addCase(updateAmendmentVariablesAsync.rejected, (state, action) => {
+        state.updateLoading = false;
+        state.updateError =
+          action.payload || "Failed to update amendment variables";
+      });
+
+    // ============ GET SIGNATURE DATA ============
+    builder
+      .addCase(getAmendmentSignatureAsync.pending, (state) => {
+        state.signatureLoading = true;
+        state.signatureError = null;
+      })
+      .addCase(getAmendmentSignatureAsync.fulfilled, (state, action) => {
+        state.signatureLoading = false;
+        state.signatureData = action.payload;
+      })
+      .addCase(getAmendmentSignatureAsync.rejected, (state, action) => {
+        state.signatureLoading = false;
+        state.signatureError =
+          action.payload || "Failed to fetch signature data";
+        state.signatureData = null;
+      });
+
   },
 });
 
@@ -175,8 +247,3 @@ export const {
 } = amendmentSlice.actions;
 
 export default amendmentSlice.reducer;
-
-
-// export const { setClauseLoading, setClauseError, resetClauseState } = clauseSlice.actions;
-// export const selectClause = (state: any) => state.clause;
-// export default clauseSlice.reducer;

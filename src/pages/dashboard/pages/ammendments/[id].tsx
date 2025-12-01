@@ -1,27 +1,42 @@
-// File: pages/amendments/[id].tsx or app/amendments/[id]/page.tsx
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/router"; // For Pages Router
-// import { useParams, useRouter } from "next/navigation"; // For App Router
+import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { getAmendmentDetailsAsync } from "@/services/ammendment/asyncThunk";
-import { Save, Eye, Send, MoreVertical, Calendar } from "lucide-react";
+import {
+    getAmendmentDetailsAsync,
+    updateClauseAsync,
+    updateAmendmentAsync,
+    updateAmendmentVariablesAsync,
+} from "@/services/ammendment/asyncThunk";
+import { Save, Eye, Send, MoreVertical, ArrowLeft } from "lucide-react";
 
 const AmendmentDetailsPage: React.FC = () => {
     const router = useRouter();
     const dispatch = useAppDispatch();
-    const { id: amendmentId } = router.query; // For Pages Router
-    // const params = useParams(); // For App Router
-    // const amendmentId = params.id as string; // For App Router
+    const { id: amendmentId } = router.query;
 
-    const [activeTab, setActiveTab] = useState<"editor" | "preview" | "compare">("editor");
-    const [activeRightTab, setActiveRightTab] = useState<"variables" | "templates" | "comments">("variables");
+    const [activeTab, setActiveTab] =
+        useState<"editor" | "preview" | "compare">("editor");
+    const [activeRightTab, setActiveRightTab] = useState<
+        "clauses" | "variables" | "templates" | "comments"
+    >("clauses");
     const [editorContent, setEditorContent] = useState("");
+    const [selectedClause, setSelectedClause] = useState<string | null>(null);
+    const [clauseHeading, setClauseHeading] = useState("");
+    const [clauseText, setClauseText] = useState("");
 
-    // Get amendment details from Redux store
-    const { current: amendment, currentLoading: loading } = useAppSelector((state) => state.ammendment);
+    // Variables state
+    const [currentRent, setCurrentRent] = useState("");
+    const [newRent, setNewRent] = useState("");
+    const [effectiveDate, setEffectiveDate] = useState("");
 
-    // Load amendment draft content into editor when amendment is loaded
+    const {
+        current: amendment,
+        currentLoading: loading,
+        clauseUpdateLoading,
+        updateLoading,
+    } = useAppSelector((state) => state.ammendment);
+
     useEffect(() => {
         if (amendment?.amendments) {
             setEditorContent(amendment.amendments);
@@ -29,44 +44,129 @@ const AmendmentDetailsPage: React.FC = () => {
     }, [amendment]);
 
     useEffect(() => {
-        if (amendmentId && typeof amendmentId === 'string') {
+        if (amendment?.variables?.data) {
+            setCurrentRent(amendment.variables.data.old_rent || "");
+            setNewRent(amendment.variables.data.new_rent || "");
+        }
+        if (amendment?.amendment_details?.effective_date) {
+            setEffectiveDate(
+                amendment.amendment_details.effective_date.split("T")[0]
+            );
+        }
+    }, [amendment]);
+
+    useEffect(() => {
+        if (amendmentId && typeof amendmentId === "string") {
             dispatch(getAmendmentDetailsAsync(amendmentId));
         }
     }, [amendmentId, dispatch]);
 
+    const handleUpdateAmmendment = async () => {
+        if (!amendmentId || typeof amendmentId !== "string") return;
+
+        await dispatch(
+            updateAmendmentVariablesAsync({
+                id: amendmentId,
+                body: {
+                    variables: {
+                        old_rent: currentRent,
+                        new_rent: newRent,
+                    },
+                    effective_date: effectiveDate,
+                },
+            })
+        );
+    };
+
+    // const handleUpdateAmmendment = async () => {
+    //     if (!amendmentId || typeof amendmentId !== "string") return;
+
+    //     await dispatch(
+    //         updateAmendmentVariablesAsync({
+    //             id: amendmentId,
+    //             body: {
+    //                 variables: {
+    //                     old_rent: currentRent,
+    //                     new_rent: newRent,
+    //                 },
+    //                 effective_date: effectiveDate,
+    //             },
+    //         })
+    //     );
+    // };
+
     const handleSave = () => {
         console.log("Saving amendment...");
-        // Implement save logic
     };
 
     const handlePreview = () => {
-        console.log("Opening preview...");
-        // Implement preview logic
+        setActiveTab("preview");
     };
 
     const handleSendForReview = () => {
         console.log("Sending for review...");
-        // Implement send for review logic
     };
 
-    const handleUpdateAmendment = () => {
-        console.log("Updating amendment with variables...");
-        // Implement update logic
+    const handleClauseSelect = (clauseKey: string) => {
+        if (!amendment?.internal_review_clauses) return;
+
+        const clause = amendment.internal_review_clauses[clauseKey];
+        setSelectedClause(clauseKey);
+        setClauseHeading(clause.title);
+        setClauseText(clause.current_version);
+        setActiveTab("editor");
+    };
+
+    const handleUpdateClause = async () => {
+        if (!amendmentId || typeof amendmentId !== "string" || !selectedClause)
+            return;
+
+        await dispatch(
+            updateClauseAsync({
+                amendmentId,
+                clauseData: {
+                    heading: clauseHeading,
+                    text: clauseText,
+                },
+            })
+        );
+
+        dispatch(getAmendmentDetailsAsync(amendmentId));
+    };
+
+    // const handleUpdateVariables = async () => {
+    //     if (!amendmentId || typeof amendmentId !== "string") return;
+
+    //     await dispatch(
+    //         updateAmendmentAsync({
+    //             id: amendmentId,
+    //             body: {
+    //                 variables: {
+    //                     old_rent: currentRent,
+    //                     new_rent: newRent,
+    //                 },
+    //                 effective_date: effectiveDate,
+    //             } as any,
+    //         })
+    //     );
+    // };
+
+    const handleBackToClauses = () => {
+        setSelectedClause(null);
+        setClauseHeading("");
+        setClauseText("");
+        // restore main amendment text in editor when leaving clause edit
+        if (amendment?.amendments) {
+            setEditorContent(amendment.amendments);
+        }
     };
 
     const handleNext = () => {
-        console.log("Moving to signature step...");
-        // Save the current draft content before moving to signature
-        if (editorContent) {
-            // You can dispatch an update action here to save the draft
-            // dispatch(updateAmendmentAsync({ id: amendmentId, content: editorContent }));
-        }
-        // Navigate to signature page
-        router.push( `/dashboard/pages/ammendments/review/${amendmentId}`);
+        router.push(`/dashboard/pages/ammendments/review/${amendmentId}`);
     };
 
-      const handleBack = () => router.push(`/dashboard/pages/lease/view${id}`);
-
+    const handleBack = () =>
+        router.push(`/dashboard/pages/lease/view/${amendment?.base_lease_id}`);
 
     if (loading || !amendmentId) {
         return (
@@ -88,23 +188,36 @@ const AmendmentDetailsPage: React.FC = () => {
         );
     }
 
+    const clauses = amendment.internal_review_clauses || {};
+    const clauseEntries = Object.entries(clauses);
+    const isEditingClause = !!selectedClause;
+
     return (
         <DashboardLayout>
             <div className="min-h-screen bg-gray-50">
                 {/* Header */}
                 <div className="bg-white border-b border-gray-200 px-6 py-4">
                     <div className="flex items-center justify-between">
-                        <div>
-                            <h1 className="text-xl font-semibold">
-                                Amendment {amendment.title || `AMD-${String(amendmentId).slice(-3)}`}
-                            </h1>
-                            <div className="flex items-center gap-2 mt-1 text-sm text-gray-600">
-                                <span>{amendment.base_lease_id}</span>
-                                <span>•</span>
-                                <span className="flex items-center gap-1">
-                                    <span className="w-2 h-2 rounded-full bg-green-500"></span>
-                                    Saved {new Date(amendment.updated_at).toLocaleTimeString()}
-                                </span>
+                        <div className="flex items-center gap-4">
+                            <button
+                                onClick={handleBack}
+                                className="p-2 hover:bg-gray-100 rounded-lg"
+                            >
+                                <ArrowLeft className="w-5 h-5" />
+                            </button>
+                            <div>
+                                <h1 className="text-xl font-semibold">
+                                    Amendment {amendment.title || "legal aggrement"}
+                                </h1>
+                                <div className="flex items-center gap-2 mt-1 text-sm text-gray-600">
+                                    <span>{amendment.base_lease_id}</span>
+                                    <span>•</span>
+                                    <span className="flex items-center gap-1">
+                                        <span className="w-2 h-2 rounded-full bg-green-500"></span>
+                                        Saved{" "}
+                                        {new Date(amendment.updated_at).toLocaleTimeString()}
+                                    </span>
+                                </div>
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -136,81 +249,136 @@ const AmendmentDetailsPage: React.FC = () => {
                     </div>
                 </div>
 
-                <div className="flex h-[calc(100vh-80px)]">
+                <div className="flex ">
                     {/* Left Panel */}
-                    <div className="flex-1 flex flex-col bg-white border-r border-gray-200">
-                        {/* Amendment Info Cards */}
+                    <div className="flex-1 flex flex-col bg-white">
+                        {/* Amendment Info + Clauses */}
                         <div className="p-6 border-b border-gray-200">
-                            <h2 className="text-lg font-semibold mb-4">Amendment Draft</h2>
+                            {/* <h2 className="text-base font-semibold mb-4">Amendment Draft</h2> */}
 
-                            <div className="grid grid-cols-2 gap-4 mb-4">
+                            <div className="space-y-3">
                                 {/* Current Rent */}
-                                <div className="border border-gray-200 rounded-lg p-4">
-                                    <div className="text-sm text-gray-600 mb-2">Current Rent</div>
+                                {/* <div className="border border-gray-200 rounded-lg p-4">
+                                    <div className="text-xs text-gray-600 mb-1">Current Rent</div>
                                     <div className="flex items-center gap-2">
-                                        <span className="text-lg font-semibold text-green-600">
-                                            Monthly rent: $3,200.00
+                                        <span className="text-base font-semibold text-green-600">
+                                            Monthly rent: $
+                                            {amendment.variables?.data?.old_rent || "16002.25"}
                                         </span>
-                                        <span className="px-2 py-1 bg-yellow-100 text-yellow-800 text-xs rounded">
+                                        <span className="px-2 py-0.5 bg-yellow-100 text-yellow-800 text-xs rounded">
                                             Due: 1st of each month
                                         </span>
                                     </div>
-                                </div>
+                                </div> */}
 
                                 {/* Lease Term */}
-                                <div className="border border-gray-200 rounded-lg p-4">
-                                    <div className="text-sm text-gray-600 mb-2">Lease Term</div>
+                                {/* <div className="border border-gray-200 rounded-lg p-4">
+                                    <div className="text-xs text-gray-600 mb-1">Lease Term</div>
                                     <div className="flex items-center gap-2">
-                                        <span className="px-2 py-1 bg-blue-100 text-blue-800 text-sm rounded">
-                                            Start: January 1, 2023
+                                        <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">
+                                            Start: January 1, 2023  
                                         </span>
-                                        <span className="px-2 py-1 bg-red-100 text-red-800 text-sm rounded">
+                                        <span className="px-2 py-1 bg-red-100 text-red-800 text-xs rounded">
                                             End: December 31, 2024
                                         </span>
                                     </div>
-                                </div>
+                                </div> */}
+
+                                {/* Parties */}
+                                {/* <div className="border border-gray-200 rounded-lg p-4">
+                                    <div className="text-xs text-gray-600 mb-1">Parties</div>
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="px-3 py-1 bg-blue-50 text-blue-700 text-xs rounded-full">
+                                            Landlord:{" "}
+                                            {amendment.partyInfo?.landlord_name || "landloard fair"}
+                                        </span>
+                                        <span className="px-3 py-1 bg-green-50 text-green-700 text-xs rounded-full">
+                                            Tenant:{" "}
+                                            {amendment.partyInfo?.tenant_name || "qqw jon"}
+                                        </span>
+                                    </div>
+                                </div> */}
                             </div>
 
-                            {/* Parties */}
-                            <div className="border border-gray-200 rounded-lg p-4">
-                                <div className="text-sm text-gray-600 mb-2">Parties</div>
-                                <div className="flex items-center gap-2">
-                                    <span className="px-3 py-1 bg-blue-50 text-blue-700 text-sm rounded-full">
-                                        Landlord: {amendment.partyInfo?.landlord_name || "Acme Properties LLC"}
-                                    </span>
-                                    <span className="px-3 py-1 bg-green-50 text-green-700 text-sm rounded-full">
-                                        Tenant: {amendment.partyInfo?.tenant_name || "Sarah Chen"}
-                                    </span>
+                            {/* Amendment Clauses – moved here from right panel */}
+                            <div className="mt-6">
+                                <div className="flex items-center justify-between mb-3">
+                                    <h3 className="text-sm font-semibold">Amendment Clauses</h3>
+                                    {selectedClause && (
+                                        <button
+                                            onClick={handleBackToClauses}
+                                            className="text-xs text-blue-600 hover:text-blue-700 flex items-center gap-1"
+                                        >
+                                            ← Clear selection
+                                        </button>
+                                    )}
                                 </div>
+
+                                {clauseEntries.length === 0 ? (
+                                    <div className="text-gray-500 text-xs">
+                                        No clauses available
+                                    </div>
+                                ) : (
+                                    <div className="grid gap-3 md:grid-cols-2">
+                                        {clauseEntries.map(([key, clause]: any) => (
+                                            <button
+                                                type="button"
+                                                key={key}
+                                                onClick={() => handleClauseSelect(key)}
+                                                className={`text-left p-3 border rounded-lg cursor-pointer transition-colors ${selectedClause === key
+                                                    ? "border-blue-500 bg-blue-50"
+                                                    : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                                                    }`}
+                                            >
+                                                <div className="font-medium text-xs mb-1">
+                                                    {clause.title}
+                                                </div>
+                                                {/* <div className="text-xs text-gray-600 line-clamp-3 mb-2">
+                                                    {clause.clause_details}
+                                                </div> */}
+                                                <span
+                                                    className={`inline-block px-2 py-0.5 rounded text-xs ${clause.status === "Pending"
+                                                        ? "bg-yellow-100 text-yellow-800"
+                                                        : clause.status === "Approved"
+                                                            ? "bg-green-100 text-green-800"
+                                                            : "bg-gray-100 text-gray-800"
+                                                        }`}
+                                                >
+                                                    {clause.status}
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
                         </div>
 
                         {/* Editor Tabs */}
                         <div className="border-b border-gray-200">
-                            <div className="flex gap-4 px-6">
+                            <div className="flex gap-6 px-6">
                                 <button
                                     onClick={() => setActiveTab("editor")}
-                                    className={`py-3 px-1 border-b-2 transition-colors ${activeTab === "editor"
-                                            ? "border-blue-600 text-blue-600"
-                                            : "border-transparent text-gray-600 hover:text-gray-900"
+                                    className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "editor"
+                                        ? "border-blue-600 text-blue-600"
+                                        : "border-transparent text-gray-600 hover:text-gray-900"
                                         }`}
                                 >
                                     Editor
                                 </button>
                                 <button
                                     onClick={() => setActiveTab("preview")}
-                                    className={`py-3 px-1 border-b-2 transition-colors ${activeTab === "preview"
-                                            ? "border-blue-600 text-blue-600"
-                                            : "border-transparent text-gray-600 hover:text-gray-900"
+                                    className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "preview"
+                                        ? "border-blue-600 text-blue-600"
+                                        : "border-transparent text-gray-600 hover:text-gray-900"
                                         }`}
                                 >
                                     Preview
                                 </button>
                                 <button
                                     onClick={() => setActiveTab("compare")}
-                                    className={`py-3 px-1 border-b-2 transition-colors ${activeTab === "compare"
-                                            ? "border-blue-600 text-blue-600"
-                                            : "border-transparent text-gray-600 hover:text-gray-900"
+                                    className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "compare"
+                                        ? "border-blue-600 text-blue-600"
+                                        : "border-transparent text-gray-600 hover:text-gray-900"
                                         }`}
                                 >
                                     Compare
@@ -221,97 +389,145 @@ const AmendmentDetailsPage: React.FC = () => {
                         {/* Editor Content */}
                         <div className="flex-1 overflow-y-auto p-6">
                             {activeTab === "editor" && (
-                                <textarea
-                                    value={editorContent}
-                                    onChange={(e) => setEditorContent(e.target.value)}
-                                    className="w-full h-full min-h-[400px] p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono text-sm"
-                                    placeholder="Start drafting your lease amendment here.."
-                                />
+                                console.log("clause text---->", clauseText),
+                                console.log("editor context -------->", editorContent),
+                                <div className="h-full flex flex-col">
+                                    {/* {isEditingClause && (
+                                        <div className="mb-4">
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                Clause Heading
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={clauseHeading}
+                                                onChange={(e) => setClauseHeading(e.target.value)}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                            />
+                                        </div>
+                                    )} */}
+
+                                    {/* Textarea now lives in a flex-1 wrapper so it expands nicely */}
+                                    <div className="flex-1">
+                                        <textarea
+                                            value={clauseText || editorContent}
+                                            onChange={(e) => {
+                                                if (isEditingClause) {
+                                                    setClauseText(e.target.value);
+                                                } else {
+                                                    setEditorContent(e.target.value);
+                                                }
+                                            }}
+                                            className="w-full h-full min-h-[300px] p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-sm bg-white"
+                                            placeholder="Start drafting your lease amendment here..."
+                                        />
+                                    </div>
+
+                                    {isEditingClause && (
+                                        <button
+                                            onClick={handleUpdateClause}
+                                            disabled={clauseUpdateLoading}
+                                            className="mt-4 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                                        >
+                                            {clauseUpdateLoading ? "Updating..." : "Update Clause"}
+                                        </button>
+                                    )}
+                                </div>
                             )}
+
                             {activeTab === "preview" && (
                                 <div className="prose max-w-none bg-white p-8 border border-gray-200 rounded-lg">
-                                    <div className="whitespace-pre-wrap leading-relaxed">
-                                        {editorContent || "No content to preview"}
+                                    <div className="whitespace-pre-wrap leading-relaxed text-sm">
+                                        {/* show clause text if editing a clause, otherwise full amendment text */}
+                                        {isEditingClause
+                                            ? clauseText || "No content to preview"
+                                            : editorContent || "No content to preview"}
                                     </div>
                                 </div>
                             )}
+
                             {activeTab === "compare" && (
                                 <div className="space-y-6">
-                                    {/* Original Lease Section */}
                                     <div className="border border-gray-200 rounded-lg p-6 bg-red-50">
-                                        <h3 className="font-semibold text-gray-900 mb-3">
+                                        <h3 className="font-semibold text-gray-900 mb-3 text-sm">
                                             Original Lease (Relevant Sections)
                                         </h3>
                                         <div className="bg-white p-4 rounded border border-red-200">
-                                            <div className="text-sm font-medium text-gray-700 mb-2">Section 3. RENT</div>
+                                            <div className="text-sm font-medium text-gray-700 mb-2">
+                                                Section 3. RENT
+                                            </div>
                                             <div className="text-sm text-gray-600">
-                                                Monthly rent shall be $3,200.00, payable in advance on the first day of each month.
+                                                Monthly rent shall be $
+                                                {amendment.variables?.data?.old_rent || "16002.25"}, payable in
+                                                advance on the first day of each month.
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* Proposed Amendment Section */}
                                     <div className="border border-gray-200 rounded-lg p-6 bg-green-50">
-                                        <h3 className="font-semibold text-gray-900 mb-3">
+                                        <h3 className="font-semibold text-gray-900 mb-3 text-sm">
                                             Proposed Amendment
                                         </h3>
                                         <div className="bg-white p-4 rounded border border-green-200">
-                                            <div className="text-sm font-medium text-gray-700 mb-2">Section 1. RENT MODIFICATION</div>
-                                            <div className="text-sm text-gray-600">
-                                                The monthly rent shall be increased from $3,200.00 to $3,400.00, effective February 1, 2024.
+                                            <div className="text-sm font-medium text-gray-700 mb-2">
+                                                Section 1. RENT MODIFICATION
+                                            </div>
+                                            <div className="text-sm text-gray-600 whitespace-pre-wrap">
+                                                {isEditingClause
+                                                    ? clauseText || "No proposed changes yet."
+                                                    : editorContent || "No proposed changes yet."}
                                             </div>
                                         </div>
                                     </div>
+
+                                    <div className="flex justify-end pt-2">
+                                        <button
+                                            onClick={handleNext}
+                                            className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+                                        >
+                                            Next
+                                        </button>
+                                    </div>
                                 </div>
                             )}
-                        </div>
-
-                        {/* Bottom Action Bar with Next Button */}
-                        <div className="border-t border-gray-200 px-6 py-4 bg-gray-50">
-                            <div className="flex justify-between items-center">
-                                <div className="text-sm text-gray-600">
-                                    {activeTab === "editor" && "Draft your amendment content"}
-                                    {activeTab === "preview" && "Review your amendment"}
-                                    {activeTab === "compare" && "Compare original lease with proposed changes"}
-                                </div>
-                                <button
-                                    onClick={handleNext}
-                                    className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
-                                >
-                                    Next
-                                </button>
-                            </div>
                         </div>
                     </div>
 
                     {/* Right Panel */}
-                    <div className="w-96 bg-white flex flex-col">
-                        {/* Right Tabs */}
+                    <div className="w-80 bg-white border-l border-gray-200 flex flex-col">
                         <div className="border-b border-gray-200">
                             <div className="flex">
-                                <button
-                                    onClick={() => setActiveRightTab("variables")}
-                                    className={`flex-1 py-3 px-4 text-sm font-medium ${activeRightTab === "variables"
+                                {/* <button
+                                    onClick={() => setActiveRightTab("clauses")}
+                                    className={`flex-1 py-3 px-2 text-xs font-medium ${activeRightTab === "clauses"
                                             ? "border-b-2 border-blue-600 text-blue-600"
                                             : "text-gray-600 hover:text-gray-900"
+                                        }`}
+                                >
+                                    Clauses
+                                </button> */}
+                                <button
+                                    onClick={() => setActiveRightTab("variables")}
+                                    className={`flex-1 py-3 px-2 text-xs font-medium ${activeRightTab === "variables"
+                                        ? "border-b-2 border-blue-600 text-blue-600"
+                                        : "text-gray-600 hover:text-gray-900"
                                         }`}
                                 >
                                     Variables
                                 </button>
                                 <button
                                     onClick={() => setActiveRightTab("templates")}
-                                    className={`flex-1 py-3 px-4 text-sm font-medium ${activeRightTab === "templates"
-                                            ? "border-b-2 border-blue-600 text-blue-600"
-                                            : "text-gray-600 hover:text-gray-900"
+                                    className={`flex-1 py-3 px-2 text-xs font-medium ${activeRightTab === "templates"
+                                        ? "border-b-2 border-blue-600 text-blue-600"
+                                        : "text-gray-600 hover:text-gray-900"
                                         }`}
                                 >
                                     Templates
                                 </button>
                                 <button
                                     onClick={() => setActiveRightTab("comments")}
-                                    className={`flex-1 py-3 px-4 text-sm font-medium ${activeRightTab === "comments"
-                                            ? "border-b-2 border-blue-600 text-blue-600"
-                                            : "text-gray-600 hover:text-gray-900"
+                                    className={`flex-1 py-3 px-2 text-xs font-medium ${activeRightTab === "comments"
+                                        ? "border-b-2 border-blue-600 text-blue-600"
+                                        : "text-gray-600 hover:text-gray-900"
                                         }`}
                                 >
                                     Comments
@@ -319,58 +535,68 @@ const AmendmentDetailsPage: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* Right Panel Content */}
-                        <div className="flex-1 overflow-y-auto p-6">
+                        <div className="flex-1 overflow-y-auto p-4">
+                            {/* {activeRightTab === "clauses" && (
+                                <div>
+                                    <h3 className="font-semibold mb-3 text-sm">Amendment Clauses</h3>
+                                    <div className="text-gray-500 text-xs">
+                                        Clause cards are now shown in the Amendment Draft section
+                                        above. Click a clause there to edit it.
+                                    </div>
+                                </div>
+                            )} */}
+
                             {activeRightTab === "variables" && (
                                 <div>
-                                    <h3 className="font-semibold mb-4">Amendment Variables</h3>
+                                    <h3 className="font-semibold mb-3 text-sm">
+                                        Amendment Variables
+                                    </h3>
 
-                                    <div className="space-y-4">
-                                        {/* Current Rent */}
+                                    <div className="space-y-3">
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="block text-xs font-medium text-gray-700 mb-1">
                                                 Current Rent
                                             </label>
                                             <input
                                                 type="text"
-                                                defaultValue="$3,200.00"
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                value={currentRent}
+                                                onChange={(e) => setCurrentRent(e.target.value)}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                                placeholder="$3,200.00"
                                             />
                                         </div>
 
-                                        {/* New Rent */}
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="block text-xs font-medium text-gray-700 mb-1">
                                                 New Rent
                                             </label>
                                             <input
                                                 type="text"
-                                                defaultValue="$3,400.00"
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                                value={newRent}
+                                                onChange={(e) => setNewRent(e.target.value)}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                                placeholder="$3,400.00"
                                             />
                                         </div>
 
-                                        {/* Effective Date */}
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-2">
+                                            <label className="block text-xs font-medium text-gray-700 mb-1">
                                                 Effective Date
                                             </label>
-                                            <div className="relative">
-                                                <input
-                                                    type="date"
-                                                    defaultValue={amendment.amendment_details?.effective_date?.split('T')[0] || "2024-01-02"}
-                                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                                                />
-                                                <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
-                                            </div>
+                                            <input
+                                                type="date"
+                                                value={effectiveDate}
+                                                onChange={(e) => setEffectiveDate(e.target.value)}
+                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                            />
                                         </div>
 
-                                        {/* Update Button */}
                                         <button
-                                            onClick={handleUpdateAmendment}
-                                            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium"
+                                            onClick={handleUpdateAmmendment}
+                                            disabled={updateLoading}
+                                            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
-                                            Update Amendment
+                                            {updateLoading ? "Updating..." : "Update Amendment"}
                                         </button>
                                     </div>
                                 </div>
@@ -378,8 +604,8 @@ const AmendmentDetailsPage: React.FC = () => {
 
                             {activeRightTab === "templates" && (
                                 <div>
-                                    <h3 className="font-semibold mb-4">Templates</h3>
-                                    <div className="text-gray-500 text-sm">
+                                    <h3 className="font-semibold mb-3 text-sm">Templates</h3>
+                                    <div className="text-gray-500 text-xs">
                                         Select a template to apply to this amendment
                                     </div>
                                 </div>
@@ -387,10 +613,8 @@ const AmendmentDetailsPage: React.FC = () => {
 
                             {activeRightTab === "comments" && (
                                 <div>
-                                    <h3 className="font-semibold mb-4">Comments</h3>
-                                    <div className="text-gray-500 text-sm">
-                                        No comments yet
-                                    </div>
+                                    <h3 className="font-semibold mb-3 text-sm">Comments</h3>
+                                    <div className="text-gray-500 text-xs">No comments yet</div>
                                 </div>
                             )}
                         </div>

@@ -3,16 +3,17 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
 import { HttpService } from "../index";
-import { amendmentBaseService } from "./endpoint";
+import { amendmentBaseService, UpdateClausePayload } from "./endpoint";
 import type { ApiResponse } from "@/types/assignments";
 import type {
   Amendment,
   AmendmentRow,
+  AmendmentSignatureData,
   AmendmentSubmitBody,
-} from "./endpoint"; // or "@/types/amendments" if you move them
+  UpdateAmendmentVariablesPayload,
+} from "./endpoint";
 import Toast from "@/components/Toast";
 
-// Reuse the same bearer helper as assignments
 export const setBearer = () => {
   const token = ls.get<string>("access_token", { decrypt: true });
   if (token) HttpService.setToken(token);
@@ -171,8 +172,8 @@ export const updateAmendmentAsync = createAsyncThunk<
 });
 
 export const deleteAmendmentAsync = createAsyncThunk<
-  string, // return the deleted id
-  string, // amendment id
+  string,
+  string,
   { rejectValue: string }
 >("amendment/delete", async (id, { rejectWithValue }) => {
   try {
@@ -182,7 +183,6 @@ export const deleteAmendmentAsync = createAsyncThunk<
     )) as ApiResponse<unknown>;
 
     if (isErrorResponse(res)) {
-      // you can toast here if you want, similar to assignment download
       if (res.status === 400 && res.message) {
         Toast.fire({ icon: "error", title: res.message });
       }
@@ -195,3 +195,94 @@ export const deleteAmendmentAsync = createAsyncThunk<
     return rejectWithValue(msg);
   }
 });
+
+// New thunk to update clause
+interface UpdateClauseThunkPayload {
+  amendmentId: string;
+  clauseData: UpdateClausePayload;
+}
+
+export const updateClauseAsync = createAsyncThunk<
+  AmendmentDetailsResult,
+  UpdateClauseThunkPayload,
+  { rejectValue: string }
+>("amendment/updateClause", async ({ amendmentId, clauseData }, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res = (await amendmentBaseService.updateClause(
+      amendmentId,
+      clauseData
+    )) as ApiResponse<unknown>;
+
+    if (isErrorResponse(res)) {
+      Toast.fire({ 
+        icon: "error", 
+        title: res.message || "Failed to update clause" 
+      });
+      return rejectWithValue(res.message || "Failed to update clause");
+    }
+
+    Toast.fire({ 
+      icon: "success", 
+      title: "Clause updated successfully" 
+    });
+
+    return normalizeAmendmentDetails(res);
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to update clause");
+    Toast.fire({ icon: "error", title: msg });
+    return rejectWithValue(msg);
+  }
+});
+
+export const updateAmendmentVariablesAsync = createAsyncThunk<
+  AmendmentDetailsResult,
+  UpdateAmendmentVariablesPayload,
+  { rejectValue: string }
+>(
+  "amendment/updateVariables",
+  async ({ id, body }, { rejectWithValue }) => {
+    try {
+      setBearer();
+      const res =
+        (await amendmentBaseService.updateVariables(
+          id,
+          body
+        )) as ApiResponse<unknown>;
+
+      if (isErrorResponse(res)) {
+        return rejectWithValue(res.message || "Failed to update amendment variables");
+      }
+
+      return normalizeAmendmentDetails(res);
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to update amendment variables");
+      return rejectWithValue(msg);
+    }
+  }
+);
+
+export const getAmendmentSignatureAsync = createAsyncThunk<
+  AmendmentSignatureData,
+  string,
+  { rejectValue: string }
+>("amendment/signature", async (amendmentId, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res = (await amendmentBaseService.getSignatureData(
+      amendmentId
+    )) as ApiResponse<unknown>;
+
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to fetch signature data");
+    }
+
+    // backend returns { data: { ... } }
+    const data = (res.data as any)?.data ?? (res.data as AmendmentSignatureData);
+    return data;
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to fetch signature data");
+    return rejectWithValue(msg);
+  }
+});
+

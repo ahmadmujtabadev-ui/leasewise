@@ -12,6 +12,32 @@ export interface AmendmentSubmitBody {
   landlord_email: string;
 }
 
+export interface ClauseDetails {
+  title: string;
+  current_version: string;
+  clause_details: string;
+  comment: any[];
+  status: string;
+}
+
+export interface SignatureSigner {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: "pending" | "Pending" | "sent" | "signed";
+  signed?: boolean;
+  sentAt?: string;
+  signedAt?: string;
+}
+
+export interface AmendmentSignatureData {
+  signers: SignatureSigner[];
+  state: string;
+  amendment_id: string;
+}
+
+
 export interface Amendment {
   _id: string;
   base_lease_id: string;
@@ -25,6 +51,22 @@ export interface Amendment {
   status: 'In Review' | 'Executed' | 'Awaiting Signature';
   created_at: string;
   updated_at: string;
+  internal_review_clauses?: Record<string, ClauseDetails>;
+  amendments?: string;
+  partyInfo?: {
+    tenant_name: string;
+    tenant_email: string;
+    landlord_name: string;
+    landlord_email: string;
+  };
+  amendment_details?: {
+    amendment_reason: string;
+    effective_date: string;
+    description?: string;
+  };
+  variables?: {
+    data: Record<string, any>;
+  };
 }
 
 export interface AmendmentRow {
@@ -33,6 +75,16 @@ export interface AmendmentRow {
   property: string;
   status: 'In Review' | 'Executed' | 'Awaiting Signature';
   effectiveDate: string;
+}
+
+export interface UpdateClausePayload {
+  heading: string;
+  text: string;
+}
+
+export interface UpdateAmendmentVariablesPayload {
+  id: string;
+  body: { variables: Record<string, any>; effective_date?: string };
 }
 
 class AmendmentBaseService extends HttpService {
@@ -59,6 +111,24 @@ class AmendmentBaseService extends HttpService {
   deleteAmendment(id: string): Promise<ApiResponse> {
     return this.delete(`/${this.prefix}/${id}`, {});
   }
+
+  // New method to update clause details
+  updateClause(amendmentId: string, body: UpdateClausePayload): Promise<ApiResponse> {
+    return this.put(`/${this.prefix}/${amendmentId}/clauses`, body, {});
+  }
+
+   updateVariables(
+    id: string,
+    body: { variables: Record<string, any>; effective_date?: string }
+  ): Promise<ApiResponse> {
+    return this.put(`/${this.prefix}/${id}/variables`, body, {});
+  }
+
+    // NEW: get signature info for an amendment
+  getSignatureData(id: string): Promise<ApiResponse<AmendmentSignatureData>> {
+    return this.post(`/${this.prefix}/${id}/submit`, {});
+  }
+
 }
 
 export const amendmentBaseService = new AmendmentBaseService();
