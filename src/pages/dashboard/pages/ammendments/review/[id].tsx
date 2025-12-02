@@ -1,15 +1,14 @@
-// File: pages/amendments/[id]/signature.tsx
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useState, useMemo } from "react";
+
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { SignatureModal } from "@/components/models/signatureModel";
-import { LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import ls from "localstorage-slim";
 import { API_ENDPOINT } from "@/config";
-
 import {
   getAmendmentSignatureAsync,
 } from "@/services/ammendment/asyncThunk";
@@ -17,53 +16,89 @@ import type {
   AmendmentSignatureData,
   SignatureSigner as Signer,
 } from "@/services/ammendment/endpoint";
+import { RootState } from "@/redux/store";
 
 const card = "rounded-xl border border-gray-200 bg-white";
 const pill = {
   signed: "bg-emerald-50 text-emerald-700 border border-emerald-200",
   pending: "bg-amber-50 text-amber-700 border border-amber-200",
-  sent: "bg-blue-50 text-blue-700 border border-blue-200",
+  sent: "bg-blue-50 text-blue-700 border-blue-200 text-blue-700",
 };
 const headerBadge =
   "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200";
+
+const normalizeSignatureData = (
+  raw: any
+): AmendmentSignatureData | null => {
+  if (!raw) return null;
+
+  if (Array.isArray(raw.signers)) {
+    return raw as AmendmentSignatureData;
+  }
+
+  if (typeof raw !== "object") return null;
+
+  const entries = Object.entries(raw) as [string, any][];
+
+  if (!entries.length) return null;
+
+  const signers: Signer[] = entries.map(([key, value]) => {
+    const statusRaw =
+      value.sign_status ??
+      value.status ??
+      (value.signed ? "signed" : undefined);
+
+    const isSigned =
+      statusRaw === "signed" ||
+      statusRaw === "Signed" ||
+      Boolean(value.signed);
+
+    return {
+      id: value.id ?? key,
+      name: value.name,
+      email: value.email,
+      role: value.role ?? key,
+      status: statusRaw ?? (isSigned ? "signed" : "Pending"),
+      signed: isSigned,
+      sign_url: value.sign_url ?? null,
+      sign_type: value.sign_type ?? null,
+      sentAt: value.amendment_deliver_time ?? undefined,
+      signedAt: value.amendment_sign_time ?? undefined,
+    } as Signer;
+  });
+
+  const allSigned = signers.every(
+    (s) => s.signed === true || s.status === "signed"
+  );
+
+  return {
+    state: allSigned ? "ready" : "in_progress",
+    signers,
+  } as AmendmentSignatureData;
+};
 
 const AmendmentSignaturePage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { id: amendmentId } = router.query;
-
   const [isDownloading, setIsDownloading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSigner, setSelectedSigner] = useState<Signer | null>(null);
-
-  // Redux: amendment + signature data
   const {
-    current: amendment,
     signatureData,
     signatureLoading,
   } = useAppSelector((state) => state.ammendment);
-  console.log("ammendment 45",signatureData.amendment)
 
-  // Local copy we can optimistically update after actions
   const [localSignatureData, setLocalSignatureData] =
     useState<AmendmentSignatureData | null>(null);
 
-  // keep localSignatureData in sync with slice when it changes
   useEffect(() => {
-    setLocalSignatureData(signatureData.amendment ?? null);
-  }, [signatureDat.amendmenta]);
+    const normalized = normalizeSignatureData(signatureData?.amendment);
+    setLocalSignatureData(normalized);
+  }, [signatureData?.amendment]);
 
-  // logged-in user
-  const loggedInUser = useAppSelector(
-    (state) => state.user
-  ) as LoggedInUser | null;
+  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
 
-  const loggedInUserEmail = useMemo(() => {
-    const email = loggedInUser?.email?.toLowerCase()?.trim() || "";
-    return email;
-  }, [loggedInUser]);
-
-  // Fetch signature data via thunk
   useEffect(() => {
     if (amendmentId && typeof amendmentId === "string") {
       dispatch(getAmendmentSignatureAsync(amendmentId));
@@ -71,10 +106,14 @@ const AmendmentSignaturePage: React.FC = () => {
   }, [dispatch, amendmentId]);
 
   const canUserActOnSigner = (signer: Signer): boolean => {
-    if (!loggedInUserEmail || !signer.email) return false;
+    if (!loggedInUser?.email || !signer.email) return false;
     const signerEmail = signer.email.toLowerCase().trim();
-    return signerEmail === loggedInUserEmail;
+    return signerEmail === loggedInUser?.email;
   };
+
+  useEffect(() => {
+    dispatch(getLoggedInUserAsync());
+  }, [dispatch]);
 
   const handleViewDocument = async () => {
     if (!amendmentId) {
@@ -86,7 +125,7 @@ const AmendmentSignaturePage: React.FC = () => {
     try {
       const token = ls.get<string>("access_token", { decrypt: true });
       const response = await fetch(
-        `${API_ENDPOINT}/amendment/download/${amendmentId}`,
+        `${API_ENDPOINT}/amendment/${amendmentId}/download`,
         {
           method: "GET",
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -137,7 +176,7 @@ const AmendmentSignaturePage: React.FC = () => {
 
       const token = ls.get<string>("access_token", { decrypt: true });
       const response = await fetch(
-        `${API_ENDPOINT}/amendment/add_sign/${amendmentId}`,
+        `${API_ENDPOINT}/amendment/${amendmentId}/sign`,
         {
           method: "PUT",
           headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -146,17 +185,16 @@ const AmendmentSignaturePage: React.FC = () => {
       );
 
       if (response.ok) {
-        // Optimistically update local data
         if (localSignatureData) {
           const updatedSigners = localSignatureData.signers.map((s) =>
             s.id === selectedSigner.id
               ? {
-                  ...s,
-                  status: "signed" as const,
-                  signed: true,
-                  sentAt: new Date().toISOString(),
-                  signedAt: new Date().toISOString(),
-                }
+                ...s,
+                status: "signed" as const,
+                signed: true,
+                sentAt: new Date().toISOString(),
+                signedAt: new Date().toISOString(),
+              }
               : s
           );
 
@@ -171,7 +209,6 @@ const AmendmentSignaturePage: React.FC = () => {
           });
         }
 
-        // also refresh from API so slice stays correct
         if (typeof amendmentId === "string") {
           dispatch(getAmendmentSignatureAsync(amendmentId));
         }
@@ -202,11 +239,11 @@ const AmendmentSignaturePage: React.FC = () => {
     const updated = localSignatureData.signers.map((s) =>
       s.id === id
         ? {
-            ...s,
-            status: "signed" as const,
-            signed: true,
-            signedAt: new Date().toISOString(),
-          }
+          ...s,
+          status: "signed" as const,
+          signed: true,
+          signedAt: new Date().toISOString(),
+        }
         : s
     );
 
@@ -247,11 +284,14 @@ const AmendmentSignaturePage: React.FC = () => {
       !(s.status === "signed" || s.signed === true)
   );
 
+  const handleNext = () => {
+    router.push(`/dashboard/pages/ammendments/execute/${amendmentId}`);
+  };
+
   return (
     <DashboardLayout>
       <div className="min-h-screen bg-gray-50 p-8">
         <div className="max-w-4xl mx-auto">
-          {/* Header */}
           <div className="mb-6">
             <button
               onClick={() => router.back()}
@@ -273,18 +313,21 @@ const AmendmentSignaturePage: React.FC = () => {
               </svg>
               Back to Amendment
             </button>
-            <h1 className="text-2xl font-bold mb-2">
-              Amendment Signature -{" "}
-              {amendment?.title ||
-                `AMD-${String(amendmentId).slice(-3)}`}
-            </h1>
+
             <p className="text-gray-600">
               Review and sign the amendment document
             </p>
           </div>
+          <div className="flex justify-end pt-2">
+            <button
+              onClick={handleNext}
+              className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+            >
+              Finalize
+            </button>
+          </div>
 
-          {/* Signature Content */}
-          <div className="space-y-4">
+          <div className="space-y-4 mt-4">
             <div className={`${card} p-4`}>
               <div className="flex items-start justify-between">
                 <div>
@@ -327,8 +370,7 @@ const AmendmentSignaturePage: React.FC = () => {
 
               <div className="p-3 space-y-3">
                 {localSignatureData.signers.map((s) => {
-                  const isSigned =
-                    s.status === "signed" || s.signed === true;
+                  const isSigned = s.signed === true;
                   const isPending =
                     (s.status === "Pending" ||
                       s.status === "pending") &&
@@ -336,15 +378,15 @@ const AmendmentSignaturePage: React.FC = () => {
                   const isSent =
                     s.status === "sent" && !isSigned;
                   const isCurrentUser = canUserActOnSigner(s);
+                  console.log("99374", isCurrentUser)
 
                   return (
                     <div
                       key={s.id}
-                      className={`flex items-center justify-between px-3 py-3 rounded-lg border ${
-                        isCurrentUser
-                          ? "bg-blue-50 border-blue-200"
-                          : "bg-gray-50 border-gray-200"
-                      }`}
+                      className={`flex items-center justify-between px-3 py-3 rounded-lg border ${isCurrentUser
+                        ? "bg-blue-50 border-blue-200"
+                        : "bg-gray-50 border-gray-200"
+                        }`}
                     >
                       <div>
                         <div className="flex items-center gap-2">
@@ -445,11 +487,10 @@ const AmendmentSignaturePage: React.FC = () => {
                   type="button"
                   onClick={handleViewDocument}
                   disabled={isDownloading}
-                  className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${
-                    isDownloading
-                      ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
-                      : "border-gray-300 bg-white hover:bg-gray-50"
-                  }`}
+                  className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${isDownloading
+                    ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
+                    : "border-gray-300 bg-white hover:bg-gray-50"
+                    }`}
                 >
                   {isDownloading ? (
                     <LoadingOverlay visible />

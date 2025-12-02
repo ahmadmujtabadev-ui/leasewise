@@ -14,6 +14,27 @@ import type {
 } from "./endpoint";
 import Toast from "@/components/Toast";
 
+export interface AmendmentDetailsResult {
+  amendment: Amendment | null;
+  message?: string;
+}
+
+interface UpdateAmendmentPayload {
+  id: string;
+  body: Partial<AmendmentSubmitBody>;
+}
+
+interface SubmitAmendmentPayload {
+  body: AmendmentSubmitBody;
+  file?: File | null;
+  lease_file?: File | null
+}
+
+interface UpdateClauseThunkPayload {
+  amendmentId: string;
+  clauseData: UpdateClausePayload;
+}
+
 export const setBearer = () => {
   const token = ls.get<string>("access_token", { decrypt: true });
   if (token) HttpService.setToken(token);
@@ -36,11 +57,6 @@ const extractErrorMessage = (err: unknown, fallback: string): string => {
 const isErrorResponse = (res: ApiResponse): boolean =>
   res?.success === false || res?.status === 400;
 
-export interface AmendmentDetailsResult {
-  amendment: Amendment | null;
-  message?: string;
-}
-
 const normalizeAmendmentDetails = (
   res: ApiResponse<unknown>
 ): AmendmentDetailsResult => {
@@ -58,16 +74,11 @@ const normalizeAmendmentDetails = (
   };
 };
 
-interface SubmitAmendmentPayload {
-  body: AmendmentSubmitBody;
-  file?: File | null;
-}
-
 export const submitAmendmentAsync = createAsyncThunk<
   AmendmentDetailsResult,
   SubmitAmendmentPayload,
   { rejectValue: string }
->("amendment/submit", async ({ body, file }, { rejectWithValue }) => {
+>("amendment/submit", async ({ body, file, lease_file }, { rejectWithValue }) => {
   try {
     setBearer();
 
@@ -79,6 +90,10 @@ export const submitAmendmentAsync = createAsyncThunk<
           form.append(key, value);
         }
       });
+      
+    if (lease_file) {
+      form.append("lease_file", lease_file);
+    }
 
     if (file) {
       form.append("file", file);
@@ -103,21 +118,34 @@ export const getAmendmentsAsync = createAsyncThunk<
   AmendmentRow[],
   void,
   { rejectValue: string }
->("amendment/list", async (_, { rejectWithValue }) => {
-  try {
-    setBearer();
-    const res =
-      (await amendmentBaseService.getAmendments()) as ApiResponse<AmendmentRow[]>;
-    if (isErrorResponse(res)) {
-      return rejectWithValue(res.message || "Failed to fetch amendments");
+>(
+  "amendment/list",
+  async (_, { rejectWithValue }) => {
+    try {
+      setBearer();
+
+      const res = (await amendmentBaseService.getAmendments()) as unknown as ApiResponse<{
+        amendments: AmendmentRow[];
+      }>;
+
+      console.log("res111", res);
+
+      if (isErrorResponse(res)) {
+        return rejectWithValue(res.message || "Failed to fetch amendments");
+      }
+
+      if (!res.data || !Array.isArray(res.data.amendments)) {
+        return rejectWithValue("Invalid amendments response");
+      }
+
+      const payload = res.data.amendments;
+      return payload;
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to fetch amendments");
+      return rejectWithValue(msg);
     }
-    const payload = (res.data as AmendmentRow[]) ?? [];
-    return payload;
-  } catch (err) {
-    const msg = extractErrorMessage(err, "Failed to fetch amendments");
-    return rejectWithValue(msg);
   }
-});
+);
 
 export const getAmendmentDetailsAsync = createAsyncThunk<
   AmendmentDetailsResult,
@@ -141,11 +169,6 @@ export const getAmendmentDetailsAsync = createAsyncThunk<
     return rejectWithValue(msg);
   }
 });
-
-interface UpdateAmendmentPayload {
-  id: string;
-  body: Partial<AmendmentSubmitBody>;
-}
 
 export const updateAmendmentAsync = createAsyncThunk<
   AmendmentDetailsResult,
@@ -196,12 +219,6 @@ export const deleteAmendmentAsync = createAsyncThunk<
   }
 });
 
-// New thunk to update clause
-interface UpdateClauseThunkPayload {
-  amendmentId: string;
-  clauseData: UpdateClausePayload;
-}
-
 export const updateClauseAsync = createAsyncThunk<
   AmendmentDetailsResult,
   UpdateClauseThunkPayload,
@@ -215,16 +232,16 @@ export const updateClauseAsync = createAsyncThunk<
     )) as ApiResponse<unknown>;
 
     if (isErrorResponse(res)) {
-      Toast.fire({ 
-        icon: "error", 
-        title: res.message || "Failed to update clause" 
+      Toast.fire({
+        icon: "error",
+        title: res.message || "Failed to update clause"
       });
       return rejectWithValue(res.message || "Failed to update clause");
     }
 
-    Toast.fire({ 
-      icon: "success", 
-      title: "Clause updated successfully" 
+    Toast.fire({
+      icon: "success",
+      title: "Clause updated successfully"
     });
 
     return normalizeAmendmentDetails(res);
@@ -277,7 +294,6 @@ export const getAmendmentSignatureAsync = createAsyncThunk<
       return rejectWithValue(res.message || "Failed to fetch signature data");
     }
 
-    // backend returns { data: { ... } }
     const data = (res.data as any)?.data ?? (res.data as AmendmentSignatureData);
     return data;
   } catch (err) {
@@ -285,4 +301,106 @@ export const getAmendmentSignatureAsync = createAsyncThunk<
     return rejectWithValue(msg);
   }
 });
+
+export const getAmendmentExecuteAsync = createAsyncThunk<
+  any,
+  string,
+  { rejectValue: string }
+>("amendment/execute", async (amendmentId, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res = (await amendmentBaseService.getExecuteData(
+      amendmentId
+    )) as ApiResponse<unknown>;
+
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to fetch signature data");
+    }
+
+    const data = (res.data as any)?.data ?? (res.data as AmendmentSignatureData);
+    return data;
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to fetch signature data");
+    return rejectWithValue(msg);
+  }
+});
+
+export const downloadExecuteTemplateAsync = createAsyncThunk<
+  string,
+  string,
+  { rejectValue: string }
+>(
+  "amendment/downloadTemplate",
+  async (assignmentId, { rejectWithValue }) => {
+    try {
+      setBearer();
+
+      const res = (await amendmentBaseService.downloadTemplate(
+        assignmentId
+      )) as any;
+
+      if (res.status === 200) {
+        const pdfUrl = res.data.link?.pdf_url
+
+        if (!pdfUrl) {
+          return rejectWithValue('No PDF URL returned from server');
+        }
+
+        return pdfUrl;
+      }
+
+      const err = res.message ?? "Failed to download document";
+
+      if (res.status === 400) {
+        Toast.fire({ icon: "error", title: err });
+      }
+
+      return rejectWithValue(err);
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to download document");
+      return rejectWithValue(msg);
+    }
+  }
+);
+
+export const downloadCertificareExecuteTemplateAsync = createAsyncThunk<
+  string,
+  string,
+  { rejectValue: string }
+>(
+  "amendment/certificateTemplate",
+  async (assignmentId, { rejectWithValue }) => {
+    try {
+      setBearer();
+
+      const res = (await amendmentBaseService.downloadCertificate(
+        assignmentId
+      )) as any;
+
+      if (res.status === 200) {
+        const pdfUrl = res.data.link?.pdf_url
+
+        if (!pdfUrl) {
+          return rejectWithValue('No PDF URL returned from server');
+        }
+
+        return pdfUrl;
+      }
+
+      const err = res.message ?? "Failed to download document";
+
+      if (res.status === 400) {
+        Toast.fire({ icon: "error", title: err });
+      }
+
+      return rejectWithValue(err);
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to download document");
+      return rejectWithValue(msg);
+    }
+  }
+);
+
+
+
 

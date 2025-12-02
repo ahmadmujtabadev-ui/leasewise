@@ -1,12 +1,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import Toast from "@/components/Toast";
 import {
   deleteAmendmentAsync,
+  downloadCertificareExecuteTemplateAsync,
+  downloadExecuteTemplateAsync,
   getAmendmentDetailsAsync,
+  getAmendmentExecuteAsync,
   getAmendmentsAsync,
   getAmendmentSignatureAsync,
   submitAmendmentAsync,
-  updateAmendmentAsync,
+  // updateAmendmentAsync,
   updateAmendmentVariablesAsync,
   updateClauseAsync
 } from "@/services/ammendment/asyncThunk";
@@ -39,11 +43,17 @@ interface AmendmentState {
   clauseUpdateLoading: boolean;
   clauseUpdateError: string | null;
 
-  // NEW
+  // signature
   signatureData: AmendmentSignatureData | null;
   signatureLoading: boolean;
   signatureError: string | null;
+
+  // document download
+  documentLoading: boolean;
+  documentError: string | null;
+  documentBlob: string | null; // or `any` / `unknown` if your thunk returns something else
 }
+
 
 const initialState: AmendmentState = {
   rows: [],
@@ -66,11 +76,14 @@ const initialState: AmendmentState = {
   clauseUpdateLoading: false,
   clauseUpdateError: null,
 
-  signatureData: null,          // NEW
+  signatureData: null,
   signatureLoading: false,
   signatureError: null,
-};
 
+  documentLoading: false,
+  documentError: null,
+  documentBlob: "",
+};
 
 const amendmentSlice = createSlice({
   name: "amendment",
@@ -93,7 +106,6 @@ const amendmentSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // ============ GET LIST ============
     builder
       .addCase(getAmendmentsAsync.pending, (state) => {
         state.rowsLoading = true;
@@ -108,7 +120,6 @@ const amendmentSlice = createSlice({
         state.rowsError = action.payload || "Failed to fetch amendments";
       });
 
-    // ============ GET DETAILS ============
     builder
       .addCase(getAmendmentDetailsAsync.pending, (state) => {
         state.currentLoading = true;
@@ -123,7 +134,6 @@ const amendmentSlice = createSlice({
         state.currentError = action.payload || "Failed to fetch amendment";
       });
 
-    // ============ SUBMIT ============
     builder
       .addCase(submitAmendmentAsync.pending, (state) => {
         state.submitLoading = true;
@@ -138,34 +148,6 @@ const amendmentSlice = createSlice({
         state.submitError = action.payload || "Failed to submit amendment";
       });
 
-    // ============ UPDATE ============
-    builder
-      .addCase(updateAmendmentAsync.pending, (state) => {
-        state.updateLoading = true;
-        state.updateError = null;
-      })
-      .addCase(updateAmendmentAsync.fulfilled, (state, action) => {
-        state.updateLoading = false;
-        const updated = action.payload.amendment;
-        state.current = updated || state.current;
-
-        if (updated) {
-          const idx = state.rows.findIndex((r) => r.id === updated._id);
-          if (idx !== -1) {
-            state.rows[idx] = {
-              ...state.rows[idx],
-              status: updated.status,
-              effectiveDate: updated.effective_date,
-            };
-          }
-        }
-      })
-      .addCase(updateAmendmentAsync.rejected, (state, action) => {
-        state.updateLoading = false;
-        state.updateError = action.payload || "Failed to update amendment";
-      });
-
-    // ============ DELETE ============
     builder
       .addCase(deleteAmendmentAsync.pending, (state) => {
         state.deleteLoading = true;
@@ -184,7 +166,6 @@ const amendmentSlice = createSlice({
         state.deleteError = action.payload || "Failed to delete amendment";
       });
 
-    // ============ UPDATE CLAUSE ============
     builder
       .addCase(updateClauseAsync.pending, (state) => {
         state.clauseUpdateLoading = true;
@@ -220,7 +201,6 @@ const amendmentSlice = createSlice({
           action.payload || "Failed to update amendment variables";
       });
 
-    // ============ GET SIGNATURE DATA ============
     builder
       .addCase(getAmendmentSignatureAsync.pending, (state) => {
         state.signatureLoading = true;
@@ -237,6 +217,53 @@ const amendmentSlice = createSlice({
         state.signatureData = null;
       });
 
+    builder
+      .addCase(getAmendmentExecuteAsync.pending, (state) => {
+        state.signatureLoading = true;
+        state.signatureError = null;
+      })
+      .addCase(getAmendmentExecuteAsync.fulfilled, (state, action) => {
+        state.signatureLoading = false;
+        state.signatureData = action.payload;
+      })
+      .addCase(getAmendmentExecuteAsync.rejected, (state, action) => {
+        state.signatureLoading = false;
+        state.signatureError =
+          action.payload || "Failed to fetch signature data";
+        state.signatureData = null;
+      })
+      .addCase(downloadExecuteTemplateAsync.pending, (state) => {
+        state.documentLoading = true;
+        state.documentError = "";
+      })
+      .addCase(downloadExecuteTemplateAsync.fulfilled, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = action.payload;
+        state.documentError = "";
+      })
+      .addCase(downloadExecuteTemplateAsync.rejected, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = null;
+        state.documentError =
+          action.payload || action.error.message || "Failed to download document";
+        Toast.fire({ icon: "error", title: state.documentError });
+      })
+      .addCase(downloadCertificareExecuteTemplateAsync.pending, (state) => {
+        state.documentLoading = true;
+        state.documentError = "";
+      })
+      .addCase(downloadCertificareExecuteTemplateAsync.fulfilled, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = action.payload;
+        state.documentError = "";
+      })
+      .addCase(downloadCertificareExecuteTemplateAsync.rejected, (state, action) => {
+        state.documentLoading = false;
+        state.documentBlob = null;
+        state.documentError =
+          action.payload || action.error.message || "Failed to download document";
+        Toast.fire({ icon: "error", title: state.documentError });
+      })
   },
 });
 

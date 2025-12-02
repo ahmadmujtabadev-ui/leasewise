@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useEffect, useState } from "react";
 import { ErrorMessage, Field, Formik } from "formik";
 import { FileText, Upload, X } from "lucide-react";
@@ -6,7 +8,8 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { submitAmendmentAsync } from "@/services/ammendment/asyncThunk";
 import { AmendmentSubmitBody } from "@/services/ammendment/endpoint";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
-import { validationSchemas } from "@/validations/assigmentValidation";
+import { getLoggedInUserAsync, LoggedInUser } from '@/services/dashboard/asyncThunk';
+import { RootState } from "@/redux/store";
 
 export interface AmendmentFormValues {
   baseLeaseId: string;
@@ -19,34 +22,37 @@ export interface AmendmentFormValues {
   landlordEmail: string;
 }
 
-type LeaseItem = {
-  lease_id: string;
-  lease_title: string;
-};
-
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (values: AmendmentFormValues) => void;
+  onSubmit: (values: any) => void;
+  onSuccess?: () => void; // Add callback for successful creation
 };
 
 export const CreateAmendmentModal: React.FC<Props> = ({
   isOpen,
   onClose,
   onSubmit,
+  onSuccess,
 }) => {
   const dispatch = useAppDispatch();
   const { leaseList } = useAppSelector((s) => s.lease);
-  const leases: LeaseItem[] = leaseList?.my_lease ?? [];
-
+  const leases: any[] = leaseList?.my_lease ?? [];
+  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const [currentStep, setCurrentStep] = useState(0);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedLeaseFile, setUploadedLeaseFile] = useState<File | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       dispatch(getUserLeasesAsync());
     }
   }, [dispatch, isOpen]);
+
+  useEffect(() => {
+    dispatch(getLoggedInUserAsync());
+  }, [dispatch]);
 
   const initialValues: AmendmentFormValues = {
     baseLeaseId: "",
@@ -64,8 +70,17 @@ export const CreateAmendmentModal: React.FC<Props> = ({
     setUploadedFile(file);
   };
 
+  const handleLeaseFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    setUploadedLeaseFile(file);
+  };
+
   const removeFile = () => {
     setUploadedFile(null);
+  };
+
+  const removeLeaseFile = () => {
+    setUploadedLeaseFile(null);
   };
 
   if (!isOpen) return null;
@@ -91,40 +106,73 @@ export const CreateAmendmentModal: React.FC<Props> = ({
 
           <Formik<AmendmentFormValues>
             initialValues={initialValues}
-            validationSchema={validationSchemas[currentStep]}
+            // validationSchema={validationSchemas[currentStep]}
             onSubmit={async (values) => {
+              // Step 0: Ensure either dropdown or file is selected
+              if (currentStep === 0) {
+                if (!values.baseLeaseId && !uploadedLeaseFile) {
+                  return; // Don't proceed if neither is selected
+                }
+                setCurrentStep(currentStep + 1);
+                return;
+              }
+
               if (currentStep < 2) {
                 setCurrentStep(currentStep + 1);
                 return;
               }
 
-              const body: AmendmentSubmitBody = {
-                base_lease_id: values.baseLeaseId,
-                amendment_reason: values.amendmentReason,
-                effective_date: values.effectiveDate,
-                description: values.description || "",
-                tenant_name: values.tenantName,
-                tenant_email: values.tenantEmail,
-                landlord_name: values.landlordName,
-                landlord_email: values.landlordEmail,
-              };
+              // Final submission
+              setIsSubmitting(true);
+              try {
+                const body: AmendmentSubmitBody = {
+                  base_lease_id: values.baseLeaseId , // Use placeholder if file uploaded
+                  amendment_reason: values.amendmentReason,
+                  effective_date: values.effectiveDate,
+                  description: values.description || "",
+                  tenant_name: values.tenantName,
+                  tenant_email: values.tenantEmail,
+                  landlord_name: values.landlordName,
+                  landlord_email: values.landlordEmail,
+                };
 
-              await dispatch(
-                submitAmendmentAsync({
-                  body,
-                  file: uploadedFile ?? undefined,
-                })
-              );
+                const result = await dispatch(
+                  submitAmendmentAsync({
+                    body,
+                    lease_file: uploadedLeaseFile ?? undefined,
+                    file: uploadedFile ?? undefined,
+                  })
+                );
 
-              onSubmit(values);
-              onClose();
-              setCurrentStep(0);
-              setUploadedFile(null);
+                // Check if submission was successful
+                if (submitAmendmentAsync.fulfilled.match(result)) {
+                  onSubmit(values);
+                  
+                  // Call success callback to refresh data
+                  if (onSuccess) {
+                    onSuccess();
+                  }
+                  
+                  // Reset form and close modal
+                  onClose();
+                  setCurrentStep(0);
+                  setUploadedFile(null);
+                  setUploadedLeaseFile(null);
+                }
+              } catch (error) {
+                console.error('Error submitting amendment:', error);
+              } finally {
+                setIsSubmitting(false);
+              }
             }}
           >
             {({ values, handleSubmit, isValid, setFieldValue }) => {
               const handleBaseLeaseSelect = (leaseId: string) => {
                 setFieldValue("baseLeaseId", leaseId);
+                // Clear uploaded lease file when dropdown is used
+                if (leaseId && uploadedLeaseFile) {
+                  setUploadedLeaseFile(null);
+                }
               };
 
               const selectedLease = leases.find(
@@ -149,7 +197,8 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                         <select
                           value={values.baseLeaseId}
                           onChange={(e) => handleBaseLeaseSelect(e.target.value)}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          disabled={!!uploadedLeaseFile}
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
                         >
                           <option value="">Select Lease</option>
                           {leases.map((l) => (
@@ -176,12 +225,67 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                         <p className="text-gray-500 text-sm">OR</p>
                       </div>
 
-                      <button
-                        type="button"
-                        className="w-full border-2 border-dashed border-gray-300 rounded-lg py-8 text-gray-600 hover:border-blue-500 hover:text-blue-600 transition-colors"
+                      <div 
+                        className={`border-2 border-dashed rounded-lg text-center ${
+                          values.baseLeaseId 
+                            ? 'border-gray-200 bg-gray-50 cursor-not-allowed' 
+                            : 'border-gray-300 hover:border-blue-500 cursor-pointer'
+                        }`}
                       >
-                        Upload Lease
-                      </button>
+                        <input
+                          type="file"
+                          accept=".pdf,.doc,.docx"
+                          onChange={(e) => {
+                            handleLeaseFileUpload(e);
+                            // Clear dropdown selection when file is uploaded
+                            if (e.target.files?.[0]) {
+                              setFieldValue("baseLeaseId", "");
+                            }
+                          }}
+                          disabled={!!values.baseLeaseId}
+                          className="hidden"
+                          id="lease-file-upload"
+                        />
+                        <label
+                          htmlFor="lease-file-upload"
+                          className={`block py-8 ${
+                            values.baseLeaseId 
+                              ? 'cursor-not-allowed text-gray-400' 
+                              : 'cursor-pointer text-gray-600 hover:text-blue-600'
+                          }`}
+                        >
+                          <Upload className="w-8 h-8 mx-auto mb-2" />
+                          <span className="block text-sm">
+                            {uploadedLeaseFile ? 'File Uploaded' : 'Upload Lease Document'}
+                          </span>
+                          {values.baseLeaseId && (
+                            <span className="block text-xs mt-1">
+                              (Clear selection above to upload)
+                            </span>
+                          )}
+                        </label>
+                      </div>
+
+                      {uploadedLeaseFile && (
+                        <div className="mt-4 flex items-center justify-between bg-blue-50 border border-blue-200 p-3 rounded-lg">
+                          <div className="flex items-center gap-2">
+                            <FileText className="w-4 h-4 text-blue-600" />
+                            <div>
+                              <span className="text-sm font-medium block">{uploadedLeaseFile.name}</span>
+                              <span className="text-xs text-gray-500">
+                                {(uploadedLeaseFile.size / 1024).toFixed(2)} KB
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={removeLeaseFile}
+                            className="text-red-500 hover:text-red-700"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -256,7 +360,69 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                           </div>
                         </div>
 
-                        <div className="border rounded-lg p-4 space-y-4">
+                        {loggedInUser && (
+                          <section className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <div className="space-y-3">
+                              {loggedInUser.role === 'tenant' && (
+                                <div className="space-y-2">
+                                  <label className="block text-[13px] font-medium text-gray-700">
+                                    Select Role:
+                                  </label>
+                                  <div className="flex gap-3">
+                                    <label className="flex items-center gap-2 cursor-pointer">
+                                      <input
+                                        type="radio"
+                                        name="userRole"
+                                        value="assignor"
+                                        className="h-4 w-4"
+                                      />
+                                      <span className="text-[14px]">Existing Tenant</span>
+                                    </label>
+                                    <label className="flex items-center gap-2 cursor-pointer">
+                                      <input
+                                        type="radio"
+                                        name="userRole"
+                                        value="assignee"
+                                        className="h-4 w-4"
+                                      />
+                                      <span className="text-[14px]">New Tenant</span>
+                                    </label>
+                                  </div>
+                                </div>
+                              )}
+
+                              {loggedInUser.role === 'landlord' && (
+                                <div className="space-y-2">
+                                  <label className="block text-[13px] font-medium text-gray-700">
+                                    Select your role:
+                                  </label>
+                                  <div className="flex gap-3">
+                                    <label className="flex items-center gap-2 cursor-pointer">
+                                      <input
+                                        type="radio"
+                                        name="userRole"
+                                        value="assignor"
+                                        className="h-4 w-4"
+                                      />
+                                      <span className="text-[14px]">Existing Landlord (Assignor)</span>
+                                    </label>
+                                    <label className="flex items-center gap-2 cursor-pointer">
+                                      <input
+                                        type="radio"
+                                        name="userRole"
+                                        value="assignee"
+                                        className="h-4 w-4"
+                                      />
+                                      <span className="text-[14px]">New Landlord (Assignee)</span>
+                                    </label>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </section>
+                        )}
+
+                        <div className="border border-gray-200 rounded-lg p-4 space-y-4">
                           <h4 className="text-sm font-semibold">
                             Parties Information
                           </h4>
@@ -413,17 +579,32 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                       onClick={() =>
                         currentStep > 0 ? setCurrentStep(currentStep - 1) : onClose()
                       }
-                      className="px-4 py-2 text-gray-600 hover:text-gray-800"
+                      disabled={isSubmitting}
+                      className="px-4 py-2 text-gray-600 hover:text-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {currentStep > 0 ? "Back" : "Cancel"}
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSubmit()}
-                      disabled={!isValid}
-                      className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed"
+                      disabled={
+                        isSubmitting ||
+                        (currentStep === 0 
+                          ? (!values.baseLeaseId && !uploadedLeaseFile)
+                          : !isValid)
+                      }
+                      className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2"
                     >
-                      {currentStep < 2 ? "Next" : "Create Amendment"}
+                      {isSubmitting && (
+                        <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      )}
+                      {isSubmitting 
+                        ? 'Creating...' 
+                        : (currentStep < 2 ? "Next" : "Create Amendment")
+                      }
                     </button>
                   </div>
                 </div>

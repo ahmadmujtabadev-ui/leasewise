@@ -1,6 +1,14 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useEffect, useState } from "react";
-import { FileText, TrendingUp, CheckCircle, Clock, Search } from "lucide-react";
-import { useRouter } from "next/navigation"; // or "next/router" for pages directory
+import {
+  FileText,
+  TrendingUp,
+  CheckCircle,
+  Clock,
+  Search,
+} from "lucide-react";
+import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { CreateAmendmentModal } from "@/components/models/ammendmentsModel";
 import { AmendmentRow } from "@/services/ammendment/endpoint";
@@ -9,74 +17,79 @@ import { getAmendmentsAsync } from "@/services/ammendment/asyncThunk";
 
 type AmendmentStatus = AmendmentRow["status"];
 
+type AmendmentFormValues = Record<string, unknown>;
+
+const statusColorMap: Partial<Record<AmendmentStatus, string>> = {
+  Draft: "bg-gray-100 text-gray-800",
+  "In Review": "bg-blue-100 text-blue-800",
+  Signature: "bg-purple-100 text-purple-800",
+  Executed: "bg-green-100 text-green-800",
+};
+
+const statusRouteMap: Partial<
+  Record<AmendmentStatus, (id: string) => string>
+> = {
+  Draft: (id) => `/dashboard/pages/ammendments/${id}`,
+  "In Review": (id) => `/dashboard/pages/ammendments/${id}`,
+  Signature: (id) => `/dashboard/pages/ammendments/review/${id}`,
+  Executed: (id) => `/dashboard/pages/ammendments/execute/${id}`,
+};
+
+const getStatusColor = (status: AmendmentStatus) =>
+  statusColorMap[status] ?? "bg-gray-100 text-gray-800";
+
+const getRouteForStatus = (id: string, status: AmendmentStatus) =>
+  statusRouteMap[status]?.(id) ??
+  `/dashboard/pages/ammendments/${id}`;
+
 const LeaseAmendmentsApp: React.FC = () => {
   const dispatch = useAppDispatch();
   const router = useRouter();
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const { rows: amendmentsResponse } = useAppSelector((state) => state.ammendment);
-  console.log("amments", amendmentsResponse);
-  
-  const amendments = amendmentsResponse.amendments || [];
-  
+  const { rows: amendmentsResponse } = useAppSelector(
+    (state) => state.ammendment
+  );
+
+  const amendments = amendmentsResponse ?? [];
+
   useEffect(() => {
     dispatch(getAmendmentsAsync());
   }, [dispatch]);
-
-  const availableLeases: BaseLease[] = [
-    {
-      id: "LSE-001",
-      property: "123 Main St, Unit 4B",
-      landlord: "Acme Properties LLC",
-      term: "2023-01-01 to 2024-12-31",
-      status: "Executed",
-    },
-    {
-      id: "LSE-002",
-      property: "456 Oak Ave, Unit 2A",
-      landlord: "Oak Properties Inc",
-      term: "2023-06-01 to 2025-05-31",
-      status: "Executed",
-    },
-  ];
-
-  const getStatusColor = (status: AmendmentStatus) => {
-    switch (status) {
-      case "In Review":
-        return "bg-blue-100 text-blue-800";
-      case "Executed":
-        return "bg-green-100 text-green-800";
-      case "Awaiting Signature":
-        return "bg-yellow-100 text-yellow-800";
-      default:
-        return "bg-gray-100 text-gray-800";
-    }
-  };
 
   const handleSubmit = (values: AmendmentFormValues) => {
     console.log("Amendment submitted:", values);
   };
 
-  const handleRowClick = (amendmentId: string) => {
-    router.push(`/dashboard/pages/ammendments/${amendmentId}`);
+  const handleRowClick = (amendment: any) => {
+    const route = getRouteForStatus(amendment._id, amendment.status);
+    router.push(route);
   };
 
-  const filteredAmendments = amendments?.filter((amendment) => {
+  const filteredAmendments = amendments.filter((amendment: any) => {
     const term = searchTerm.toLowerCase().trim();
     if (!term) return true;
-    return (
-      amendment._id.toLowerCase().includes(term) ||
-      amendment.amendment_details.amendment_reason.toLowerCase().includes(term) ||
-      amendment.base_lease_id.toLowerCase().includes(term)
-    );
+    const idMatch = amendment?.id.toLowerCase().includes(term);
+    const typeMatch = amendment?.type.toLowerCase().includes(term);
+    const propertyMatch = amendment?.property?.toLowerCase().includes(term);
+    return idMatch || typeMatch || propertyMatch;
   });
 
-  const totalAmendments = amendments?.length || 0;
-  const executedCount = amendments?.filter((a) => a.status === "Executed").length || 0;
-  const inProgressCount = amendments?.filter(
-    (a) => a.status === "In Review" || a.status === "Awaiting Signature"
-  ).length || 0;
+  const totalAmendments = amendments.length;
+  const executedCount = amendments.filter(
+    (a) => a.status === "Executed"
+  ).length;
+  const inProgressCount = amendments.filter(
+    (a) =>
+      a.status === "In Review" ||
+      a.status === "Signature"
+  ).length;
+
+  const handleAmendmentSuccess = () => {
+    dispatch(getAmendmentsAsync());
+  };
 
   return (
     <DashboardLayout>
@@ -85,21 +98,26 @@ const LeaseAmendmentsApp: React.FC = () => {
           <div className="mb-6">
             <h1 className="text-2xl font-bold mb-2">Lease Amendments</h1>
             <p className="text-gray-600">
-              Manage and track all lease amendments across your properties
+              Manage and track all lease amendments across your
+              properties
             </p>
           </div>
 
           <div className="grid grid-cols-4 gap-4 mb-6">
             <div className="bg-white rounded-lg p-4 border border-gray-200">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">Total Amendments</span>
+                <span className="text-sm text-gray-600">
+                  Total Amendments
+                </span>
                 <FileText className="w-5 h-5 text-blue-600" />
               </div>
               <p className="text-2xl font-bold">{totalAmendments}</p>
             </div>
             <div className="bg-white rounded-lg p-4 border border-gray-200">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-600">In Progress</span>
+                <span className="text-sm text-gray-600">
+                  In Progress
+                </span>
                 <TrendingUp className="w-5 h-5 text-yellow-600" />
               </div>
               <p className="text-2xl font-bold">{inProgressCount}</p>
@@ -146,13 +164,11 @@ const LeaseAmendmentsApp: React.FC = () => {
                 <div>
                   <h2 className="text-2xl font-bold">Recent Amendments</h2>
                   <p className="text-sm text-gray-600">
-                    Track the status and progress of all lease amendments
+                    Track the status and progress of all lease
+                    amendments
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <button className="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50">
-                    Upload Lease
-                  </button>
                   <button
                     onClick={() => setIsModalOpen(true)}
                     className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
@@ -166,17 +182,17 @@ const LeaseAmendmentsApp: React.FC = () => {
 
             <div className="overflow-x-auto">
               <table className="w-full">
-                <thead className="bg-gray-50 ">
+                <thead className="bg-gray-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">
                       Amendment ID
                     </th>
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">
-                      Type
+                      Title
                     </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">
+                    {/* <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">
                       Property
-                    </th>
+                    </th> */}
                     <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">
                       Status
                     </th>
@@ -189,15 +205,21 @@ const LeaseAmendmentsApp: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
-                  {filteredAmendments?.map((amendment) => (
-                    <tr 
-                      key={amendment._id} 
-                      onClick={() => handleRowClick(amendment._id)}
+                  {filteredAmendments.map((amendment) => (
+                    <tr
+                      key={amendment.id}
+                      onClick={() => handleRowClick(amendment)}
                       className="hover:bg-gray-50 cursor-pointer"
                     >
-                      <td className="px-6 py-4 text-sm">{amendment._id}</td>
-                      <td className="px-6 py-4 text-sm">{amendment.amendment_details.amendment_reason}</td>
-                      <td className="px-6 py-4 text-sm">{amendment.base_lease_id}</td>
+                      <td className="px-6 py-4 text-sm">
+                        {amendment._id}
+                      </td>
+                      <td className="px-6 py-4 text-sm">
+                        {amendment.title}
+                      </td>
+                      {/* <td className="px-6 py-4 text-sm">
+                        {amendment.property}
+                      </td> */}
                       <td className="px-6 py-4">
                         <span
                           className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
@@ -208,13 +230,17 @@ const LeaseAmendmentsApp: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-sm">
-                        {new Date(amendment.amendment_details.effective_date).toLocaleDateString()}
+                        {amendment.amendment_details?.effective_date
+                          ? new Date(
+                            amendment.amendment_details.effective_date
+                          ).toLocaleDateString()
+                          : '-'}
                       </td>
+
                       <td className="px-6 py-4">
-                        <button 
+                        <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            // Handle menu click
                           }}
                           className="text-gray-600 hover:text-gray-900"
                         >
@@ -223,7 +249,7 @@ const LeaseAmendmentsApp: React.FC = () => {
                       </td>
                     </tr>
                   ))}
-                  {filteredAmendments?.length === 0 && (
+                  {filteredAmendments.length === 0 && (
                     <tr>
                       <td
                         colSpan={6}
@@ -243,7 +269,7 @@ const LeaseAmendmentsApp: React.FC = () => {
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           onSubmit={handleSubmit}
-          availableLeases={availableLeases}
+          onSuccess={handleAmendmentSuccess}
         />
       </div>
     </DashboardLayout>

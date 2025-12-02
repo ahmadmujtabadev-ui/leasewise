@@ -289,8 +289,8 @@ export const updateClauseTextAsync = createAsyncThunk<
 );
 
 export const downloadAssignmentTemplateAsync = createAsyncThunk<
-  string,               // return type when fulfilled
-  string,             // argument type (assignmentId)
+  string,              
+  string,             
   { rejectValue: string }
 >(
   "assignment/downloadTemplate",
@@ -312,7 +312,6 @@ export const downloadAssignmentTemplateAsync = createAsyncThunk<
         return pdfUrl;
       }
 
-      // fallback error message if API didn't send one
       const err = res.message ?? "Failed to download document";
 
       if (res.status === 400) {
@@ -329,8 +328,8 @@ export const downloadAssignmentTemplateAsync = createAsyncThunk<
 
 
 export const downloadCertificareAssignmentTemplateAsync = createAsyncThunk<
-  string,               // return type when fulfilled
-  string,             // argument type (assignmentId)
+  string,              
+  string,             
   { rejectValue: string }
 >(
   "assignment/certificateTemplate",
@@ -352,7 +351,6 @@ export const downloadCertificareAssignmentTemplateAsync = createAsyncThunk<
         return pdfUrl;
       }
 
-      // fallback error message if API didn't send one
       const err = res.message ?? "Failed to download document";
 
       if (res.status === 400) {
@@ -366,4 +364,6 @@ export const downloadCertificareAssignmentTemplateAsync = createAsyncThunk<
     }
   }
 );
+
+
 
