@@ -51,6 +51,7 @@ const NAV_LANDLORD: NavItem[] = [
   { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
+  { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon as unknown as IconType },
   // { name: "Upload Lease", href: "/dashboard/landlord/requests", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Legal Notices", href: "/dashboard/pages/billings", icon: eSignIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/tenantStorage", icon: BillingIcon as unknown as IconType },
