@@ -1,6 +1,5 @@
 // type AmendmentStatus = 'In Review' | 'Executed' | 'Awaiting Signature';
 // type AmendmentReason = 'Rent Increase' | 'Rent Decrease' | 'Term' | 'Renewal Options' | 'Miscellaneous';
-
 // interface BaseLease {
 //   id: string;
 //   property: string;

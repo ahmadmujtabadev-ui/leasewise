@@ -48,12 +48,10 @@ const config: ConfigType = {
      prod),
 };
 
-// Add runtime validation
 if (!config.API_ENDPOINT) {
   throw new Error('API_ENDPOINT is not configured');
 }
 
-// Log current environment (only in development)
 if (process.env.NODE_ENV === 'development') {
   console.log(`🔧 Running in ${stage || 'prod'} mode`);
   console.log(`🌐 API Endpoint: ${config.API_ENDPOINT}`);
@@ -61,5 +59,4 @@ if (process.env.NODE_ENV === 'development') {
 
 export default config;
 
-// Export individual config values for easier testing
 export const { API_ENDPOINT, API_TIMEOUT, MAX_RETRIES, DEBUG } = config;
