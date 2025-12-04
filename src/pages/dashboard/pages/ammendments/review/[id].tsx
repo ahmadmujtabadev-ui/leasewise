@@ -291,7 +291,7 @@ const AmendmentSignaturePage: React.FC = () => {
   return (
     <DashboardLayout>
       <div className="min-h-screen bg-gray-50 p-8">
-        <div className="max-w-4xl mx-auto">
+        <div className="w-full mx-auto">
           <div className="mb-6">
             <button
               onClick={() => router.back()}

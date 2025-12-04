@@ -16,7 +16,7 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
         "Rent Increase Template",
         "Term Extension Template",
         "Pet Policy Amendment",
-        "Parking Amendment",
+        "Parking Amendment"
     ];
 
 const AmendmentDetailsPage: React.FC = () => {
