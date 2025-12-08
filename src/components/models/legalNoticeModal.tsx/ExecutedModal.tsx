@@ -96,31 +96,44 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
     });
   };
 
-  const timeline = [
-    {
-      title: "Assignment.Esign.Executed",
-      description: "System — Executed via simulation.",
-      timestamp:
-        primaryTracking?.process_time ||
-        primaryTracking?.deliver_time ||
-        legalData?.created_at,
-    },
-    {
-      title: "Assignment.Consent.Sent",
-      description: "You — Consent package dispatched.",
-      timestamp: primaryTracking?.deliver_time || legalData?.created_at,
-    },
-    {
-      title: "Assignment.Review.Completed",
-      description: "You",
-      timestamp: primaryTracking?.opened_time,
-    },
-    {
-      title: "Assignment.Review.Entered",
-      description: "You",
-      timestamp: legalData?.created_at,
-    },
-  ];
+  // Build dynamic timeline based on actual data
+  const timeline = [];
+  
+  // Only add events that have actual timestamps
+  if (legalData?.created_at) {
+    timeline.push({
+      title: "Legal Notice Created",
+      description: `Created by ${legalData?.role || "user"}`,
+      timestamp: legalData.created_at,
+    });
+  }
+
+  if (primaryTracking?.process && primaryTracking?.process_time) {
+    timeline.push({
+      title: "Notice Processed",
+      description: "System processed the legal notice",
+      timestamp: primaryTracking.process_time,
+    });
+  }
+
+  if (primaryTracking?.deliver && primaryTracking?.deliver_time) {
+    timeline.push({
+      title: "Notice Delivered",
+      description: `Delivered to ${primaryTracking.recipent || "recipient"}`,
+      timestamp: primaryTracking.deliver_time,
+    });
+  }
+
+  if (primaryTracking?.opened && primaryTracking?.opened_time) {
+    timeline.push({
+      title: "Notice Opened",
+      description: `Opened by recipient`,
+      timestamp: primaryTracking.opened_time,
+    });
+  }
+
+  // Sort timeline by timestamp (most recent first)
+  timeline.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
   const handleDownloadExecutedPdf = async () => {
     if (!legalData?._id || documentLoading) return;
@@ -289,24 +302,25 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
           </div>
 
           {/* Timeline & Audit */}
-          <div className="border border-gray-200 rounded-lg p-4">
-            <h3 className="text-sm font-semibold text-gray-900 mb-4">
-              Timeline & Audit
-            </h3>
-            <div className="space-y-4">
-              {timeline.map((item, index) => (
-                <div key={index} className="flex flex-col">
-                  <div className="text-sm font-medium text-gray-900">
-                    {item.title}
+          {timeline.length > 0 && (
+            <div className="border border-gray-200 rounded-lg p-4">
+              <h3 className="text-sm font-semibold text-gray-900 mb-4">
+                Timeline & Audit
+              </h3>
+              <div className="space-y-4">
+                {timeline.map((item, index) => (
+                  <div key={index} className="flex flex-col">
+                    <div className="text-sm font-medium text-gray-900">
+                      {item.title}
+                    </div>
+                    <div className="text-xs text-gray-500 mt-1">
+                      {formatDate(item.timestamp as string)} • {item.description}
+                    </div>
                   </div>
-                  <div className="text-xs text-gray-500 mt-1">
-                    {formatDate(item.timestamp as string | undefined)} •{" "}
-                    {item.description}
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Footer Note */}
           <div className="text-sm text-gray-500">
