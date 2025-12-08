@@ -8,7 +8,6 @@ interface UploadedFilesProps {
   setUploadedFile: (file: FileData | null) => void;
   setFieldValue?: SetFieldValue;
   check: boolean;
-  /** called when file is removed so FileUpload can reset the <input> etc. */
   onClear?: () => void;
 }
 
@@ -24,7 +23,6 @@ export const UploadedFiles: React.FC<UploadedFilesProps> = ({
     if (!check && setFieldValue) {
       setFieldValue('document', null);
     }
-    // also clear the real file input / drag state
     onClear?.();
   };
 

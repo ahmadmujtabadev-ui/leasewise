@@ -10,7 +10,7 @@ export interface PartyItem {
 }
 
 export const fetchLandlordsAsync = createAsyncThunk<
-  any[],         // return the raw array first; we normalize in slice
+  any[],        
   void,
   { rejectValue: string }
 >("party/fetch-landlords", async (_, { rejectWithValue }) => {

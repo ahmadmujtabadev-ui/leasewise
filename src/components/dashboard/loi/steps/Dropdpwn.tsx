@@ -21,7 +21,7 @@ type Props = {
 };
 
 type Party = { _id?: string; id?: string; name?: string; fullName?: string; email?: string };
-type PartySlice = { landlords: Party[]; tenants: Party[]; loadingLandlords: boolean; loadingTenants: boolean };
+export type PartySlice = { landlords: Party[]; tenants: Party[]; loadingLandlords: boolean; loadingTenants: boolean };
 
 const partyId = (p?: Party) => String(p?._id ?? p?.id ?? "");
 const partyName = (p: Party) => (p.name ?? p.fullName ?? "").trim();

@@ -1,4 +1,4 @@
-// components/steps/PropertyDetailsStep.tsx
+// components/steps/PropertyDetailsStep.tsx 
 "use client";
 
 import React from "react";

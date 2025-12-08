@@ -7,7 +7,6 @@ import { useRouter } from 'next/router';
 import { DashboardLayout } from '@/components/layouts';
 import Config from '@/config/index';
 import ls from 'localstorage-slim';
-
 import { FileData } from '@/types/loi';
 import { FileUpload } from '@/components/uploadLeaseForm/FileUpload';
 import { UploadedFiles } from '@/components/uploadLeaseForm/UploadedFile';
@@ -257,11 +256,10 @@ const UploadLeaseForm: React.FC = () => {
                               setUploadedFile={setUploadedFile}
                               setFieldValue={setFieldValue}
                               check={false}
-                              onClear={clearInput}   // <—— this is what fixes the “second time” issue
+                              onClear={clearInput}  
                             />
                           )}
 
-                          {/* LOI select – disable when document selected */}
                           <div className={`pt-4 ${!isLOISelected ? 'border-t border-gray-200' : ''}`}>
                             {!isLOISelected && (
                               <div className="text-center text-sm text-gray-600 mb-3">Or</div>
@@ -270,7 +268,6 @@ const UploadLeaseForm: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Draft Lease – disable when LOI or document chosen */}
                         <div className="space-y-4 h-full">
                           <div className="h-full rounded-2xl border border-gray-200 bg-white px-6 py-6 flex flex-col items-center justify-center text-center">
                             <h4 className="text-sm font-semibold text-gray-900 mb-3">

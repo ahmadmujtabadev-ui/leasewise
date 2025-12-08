@@ -16,7 +16,7 @@ import DashboardIcon from '@/icons/dashboard-icon.svg'
 import ReviewLeaase from '@/icons/lease-review.svg'
 import AssignmentIcon from '@/icons/assignment.svg'
 import AmmendmentIcon from '@/icons/ammendment-icon.svg'
-
+import LegalIcon from '@/icons/legal.svg'
 import { userLogout } from "../../redux/slices/userSlice";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
 import { LogoutModal } from "../models/logoutModel";
@@ -37,6 +37,7 @@ const NAV_TENANT: NavItem[] = [
   { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon as unknown as IconType },
+  { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon as unknown as IconType },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon as unknown as IconType },
@@ -53,7 +54,7 @@ const NAV_LANDLORD: NavItem[] = [
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon as unknown as IconType },
   // { name: "Upload Lease", href: "/dashboard/landlord/requests", icon: uploadLeaseIcon as unknown as IconType },
-  { name: "Legal Notices", href: "/dashboard/pages/billings", icon: eSignIcon as unknown as IconType },
+  { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/tenantStorage", icon: BillingIcon as unknown as IconType },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon as unknown as IconType },
 ];
@@ -104,6 +105,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return ReviewLeaase;
       case "Lease Review":
         return leaseIcon;
+      case "Legal Notices":
+        return LegalIcon;
       case "Ammendments":
         return AmmendmentIcon
       case "E-Signature":

@@ -79,18 +79,6 @@ const AssignmentsIndexPage: React.FC = () => {
     dispatch(getAssignmentsAsync() as any);
   }, [dispatch]);
 
-  // const isAssignmentMapped = (): boolean => {
-  //   if (typeof window === 'undefined') return false;
-  //   return localStorage.getItem('assignmentMapped') === 'true';
-  // };
-
-
-  // useEffect(() => {
-  //   // runs only on client
-  //   const mapped = isAssignmentMapped();
-  //   setAssignmentMapped(mapped);
-  // }, []);
-
   const rows = useMemo<AssignmentRow[]>(() => {
     const source = Array.isArray(list) ? list : list?.assignments ?? [];
     return mapAssignmentsToRows(source);
