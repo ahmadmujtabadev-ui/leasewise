@@ -24,7 +24,6 @@ export type LoggedInUser = {
   id?: string | Record<string, unknown>;
   _id?: string;
 
-
   name?: string;        
   fullName?: string;
 

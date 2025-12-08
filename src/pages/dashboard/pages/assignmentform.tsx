@@ -54,7 +54,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const assignmentMode = searchParams.get('mode');
   const isMappedMode = assignmentMode === 'new';
   const [assignmentValue, setAssignmentValues] = useState(isMappedMode)
-  console.log("------------------------> next pr value ", assignmentValue)
 
   const derivedMode: 'edit' | 'create' = useMemo(() => {
     const qMode = router.query.mode as string | undefined;
@@ -127,13 +126,11 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   useEffect(() => {
     if (derivedMode !== 'edit') {
-      console.log('📍 Create mode - starting at step 1');
       setStepReady(true);
       return;
     }
 
     if (!details || !statusFromDetails) {
-      console.log('📍 Waiting for details and status...', { hasDetails: !!details, hasStatus: !!statusFromDetails });
       setStepReady(false);
       return;
     }
@@ -150,11 +147,8 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const currentStep = localCurrentStep;
 
-  console.log('🔄 RENDERING - currentStep:', currentStep, '| status:', statusFromDetails);
-
   const nextStep = () => {
     const next = Math.min(currentStep + 1, 5);
-    console.log('➡️ Next step:', currentStep, '->', next);
     setLocalCurrentStep(next);
     setAssignmentValues(false)
   };
@@ -167,21 +161,17 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const goToStep = (step: number) => {
     if (step >= 1 && step <= 5) {
-      console.log('👆 Manual navigation to step:', step);
 
-      // Show loader during step transition
       setStepReady(false);
       setIsLoadingStep(true);
 
-      // Use requestAnimationFrame to ensure smooth transition
       requestAnimationFrame(() => {
         setLocalCurrentStep(step);
 
-        // Hide loader after a brief delay
         setTimeout(() => {
           setStepReady(true);
           setIsLoadingStep(false);
-        }, 500); // 300ms delay for smooth transition
+        }, 500); 
       });
     }
   };
@@ -272,7 +262,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
         await dispatch(saveAssignmentAsync({ body, file })).unwrap();
 
-        console.log('✅ Save successful, moving to next step');
       }
     } catch (e) {
       console.error('❌ Submit failed', e);

@@ -17,7 +17,6 @@ import ReviewLeaase from '@/icons/lease-review.svg'
 import AssignmentIcon from '@/icons/assignment.svg'
 import AmmendmentIcon from '@/icons/ammendment-icon.svg'
 import LegalIcon from '@/icons/legal.svg'
-
 import { userLogout } from "../../redux/slices/userSlice";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
 import { LogoutModal } from "../models/logoutModel";

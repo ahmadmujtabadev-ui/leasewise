@@ -75,3 +75,4 @@ const partySlice = createSlice({
 
 export const selectParty = (state: any) => state.party as PartyState;
 export default partySlice.reducer;
+

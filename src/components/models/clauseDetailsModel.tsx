@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// src/components/models/ClauseDetailsModel.tsx
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
