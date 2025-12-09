@@ -32,6 +32,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showLeaseDropdown, setShowLeaseDropdown] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   // Reset all form fields when modal opens or closes
   useEffect(() => {
@@ -46,6 +47,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       setTenantEmail("");
       setLandlordEmail("");
       setShowLeaseDropdown(false);
+      setIsDragging(false);
     }
   }, [isOpen]);
 
@@ -108,6 +110,44 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     if (file) {
       setSelectedLeaseId(undefined); // Clear lease selection when file is uploaded
       setSelectedLeaseLabel("");
+    }
+  };
+
+  // Drag and drop handlers
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!selectedLeaseId) {
+      setIsDragging(true);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    if (selectedLeaseId) return;
+
+    const files = e.dataTransfer.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+      if (file.type === "application/pdf") {
+        setLeaseFile(file);
+        setSelectedLeaseId(undefined);
+        setSelectedLeaseLabel("");
+      }
     }
   };
 
@@ -220,8 +260,16 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
               )}
             </label>
             <div
-              className="border-2 border-dashed border-gray-300 rounded-lg p-4 flex items-center justify-between hover:border-blue-400 transition-colors cursor-pointer disabled:cursor-not-allowed"
+              className={`border-2 border-dashed rounded-lg p-4 flex items-center justify-between transition-colors cursor-pointer disabled:cursor-not-allowed ${
+                isDragging
+                  ? "border-blue-500 bg-blue-50"
+                  : "border-gray-300 hover:border-blue-400"
+              }`}
               onClick={() => !selectedLeaseId && fileInputRef.current?.click()}
+              onDragEnter={handleDragEnter}
+              onDragOver={handleDragOver}
+              onDragLeave={handleDragLeave}
+              onDrop={handleDrop}
             >
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">

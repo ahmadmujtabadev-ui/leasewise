@@ -82,22 +82,32 @@ const deriveStatus = (legal: any, tracking: any) => {
     if (status === "delivered") {
       return { label: "Delivered", color: "bg-green-100 text-green-700", rawStatus: "delivered" };
     }
+
+    if(status === "open" || status === "opened"){
+      return { label: "Mail Opened", color: "bg-green-100 text-green-700", rawStatus: "opened" };
+    }
+    
     if (status === "processed") {
       return { label: "Processed", color: "bg-blue-100 text-blue-700", rawStatus: "processed" };
     }
+    
     if (status === "not sent") {
       return { label: "Not Sent", color: "bg-gray-100 text-gray-700", rawStatus: "not_sent" };
     }
   }
+  
   if (tracking?.deliver) {
     return { label: "Delivered", color: "bg-green-100 text-green-700", rawStatus: "delivered" };
   }
+  
   if (tracking?.process) {
     return { label: "In Transit", color: "bg-yellow-100 text-yellow-700", rawStatus: "in_transit" };
   }
+  
   if (legal?.mail_type) {
     return { label: "Sent", color: "bg-blue-100 text-blue-700", rawStatus: "sent" };
   }
+  
   return { label: "Draft", color: "bg-gray-100 text-gray-700", rawStatus: "draft" };
 };
 
@@ -139,8 +149,6 @@ const LegalNotice: React.FC = () => {
     setLegalData(null);
     setTrackingData(null);
     setSelectedEmail("");
-
-    // Clear Redux selected state
     dispatch(clearSelectedNotice());
   };
 
@@ -177,7 +185,6 @@ const LegalNotice: React.FC = () => {
       setMailType(detectedMailType);
 
       dispatch(getLegalNoticesAsync());
-
       setWizardStep("mailTypeSelector");
     }
   };
@@ -224,13 +231,11 @@ const LegalNotice: React.FC = () => {
   };
 
   const handleOpenCreate = () => {
-    // Clear any previous data before opening create modal
     dispatch(clearSelectedNotice());
     setLegalData(null);
     setTrackingData(null);
     setMailText("");
     setCurrentNoticeId(undefined);
-
     dispatch(getUserLeasesAsync());
     setWizardStep("create");
   };
@@ -268,12 +273,13 @@ const LegalNotice: React.FC = () => {
 
     const statusInfo = deriveStatus(legal, tracking);
 
-    if (statusInfo.rawStatus === "delivered") {
+    // Fixed routing logic based on status
+    if (statusInfo.rawStatus === "opened") {
       setWizardStep("executed");
+    } else if (statusInfo.rawStatus === "delivered" || statusInfo.rawStatus === "processed") {
+      setWizardStep("tracking");
     } else if (statusInfo.rawStatus === "not_sent") {
       setWizardStep("email");
-    } else if (statusInfo.rawStatus === "processed") {
-      setWizardStep("tracking");
     } else {
       setWizardStep("tracking");
     }
@@ -281,52 +287,55 @@ const LegalNotice: React.FC = () => {
 
   return (
     <DashboardLayout>
-      <div className="min-h-screen bg-gray-50 p-6">
+      <div className="min-h-screen bg-gray-50 p-3 sm:p-6">
         <div className="w-full mx-auto">
-          <div className="mb-6">
-            <div className="flex justify-between items-start mb-4">
+          {/* Header - Responsive */}
+          <div className="mb-4 sm:mb-6">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900 mb-1">
+                <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1">
                   Legal Notices
                 </h1>
-                <p className="text-sm text-gray-500">
+                <p className="text-xs sm:text-sm text-gray-500">
                   Generate and manage legal notices for your tenants with AI
                   assistance and delivery tracking
                 </p>
               </div>
-              <div className="flex gap-3">
-                <button
-                  onClick={handleOpenCreate}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center gap-2"
-                >
-                  <Plus size={16} />
-                  Generate New Notice
-                </button>
-              </div>
+              <button
+                onClick={handleOpenCreate}
+                className="px-4 sm:px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center justify-center gap-2 whitespace-nowrap"
+              >
+                <Plus size={16} />
+                <span className="hidden sm:inline">Generate New Notice</span>
+                <span className="sm:hidden">New Notice</span>
+              </button>
             </div>
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm border border-gray-200">
+          {/* Table Container - Responsive */}
+          <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
             <div className="border-b border-gray-200">
               <div className="flex">
                 <button
                   onClick={() => setActiveTab("sent")}
-                  className={`px-6 py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === "sent"
-                    ? "border-blue-600 text-blue-600"
-                    : "border-transparent text-gray-600 hover:text-gray-900"
-                    }`}
+                  className={`px-4 sm:px-6 py-3 text-sm font-medium border-b-2 transition-colors ${
+                    activeTab === "sent"
+                      ? "border-blue-600 text-blue-600"
+                      : "border-transparent text-gray-600 hover:text-gray-900"
+                  }`}
                 >
                   Sent Notices
                 </button>
               </div>
             </div>
 
-            <div className="p-6">
-              <p className="text-sm text-gray-600 mb-4">
+            <div className="p-3 sm:p-6">
+              <p className="text-xs sm:text-sm text-gray-600 mb-4">
                 Track and manage legal notices sent to tenants
               </p>
 
-              <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-gray-50 rounded-t-lg text-xs font-medium text-gray-600 uppercase tracking-wider">
+              {/* Desktop Table Header */}
+              <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-3 bg-gray-50 rounded-t-lg text-xs font-medium text-gray-600 uppercase tracking-wider">
                 <div className="col-span-3">Notice / Premises</div>
                 <div className="col-span-2">Issue</div>
                 <div className="col-span-2">Tenant</div>
@@ -351,56 +360,96 @@ const LegalNotice: React.FC = () => {
                       const statusInfo = deriveStatus(legal, tracking);
                       const created = formatDate(legal.created_at);
 
-                      const isRowClickable = true;
-
                       return (
                         <div
                           key={legal._id || legal.id || index}
                           onClick={() => handleRowClick(item)}
-                          className={`grid grid-cols-12 gap-4 px-4 py-4 items-center transition-colors ${isRowClickable ? "hover:bg-gray-50 cursor-pointer" : "cursor-default"
-                            }`}
+                          className="hover:bg-gray-50 cursor-pointer transition-colors"
                         >
-                          <div className="col-span-3">
-                            <div className="font-medium text-gray-900 text-sm">
-                              {title}
+                          {/* Desktop View */}
+                          <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-4 items-center">
+                            <div className="col-span-3">
+                              <div className="font-medium text-gray-900 text-sm">
+                                {title}
+                              </div>
+                              {subtitle && (
+                                <div className="text-xs text-gray-500">{subtitle}</div>
+                              )}
                             </div>
-                            {subtitle && (
-                              <div className="text-xs text-gray-500">{subtitle}</div>
-                            )}
+
+                            <div className="col-span-2">
+                              <span className="text-sm text-gray-700">
+                                {legal.issue || "—"}
+                              </span>
+                            </div>
+
+                            <div className="col-span-2">
+                              <span className="text-sm text-gray-900">{tenant}</span>
+                            </div>
+
+                            <div className="col-span-2">
+                              <span className="text-sm text-gray-900">{mail}</span>
+                            </div>
+
+                            <div className="col-span-1">
+                              <span
+                                className={`inline-flex px-2 py-1 rounded text-xs font-medium ${statusInfo.color}`}
+                              >
+                                {statusInfo.label}
+                              </span>
+                            </div>
+
+                            <div className="col-span-2 flex items-center justify-between">
+                              <span className="text-sm text-gray-700">{created}</span>
+                              <button
+                                className="p-1 hover:bg-gray-100 rounded"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                }}
+                              >
+                                <MoreVertical size={16} className="text-gray-600" />
+                              </button>
+                            </div>
                           </div>
 
-                          <div className="col-span-2">
-                            <span className="text-sm text-gray-700">
-                              {legal.issue || "—"}
-                            </span>
-                          </div>
+                          {/* Mobile/Tablet View */}
+                          <div className="lg:hidden p-4 space-y-3">
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1 min-w-0">
+                                <div className="font-medium text-gray-900 text-sm truncate">
+                                  {title}
+                                </div>
+                                {subtitle && (
+                                  <div className="text-xs text-gray-500 truncate mt-0.5">
+                                    {subtitle}
+                                  </div>
+                                )}
+                              </div>
+                              <span
+                                className={`inline-flex px-2 py-1 rounded text-xs font-medium ml-2 whitespace-nowrap ${statusInfo.color}`}
+                              >
+                                {statusInfo.label}
+                              </span>
+                            </div>
 
-                          <div className="col-span-2">
-                            <span className="text-sm text-gray-900">{tenant}</span>
-                          </div>
-
-                          <div className="col-span-2">
-                            <span className="text-sm text-gray-900">{mail}</span>
-                          </div>
-
-                          <div className="col-span-1">
-                            <span
-                              className={`inline-flex px-2 py-1 rounded text-xs font-medium ${statusInfo.color}`}
-                            >
-                              {statusInfo.label}
-                            </span>
-                          </div>
-
-                          <div className="col-span-2 flex items-center justify-between">
-                            <span className="text-sm text-gray-700">{created}</span>
-                            <button
-                              className="p-1 hover:bg-gray-100 rounded"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                              }}
-                            >
-                              <MoreVertical size={16} className="text-gray-600" />
-                            </button>
+                            <div className="grid grid-cols-2 gap-3 text-sm">
+                              <div>
+                                <div className="text-xs text-gray-500 mb-0.5">Issue</div>
+                                <div className="text-gray-900">{legal.issue || "—"}</div>
+                              </div>
+                              <div>
+                                <div className="text-xs text-gray-500 mb-0.5">Tenant</div>
+                                <div className="text-gray-900 truncate">{tenant}</div>
+                              </div>
+                              <div>
+                                <div className="text-xs text-gray-500 mb-0.5">Mail Type</div>
+                                <div className="text-gray-900">{mail}</div>
+                              </div>
+                              <div>
+                                <div className="text-xs text-gray-500 mb-0.5">Created</div>
+                                <div className="text-gray-900">{created}</div>
+                              </div>
+                            </div>
                           </div>
                         </div>
                       );
@@ -409,7 +458,7 @@ const LegalNotice: React.FC = () => {
 
                 {!listLoading &&
                   (!legalNoticeItems || legalNoticeItems.length === 0) && (
-                    <div className="px-4 py-6 text-sm text-gray-500">
+                    <div className="px-4 py-6 text-center text-sm text-gray-500">
                       No legal notices found.
                     </div>
                   )}
