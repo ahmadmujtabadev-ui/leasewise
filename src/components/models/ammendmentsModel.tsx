@@ -8,8 +8,9 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { submitAmendmentAsync } from "@/services/ammendment/asyncThunk";
 import { AmendmentSubmitBody } from "@/services/ammendment/endpoint";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
-import { getLoggedInUserAsync, LoggedInUser } from '@/services/dashboard/asyncThunk';
-import { RootState } from "@/redux/store";
+import { getLoggedInUserAsync } from '@/services/dashboard/asyncThunk';
+// import { RootState } from "@/redux/store";
+import { LoadingOverlay } from "../loaders/overlayloader";
 
 export interface AmendmentFormValues {
   baseLeaseId: string;
@@ -20,14 +21,27 @@ export interface AmendmentFormValues {
   tenantEmail: string;
   landlordName: string;
   landlordEmail: string;
+  jurisdiction: string;
 }
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (values: any) => void;
-  onSuccess?: () => void; // Add callback for successful creation
+  onSuccess?: () => void;
 };
+
+// US States list
+const US_STATES = [
+  "Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut",
+  "Delaware", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa",
+  "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan",
+  "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire",
+  "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio",
+  "Oklahoma", "Oregon", "Pennsylvania", "Rhode Island", "South Carolina", "South Dakota",
+  "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia",
+  "Wisconsin", "Wyoming"
+];
 
 export const CreateAmendmentModal: React.FC<Props> = ({
   isOpen,
@@ -38,7 +52,7 @@ export const CreateAmendmentModal: React.FC<Props> = ({
   const dispatch = useAppDispatch();
   const { leaseList } = useAppSelector((s) => s.lease);
   const leases: any[] = leaseList?.my_lease ?? [];
-  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+  // const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const [currentStep, setCurrentStep] = useState(0);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadedLeaseFile, setUploadedLeaseFile] = useState<File | null>(null);
@@ -63,6 +77,7 @@ export const CreateAmendmentModal: React.FC<Props> = ({
     tenantEmail: "",
     landlordName: "",
     landlordEmail: "",
+    jurisdiction: "California",
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -106,12 +121,10 @@ export const CreateAmendmentModal: React.FC<Props> = ({
 
           <Formik<AmendmentFormValues>
             initialValues={initialValues}
-            // validationSchema={validationSchemas[currentStep]}
             onSubmit={async (values) => {
-              // Step 0: Ensure either dropdown or file is selected
               if (currentStep === 0) {
                 if (!values.baseLeaseId && !uploadedLeaseFile) {
-                  return; // Don't proceed if neither is selected
+                  return;
                 }
                 setCurrentStep(currentStep + 1);
                 return;
@@ -122,11 +135,10 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                 return;
               }
 
-              // Final submission
               setIsSubmitting(true);
               try {
                 const body: AmendmentSubmitBody = {
-                  base_lease_id: values.baseLeaseId , // Use placeholder if file uploaded
+                  base_lease_id: values.baseLeaseId,
                   amendment_reason: values.amendmentReason,
                   effective_date: values.effectiveDate,
                   description: values.description || "",
@@ -134,6 +146,7 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                   tenant_email: values.tenantEmail,
                   landlord_name: values.landlordName,
                   landlord_email: values.landlordEmail,
+                  jurisdiction: values.jurisdiction,
                 };
 
                 const result = await dispatch(
@@ -144,16 +157,13 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                   })
                 );
 
-                // Check if submission was successful
                 if (submitAmendmentAsync.fulfilled.match(result)) {
                   onSubmit(values);
                   
-                  // Call success callback to refresh data
                   if (onSuccess) {
                     onSuccess();
                   }
                   
-                  // Reset form and close modal
                   onClose();
                   setCurrentStep(0);
                   setUploadedFile(null);
@@ -169,7 +179,6 @@ export const CreateAmendmentModal: React.FC<Props> = ({
             {({ values, handleSubmit, isValid, setFieldValue }) => {
               const handleBaseLeaseSelect = (leaseId: string) => {
                 setFieldValue("baseLeaseId", leaseId);
-                // Clear uploaded lease file when dropdown is used
                 if (leaseId && uploadedLeaseFile) {
                   setUploadedLeaseFile(null);
                 }
@@ -237,7 +246,6 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                           accept=".pdf,.doc,.docx"
                           onChange={(e) => {
                             handleLeaseFileUpload(e);
-                            // Clear dropdown selection when file is uploaded
                             if (e.target.files?.[0]) {
                               setFieldValue("baseLeaseId", "");
                             }
@@ -360,68 +368,6 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                           </div>
                         </div>
 
-                        {loggedInUser && (
-                          <section className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                            <div className="space-y-3">
-                              {loggedInUser.role === 'tenant' && (
-                                <div className="space-y-2">
-                                  <label className="block text-[13px] font-medium text-gray-700">
-                                    Select Role:
-                                  </label>
-                                  <div className="flex gap-3">
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        name="userRole"
-                                        value="assignor"
-                                        className="h-4 w-4"
-                                      />
-                                      <span className="text-[14px]">Existing Tenant</span>
-                                    </label>
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        name="userRole"
-                                        value="assignee"
-                                        className="h-4 w-4"
-                                      />
-                                      <span className="text-[14px]">New Tenant</span>
-                                    </label>
-                                  </div>
-                                </div>
-                              )}
-
-                              {loggedInUser.role === 'landlord' && (
-                                <div className="space-y-2">
-                                  <label className="block text-[13px] font-medium text-gray-700">
-                                    Select your role:
-                                  </label>
-                                  <div className="flex gap-3">
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        name="userRole"
-                                        value="assignor"
-                                        className="h-4 w-4"
-                                      />
-                                      <span className="text-[14px]">Existing Landlord (Assignor)</span>
-                                    </label>
-                                    <label className="flex items-center gap-2 cursor-pointer">
-                                      <input
-                                        type="radio"
-                                        name="userRole"
-                                        value="assignee"
-                                        className="h-4 w-4"
-                                      />
-                                      <span className="text-[14px]">New Landlord (Assignee)</span>
-                                    </label>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          </section>
-                        )}
-
                         <div className="border border-gray-200 rounded-lg p-4 space-y-4">
                           <h4 className="text-sm font-semibold">
                             Parties Information
@@ -502,20 +448,28 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                           </div>
                         </div>
 
-                        <div className="bg-gray-50 rounded-lg p-4">
-                          <div className="flex items-center gap-2 mb-2">
-                            <div className="w-5 h-5 rounded-full bg-blue-100 flex items-center justify-center">
-                              <span className="text-blue-600 text-xs">📍</span>
-                            </div>
-                            <span className="font-medium text-sm">
-                              Jurisdiction
-                            </span>
-                          </div>
-                          <p className="text-sm text-gray-600 ml-7">
-                            California, United States
-                          </p>
-                          <p className="text-xs text-gray-500 ml-7 mt-1">
-                            Auto-detected
+                        <div className="border border-gray-200 rounded-lg p-4">
+                          <label className="block text-sm font-medium mb-2">
+                            Jurisdiction <span className="text-red-500">*</span>
+                          </label>
+                          <Field
+                            as="select"
+                            name="jurisdiction"
+                            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                          >
+                            {US_STATES.map((state) => (
+                              <option key={state} value={state}>
+                                {state}, United States
+                              </option>
+                            ))}
+                          </Field>
+                          <ErrorMessage
+                            name="jurisdiction"
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                          <p className="text-xs text-gray-500 mt-2">
+                            Select the state jurisdiction for this amendment
                           </p>
                         </div>
                       </div>
@@ -602,7 +556,7 @@ export const CreateAmendmentModal: React.FC<Props> = ({
                         </svg>
                       )}
                       {isSubmitting 
-                        ? 'Creating...' 
+                        ? <LoadingOverlay visible/> 
                         : (currentStep < 2 ? "Next" : "Create Amendment")
                       }
                     </button>

@@ -9,15 +9,16 @@ import {
     updateClauseAsync,
     updateAmendmentVariablesAsync,
 } from "@/services/ammendment/asyncThunk";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import ClausePreviewModal from "@/components/models/ClausePreviewModal";
 
- const amendmentTemplates = [
-        "Rent Increase Template",
-        "Term Extension Template",
-        "Pet Policy Amendment",
-        "Parking Amendment"
-    ];
+const amendmentTemplates = [
+    "Rent Increase Template",
+    "Term Extension Template",
+    "Pet Policy Amendment",
+    "Parking Amendment"
+];
 
 const AmendmentDetailsPage: React.FC = () => {
     const router = useRouter();
@@ -26,8 +27,8 @@ const AmendmentDetailsPage: React.FC = () => {
     const [activeTab, setActiveTab] =
         useState<"editor" | "preview" | "compare">("editor");
     const [activeRightTab, setActiveRightTab] = useState<
-        "clauses" | "variables" | "templates" | "comments"
-    >("clauses");
+        "variables" | "templates" | "comments"
+    >("variables"); // Changed default to "variables"
     const [editorContent, setEditorContent] = useState("");
     const [selectedClause, setSelectedClause] = useState<string | null>(null);
     const [clauseHeading, setClauseHeading] = useState("");
@@ -35,6 +36,7 @@ const AmendmentDetailsPage: React.FC = () => {
     const [currentRent, setCurrentRent] = useState("");
     const [newRent, setNewRent] = useState("");
     const [effectiveDate, setEffectiveDate] = useState("");
+    const [showPreviewModal, setShowPreviewModal] = useState(false);
     const {
         current: amendment,
         currentLoading: loading,
@@ -123,6 +125,20 @@ const AmendmentDetailsPage: React.FC = () => {
     const handleBack = () =>
         router.push(`/dashboard/pages/ammendments`);
 
+    // Convert clauses object to array for the preview modal
+    const getClausesArray = () => {
+        if (!amendment?.internal_review_clauses) return [];
+        return Object.entries(amendment.internal_review_clauses).map(([key, clause]: any) => ({
+            id: key,
+            bullet_number: clause.title,
+            name: clause.title,
+            category: "Amendment Clauses",
+            current_version: clause.current_version,
+            status: clause.status || 'pending',
+            risk: clause.risk || 'Low'
+        }));
+    };
+
     if (loading) {
         return (
             <DashboardLayout>
@@ -170,31 +186,19 @@ const AmendmentDetailsPage: React.FC = () => {
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
-                            {/* <button
-                                onClick={handleSave}
-                                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
-                            >
-                                <Save className="w-4 h-4" />
-                                Save
-                            </button> */}
-                            {/* <button
-                                onClick={handlePreview}
-                                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50"
+                            <button
+                                onClick={() => setShowPreviewModal(true)}
+                                className="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1 flex items-center gap-2"
                             >
                                 <Eye className="w-4 h-4" />
-                                Preview
-                            </button> */}
-                            <div className="flex justify-end pt-2">
-                                <button
-                                    onClick={handleNext}
-                                    className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
-                                >
-                                    Add Signature
-                                </button>
-                            </div>
-                            {/* <button className="p-2 border border-gray-300 rounded-lg hover:bg-gray-50">
-                                <MoreVertical className="w-4 h-4" />
-                            </button> */}
+                                Preview Document
+                            </button>
+                            <button
+                                onClick={handleNext}
+                                className="px-5 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+                            >
+                                Add Signature
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -297,7 +301,7 @@ const AmendmentDetailsPage: React.FC = () => {
                                             disabled={clauseUpdateLoading}
                                             className="mt-4 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
-                                            {clauseUpdateLoading ? "Updating..." : "Update Clause"}
+                                            {clauseUpdateLoading ? <LoadingOverlay visible/> : "Update Clause"}
                                         </button>
                                     )}
                                 </div>
@@ -435,7 +439,7 @@ const AmendmentDetailsPage: React.FC = () => {
                                             disabled={updateLoading}
                                             className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
-                                            {updateLoading ? "Updating..." : "Update Amendment"}
+                                            {updateLoading ? <LoadingOverlay visible/> : "Update Amendment"}
                                         </button>
                                     </div>
                                 </div>
@@ -472,6 +476,13 @@ const AmendmentDetailsPage: React.FC = () => {
                     </div>
                 </div>
             </div>
+
+            {showPreviewModal && (
+                <ClausePreviewModal
+                    onClose={() => setShowPreviewModal(false)}
+                    clauses={getClausesArray()}
+                />
+            )}
         </DashboardLayout>
     );
 };

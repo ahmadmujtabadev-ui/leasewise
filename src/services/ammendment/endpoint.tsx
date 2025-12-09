@@ -11,6 +11,7 @@ export interface AmendmentSubmitBody {
   tenant_name: string;
   tenant_email: string;
   landlord_name: string;
+  jurisdiction?: string;
   landlord_email: string;
 }
 
