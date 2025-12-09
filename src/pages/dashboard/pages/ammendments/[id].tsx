@@ -28,15 +28,17 @@ const AmendmentDetailsPage: React.FC = () => {
         useState<"editor" | "preview" | "compare">("editor");
     const [activeRightTab, setActiveRightTab] = useState<
         "variables" | "templates" | "comments"
-    >("variables"); // Changed default to "variables"
+    >("variables");
     const [editorContent, setEditorContent] = useState("");
     const [selectedClause, setSelectedClause] = useState<string | null>(null);
     const [clauseHeading, setClauseHeading] = useState("");
     const [clauseText, setClauseText] = useState("");
-    const [currentRent, setCurrentRent] = useState("");
-    const [newRent, setNewRent] = useState("");
-    const [effectiveDate, setEffectiveDate] = useState("");
     const [showPreviewModal, setShowPreviewModal] = useState(false);
+    
+    // Dynamic variables state
+    const [variables, setVariables] = useState<Record<string, string>>({});
+    const [effectiveDate, setEffectiveDate] = useState("");
+    
     const {
         current: amendment,
         currentLoading: loading,
@@ -50,11 +52,18 @@ const AmendmentDetailsPage: React.FC = () => {
         }
     }, [amendment]);
 
+    // Populate variables dynamically from backend
     useEffect(() => {
         if (amendment?.variables?.data) {
-            setCurrentRent(amendment.variables.data.old_rent || "");
-            setNewRent(amendment.variables.data.new_rent || "");
+            const variablesData: Record<string, string> = {};
+            Object.entries(amendment.variables.data).forEach(([key, value]) => {
+                if (key !== "EFFECTIVEDATE") {
+                    variablesData[key] = String(value);
+                }
+            });
+            setVariables(variablesData);
         }
+        
         if (amendment?.amendment_details?.effective_date) {
             setEffectiveDate(
                 amendment.amendment_details.effective_date.split("T")[0]
@@ -76,13 +85,28 @@ const AmendmentDetailsPage: React.FC = () => {
                 id: amendmentId,
                 body: {
                     variables: {
-                        old_rent: currentRent,
-                        new_rent: newRent,
+                        ...variables,
+                        EFFECTIVEDATE: effectiveDate,
                     },
                     effective_date: effectiveDate,
                 },
             })
         );
+    };
+
+    const handleVariableChange = (key: string, value: string) => {
+        setVariables(prev => ({
+            ...prev,
+            [key]: value
+        }));
+    };
+
+    // Format variable key for display (convert snake_case to Title Case)
+    const formatVariableLabel = (key: string): string => {
+        return key
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
     };
 
     const handleClauseSelect = (clauseKey: string) => {
@@ -125,7 +149,6 @@ const AmendmentDetailsPage: React.FC = () => {
     const handleBack = () =>
         router.push(`/dashboard/pages/ammendments`);
 
-    // Convert clauses object to array for the preview modal
     const getClausesArray = () => {
         if (!amendment?.internal_review_clauses) return [];
         return Object.entries(amendment.internal_review_clauses).map(([key, clause]: any) => ({
@@ -319,35 +342,49 @@ const AmendmentDetailsPage: React.FC = () => {
 
                             {activeTab === "compare" && (
                                 <div className="space-y-6">
+                                    {/* Original Lease Section */}
                                     <div className="border border-gray-200 rounded-lg p-6 bg-red-50">
-                                        <h3 className="font-semibold text-gray-900 mb-3 text-sm">
+                                        <h3 className="font-semibold text-gray-900 mb-3 text-base">
                                             Original Lease (Relevant Sections)
                                         </h3>
-                                        <div className="bg-white p-4 rounded border border-red-200">
-                                            <div className="text-sm font-medium text-gray-700 mb-2">
-                                                Section 3. RENT
-                                            </div>
-                                            <div className="text-sm text-gray-600">
-                                                Monthly rent shall be $
-                                                {amendment.variables?.data?.old_rent || "16002.25"}, payable in
-                                                advance on the first day of each month.
-                                            </div>
+                                        <div className="bg-white p-6 rounded border border-red-200">
+                                            {selectedClause && amendment?.internal_review_clauses?.[selectedClause] ? (
+                                                <>
+                                                    <div className="text-sm font-semibold text-gray-900 mb-3">
+                                                        {amendment.internal_review_clauses[selectedClause].title}
+                                                    </div>
+                                                    <div className="text-sm text-gray-700 leading-relaxed">
+                                                        {amendment.internal_review_clauses[selectedClause].clause_details}
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <div className="text-sm text-gray-500">
+                                                    No clause selected. Please select a clause from the Amendment Clauses section above.
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
 
+                                    {/* Proposed Amendment Section */}
                                     <div className="border border-gray-200 rounded-lg p-6 bg-green-50">
-                                        <h3 className="font-semibold text-gray-900 mb-3 text-sm">
+                                        <h3 className="font-semibold text-gray-900 mb-3 text-base">
                                             Proposed Amendment
                                         </h3>
-                                        <div className="bg-white p-4 rounded border border-green-200">
-                                            <div className="text-sm font-medium text-gray-700 mb-2">
-                                                Section 1. RENT MODIFICATION
-                                            </div>
-                                            <div className="text-sm text-gray-600 whitespace-pre-wrap">
-                                                {isEditingClause
-                                                    ? clauseText || "No proposed changes yet."
-                                                    : editorContent || "No proposed changes yet."}
-                                            </div>
+                                        <div className="bg-white p-6 rounded border border-green-200">
+                                            {selectedClause ? (
+                                                <>
+                                                    <div className="text-sm font-semibold text-gray-900 mb-3">
+                                                        Section 1. {clauseHeading?.toUpperCase() || "MODIFICATION"}
+                                                    </div>
+                                                    <div className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
+                                                        {clauseText || "No proposed changes yet."}
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <div className="text-sm text-gray-500">
+                                                    No proposed changes yet. Please edit the clause in the Editor tab.
+                                                </div>
+                                            )}
                                         </div>
                                     </div>
                                 </div>
@@ -396,32 +433,23 @@ const AmendmentDetailsPage: React.FC = () => {
                                     </h3>
 
                                     <div className="space-y-3">
-                                        <div>
-                                            <label className="block text-xs font-medium text-gray-700 mb-1">
-                                                Current Rent
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={currentRent}
-                                                onChange={(e) => setCurrentRent(e.target.value)}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                                                placeholder="$3,200.00"
-                                            />
-                                        </div>
+                                        {/* Dynamically render all variables */}
+                                        {Object.entries(variables).map(([key, value]) => (
+                                            <div key={key}>
+                                                <label className="block text-xs font-medium text-gray-700 mb-1">
+                                                    {formatVariableLabel(key)}
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={value}
+                                                    onChange={(e) => handleVariableChange(key, e.target.value)}
+                                                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+                                                    placeholder={`Enter ${formatVariableLabel(key).toLowerCase()}`}
+                                                />
+                                            </div>
+                                        ))}
 
-                                        <div>
-                                            <label className="block text-xs font-medium text-gray-700 mb-1">
-                                                New Rent
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={newRent}
-                                                onChange={(e) => setNewRent(e.target.value)}
-                                                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-                                                placeholder="$3,400.00"
-                                            />
-                                        </div>
-
+                                        {/* Effective Date - Always shown */}
                                         <div>
                                             <label className="block text-xs font-medium text-gray-700 mb-1">
                                                 Effective Date

@@ -137,9 +137,17 @@ const LegalNotice: React.FC = () => {
     (s: any) => s.lease || { leaseList: [] }
   );
 
+  // Initial load
   useEffect(() => {
     dispatch(getLegalNoticesAsync());
   }, [dispatch]);
+
+  // Refresh data whenever wizard step returns to idle (modal closed)
+  useEffect(() => {
+    if (wizardStep === "idle") {
+      dispatch(getLegalNoticesAsync());
+    }
+  }, [wizardStep, dispatch]);
 
   const resetWizard = () => {
     setWizardStep("idle");
@@ -150,6 +158,8 @@ const LegalNotice: React.FC = () => {
     setTrackingData(null);
     setSelectedEmail("");
     dispatch(clearSelectedNotice());
+    // Refresh the list when modal is closed
+    dispatch(getLegalNoticesAsync());
   };
 
   const handleGenerateSubmit = async (values: GenerateNoticeFormValues) => {
@@ -214,7 +224,8 @@ const LegalNotice: React.FC = () => {
       sendLegalNoticeMailAsync({
         legal_notice_id: id,
         email: selectedEmail,
-        mail_text: updatedMailText
+        mail_text: updatedMailText,
+        mail_type: mailType // Add mail_type to the payload
       } as any)
     );
 

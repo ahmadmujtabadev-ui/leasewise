@@ -19,6 +19,7 @@ interface SendLegalNoticePayload {
   legal_notice_id: string;
   email?: string;
   mail_text?: string;
+  mail_type?: string; // Added mail_type
 }
 
 export interface GetLegalNoticeSinglePayload {
@@ -110,7 +111,7 @@ export const sendLegalNoticeMailAsync = createAsyncThunk<
   { rejectValue: string }
 >(
   "legalNotice/sendMail", 
-  async ({ legal_notice_id, email, mail_text }, { rejectWithValue }) => {
+  async ({ legal_notice_id, email, mail_text, mail_type }, { rejectWithValue }) => {
     try {
       setBearer();
 
@@ -125,6 +126,11 @@ export const sendLegalNoticeMailAsync = createAsyncThunk<
       // Add mail_text if provided
       if (mail_text) {
         form.append("mail_text", mail_text);
+      }
+
+      // Add mail_type if provided
+      if (mail_type) {
+        form.append("mail_type", mail_type);
       }
 
       const res = (await legalNoticeBaseService.sendMail(
