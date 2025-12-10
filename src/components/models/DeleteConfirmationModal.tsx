@@ -49,7 +49,6 @@ export const DeleteConfirmationModal: React.FC<DeleteConfirmationModalProps> = (
             {message || defaultMessage}
           </p>
 
-          {/* Actions */}
           <div className="space-y-3">
             <button
               onClick={onConfirm}
