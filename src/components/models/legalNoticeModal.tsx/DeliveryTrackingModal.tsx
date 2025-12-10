@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState } from "react";
-import { CheckCircle, X, Loader2 } from "lucide-react";
+import { CheckCircle, X, Loader2, RefreshCw } from "lucide-react";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { resendLegalNoticeMailAsync } from "@/services/legalNotice/asyncThunk";
 
 interface DeliveryTrackingModalProps {
   isOpen: boolean;
@@ -17,6 +19,8 @@ const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
   legalData,
   isLoading = false,
 }) => {
+  const dispatch = useAppDispatch();
+  const { isResending } = useAppSelector((state) => state.legalNotice);
   const [activeTab, setActiveTab] = useState<"tracking" | "content" | "details">(
     "tracking"
   );
@@ -77,6 +81,24 @@ const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
     : processed
     ? "bg-yellow-100 text-yellow-700"
     : "bg-blue-100 text-blue-700";
+
+  const handleResend = async () => {
+    const legalNoticeId =
+      legalData?._id ||
+      legalData?.id ||
+      legalData?.legal_notice_id ||
+      legalData?.Legal_notice_id;
+
+    if (!legalNoticeId) {
+      return;
+    }
+
+    await dispatch(
+      resendLegalNoticeMailAsync({
+        legal_notice_id: legalNoticeId,
+      })
+    );
+  };
 
   return (
     <div className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center backdrop-blur-[1px]">
@@ -170,7 +192,12 @@ const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
               {activeTab === "content" && <PreviewSection legalData={legalData} />}
 
               {activeTab === "details" && (
-                <DetailsSection legalData={legalData} trackingData={trackingData} />
+                <DetailsSection 
+                  legalData={legalData} 
+                  trackingData={trackingData}
+                  onResend={handleResend}
+                  isResending={isResending}
+                />
               )}
             </>
           )}
@@ -326,19 +353,31 @@ const PreviewSection: React.FC<{ legalData: any | null }> = ({ legalData }) => {
   );
 };
 
-const DetailsSection: React.FC<{ legalData: any | null; trackingData: any | null }> =
-  ({ legalData, trackingData }) => {
-    const tenantName = legalData?.name_tenant || "Tenant";
-    const tenantAddress =
-      legalData?.tenant_address ||
-      legalData?.premises_address ||
-      "Tenant address not available";
-    const landlordName = legalData?.name_landlord || "Landlord";
-    const landlordAddress =
-      legalData?.landlord_address || "Landlord address not available";
-    const noticeType = legalData?.issue || "Legal Notice";
+interface DetailsSectionProps {
+  legalData: any | null;
+  trackingData: any | null;
+  onResend: () => void;
+  isResending: boolean;
+}
 
-    return (
+const DetailsSection: React.FC<DetailsSectionProps> = ({
+  legalData,
+  trackingData,
+  onResend,
+  isResending,
+}) => {
+  const tenantName = legalData?.name_tenant || "Tenant";
+  const tenantAddress =
+    legalData?.tenant_address ||
+    legalData?.premises_address ||
+    "Tenant address not available";
+  const landlordName = legalData?.name_landlord || "Landlord";
+  const landlordAddress =
+    legalData?.landlord_address || "Landlord address not available";
+  const noticeType = legalData?.issue || "Legal Notice";
+
+  return (
+    <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-4">
           <div className="bg-gray-50 rounded-lg p-4">
@@ -396,5 +435,27 @@ const DetailsSection: React.FC<{ legalData: any | null; trackingData: any | null
           </div>
         </div>
       </div>
-    );
-  };
+
+      {/* Resend Button */}
+      <div className="flex justify-end pt-4 border-t border-gray-200">
+        <button
+          onClick={onResend}
+          disabled={isResending}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:bg-blue-400 disabled:cursor-not-allowed transition-colors"
+        >
+          {isResending ? (
+            <>
+              <Loader2 size={16} className="animate-spin" />
+              Resending...
+            </>
+          ) : (
+            <>
+              <RefreshCw size={16} />
+              Resend Notice
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+};

@@ -22,6 +22,10 @@ interface SendLegalNoticePayload {
   mail_type?: string;
 }
 
+interface ResendLegalNoticePayload {
+  legal_notice_id: string;
+}
+
 export interface GetLegalNoticeSinglePayload {
   legal_notice_id: string;
 }
@@ -104,7 +108,6 @@ export const createLegalNoticeAsync = createAsyncThunk<
   }
 });
 
-// Update the async thunk
 export const sendLegalNoticeMailAsync = createAsyncThunk<
   ApiResponse<any>,
   SendLegalNoticePayload,
@@ -143,6 +146,34 @@ export const sendLegalNoticeMailAsync = createAsyncThunk<
       return res;
     } catch (err) {
       const msg = extractErrorMessage(err, "Failed to send legal notice email");
+      return rejectWithValue(msg);
+    }
+  }
+);
+
+export const resendLegalNoticeMailAsync = createAsyncThunk<
+  ApiResponse<any>,
+  ResendLegalNoticePayload,
+  { rejectValue: string }
+>(
+  "legalNotice/resendMail",
+  async ({ legal_notice_id }, { rejectWithValue }) => {
+    try {
+      setBearer();
+
+      const res = (await legalNoticeBaseService.resendMail(
+        legal_notice_id
+      )) as ApiResponse<any>;
+
+      if (isErrorResponse(res)) {
+        return rejectWithValue(
+          res.message || "Failed to resend legal notice email"
+        );
+      }
+
+      return res;
+    } catch (err) {
+      const msg = extractErrorMessage(err, "Failed to resend legal notice email");
       return rejectWithValue(msg);
     }
   }
@@ -196,13 +227,11 @@ export const downloadLNTemplateAsync = createAsyncThunk<
 
       const body = res?.data;
 
-
       if (res.status === 200) {
         const pdfUrl =
           body?.data?.link?.pdf_url ??
           body?.link?.pdf_url ??
           body?.pdf_url;
-
 
         if (!pdfUrl) {
           return rejectWithValue("No PDF URL returned from server");
@@ -250,7 +279,6 @@ export const downloadCertificaTeNLAsync = createAsyncThunk<
           body?.link?.pdf_url ??
           body?.pdf_url;
 
-
         if (!pdfUrl) {
           return rejectWithValue("No PDF URL returned from server");
         }
@@ -269,7 +297,6 @@ export const downloadCertificaTeNLAsync = createAsyncThunk<
 
       return rejectWithValue(err);
     } catch (err) {
-      console.error(" Exception in downloadCertificaTeNLAsync:", err);
       const msg = extractErrorMessage(err, "Failed to download document");
       return rejectWithValue(msg);
     }

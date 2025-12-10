@@ -5,6 +5,7 @@ import Toast from "@/components/Toast";
 import {
   createLegalNoticeAsync,
   sendLegalNoticeMailAsync,
+  resendLegalNoticeMailAsync,
   getLegalNoticesAsync,
   getLegalNoticeSingleAsync,
   downloadCertificaTeNLAsync,
@@ -15,8 +16,10 @@ import {
 export interface LegalNoticeState {
   isCreating: boolean;
   isSending: boolean;
+  isResending: boolean;
   error: string | null;
   sendError: string | null;
+  resendError: string | null;
   lastCreatedId?: string;
   list: any[];
   listLoading: boolean;
@@ -39,8 +42,10 @@ export interface LegalNoticeState {
 const initialState: LegalNoticeState = {
   isCreating: false,
   isSending: false,
+  isResending: false,
   error: null,
   sendError: null,
+  resendError: null,
   lastCreatedId: undefined,
   list: [],
   listLoading: false,
@@ -65,8 +70,10 @@ export const legalNoticeSlice = createSlice({
     resetLegalNotice(state) {
       state.isCreating = false;
       state.isSending = false;
+      state.isResending = false;
       state.error = null;
       state.sendError = null;
+      state.resendError = null;
       state.lastCreatedId = undefined;
 
       state.list = [];
@@ -164,6 +171,27 @@ export const legalNoticeSlice = createSlice({
           action.error.message ||
           "Failed to send legal notice email";
         Toast.fire({ icon: "error", title: state.sendError });
+      })
+
+      /* -------- RESEND MAIL -------- */
+      .addCase(resendLegalNoticeMailAsync.pending, (state) => {
+        state.isResending = true;
+        state.resendError = null;
+      })
+      .addCase(resendLegalNoticeMailAsync.fulfilled, (state, action) => {
+        state.isResending = false;
+        const api = action.payload as any;
+        const title =
+          api?.message || "Legal notice email resent successfully";
+        Toast.fire({ icon: "success", title });
+      })
+      .addCase(resendLegalNoticeMailAsync.rejected, (state, action) => {
+        state.isResending = false;
+        state.resendError =
+          (action.payload as string) ||
+          action.error.message ||
+          "Failed to resend legal notice email";
+        Toast.fire({ icon: "error", title: state.resendError });
       })
 
       /* -------- GET SINGLE -------- */

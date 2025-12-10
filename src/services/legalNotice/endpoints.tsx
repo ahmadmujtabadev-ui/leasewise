@@ -18,6 +18,10 @@ class LegalNoticeBaseService extends HttpService {
     });
   }
 
+  resendMail(legalNoticeId: string): Promise<ApiResponse<any>> {
+    return this.put(`/${this.prefix}/resend_mail/${legalNoticeId}`, {});
+  }
+
   getLegalNotices(): Promise<ApiResponse<any>> {
     return this.get(`/${this.prefix}/get_legal_notice`, {});
   }
@@ -44,7 +48,6 @@ class LegalNoticeBaseService extends HttpService {
   deleteLegalNotice(id: string): Promise<ApiResponse> {
     return this.delete(`/${this.prefix}/delete_legal_notice/${id}`, {});
   }
-
 }
 
 export const legalNoticeBaseService = new LegalNoticeBaseService();
