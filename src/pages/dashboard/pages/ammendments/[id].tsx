@@ -56,7 +56,7 @@ const formatVariableLabel = (key: string): string => {
 };
 
 const isOldVariableKey = (key: string): boolean => {
-    return key.toLowerCase().startsWith("old_");
+    return key.toLowerCase().includes("old");
 };
 
 // ============================================================================
