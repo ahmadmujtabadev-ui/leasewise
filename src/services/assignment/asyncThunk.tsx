@@ -365,5 +365,27 @@ export const downloadCertificareAssignmentTemplateAsync = createAsyncThunk<
   }
 );
 
+export const deleteAssignmentAsync = createAsyncThunk<
+  { id: string; message: string },
+  string,
+  { rejectValue: string }
+>("assignment/delete", async (id, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res = (await assignmentBaseService.deleteAssignment(
+      id
+    )) as ApiResponse;
 
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to delete assignment");
+    }
 
+    return {
+      id,
+      message: res.message || "Assignment deleted successfully",
+    };
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to delete assignment");
+    return rejectWithValue(msg);
+  }
+});

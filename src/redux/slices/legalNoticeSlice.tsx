@@ -9,6 +9,7 @@ import {
   getLegalNoticeSingleAsync,
   downloadCertificaTeNLAsync,
   downloadLNTemplateAsync,
+  deleteLegalNoticeAsync,
 } from "@/services/legalNotice/asyncThunk";
 
 export interface LegalNoticeState {
@@ -29,6 +30,10 @@ export interface LegalNoticeState {
   documentLoading: boolean;
   documentError: string | null;
   documentBlob: string | null;
+
+  // delete state
+  deleteLoading: boolean;
+  deleteError: string;
 }
 
 const initialState: LegalNoticeState = {
@@ -44,9 +49,13 @@ const initialState: LegalNoticeState = {
   selectedLoading: false,
   selected: null,
   selectedError: null,
+
   documentLoading: false,
   documentError: null,
   documentBlob: null,
+
+  deleteLoading: false,
+  deleteError: "",
 };
 
 export const legalNoticeSlice = createSlice({
@@ -59,6 +68,7 @@ export const legalNoticeSlice = createSlice({
       state.error = null;
       state.sendError = null;
       state.lastCreatedId = undefined;
+
       state.list = [];
       state.listLoading = false;
       state.listError = null;
@@ -70,8 +80,10 @@ export const legalNoticeSlice = createSlice({
       state.documentLoading = false;
       state.documentError = null;
       state.documentBlob = null;
+
+      state.deleteLoading = false;
+      state.deleteError = "";
     },
-    // ADD THIS NEW REDUCER
     clearSelectedNotice(state) {
       state.selected = null;
       state.selectedError = null;
@@ -101,7 +113,8 @@ export const legalNoticeSlice = createSlice({
       .addCase(createLegalNoticeAsync.pending, (state) => {
         state.isCreating = true;
         state.error = null;
-        // CLEAR OLD DATA WHEN CREATING NEW NOTICE
+
+        // Clear selected when creating a new one
         state.selected = null;
         state.selectedError = null;
       })
@@ -211,11 +224,45 @@ export const legalNoticeSlice = createSlice({
           action.error.message ||
           "Failed to download document";
         Toast.fire({ icon: "error", title: state.documentError });
+      })
+
+      /* -------- DELETE LEGAL NOTICE -------- */
+      .addCase(deleteLegalNoticeAsync.pending, (state) => {
+        state.deleteLoading = true;
+        state.deleteError = "";
+      })
+      .addCase(deleteLegalNoticeAsync.fulfilled, (state, action) => {
+        state.deleteLoading = false;
+
+        const deletedId = action.payload.id;
+
+        // list is always an array in this state
+        if (Array.isArray(state.list)) {
+          state.list = state.list.filter((item: any) => {
+            // Some APIs wrap the notice as { legal: {...} }, others return the object directly
+            const legal = item.legal || item;
+            const id =
+              legal._id ||
+              legal.id ||
+              legal.legal_notice_id ||
+              legal.notice_id;
+            return id !== deletedId;
+          });
+        }
+
+        Toast.fire({ icon: "success", title: action.payload.message });
+      })
+      .addCase(deleteLegalNoticeAsync.rejected, (state, action) => {
+        state.deleteLoading = false;
+        state.deleteError =
+          (action.payload as string) || "Failed to delete legal notice";
+        Toast.fire({ icon: "error", title: state.deleteError });
       });
   },
 });
 
-export const { resetLegalNotice, clearSelectedNotice } = legalNoticeSlice.actions;
+export const { resetLegalNotice, clearSelectedNotice } =
+  legalNoticeSlice.actions;
 
 export const selectLegalNotice = (state: { legalNotice: LegalNoticeState }) =>
   state.legalNotice;

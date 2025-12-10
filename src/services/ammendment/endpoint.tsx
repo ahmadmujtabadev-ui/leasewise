@@ -153,16 +153,16 @@ class AmendmentBaseService extends HttpService {
   }
 
   downloadTemplate(id: string): Promise<{ status: number; data: Blob }> {
-  return this.get(`/${this.prefix}/${id}/download`, {
-    responseType: "blob",
-  }) as unknown as Promise<{ status: number; data: Blob }>;
-}
+    return this.get(`/${this.prefix}/${id}/download`, {
+      responseType: "blob",
+    }) as unknown as Promise<{ status: number; data: Blob }>;
+  }
 
-downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
-  return this.get(`/${this.prefix}/${id}/download_certificate`, {
-    responseType: "blob",
-  }) as unknown as Promise<{ status: number; data: Blob }>;
-}
+  downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
+    return this.get(`/${this.prefix}/${id}/download_certificate`, {
+      responseType: "blob",
+    }) as unknown as Promise<{ status: number; data: Blob }>;
+  }
 }
 
 export const amendmentBaseService = new AmendmentBaseService();

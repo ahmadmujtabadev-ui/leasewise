@@ -9,7 +9,7 @@ import Toast from "@/components/Toast";
 
 export interface CreateLegalNoticePayload {
   issue: string;
-  base_lease_id?: string;  
+  base_lease_id?: string;
   lease_file?: File | null;
   tenant_email: string;
   landlord_email: string;
@@ -19,7 +19,7 @@ interface SendLegalNoticePayload {
   legal_notice_id: string;
   email?: string;
   mail_text?: string;
-  mail_type?: string; // Added mail_type
+  mail_type?: string;
 }
 
 export interface GetLegalNoticeSinglePayload {
@@ -110,25 +110,22 @@ export const sendLegalNoticeMailAsync = createAsyncThunk<
   SendLegalNoticePayload,
   { rejectValue: string }
 >(
-  "legalNotice/sendMail", 
+  "legalNotice/sendMail",
   async ({ legal_notice_id, email, mail_text, mail_type }, { rejectWithValue }) => {
     try {
       setBearer();
 
       const form = new FormData();
       form.append("legal_notice_id", legal_notice_id);
-      
-      // Add email if provided
+
       if (email) {
         form.append("email", email);
       }
-      
-      // Add mail_text if provided
+
       if (mail_text) {
         form.append("mail_text", mail_text);
       }
 
-      // Add mail_type if provided
       if (mail_type) {
         form.append("mail_type", mail_type);
       }
@@ -184,8 +181,8 @@ export const getLegalNoticeSingleAsync = createAsyncThunk<
 );
 
 export const downloadLNTemplateAsync = createAsyncThunk<
-  string,              // return type: pdf_url
-  string,              // argument: assignmentId
+  string,
+  string,
   { rejectValue: string }
 >(
   "assignment/downloadTemplate",
@@ -206,10 +203,8 @@ export const downloadLNTemplateAsync = createAsyncThunk<
           body?.link?.pdf_url ??
           body?.pdf_url;
 
-        console.log("✅ Extracted PDF URL:", pdfUrl);
 
         if (!pdfUrl) {
-          console.error("❌ No PDF URL found in response");
           return rejectWithValue("No PDF URL returned from server");
         }
 
@@ -221,15 +216,12 @@ export const downloadLNTemplateAsync = createAsyncThunk<
         res?.message ??
         "Failed to download document";
 
-      console.error("❌ Request failed:", err);
-
       if (res.status === 400) {
         Toast.fire({ icon: "error", title: err });
       }
 
       return rejectWithValue(err);
     } catch (err) {
-      console.error("❌ Exception in downloadLNTemplateAsync:", err);
       const msg = extractErrorMessage(err, "Failed to download document");
       return rejectWithValue(msg);
     }
@@ -250,25 +242,16 @@ export const downloadCertificaTeNLAsync = createAsyncThunk<
         assignmentId
       )) as any;
 
-      console.log("🔍 Full API Response (Certificate):", res);
-      console.log("🔍 Response Status:", res?.status);
-      console.log("🔍 Response Data:", res?.data);
-
       const body = res?.data;
-      console.log("🔍 Body:", body);
-      console.log("🔍 Body Success:", body?.success);
-      console.log("🔍 Body Data:", body?.data);
 
-      if (res.status === 200 ) {
+      if (res.status === 200) {
         const pdfUrl =
           body?.data?.link?.pdf_url ??
           body?.link?.pdf_url ??
           body?.pdf_url;
 
-        console.log("✅ Extracted PDF URL:", pdfUrl);
 
         if (!pdfUrl) {
-          console.error("❌ No PDF URL found in response");
           return rejectWithValue("No PDF URL returned from server");
         }
 
@@ -280,18 +263,33 @@ export const downloadCertificaTeNLAsync = createAsyncThunk<
         res?.message ??
         "Failed to download document";
 
-      console.error("❌ Request failed:", err);
-
       if (res.status === 400) {
         Toast.fire({ icon: "error", title: err });
       }
 
       return rejectWithValue(err);
     } catch (err) {
-      console.error("❌ Exception in downloadCertificaTeNLAsync:", err);
+      console.error(" Exception in downloadCertificaTeNLAsync:", err);
       const msg = extractErrorMessage(err, "Failed to download document");
       return rejectWithValue(msg);
     }
   }
 );
 
+export const deleteLegalNoticeAsync = createAsyncThunk<
+  { id: string; message: string },
+  string,
+  { rejectValue: string }
+>("legalNotice/delete", async (id, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const res = await legalNoticeBaseService.deleteLegalNotice(id) as ApiResponse;
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to delete legal notice");
+    }
+    return { id, message: res.message || "Legal notice deleted successfully" };
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to delete legal notice");
+    return rejectWithValue(msg);
+  }
+});

@@ -10,6 +10,7 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import ls from "localstorage-slim";
 import { API_ENDPOINT } from "@/config";
 import {
+  downloadExecuteTemplateAsync,
   getAmendmentSignatureAsync,
 } from "@/services/ammendment/asyncThunk";
 import type {
@@ -81,12 +82,12 @@ const AmendmentSignaturePage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { id: amendmentId } = router.query;
-  const [isDownloading, setIsDownloading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSigner, setSelectedSigner] = useState<Signer | null>(null);
   const {
     signatureData,
     signatureLoading,
+    documentLoading,
   } = useAppSelector((state) => state.ammendment);
 
   const [localSignatureData, setLocalSignatureData] =
@@ -115,41 +116,25 @@ const AmendmentSignaturePage: React.FC = () => {
     dispatch(getLoggedInUserAsync());
   }, [dispatch]);
 
-  const handleViewDocument = async () => {
-    if (!amendmentId) {
-      console.error("Missing amendmentId for document download");
-      return;
-    }
+ const handleViewDocument = async () => {
+  if (!amendmentId || documentLoading) {
+    console.error("Missing amendmentId or document is already loading");
+    return;
+  }
 
-    setIsDownloading(true);
-    try {
-      const token = ls.get<string>("access_token", { decrypt: true });
-      const response = await fetch(
-        `${API_ENDPOINT}/amendment/${amendmentId}/download`,
-        {
-          method: "GET",
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        }
-      );
+  try {
+    const pdfUrl = (await dispatch(
+      downloadExecuteTemplateAsync(amendmentId as string)
+    ).unwrap()) as string;
 
-      if (response.ok) {
-        const blob = await response.blob();
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.download = `amendment-${amendmentId}.pdf`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        window.URL.revokeObjectURL(url);
-      }
-    } catch (error) {
-      console.error("Error downloading document:", error);
-      alert("Failed to download document. Please try again.");
-    } finally {
-      setIsDownloading(false);
-    }
-  };
+    // Open the PDF in a new tab
+    window.open(pdfUrl, "_blank", "noopener,noreferrer");
+  } catch (error) {
+    console.error("Error viewing amendment document:", error);
+    alert("Failed to open document. Please try again.");
+  }
+};
+
 
   const sendForSignature = async (signatureDataPayload: {
     sign_type: string;
@@ -483,42 +468,44 @@ const AmendmentSignaturePage: React.FC = () => {
                 </div>
               </div>
               <div className="p-3">
-                <button
-                  type="button"
-                  onClick={handleViewDocument}
-                  disabled={isDownloading}
-                  className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${isDownloading
-                    ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
-                    : "border-gray-300 bg-white hover:bg-gray-50"
-                    }`}
-                >
-                  {isDownloading ? (
-                    <LoadingOverlay visible />
-                  ) : (
-                    <>
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        className="text-gray-600"
-                      >
-                        <path
-                          d="M7 7h7l3 3v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          fill="none"
-                        />
-                        <path
-                          d="M12 11v6m-3-3l3 3 3-3"
-                          stroke="currentColor"
-                          strokeWidth="1.6"
-                          fill="none"
-                        />
-                      </svg>
-                      Download
-                    </>
-                  )}
-                </button>
+             <button
+  type="button"
+  onClick={handleViewDocument}
+  disabled={documentLoading}
+  className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${
+    documentLoading
+      ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
+      : "border-gray-300 bg-white hover:bg-gray-50"
+  }`}
+>
+  {documentLoading ? (
+    <>Downloading…</>
+  ) : (
+    <>
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        className="text-gray-600"
+      >
+        <path
+          d="M7 7h7l3 3v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          fill="none"
+        />
+        <path
+          d="M12 11v6m-3-3l3 3 3-3"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          fill="none"
+        />
+      </svg>
+      Download
+    </>
+  )}
+</button>
+
               </div>
             </div>
           </div>

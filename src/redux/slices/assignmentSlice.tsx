@@ -4,7 +4,6 @@ import { createSlice } from "@reduxjs/toolkit";
 import {
   AssignmentApi,
   AssignmentDetailsResult,
-  AssignmentRow,
   AssignmentState,
 } from "@/types/assignments";
 import {
@@ -13,6 +12,7 @@ import {
 } from "@/constants/assignmentFormData";
 import Toast from "@/components/Toast";
 import {
+  deleteAssignmentAsync,
   downloadAssignmentTemplateAsync,
   downloadCertificareAssignmentTemplateAsync,
   getAssignmentDetailsAsync,
@@ -29,19 +29,30 @@ const initialState: any = {
   error: "",
   current: ASSIGNMENT_INITIAL_VALUES,
   lastCreatedId: undefined,
+
+  // list
   list: [],
   listLoading: false,
   listError: "",
+
+  // details
   details: null,
   detailsLoading: false,
   detailsError: "",
+
+  // delete
+  deleteLoading: false,
+  deleteError: "",
+
+  // downloads
   documentBlob: "",
   documentLoading: false,
   documentError: "",
 };
 
-const getAssignmentFromResult = (payload: AssignmentDetailsResult): AssignmentApi | null =>
-  payload.assignment ?? null;
+const getAssignmentFromResult = (
+  payload: AssignmentDetailsResult
+): AssignmentApi | null => payload.assignment ?? null;
 
 export const assignmentSlice = createSlice({
   name: "assignment",
@@ -79,7 +90,9 @@ export const assignmentSlice = createSlice({
       .addCase(submitAssignmentAsync.rejected, (state, action) => {
         state.isLoading = false;
         state.error =
-          action.payload || action.error.message || "Failed to submit assignment";
+          action.payload ||
+          action.error.message ||
+          "Failed to submit assignment";
         Toast.fire({ icon: "error", title: state.error });
       })
       .addCase(saveAssignmentAsync.pending, (state) => {
@@ -105,12 +118,15 @@ export const assignmentSlice = createSlice({
       })
       .addCase(getAssignmentsAsync.fulfilled, (state, action) => {
         state.listLoading = false;
-        state.list = (action.payload as AssignmentRow[]) ?? [];
+        // keep whatever the API returns: array or { assignments: [] }
+        state.list = action.payload ?? [];
       })
       .addCase(getAssignmentsAsync.rejected, (state, action) => {
         state.listLoading = false;
         state.listError =
-          action.payload || action.error.message || "Failed to fetch assignments";
+          action.payload ||
+          action.error.message ||
+          "Failed to fetch assignments";
         Toast.fire({ icon: "error", title: state.listError });
       })
       .addCase(getAssignmentDetailsAsync.pending, (state) => {
@@ -129,7 +145,9 @@ export const assignmentSlice = createSlice({
       .addCase(getAssignmentDetailsAsync.rejected, (state, action) => {
         state.detailsLoading = false;
         state.detailsError =
-          action.payload || action.error.message || "Failed to fetch assignment";
+          action.payload ||
+          action.error.message ||
+          "Failed to fetch assignment";
         Toast.fire({ icon: "error", title: state.detailsError });
       })
       .addCase(updateClauseStatusAsync.pending, (state) => {
@@ -150,7 +168,9 @@ export const assignmentSlice = createSlice({
       .addCase(updateClauseStatusAsync.rejected, (state, action) => {
         state.detailsLoading = false;
         state.detailsError =
-          action.payload || action.error.message || "Failed to update clause status";
+          action.payload ||
+          action.error.message ||
+          "Failed to update clause status";
         Toast.fire({ icon: "error", title: state.detailsError });
       })
       .addCase(updateUsersDetailsAsync.pending, (state) => {
@@ -186,14 +206,15 @@ export const assignmentSlice = createSlice({
         const assignment = getAssignmentFromResult(payload);
         state.details = assignment;
         state.current = mapAssignmentApiToFormValues(assignment);
-
         const title = payload.message || "Clause text updated";
         Toast.fire({ icon: "success", title });
       })
       .addCase(updateClauseTextAsync.rejected, (state, action) => {
         state.detailsLoading = false;
         state.detailsError =
-          action.payload || action.error.message || "Failed to update clause text";
+          action.payload ||
+          action.error.message ||
+          "Failed to update clause text";
         Toast.fire({ icon: "error", title: state.detailsError });
       })
       .addCase(downloadAssignmentTemplateAsync.pending, (state) => {
@@ -209,24 +230,67 @@ export const assignmentSlice = createSlice({
         state.documentLoading = false;
         state.documentBlob = null;
         state.documentError =
-          action.payload || action.error.message || "Failed to download document";
+          action.payload ||
+          action.error.message ||
+          "Failed to download document";
         Toast.fire({ icon: "error", title: state.documentError });
       })
-         .addCase(downloadCertificareAssignmentTemplateAsync.pending, (state) => {
-        state.documentLoading = true;
-        state.documentError = "";
+      .addCase(
+        downloadCertificareAssignmentTemplateAsync.pending,
+        (state) => {
+          state.documentLoading = true;
+          state.documentError = "";
+        }
+      )
+      .addCase(
+        downloadCertificareAssignmentTemplateAsync.fulfilled,
+        (state, action) => {
+          state.documentLoading = false;
+          state.documentBlob = action.payload;
+          state.documentError = "";
+        }
+      )
+      .addCase(
+        downloadCertificareAssignmentTemplateAsync.rejected,
+        (state, action) => {
+          state.documentLoading = false;
+          state.documentBlob = null;
+          state.documentError =
+            action.payload ||
+            action.error.message ||
+            "Failed to download document";
+          Toast.fire({ icon: "error", title: state.documentError });
+        }
+      )
+      // DELETE ASSIGNMENT
+      .addCase(deleteAssignmentAsync.pending, (state) => {
+        state.deleteLoading = true;
+        state.deleteError = "";
       })
-      .addCase(downloadCertificareAssignmentTemplateAsync.fulfilled, (state, action) => {
-        state.documentLoading = false;
-        state.documentBlob = action.payload;
-        state.documentError = "";
+      .addCase(deleteAssignmentAsync.fulfilled, (state, action) => {
+        state.deleteLoading = false;
+
+        const deletedId = action.payload.id;
+
+        // list can be: AssignmentApi[] OR { assignments: AssignmentApi[] }
+        if (Array.isArray(state.list)) {
+          state.list = state.list.filter(
+            (item: any) =>
+              (item._id ?? item.id ?? item.assignmentId) !== deletedId
+          );
+        } else if (state.list?.assignments) {
+          state.list.assignments = state.list.assignments.filter(
+            (item: any) =>
+              (item._id ?? item.id ?? item.assignmentId) !== deletedId
+          );
+        }
+
+        Toast.fire({ icon: "success", title: action.payload.message });
       })
-      .addCase(downloadCertificareAssignmentTemplateAsync.rejected, (state, action) => {
-        state.documentLoading = false;
-        state.documentBlob = null;
-        state.documentError =
-          action.payload || action.error.message || "Failed to download document";
-        Toast.fire({ icon: "error", title: state.documentError });
+      .addCase(deleteAssignmentAsync.rejected, (state, action) => {
+        state.deleteLoading = false;
+        state.deleteError = action.payload || "Failed to delete assignment";
+        Toast.fire({ icon: "error", title: state.deleteError });
       });
   },
 });

@@ -10,11 +10,14 @@ import {
   getAmendmentsAsync,
   getAmendmentSignatureAsync,
   submitAmendmentAsync,
-  // updateAmendmentAsync,
   updateAmendmentVariablesAsync,
-  updateClauseAsync
+  updateClauseAsync,
 } from "@/services/ammendment/asyncThunk";
-import { AmendmentRow, Amendment, AmendmentSignatureData } from "@/services/ammendment/endpoint";
+import {
+  AmendmentRow,
+  Amendment,
+  AmendmentSignatureData,
+} from "@/services/ammendment/endpoint";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 export interface AmendmentDetailsResult {
@@ -51,9 +54,8 @@ interface AmendmentState {
   // document download
   documentLoading: boolean;
   documentError: string | null;
-  documentBlob: string | null; // or `any` / `unknown` if your thunk returns something else
+  documentBlob: string | null;
 }
-
 
 const initialState: AmendmentState = {
   rows: [],
@@ -106,6 +108,7 @@ const amendmentSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    // LIST
     builder
       .addCase(getAmendmentsAsync.pending, (state) => {
         state.rowsLoading = true;
@@ -120,6 +123,7 @@ const amendmentSlice = createSlice({
         state.rowsError = action.payload || "Failed to fetch amendments";
       });
 
+    // DETAILS
     builder
       .addCase(getAmendmentDetailsAsync.pending, (state) => {
         state.currentLoading = true;
@@ -134,6 +138,7 @@ const amendmentSlice = createSlice({
         state.currentError = action.payload || "Failed to fetch amendment";
       });
 
+    // SUBMIT
     builder
       .addCase(submitAmendmentAsync.pending, (state) => {
         state.submitLoading = true;
@@ -148,24 +153,31 @@ const amendmentSlice = createSlice({
         state.submitError = action.payload || "Failed to submit amendment";
       });
 
+    // DELETE
     builder
       .addCase(deleteAmendmentAsync.pending, (state) => {
         state.deleteLoading = true;
-        state.deleteError = null;
+        state.deleteError = "";
       })
       .addCase(deleteAmendmentAsync.fulfilled, (state, action) => {
         state.deleteLoading = false;
-        const deletedId = action.payload;
-        state.rows = state.rows.filter((r) => r.id !== deletedId);
-        if (state.current && state.current._id === deletedId) {
-          state.current = null;
-        }
+
+        const deletedId = action.payload.id;
+
+        // Remove from list (rows) immediately
+        state.rows = state.rows.filter(
+          (item: any) => item._id !== deletedId && item.id !== deletedId
+        );
+
+        Toast.fire({ icon: "success", title: action.payload.message });
       })
       .addCase(deleteAmendmentAsync.rejected, (state, action) => {
         state.deleteLoading = false;
         state.deleteError = action.payload || "Failed to delete amendment";
+        Toast.fire({ icon: "error", title: state.deleteError });
       });
 
+    // CLAUSE UPDATE
     builder
       .addCase(updateClauseAsync.pending, (state) => {
         state.clauseUpdateLoading = true;
@@ -183,6 +195,7 @@ const amendmentSlice = createSlice({
         state.clauseUpdateError = action.payload || "Failed to update clause";
       });
 
+    // VARIABLES UPDATE
     builder
       .addCase(updateAmendmentVariablesAsync.pending, (state) => {
         state.updateLoading = true;
@@ -201,6 +214,7 @@ const amendmentSlice = createSlice({
           action.payload || "Failed to update amendment variables";
       });
 
+    // SIGNATURE
     builder
       .addCase(getAmendmentSignatureAsync.pending, (state) => {
         state.signatureLoading = true;
@@ -217,6 +231,7 @@ const amendmentSlice = createSlice({
         state.signatureData = null;
       });
 
+    // EXECUTE SIGNATURE
     builder
       .addCase(getAmendmentExecuteAsync.pending, (state) => {
         state.signatureLoading = true;
@@ -231,7 +246,10 @@ const amendmentSlice = createSlice({
         state.signatureError =
           action.payload || "Failed to fetch signature data";
         state.signatureData = null;
-      })
+      });
+
+    // DOWNLOADS
+    builder
       .addCase(downloadExecuteTemplateAsync.pending, (state) => {
         state.documentLoading = true;
         state.documentError = "";
@@ -245,25 +263,35 @@ const amendmentSlice = createSlice({
         state.documentLoading = false;
         state.documentBlob = null;
         state.documentError =
-          action.payload || action.error.message || "Failed to download document";
+          action.payload ||
+          action.error.message ||
+          "Failed to download document";
         Toast.fire({ icon: "error", title: state.documentError });
       })
       .addCase(downloadCertificareExecuteTemplateAsync.pending, (state) => {
         state.documentLoading = true;
         state.documentError = "";
       })
-      .addCase(downloadCertificareExecuteTemplateAsync.fulfilled, (state, action) => {
-        state.documentLoading = false;
-        state.documentBlob = action.payload;
-        state.documentError = "";
-      })
-      .addCase(downloadCertificareExecuteTemplateAsync.rejected, (state, action) => {
-        state.documentLoading = false;
-        state.documentBlob = null;
-        state.documentError =
-          action.payload || action.error.message || "Failed to download document";
-        Toast.fire({ icon: "error", title: state.documentError });
-      })
+      .addCase(
+        downloadCertificareExecuteTemplateAsync.fulfilled,
+        (state, action) => {
+          state.documentLoading = false;
+          state.documentBlob = action.payload;
+          state.documentError = "";
+        }
+      )
+      .addCase(
+        downloadCertificareExecuteTemplateAsync.rejected,
+        (state, action) => {
+          state.documentLoading = false;
+          state.documentBlob = null;
+          state.documentError =
+            action.payload ||
+            action.error.message ||
+            "Failed to download document";
+          Toast.fire({ icon: "error", title: state.documentError });
+        }
+      );
   },
 });
 

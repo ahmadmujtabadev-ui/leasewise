@@ -195,7 +195,7 @@ export const updateAmendmentAsync = createAsyncThunk<
 });
 
 export const deleteAmendmentAsync = createAsyncThunk<
-  string,
+  { id: string; message: string }, // payload type
   string,
   { rejectValue: string }
 >("amendment/delete", async (id, { rejectWithValue }) => {
@@ -212,7 +212,10 @@ export const deleteAmendmentAsync = createAsyncThunk<
       return rejectWithValue(res.message || "Failed to delete amendment");
     }
 
-    return id;
+    return {
+      id,
+      message: res.message || "Amendment deleted successfully",
+    };
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to delete amendment");
     return rejectWithValue(msg);

@@ -22,7 +22,6 @@ class LegalNoticeBaseService extends HttpService {
     return this.get(`/${this.prefix}/get_legal_notice`, {});
   }
 
-  // NEW: GET /legalNotice/get_legal_notice_single/:id
   getLegalNoticeSingle(legalNoticeId: string): Promise<ApiResponse<any>> {
     return this.get(
       `/${this.prefix}/get_legal_notice_single/${legalNoticeId}`,
@@ -31,16 +30,20 @@ class LegalNoticeBaseService extends HttpService {
   }
 
   downloadTemplate(id: string): Promise<{ status: number; data: Blob }> {
-  return this.get(`/${this.prefix}/download_template/${id}`, {
-    responseType: "blob",
-  }) as unknown as Promise<{ status: number; data: Blob }>;
-}
+    return this.get(`/${this.prefix}/download_template/${id}`, {
+      responseType: "blob",
+    }) as unknown as Promise<{ status: number; data: Blob }>;
+  }
 
-downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
-  return this.get(`/${this.prefix}/download_certificate/${id}`, {
-    responseType: "blob",
-  }) as unknown as Promise<{ status: number; data: Blob }>;
-}
+  downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
+    return this.get(`/${this.prefix}/download_certificate/${id}`, {
+      responseType: "blob",
+    }) as unknown as Promise<{ status: number; data: Blob }>;
+  }
+
+  deleteLegalNotice(id: string): Promise<ApiResponse> {
+    return this.delete(`/${this.prefix}/delete_legal_notice/${id}`, {});
+  }
 
 }
 

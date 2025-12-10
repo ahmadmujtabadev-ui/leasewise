@@ -1,8 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from "react";
-import { MoreVertical, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
-
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
 import {
@@ -10,6 +9,7 @@ import {
   sendLegalNoticeMailAsync,
   getLegalNoticesAsync,
   getLegalNoticeSingleAsync,
+  deleteLegalNoticeAsync,
 } from "@/services/legalNotice/asyncThunk";
 import {
   GenerateNoticeFormValues,
@@ -26,6 +26,8 @@ import MailTypeSelectorModal from "@/components/models/legalNoticeModal.tsx/Mail
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import SendEmailModal from "@/components/models/legalNoticeModal.tsx/SendEmailModal";
 import ExecutedAssignmentModal from "@/components/models/legalNoticeModal.tsx/ExecutedModal";
+import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
+import { DeleteConfirmationModal } from "@/components/models/DeleteConfirmationModal";
 
 const mapMailTypeFromApi = (raw?: string | null): MailType => {
   if (!raw) return "Other";
@@ -120,6 +122,8 @@ const LegalNotice: React.FC = () => {
   const [trackingData, setTrackingData] = useState<any | null>(null);
   const [mailText, setMailText] = useState<string>("");
   const [mailType, setMailType] = useState<MailType>("Other");
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedNoticeId, setSelectedNoticeId] = useState<string | null>(null);
 
   const dispatch = useAppDispatch();
 
@@ -131,18 +135,17 @@ const LegalNotice: React.FC = () => {
     list: legalNoticeItems = [],
     listLoading = false,
     selectedLoading = false,
+    deleteLoading = false,
   } = legalNoticeState;
 
   const { leaseList: leases = [] } = useAppSelector(
     (s: any) => s.lease || { leaseList: [] }
   );
 
-  // Initial load
   useEffect(() => {
     dispatch(getLegalNoticesAsync());
   }, [dispatch]);
 
-  // Refresh data whenever wizard step returns to idle (modal closed)
   useEffect(() => {
     if (wizardStep === "idle") {
       dispatch(getLegalNoticesAsync());
@@ -158,7 +161,6 @@ const LegalNotice: React.FC = () => {
     setTrackingData(null);
     setSelectedEmail("");
     dispatch(clearSelectedNotice());
-    // Refresh the list when modal is closed
     dispatch(getLegalNoticesAsync());
   };
 
@@ -225,7 +227,7 @@ const LegalNotice: React.FC = () => {
         legal_notice_id: id,
         email: selectedEmail,
         mail_text: updatedMailText,
-        mail_type: mailType // Add mail_type to the payload
+        mail_type: mailType
       } as any)
     );
 
@@ -284,7 +286,6 @@ const LegalNotice: React.FC = () => {
 
     const statusInfo = deriveStatus(legal, tracking);
 
-    // Fixed routing logic based on status
     if (statusInfo.rawStatus === "opened") {
       setWizardStep("executed");
     } else if (statusInfo.rawStatus === "delivered" || statusInfo.rawStatus === "processed") {
@@ -296,11 +297,28 @@ const LegalNotice: React.FC = () => {
     }
   };
 
+  const handleDeleteClick = (noticeId: string) => {
+    setSelectedNoticeId(noticeId);
+    setDeleteModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (selectedNoticeId) {
+      await dispatch(deleteLegalNoticeAsync(selectedNoticeId));
+      setDeleteModalOpen(false);
+      setSelectedNoticeId(null);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteModalOpen(false);
+    setSelectedNoticeId(null);
+  };
+
   return (
     <DashboardLayout>
       <div className="min-h-screen bg-gray-50 p-3 sm:p-6">
         <div className="w-full mx-auto">
-          {/* Header - Responsive */}
           <div className="mb-4 sm:mb-6">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-4 mb-4">
               <div>
@@ -323,7 +341,6 @@ const LegalNotice: React.FC = () => {
             </div>
           </div>
 
-          {/* Table Container - Responsive */}
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
             <div className="border-b border-gray-200">
               <div className="flex">
@@ -345,14 +362,13 @@ const LegalNotice: React.FC = () => {
                 Track and manage legal notices sent to tenants
               </p>
 
-              {/* Desktop Table Header */}
               <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-3 bg-gray-50 rounded-t-lg text-xs font-medium text-gray-600 uppercase tracking-wider">
                 <div className="col-span-3">Notice / Premises</div>
                 <div className="col-span-2">Issue</div>
                 <div className="col-span-2">Tenant</div>
                 <div className="col-span-2">Mail Type</div>
                 <div className="col-span-1">Status</div>
-                <div className="col-span-2">Created</div>
+                <div className="col-span-2">Created / Actions</div>
               </div>
 
               <div className="divide-y divide-gray-200">
@@ -370,14 +386,14 @@ const LegalNotice: React.FC = () => {
                       const mail = legal.mail_type || "—";
                       const statusInfo = deriveStatus(legal, tracking);
                       const created = formatDate(legal.created_at);
+                      const noticeId = legal._id || legal.id;
 
                       return (
                         <div
-                          key={legal._id || legal.id || index}
+                          key={noticeId || index}
                           onClick={() => handleRowClick(item)}
                           className="hover:bg-gray-50 cursor-pointer transition-colors"
                         >
-                          {/* Desktop View */}
                           <div className="hidden lg:grid grid-cols-12 gap-4 px-4 py-4 items-center">
                             <div className="col-span-3">
                               <div className="font-medium text-gray-900 text-sm">
@@ -412,18 +428,13 @@ const LegalNotice: React.FC = () => {
 
                             <div className="col-span-2 flex items-center justify-between">
                               <span className="text-sm text-gray-700">{created}</span>
-                              <button
-                                className="p-1 hover:bg-gray-100 rounded"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                }}
-                              >
-                                <MoreVertical size={16} className="text-gray-600" />
-                              </button>
+                              <ActionsDropdown
+                                onDelete={() => handleDeleteClick(noticeId)}
+                                showEdit={false}
+                              />
                             </div>
                           </div>
 
-                          {/* Mobile/Tablet View */}
                           <div className="lg:hidden p-4 space-y-3">
                             <div className="flex items-start justify-between">
                               <div className="flex-1 min-w-0">
@@ -460,6 +471,12 @@ const LegalNotice: React.FC = () => {
                                 <div className="text-xs text-gray-500 mb-0.5">Created</div>
                                 <div className="text-gray-900">{created}</div>
                               </div>
+                            </div>
+                            <div className="flex justify-end">
+                              <ActionsDropdown
+                                onDelete={() => handleDeleteClick(noticeId)}
+                                showEdit={false}
+                              />
                             </div>
                           </div>
                         </div>
@@ -528,6 +545,14 @@ const LegalNotice: React.FC = () => {
             onClose={resetWizard}
             legalData={legalData}
             trackingData={trackingData}
+          />
+
+          <DeleteConfirmationModal
+            isOpen={deleteModalOpen}
+            onConfirm={handleDeleteConfirm}
+            onCancel={handleDeleteCancel}
+            itemType="legal notice"
+            isDeleting={deleteLoading}
           />
         </div>
       </div>

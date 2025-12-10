@@ -53,6 +53,11 @@ downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
     responseType: "blob",
   }) as unknown as Promise<{ status: number; data: Blob }>;
 }
+
+deleteAssignment(id: string): Promise<ApiResponse> {
+  return this.delete(`/${this.prefix}/${id}`, {});
+}
+
 }
 
 export const assignmentBaseService = new AssignmentBaseService();

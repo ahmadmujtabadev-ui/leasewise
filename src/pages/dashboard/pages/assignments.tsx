@@ -3,10 +3,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { DashboardLayout } from '@/components/layouts';
 import { useRouter } from 'next/router';
-import { getAssignmentsAsync } from '@/services/assignment/asyncThunk';
+import { deleteAssignmentAsync, getAssignmentsAsync } from '@/services/assignment/asyncThunk';
 import { AssignmentRow, AssignmentStatus } from '@/types/assignments';
 import { mapAssignmentsToRows } from '@/utils/mappers/assignments';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
+import { ActionsDropdown } from '@/components/ui/ActionsDropdown';
+import { DeleteConfirmationModal } from '@/components/models/DeleteConfirmationModal';
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
@@ -55,25 +57,18 @@ const CalendarIcon = () => (
   </svg>
 );
 
-const Kebab = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" className="text-gray-600">
-    <circle cx="12" cy="5" r="1.8" fill="currentColor" />
-    <circle cx="12" cy="12" r="1.8" fill="currentColor" />
-    <circle cx="12" cy="19" r="1.8" fill="currentColor" />
-  </svg>
-);
-
 const AssignmentsIndexPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useDispatch();
-  const { list, listLoading, listError, details, detailsLoading } = useSelector(
+  const { list, listLoading, listError, deleteLoading } = useSelector(
     (state: any) => state.assignment
   );
-  console.log("list", list)
+
   const [status, setStatus] = useState('All Status');
   const [q, setQ] = useState('');
   const [range, setRange] = useState('Last 30 days');
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
 
   useEffect(() => {
     dispatch(getAssignmentsAsync() as any);
@@ -109,6 +104,24 @@ const AssignmentsIndexPage: React.FC = () => {
     });
   };
 
+  const handleDeleteClick = (id: string) => {
+    setSelectedAssignmentId(id);
+    setDeleteModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (selectedAssignmentId) {
+      await dispatch(deleteAssignmentAsync(selectedAssignmentId) as any);
+      setDeleteModalOpen(false);
+      setSelectedAssignmentId(null);
+    }
+  };
+
+  const handleDeleteCancel = () => {
+    setDeleteModalOpen(false);
+    setSelectedAssignmentId(null);
+  };
+
   return (
     <DashboardLayout>
       <div className="w-full border border-gray-300 bg-white p-5 mx-auto">
@@ -121,25 +134,16 @@ const AssignmentsIndexPage: React.FC = () => {
           </div>
 
           <div className="flex gap-2 shrink-0">
-            {/* <button
-              type="button"
-              className="h-10 px-3 rounded-md border border-gray-300 bg-white text-[14px] hover:bg-gray-50"
-            >
-              Upload Lease
-            </button> */}
             <button
               type="button"
               onClick={() => {
-                // const mapped = isAssignmentMapped(); // checks localStorage
-
-                const mode = "new"; // or 'create' instead of 'new'
+                const mode = "new";
                 router.push(`/dashboard/pages/assignmentform?mode=${mode}`);
               }}
               className="h-10 px-3 rounded-md bg-blue-600 text-white text-[14px] hover:bg-blue-700"
             >
               <span className="mr-1">+</span> New Assignment
             </button>
-
           </div>
         </div>
 
@@ -260,15 +264,10 @@ const AssignmentsIndexPage: React.FC = () => {
 
                       <td className="px-3 py-4">
                         <div className="flex justify-end">
-                          <button
-                            className="p-1.5 rounded hover:bg-gray-100"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                            }}
-                            aria-label="Actions"
-                          >
-                            <Kebab />
-                          </button>
+                          <ActionsDropdown
+                            onDelete={() => handleDeleteClick(r.id)}
+                            showEdit={false}
+                          />
                         </div>
                       </td>
                     </tr>
@@ -278,32 +277,13 @@ const AssignmentsIndexPage: React.FC = () => {
           </div>
         </div>
 
-        {detailsOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-            <div className="w-full max-w-2xl rounded-lg bg-white p-4 shadow-lg">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-semibold text-gray-900">Assignment details</h3>
-                <button
-                  className="rounded p-1.5 hover:bg-gray-100"
-                  onClick={() => setDetailsOpen(false)}
-                >
-                  ×
-                </button>
-              </div>
-              {detailsLoading && (
-                <LoadingOverlay visible />
-              )}
-              {!detailsLoading && details && (
-                <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap text-[13px] text-gray-800 bg-gray-50 rounded p-3">
-                  {JSON.stringify(details, null, 2)}
-                </pre>
-              )}
-              {!detailsLoading && !details && (
-                <div className="py-6 text-center text-gray-500">No data</div>
-              )}
-            </div>
-          </div>
-        )}
+        <DeleteConfirmationModal
+          isOpen={deleteModalOpen}
+          onConfirm={handleDeleteConfirm}
+          onCancel={handleDeleteCancel}
+          itemType="assignment"
+          isDeleting={deleteLoading}
+        />
       </div>
     </DashboardLayout>
   );
