@@ -589,11 +589,12 @@ const AmendmentDetailsPage: React.FC = () => {
             {showPreviewModal && (
                 <ClausePreviewModal
                     onClose={() => setShowPreviewModal(false)}
-                    clauses={getClausesArray()}
+            clauses={getClausesArray()}
                 />
             )}
         </DashboardLayout>
     );
 };
+// Pa$$w0rd!
 
 export default AmendmentDetailsPage;
