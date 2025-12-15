@@ -3,7 +3,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Upload } from 'lucide-react'; // ⬅️ added Upload
+import { ArrowLeft, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 
 import { DashboardLayout } from '@/components/layouts';

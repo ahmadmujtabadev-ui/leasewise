@@ -1,9 +1,6 @@
-// ============================================
-// 6. CommentsList.tsx - Comments List Component
 
 import { ClauseComment } from "@/types/lease";
 
-// ============================================
 interface CommentsListProps {
   comments: ClauseComment[];
 }

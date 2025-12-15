@@ -15,8 +15,6 @@ function MainPage() {
     const dispatch = useAppDispatch();
     const { myLeases, myLOIs, isLoading, isLoadingLOIs, isLoadingLeases, loiError, leaseError } =
         useAppSelector((state) => state.dashboard);
-    console.log("isLoading", isLoading)
-    console.log("isLoadingLeases", isLoadingLeases)
 
     const toErrorMessage = (err: unknown): string | null =>
         err == null ? null : typeof err === 'string' ? err : String(err);

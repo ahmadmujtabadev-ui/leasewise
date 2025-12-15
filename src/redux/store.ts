@@ -8,6 +8,7 @@ import partyReducer from "@/redux/slices/partySlice";
 import assignmentReducer from './slices/assignmentSlice';
 import ammendmentReducer from './slices/ammendmentSlice'
 import  legalReducer  from './slices/legalNoticeSlice';
+import evictionReducer from './slices/evictionSlice'
 
 export const store = configureStore({
   reducer: {
@@ -19,7 +20,8 @@ export const store = configureStore({
     clause: clauseReducer,
     assignment: assignmentReducer,
     ammendment: ammendmentReducer,
-    legalNotice : legalReducer
+    legalNotice : legalReducer,
+    eviction : evictionReducer
   },
 });
 

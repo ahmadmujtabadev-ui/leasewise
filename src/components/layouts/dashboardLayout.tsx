@@ -13,6 +13,7 @@ import StorageIcon from '@/icons/storage.svg'
 import SettingIcon from '@/icons/setting.svg'
 import LIcon from '@/icons/logout-icon.svg'
 import DashboardIcon from '@/icons/dashboard-icon.svg'
+import EvictionIcon from '@/icons/law-icon.svg'
 import ReviewLeaase from '@/icons/lease-review.svg'
 import AssignmentIcon from '@/icons/assignment.svg'
 import AmmendmentIcon from '@/icons/ammendment-icon.svg'
@@ -38,6 +39,7 @@ const NAV_TENANT: NavItem[] = [
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon as unknown as IconType },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon as unknown as IconType },
+  { name: "Eviction", href: "/dashboard/pages/eviction", icon: EvictionIcon as unknown as IconType },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon as unknown as IconType },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon as unknown as IconType },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon as unknown as IconType },
@@ -54,8 +56,9 @@ const NAV_LANDLORD: NavItem[] = [
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon as unknown as IconType },
   // { name: "Upload Lease", href: "/dashboard/landlord/requests", icon: uploadLeaseIcon as unknown as IconType },
+  { name: "Eviction", href: "/dashboard/pages/eviction", icon: EvictionIcon as unknown as IconType },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon as unknown as IconType },
-  { name: "Billing & Plan", href: "/dashboard/pages/tenantStorage", icon: BillingIcon as unknown as IconType },
+  { name: "Billing & Plan", href: "/dashboard/pfages/tenantStorage", icon: BillingIcon as unknown as IconType },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon as unknown as IconType },
 ];
 
@@ -111,6 +114,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
         return AmmendmentIcon
       case "E-Signature":
         return eSignIcon;
+      case "Eviction":
+        return EvictionIcon;
       case "Assignments":
         return AssignmentIcon;
       case "Terminate Lease":

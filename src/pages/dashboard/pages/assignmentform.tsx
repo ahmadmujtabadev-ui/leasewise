@@ -180,18 +180,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     return step < currentStep;
   }, [currentStep]);
 
-  // const initialValues = useMemo(() => {
-  //   if (derivedMode === 'create') {
-  //     return current || ASSIGNMENT_INITIAL_VALUES;
-  //   }
-
-  //   if (derivedMode === 'edit' && details) {
-  //     return mapAssignmentApiToFormValues(details);
-  //   }
-
-  //   return current || ASSIGNMENT_INITIAL_VALUES;
-  // }, [derivedMode, details, current]);
-
   const initialValues = useMemo(() => {
 
     if (derivedMode === 'create' && isMappedMode && assignmentValue === true) {
@@ -206,8 +194,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
     return ASSIGNMENT_INITIAL_VALUES;
   }, [derivedMode, details, current, isMappedMode]);
-
-  console.log("initialValues", initialValues)
 
   const stepTitles: Step[] = [
     { id: 1, title: 'Start', subtitle: 'Property and party details' },

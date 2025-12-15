@@ -5,7 +5,7 @@ import { Clause } from "@/types/lease";
 
 interface ClauseCategoryProps {
   category: string;
-  clauses: Clause[]; // ✅ Strongly type this
+  clauses: Clause[]; 
   onAccept: (id: string) => void;
   onReject: (id: string) => void;
   onComment: (id: string, text: string) => void;
@@ -46,7 +46,7 @@ export const ClauseCategory: React.FC<ClauseCategoryProps> = ({
 
       {isExpanded && (
         <div className="p-5 pt-0 space-y-4">
-          {clauses.map((clause) => ( // ✅ inference: clause is Clause
+          {clauses.map((clause) => ( 
             <ClauseCard
               key={clause.id}
               clause={clause}

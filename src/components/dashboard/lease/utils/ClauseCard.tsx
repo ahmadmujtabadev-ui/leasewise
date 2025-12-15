@@ -3,7 +3,6 @@ import React from "react";
 import { AlertCircle, CheckCircle2, Clock, MessageSquare, XCircle } from "lucide-react";
 import { Clause } from "@/types/lease";
 
-// ✅ Updated interface with optional props
 interface ClauseCardProps {
   clause: Clause;
   onClick?: () => void;
@@ -46,7 +45,6 @@ export const ClauseCard: React.FC<ClauseCardProps> = ({
             {  clause.id || clause.current_version || clause.clause_details || clause.name || "Untitled Clause"}
           </h3>
           <p className="text-sm text-gray-700 leading-relaxed">
-          {/* {clause.clause_details || clause.current_version} */}
         </p>
         
         </div>

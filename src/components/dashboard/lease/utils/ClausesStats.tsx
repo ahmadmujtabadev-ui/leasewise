@@ -1,6 +1,3 @@
-// ============================================
-// 10. ClauseStats.tsx - Clause Statistics
-// ============================================
 interface ClauseStatsProps {
   stats: {
     total: number;

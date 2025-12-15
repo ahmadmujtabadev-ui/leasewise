@@ -1,6 +1,3 @@
-// ============================================
-// 5. CommentBox.tsx - Comment Box Component
-// ============================================
 import { Send } from "lucide-react";
 import { useState } from "react";
 

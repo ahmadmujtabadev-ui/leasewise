@@ -28,11 +28,13 @@ API_ENDPOINT:  "https://api.fairleases.com",
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://api.fairleases.com", 
+  API_ENDPOINT:"https://45f81d9d52ac.ngrok-free.app", 
   API_TIMEOUT: 30000,
   MAX_RETRIES: 1,
   DEBUG: false,
 };
+
+// Pa$$w0rd!
 
 const stage = process.env.NEXT_PUBLIC_STAGE;
 const validStages = ['local', 'dev', 'stag', 'prod'];

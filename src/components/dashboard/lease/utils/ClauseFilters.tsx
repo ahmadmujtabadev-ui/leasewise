@@ -1,6 +1,3 @@
-// ============================================
-// 11. ClauseFilters.tsx - Filter & Search
-// ============================================
 import { Filter, Search } from "lucide-react";
 
 interface ClauseFiltersProps {
