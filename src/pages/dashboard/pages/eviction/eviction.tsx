@@ -1,19 +1,31 @@
 // pages/eviction/index.tsx
 
-import { EvictionStepper } from '@/components/dashboard/eviction/evictionStepper';
-import { Step5FileCaseService, Step6HearingJudgment, Step7PostJudgment } from '@/components/dashboard/eviction/PlaceholderSteps';
-import { Step1IntakeEligibility } from '@/components/dashboard/eviction/Step1IntakeEligibilty';
-import { Step2NoticeToVacate } from '@/components/dashboard/eviction/Step2NoticeToVocate';
-import { Step3CureVacateTimer } from '@/components/dashboard/eviction/Step3CureVocateTimer';
-import { Step4PreFilingPetition } from '@/components/dashboard/eviction/Step4PreFilingPetition';
-import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
-import { resetEvictionFlow, setCurrentStep } from '@/redux/slices/evictionSlice';
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from "react";
+import { useRouter } from "next/router";
+import { EvictionStepper } from "@/components/dashboard/eviction/evictionStepper";
+import { Step1IntakeEligibility } from "@/components/dashboard/eviction/Step1IntakeEligibilty";
+import { Step2NoticeToVacate } from "@/components/dashboard/eviction/Step2NoticeToVocate";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { resetEvictionFlow, setCurrentStep } from "@/redux/slices/evictionSlice";
+import { DashboardLayout } from "@/components/layouts";
 
+const parseStep = (v: unknown) => {
+  const raw = Array.isArray(v) ? v[0] : v;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(7, Math.max(1, n));
+};
 
 const EvictionFlowPage: React.FC = () => {
+  const router = useRouter();
   const dispatch = useAppDispatch();
-  const { currentStep } = useAppSelector((state) => state.eviction);
+  const { currentStep, currentEviction } = useAppSelector((s) => s.eviction);
+
+  const stepFromQuery = useMemo(() => parseStep(router.query.step), [router.query.step]);
+
+  useEffect(() => {
+    dispatch(setCurrentStep(stepFromQuery));
+  }, [dispatch, stepFromQuery]);
 
   useEffect(() => {
     return () => {
@@ -21,15 +33,53 @@ const EvictionFlowPage: React.FC = () => {
     };
   }, [dispatch]);
 
+  const getEvictionId = () =>
+    (currentEviction as any)?.eviction_id ||
+    (currentEviction as any)?._id ||
+    (currentEviction as any)?.id ||
+    "";
+
+  const goToSlugStep = (step: number) => {
+    const id = getEvictionId();
+    if (!id) return;
+    router.push(`/dashboard/pages/eviction/${id}?step=${step}`);
+  };
+
   const handleNext = () => {
+    if (currentStep === 1) {
+      const id = getEvictionId();
+      if (id) {
+        goToSlugStep(2);
+        return;
+      }
+    }
+
+    if (currentStep === 2) {
+      const id = getEvictionId();
+      if (id) {
+        goToSlugStep(3);
+        return;
+      }
+    }
+
     if (currentStep < 7) {
       dispatch(setCurrentStep(currentStep + 1));
+      router.replace(
+        { pathname: router.pathname, query: { step: String(currentStep + 1) } },
+        undefined,
+        { shallow: true }
+      );
     }
   };
 
   const handleBack = () => {
     if (currentStep > 1) {
       dispatch(setCurrentStep(currentStep - 1));
+      router.replace(
+        { pathname: router.pathname, query: { step: String(currentStep - 1) } },
+        undefined,
+        { shallow: true }
+      );
     }
   };
 
@@ -39,26 +89,24 @@ const EvictionFlowPage: React.FC = () => {
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
       case 2:
         return <Step2NoticeToVacate onNext={handleNext} onBack={handleBack} />;
-      case 3:
-        return <Step3CureVacateTimer onNext={handleNext} onBack={handleBack} />;
-      case 4:
-        return <Step4PreFilingPetition onNext={handleNext} onBack={handleBack} />;
-      case 5:
-        return <Step5FileCaseService onNext={handleNext} onBack={handleBack} />;
-      case 6:
-        return <Step6HearingJudgment onNext={handleNext} onBack={handleBack} />;
-      case 7:
-        return <Step7PostJudgment onNext={handleNext} onBack={handleBack} />;
       default:
-        return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
+        return (
+          <div className="max-w-4xl mx-auto p-8">
+            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+              <div className="text-sm text-gray-600">
+                Please complete Step 1 and Step 2 first.
+              </div>
+            </div>
+          </div>
+        );
     }
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <DashboardLayout>
       <EvictionStepper currentStep={currentStep} />
-      <div className="py-8">{renderStep()}</div>
-    </div>
+      <div className="p-3">{renderStep()}</div>
+    </DashboardLayout>
   );
 };
 

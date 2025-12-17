@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// services/eviction/eviction.service.ts
-
 import { HttpService } from "../index";
 
 export enum EvictionReason {
@@ -15,6 +12,22 @@ export enum DeliveryMethod {
   CERTIFIED_MAIL = "Certified Mail",
   IN_PERSON = "In-person Delivery",
   POSTING_ON_DOOR = "Posting on Door",
+}
+
+export enum FilingMethod {
+  E_FILE = "E-File",
+  IN_PERSON = "In-person",
+  FAIR = "Fair",
+}
+
+export interface Step5Response {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+  };
+  message?: string;
 }
 
 export interface Eviction {
@@ -32,6 +45,12 @@ export interface Eviction {
   step_1_data?: Step1Data;
   step_2_data?: Step2Data;
   step_3_data?: Step3Data;
+  petition_text?: string;
+  petition_html?: string;
+  petition_url?: string;
+  hearing_date?: string;
+  hearing_time?: string;
+  case_number?: string;
 }
 
 export interface Step1Data {
@@ -71,28 +90,74 @@ export interface Step3Data {
 
 export interface EvictionListResponse {
   success: boolean;
+  status?: number;
   data: Eviction[];
   message?: string;
 }
 
 export interface EvictionResponse {
   success: boolean;
+  status?: number;
   data: Eviction;
   message?: string;
 }
 
 export interface Step3Response {
   success: boolean;
+  status?: number;
   data: {
     eviction_id: string;
     day?: number;
     days_status?: string;
+    eviction?: Eviction;
+  };
+  message?: string;
+}
+
+export interface Step4Response {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+  };
+  message?: string;
+}
+
+export interface PetitionUpdateResponse {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+  };
+  message?: string;
+}
+
+export interface PetitionDownloadResponse {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    petition_url: string;
+    eviction: Eviction;
+  };
+  message?: string;
+}
+
+export interface UploadReceiptResponse {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
   };
   message?: string;
 }
 
 export interface DeleteEvictionResponse {
   success: boolean;
+  status?: number;
   message?: string;
 }
 
@@ -116,6 +181,20 @@ class EvictionService extends HttpService {
 
   submitStep3 = (formData: FormData, options = {}): Promise<Step3Response> =>
     this.post(`/${this.prefix}/submit_step_3`, formData, options);
+
+  submitStep4 = (formData: FormData, options = {}): Promise<Step4Response> =>
+    this.post(`/${this.prefix}/submit_step_4`, formData, options);
+
+  updatePetitionText = (formData: FormData, options = {}): Promise<PetitionUpdateResponse> =>
+    this.post(`/${this.prefix}/update_petition_text`, formData, options);
+
+  downloadPetition = (formData: FormData, options = {}): Promise<PetitionDownloadResponse> =>
+    this.post(`/${this.prefix}/download_petition`, formData, options);
+
+  uploadReceipt = (formData: FormData, options = {}): Promise<UploadReceiptResponse> =>
+    this.post(`/${this.prefix}/upload_receipt`, formData, options);
+  submitStep5 = (formData: FormData, options = {}): Promise<Step5Response> =>
+    this.post(`/${this.prefix}/submit_step_5`, formData, options);
 }
 
 export const evictionService = new EvictionService();

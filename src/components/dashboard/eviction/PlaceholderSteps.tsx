@@ -17,7 +17,6 @@ const PlaceholderStep: React.FC<PlaceholderStepProps> = ({
   onBack,
 }) => {
   return (
-    <DashboardLayout>
     <div className="w-full mx-auto p-8">
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">{title}</h2>
@@ -62,17 +61,16 @@ const PlaceholderStep: React.FC<PlaceholderStepProps> = ({
         </button>
       </div>
     </div>
-    </DashboardLayout>
   );
 };
 
-export const Step5FileCaseService: React.FC<Omit<PlaceholderStepProps, 'title' | 'description'>> = (props) => (
-  <PlaceholderStep
-    title="File Case & Service"
-    description="File the eviction case and serve legal documents"
-    {...props}
-  />
-);
+// export const Step5FileCaseService: React.FC<Omit<PlaceholderStepProps, 'title' | 'description'>> = (props) => (
+//   <PlaceholderStep
+//     title="File Case & Service"
+//     description="File the eviction case and serve legal documents"
+//     {...props}
+//   />
+// );
 
 export const Step6HearingJudgment: React.FC<Omit<PlaceholderStepProps, 'title' | 'description'>> = (props) => (
   <PlaceholderStep

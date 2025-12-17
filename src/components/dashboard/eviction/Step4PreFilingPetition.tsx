@@ -1,128 +1,322 @@
-// components/eviction/Step4PreFilingPetition.tsx
-
-import { DashboardLayout } from '@/components/layouts';
-import { useAppSelector } from '@/hooks/hooks';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useRouter } from 'next/router';
+import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
+import {
+  getEvictionByIdAsync,
+  submitEvictionStep4Async,
+  updatePetitionTextAsync,
+  downloadPetitionAsync
+} from '@/services/evicton/asyncthunk';
+import { FilingMethod } from '@/services/evicton/endpoints';
+import { LoadingOverlay } from '@/components/loaders/overlayloader';
 
 interface Step4PreFilingPetitionProps {
   onNext: () => void;
   onBack: () => void;
 }
 
+interface EvictionStep2Data {
+  landlord_name?: string;
+  tenant_name?: string;
+  property_address?: string;
+}
+
+interface EvictionData {
+  eviction_petition_html?: string;
+}
+
+interface CurrentEviction {
+  step_2_data?: EvictionStep2Data;
+  eviction_reason?: string;
+  petition_url?: string;
+  evictions?: EvictionData;
+}
+
+interface Petition {
+  petition_text?: string;
+}
+
+interface EvictionState {
+  currentEviction: CurrentEviction | null;
+  loading: {
+    getEvictionById: boolean;
+    submitStep4: boolean;
+    updatePetitionText: boolean;
+    downloadPetition: boolean;
+  };
+  error: {
+    getEvictionById: string | null;
+    submitStep4: string | null;
+    updatePetitionText: string | null;
+    downloadPetition: string | null;
+  };
+  petition: Petition | null;
+}
+
+const PLACEHOLDER_NAME = '[Name]';
+const PLACEHOLDER_ADDRESS = '[Address]';
+const PLACEHOLDER_REASON = '[Reason]';
+
+const plainTextToHtml = (text: string): string => {
+  return text
+    .split('\n')
+    .map(line => `<p>${line || '<br>'}</p>`)
+    .join('');
+};
+
 export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   onNext,
   onBack,
 }) => {
-  const { currentEviction } = useAppSelector((state) => state.eviction);
+  const router = useRouter();
+  const dispatch = useAppDispatch();
   
-  const [courtVenue, setCourtVenue] = useState('');
-  const [confirmSubmission, setConfirmSubmission] = useState(false);
+  const currentEviction = useAppSelector((state) => (state.eviction as EvictionState).currentEviction);
+  const loading = useAppSelector((state) => (state.eviction as EvictionState).loading);
+  const error = useAppSelector((state) => (state.eviction as EvictionState).error);
+  const petition = useAppSelector((state) => (state.eviction as EvictionState).petition);
 
-  const handleNext = () => {
-    if (confirmSubmission && courtVenue) {
+  const [selectedFilingMethod, setSelectedFilingMethod] = useState<string>('');
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedPetitionText, setEditedPetitionText] = useState('');
+  console.log(editedPetitionText)
+  const [plainTextForEdit, setPlainTextForEdit] = useState('');
+  const [hasPetition, setHasPetition] = useState(false);
+
+  const evictionId = router.query.eviction_id as string;
+
+  useEffect(() => {
+    if (evictionId) {
+      dispatch(getEvictionByIdAsync(evictionId));
+    }
+  }, [evictionId, dispatch]);
+
+  useEffect(() => {
+    const petitionHtml = currentEviction?.evictions?.eviction_petition_html;
+    
+    if (petitionHtml) {
+      setHasPetition(true);
+      setEditedPetitionText(petitionHtml);
+    } else if (petition?.petition_text) {
+      setHasPetition(true);
+      setEditedPetitionText(petitionHtml || '');
+    }
+  }, [currentEviction, petition]);
+
+  const evictionDetails = useMemo(() => ({
+    landlordName: currentEviction?.step_2_data?.landlord_name || PLACEHOLDER_NAME,
+    tenantName: currentEviction?.step_2_data?.tenant_name || PLACEHOLDER_NAME,
+    propertyAddress: currentEviction?.step_2_data?.property_address || PLACEHOLDER_ADDRESS,
+    evictionReason: currentEviction?.eviction_reason || PLACEHOLDER_REASON,
+  }), [currentEviction]);
+
+  const handleGeneratePetition = useCallback(async () => {
+    if (!selectedFilingMethod || !evictionId) return;
+
+    const result = await dispatch(
+      submitEvictionStep4Async({
+        eviction_id: evictionId,
+        filling_method: selectedFilingMethod,
+      })
+    );
+
+    if (submitEvictionStep4Async.fulfilled.match(result)) {
+      await dispatch(getEvictionByIdAsync(evictionId));
+      setHasPetition(true);
+    }
+  }, [selectedFilingMethod, evictionId, dispatch]);
+
+  const handleNextGeneratePetition = useCallback(async () => {
+    if (!selectedFilingMethod || !evictionId) return;
+
+    const result = await dispatch(
+      submitEvictionStep4Async({
+        eviction_id: evictionId,
+        filling_method: selectedFilingMethod,
+      })
+    );
+
+    if (submitEvictionStep4Async.fulfilled.match(result)) {
+      await dispatch(getEvictionByIdAsync(evictionId));
+      setHasPetition(true);
       onNext();
     }
-  };
+  }, [selectedFilingMethod, evictionId, dispatch, onNext]);
 
-  const landlordName = currentEviction?.step_2_data?.landlord_name || '[Name]';
-  const tenantName = currentEviction?.step_2_data?.tenant_name || '[Name]';
-  const propertyAddress = currentEviction?.step_2_data?.property_address || '[Address]';
-  const evictionReason = currentEviction?.eviction_reason || '[Reason]';
+  const handleSavePetition = useCallback(async () => {
+    if (!evictionId || !plainTextForEdit) return;
+
+    const htmlContent = plainTextToHtml(plainTextForEdit);
+
+    const result = await dispatch(
+      updatePetitionTextAsync({
+        eviction_id: evictionId,
+        updated_petition_text: htmlContent,
+      })
+    );
+
+    if (updatePetitionTextAsync.fulfilled.match(result)) {
+      await dispatch(getEvictionByIdAsync(evictionId));
+      setEditedPetitionText(htmlContent);
+      setIsEditing(false);
+    }
+  }, [evictionId, plainTextForEdit, dispatch]);
+
+  const handleCancelEdit = useCallback(() => {
+    setIsEditing(false);
+    setPlainTextForEdit('');
+  }, []);
+
+  const handleDownloadPetition = useCallback(async () => {
+    if (!evictionId) return;
+
+    const result = await dispatch(
+      downloadPetitionAsync({
+        eviction_id: evictionId,
+      })
+    );
+
+    if (downloadPetitionAsync.fulfilled.match(result)) {
+      const petitionUrl = result.payload.petition_url || currentEviction?.petition_url;
+      if (petitionUrl) {
+        window.open(petitionUrl, '_blank');
+      }
+    }
+  }, [evictionId, dispatch, currentEviction]);
+
+  if (loading.getEvictionById) {
+    return <LoadingOverlay visible />;
+  }
 
   return (
-    <DashboardLayout>
     <div className="w-full mx-auto p-8">
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Eviction Petition</h2>
         <p className="text-sm text-gray-600 mb-6">
-          Review the auto-drafted petition and select court venue
+          {hasPetition ? 'Review and manage your petition' : 'Generate petition by selecting filing method'}
         </p>
 
-        <div className="bg-gray-50 border border-gray-200 rounded-lg p-6 mb-6">
-          <div className="flex items-start mb-4">
-            <svg
-              className="w-5 h-5 text-gray-600 mr-2 flex-shrink-0"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
+        <div className="space-y-8">
+          <div className="border-b border-gray-200 pb-6">
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">Filing Methods</h3>
+            <div className="space-y-3">
+              {Object.values(FilingMethod).map((method) => (
+                <label key={method} className="flex items-center">
+                  <input
+                    type="radio"
+                    name="filing_method"
+                    value={method}
+                    checked={selectedFilingMethod === method}
+                    onChange={(e) => setSelectedFilingMethod(e.target.value)}
+                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+                  />
+                  <span className="ml-2 text-sm text-gray-700">{method}</span>
+                </label>
+              ))}
+            </div>
+
+            <button
+              onClick={handleGeneratePetition}
+              disabled={!selectedFilingMethod || loading.submitStep4}
+              className="mt-4 px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-              />
-            </svg>
-            <h3 className="text-base font-semibold text-gray-900">
-              Eviction Petition Preview
-            </h3>
+              {loading.submitStep4 ? 'Generating...' : 'Generate Petition'}
+            </button>
+
+            {error.submitStep4 && (
+              <div className="mt-4 text-sm text-red-600">{error.submitStep4}</div>
+            )}
           </div>
 
-          <div className="bg-white border border-gray-300 rounded p-6 space-y-4">
-            <h4 className="text-lg font-bold text-gray-900">PETITION FOR EVICTION</h4>
-            
-            <div className="space-y-2 text-sm">
-              <p>
-                <span className="font-medium">Landlord:</span> {landlordName}
-              </p>
-              <p>
-                <span className="font-medium">Tenant:</span> {tenantName}
-              </p>
-              <p>
-                <span className="font-medium">Property:</span> {propertyAddress}
-              </p>
-              <p>
-                <span className="font-medium">Reason:</span> {evictionReason}
-              </p>
+          <div className="pt-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900">Eviction Petition Preview</h3>
+              <div className="flex space-x-3">
+                {!isEditing ? (
+                  <button
+                    onClick={handleDownloadPetition}
+                    disabled={loading.downloadPetition || !hasPetition}
+                    className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  >
+                    {loading.downloadPetition ? 'Downloading...' : 'Download'}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleSavePetition}
+                      disabled={loading.updatePetitionText}
+                      className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+                    >
+                      {loading.updatePetitionText ? <LoadingOverlay visible/> : 'Save'}
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
-            <div className="pt-4 border-t border-gray-200">
-              <p className="text-sm text-gray-600 italic">
-                [Full petition document would be displayed here with all legal language and details]
-              </p>
-            </div>
+            {isEditing ? (
+              <div>
+                <textarea
+                  value={plainTextForEdit}
+                  onChange={(e) => setPlainTextForEdit(e.target.value)}
+                  rows={20}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+                  placeholder="Edit your petition text here..."
+                />
+                {error.updatePetitionText && (
+                  <div className="mt-2 text-sm text-red-600">{error.updatePetitionText}</div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
+                {currentEviction?.evictions?.eviction_petition_html ? (
+                  <div
+                    className="prose prose-sm max-w-none"
+                    dangerouslySetInnerHTML={{
+                      __html: currentEviction.evictions.eviction_petition_html,
+                    }}
+                  />
+                ) : (
+                  <div className="bg-white border border-gray-300 rounded p-6 space-y-4">
+                    <h4 className="text-lg font-bold text-gray-900">PETITION FOR EVICTION</h4>
+
+                    <div className="space-y-2 text-sm">
+                      <p>
+                        <span className="font-medium">Landlord:</span> {evictionDetails.landlordName}
+                      </p>
+                      <p>
+                        <span className="font-medium">Tenant:</span> {evictionDetails.tenantName}
+                      </p>
+                      <p>
+                        <span className="font-medium">Property:</span> {evictionDetails.propertyAddress}
+                      </p>
+                      <p>
+                        <span className="font-medium">Reason:</span> {evictionDetails.evictionReason}
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-gray-200 text-sm text-gray-600">
+                      <p>Generate petition to see preview</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {error.downloadPetition && (
+              <div className="mt-4 text-sm text-red-600">{error.downloadPetition}</div>
+            )}
           </div>
         </div>
 
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Court Venue <span className="text-red-500">*</span>
-            </label>
-            <select
-              value={courtVenue}
-              onChange={(e) => setCourtVenue(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Select court venue</option>
-              <option value="county_court_1">County Court - District 1</option>
-              <option value="county_court_2">County Court - District 2</option>
-              <option value="circuit_court">Circuit Court</option>
-              <option value="municipal_court">Municipal Court</option>
-            </select>
-          </div>
-
-          <div className="flex items-start pt-4">
-            <input
-              type="checkbox"
-              id="confirm_submission"
-              checked={confirmSubmission}
-              onChange={(e) => setConfirmSubmission(e.target.checked)}
-              className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500 mt-0.5"
-            />
-            <label
-              htmlFor="confirm_submission"
-              className="ml-2 text-sm text-gray-700"
-            >
-              Did you confirm with the court prior to this submission?
-            </label>
-          </div>
-        </div>
-
-        {!confirmSubmission && courtVenue && (
-          <div className="mt-4 text-sm text-amber-600">
-            Please confirm with the court before proceeding.
-          </div>
+        {error.getEvictionById && (
+          <div className="mt-6 text-sm text-red-600">{error.getEvictionById}</div>
         )}
       </div>
 
@@ -134,16 +328,13 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
           Back
         </button>
         <button
-          onClick={handleNext}
-          disabled={!confirmSubmission || !courtVenue}
-          className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+          onClick={handleNextGeneratePetition}
+          disabled={!selectedFilingMethod || loading.submitStep4}
+          className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
           Next
         </button>
       </div>
     </div>
-    </DashboardLayout>
   );
 };
-
-// Pa$$w0rd!

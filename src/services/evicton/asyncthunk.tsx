@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
 import { HttpService } from "../index";
@@ -8,7 +7,12 @@ import {
   EvictionListResponse,
   EvictionResponse,
   Step3Response,
+  Step4Response,
+  PetitionUpdateResponse,
+  PetitionDownloadResponse,
+  UploadReceiptResponse,
   DeleteEvictionResponse,
+  Step5Response,
 } from "./endpoints";
 
 const setAuthToken = () => {
@@ -185,11 +189,11 @@ export const submitEvictionStep2Async = createAsyncThunk<
 });
 
 export interface SubmitStep3Payload {
-  eviction_id: string; // IMPORTANT: no space, must be eviction_id
+  eviction_id: string;
 }
 
 export const submitEvictionStep3Async = createAsyncThunk<
-  { eviction_id: string; day?: number; days_status?: string },
+  { eviction_id: string; day?: number; days_status?: string; eviction?: Eviction },
   SubmitStep3Payload,
   { rejectValue: string }
 >("eviction/submitStep3", async (payload, { rejectWithValue }) => {
@@ -210,5 +214,171 @@ export const submitEvictionStep3Async = createAsyncThunk<
     return response.data;
   } catch (error: any) {
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 3");
+  }
+});
+
+export interface SubmitStep4Payload {
+  eviction_id: string;
+  filling_method: string;
+}
+
+export const submitEvictionStep4Async = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  SubmitStep4Payload,
+  { rejectValue: string }
+>("eviction/submitStep4", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("filling_method", payload.filling_method);
+
+    const response: Step4Response = await evictionService.submitStep4(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to submit step 4");
+    }
+    console.log("responseData", response.data)
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 4");
+  }
+});
+
+export interface UpdatePetitionTextPayload {
+  eviction_id: string;
+  updated_petition_text: string;
+}
+
+export const updatePetitionTextAsync = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  UpdatePetitionTextPayload,
+  { rejectValue: string }
+>("eviction/updatePetitionText", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("updated_petition_text", payload.updated_petition_text);
+
+    const response: PetitionUpdateResponse = await evictionService.updatePetitionText(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to update petition text");
+    }
+    console.log("responseData", response.data)
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to update petition text");
+  }
+});
+
+export interface DownloadPetitionPayload {
+  eviction_id: string;
+}
+
+export const downloadPetitionAsync = createAsyncThunk<
+  { eviction_id: string; petition_url: string; eviction: Eviction },
+  DownloadPetitionPayload,
+  { rejectValue: string }
+>("eviction/downloadPetition", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+
+    const response: PetitionDownloadResponse = await evictionService.downloadPetition(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to download petition");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to download petition");
+  }
+});
+
+export interface UploadReceiptPayload {
+  eviction_id: string;
+  Upload_fill_receipt: File;
+}
+
+export const uploadReceiptAsync = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  UploadReceiptPayload,
+  { rejectValue: string }
+>("eviction/uploadReceipt", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("Upload_fill_receipt", payload.Upload_fill_receipt);
+
+    const response: UploadReceiptResponse = await evictionService.uploadReceipt(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to upload receipt");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to upload receipt");
+  }
+});
+
+
+export interface SubmitStep5Payload {
+  eviction_id: string;
+  hearing_date: string;
+  hearing_time: string;
+  case_number: string;
+  confirm_hearing_date: boolean;
+  confirm_hearing_time: boolean;
+  confirm_case_number: boolean;
+}
+
+export const submitEvictionStep5Async = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  SubmitStep5Payload,
+  { rejectValue: string }
+>("eviction/submitStep5", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("hearing_date", payload.hearing_date);
+    formData.append("hearing_time", payload.hearing_time);
+    formData.append("case_number", payload.case_number);
+    formData.append("confirm_hearing_date", String(payload.confirm_hearing_date));
+    formData.append("confirm_hearing_time", String(payload.confirm_hearing_time));
+    formData.append("confirm_case_number", String(payload.confirm_case_number));
+
+    const response: Step5Response = await evictionService.submitStep5(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to submit step 5");
+    }
+
+    console.log("Step 5 Response Data:", response.data);
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 5");
   }
 });

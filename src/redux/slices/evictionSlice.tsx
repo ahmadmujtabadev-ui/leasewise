@@ -1,8 +1,22 @@
-// store/eviction/evictionSlice.ts
+// ============================================
+// FILE 3: slice.ts - COMPLETE REFINED VERSION
+// ============================================
 
-import { deleteEvictionAsync, getEvictionByIdAsync, getEvictionsAsync, submitEvictionStep1Async, submitEvictionStep2Async, submitEvictionStep3Async } from '@/services/evicton/asyncthunk';
-import { Eviction } from '@/services/evicton/endpoints';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { Eviction } from '@/services/evicton/endpoints';
+import {
+  getEvictionsAsync,
+  getEvictionByIdAsync,
+  deleteEvictionAsync,
+  submitEvictionStep1Async,
+  submitEvictionStep2Async,
+  submitEvictionStep3Async,
+  submitEvictionStep4Async,
+  submitEvictionStep5Async,
+  updatePetitionTextAsync,
+  downloadPetitionAsync,
+  uploadReceiptAsync,
+} from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
   getEvictions: boolean;
@@ -11,6 +25,11 @@ interface LoadingState {
   submitStep1: boolean;
   submitStep2: boolean;
   submitStep3: boolean;
+  submitStep4: boolean;
+  submitStep5: boolean;
+  updatePetitionText: boolean;
+  downloadPetition: boolean;
+  uploadReceipt: boolean;
 }
 
 interface ErrorState {
@@ -20,6 +39,23 @@ interface ErrorState {
   submitStep1: string | null;
   submitStep2: string | null;
   submitStep3: string | null;
+  submitStep4: string | null;
+  submitStep5: string | null;
+  updatePetitionText: string | null;
+  downloadPetition: string | null;
+  uploadReceipt: string | null;
+}
+
+interface PetitionState {
+  petition_text: string | null;
+  petition_html: string | null;
+  petition_url: string | null;
+}
+
+interface ReceiptState {
+  hearing_date: string | null;
+  hearing_time: string | null;
+  case_number: string | null;
 }
 
 interface EvictionState {
@@ -28,6 +64,8 @@ interface EvictionState {
   loading: LoadingState;
   error: ErrorState;
   currentStep: number;
+  petition: PetitionState;
+  receipt: ReceiptState;
   step3Data: {
     countdown_days?: number;
     days_status?: string;
@@ -44,6 +82,11 @@ const initialState: EvictionState = {
     submitStep1: false,
     submitStep2: false,
     submitStep3: false,
+    submitStep4: false,
+    submitStep5: false,
+    updatePetitionText: false,
+    downloadPetition: false,
+    uploadReceipt: false,
   },
   error: {
     getEvictions: null,
@@ -52,8 +95,23 @@ const initialState: EvictionState = {
     submitStep1: null,
     submitStep2: null,
     submitStep3: null,
+    submitStep4: null,
+    submitStep5: null,
+    updatePetitionText: null,
+    downloadPetition: null,
+    uploadReceipt: null,
   },
   currentStep: 1,
+  petition: {
+    petition_text: null,
+    petition_html: null,
+    petition_url: null,
+  },
+  receipt: {
+    hearing_date: null,
+    hearing_time: null,
+    case_number: null,
+  },
   step3Data: null,
 };
 
@@ -74,10 +132,12 @@ const evictionSlice = createSlice({
       state.currentEviction = null;
       state.currentStep = 1;
       state.step3Data = null;
+      state.petition = initialState.petition;
+      state.receipt = initialState.receipt;
       state.error = initialState.error;
     },
     markEvictionCured: (state) => {
-      if (state.currentEviction) {
+      if (state.currentEviction?.step_3_data) {
         state.currentEviction.step_3_data = {
           ...state.currentEviction.step_3_data,
           is_cured: true,
@@ -87,19 +147,24 @@ const evictionSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // Get Evictions
       .addCase(getEvictionsAsync.pending, (state) => {
         state.loading.getEvictions = true;
         state.error.getEvictions = null;
       })
       .addCase(getEvictionsAsync.fulfilled, (state, action) => {
         state.loading.getEvictions = false;
-        state.evictions = action.payload;
+        const payload: any = action.payload;
+        state.evictions = Array.isArray(payload)
+          ? payload
+          : payload?.evictions ?? payload?.data?.evictions ?? [];
       })
       .addCase(getEvictionsAsync.rejected, (state, action) => {
         state.loading.getEvictions = false;
         state.error.getEvictions = action.payload || 'Failed to fetch evictions';
       })
 
+      // Get Eviction By ID
       .addCase(getEvictionByIdAsync.pending, (state) => {
         state.loading.getEvictionById = true;
         state.error.getEvictionById = null;
@@ -107,20 +172,40 @@ const evictionSlice = createSlice({
       .addCase(getEvictionByIdAsync.fulfilled, (state, action) => {
         state.loading.getEvictionById = false;
         state.currentEviction = action.payload;
+
+        if (action.payload.petition_text) {
+          state.petition.petition_text = action.payload.petition_text;
+        }
+        if (action.payload.petition_html) {
+          state.petition.petition_html = action.payload.petition_html;
+        }
+        if (action.payload.petition_url) {
+          state.petition.petition_url = action.payload.petition_url;
+        }
+        if (action.payload.hearing_date) {
+          state.receipt.hearing_date = action.payload.hearing_date;
+        }
+        if (action.payload.hearing_time) {
+          state.receipt.hearing_time = action.payload.hearing_time;
+        }
+        if (action.payload.case_number) {
+          state.receipt.case_number = action.payload.case_number;
+        }
       })
       .addCase(getEvictionByIdAsync.rejected, (state, action) => {
         state.loading.getEvictionById = false;
         state.error.getEvictionById = action.payload || 'Failed to fetch eviction';
       })
 
+      // Delete Eviction
       .addCase(deleteEvictionAsync.pending, (state) => {
         state.loading.deleteEviction = true;
         state.error.deleteEviction = null;
       })
       .addCase(deleteEvictionAsync.fulfilled, (state, action) => {
         state.loading.deleteEviction = false;
-        state.evictions = state.evictions.filter(e => e.id !== action.payload);
-        if (state.currentEviction?.id === action.payload) {
+        state.evictions = state.evictions.filter(e => e.id !== action.payload.id);
+        if (state.currentEviction?.id === action.payload.id) {
           state.currentEviction = null;
         }
       })
@@ -129,6 +214,7 @@ const evictionSlice = createSlice({
         state.error.deleteEviction = action.payload || 'Failed to delete eviction';
       })
 
+      // Submit Step 1
       .addCase(submitEvictionStep1Async.pending, (state) => {
         state.loading.submitStep1 = true;
         state.error.submitStep1 = null;
@@ -143,6 +229,7 @@ const evictionSlice = createSlice({
         state.error.submitStep1 = action.payload || 'Failed to submit step 1';
       })
 
+      // Submit Step 2
       .addCase(submitEvictionStep2Async.pending, (state) => {
         state.loading.submitStep2 = true;
         state.error.submitStep2 = null;
@@ -157,6 +244,7 @@ const evictionSlice = createSlice({
         state.error.submitStep2 = action.payload || 'Failed to submit step 2';
       })
 
+      // Submit Step 3
       .addCase(submitEvictionStep3Async.pending, (state) => {
         state.loading.submitStep3 = true;
         state.error.submitStep3 = null;
@@ -167,11 +255,125 @@ const evictionSlice = createSlice({
           countdown_days: action.payload.day,
           days_status: action.payload.days_status,
         };
+        if (action.payload.eviction) {
+          state.currentEviction = action.payload.eviction;
+        }
         state.currentStep = 4;
       })
       .addCase(submitEvictionStep3Async.rejected, (state, action) => {
         state.loading.submitStep3 = false;
         state.error.submitStep3 = action.payload || 'Failed to submit step 3';
+      })
+
+      // Submit Step 4
+      .addCase(submitEvictionStep4Async.pending, (state) => {
+        state.loading.submitStep4 = true;
+        state.error.submitStep4 = null;
+      })
+      .addCase(submitEvictionStep4Async.fulfilled, (state, action) => {
+        state.loading.submitStep4 = false;
+        state.currentEviction = action.payload.eviction;
+
+        if (action.payload.eviction.petition_text) {
+          state.petition.petition_text = action.payload.eviction.petition_text;
+        }
+        if (action.payload.eviction.petition_html) {
+          state.petition.petition_html = action.payload.eviction.petition_html;
+        }
+        if (action.payload.eviction.petition_url) {
+          state.petition.petition_url = action.payload.eviction.petition_url;
+        }
+      })
+      .addCase(submitEvictionStep4Async.rejected, (state, action) => {
+        state.loading.submitStep4 = false;
+        state.error.submitStep4 = action.payload || 'Failed to submit step 4';
+      })
+
+      // Submit Step 5
+      .addCase(submitEvictionStep5Async.pending, (state) => {
+        state.loading.submitStep5 = true;
+        state.error.submitStep5 = null;
+      })
+      .addCase(submitEvictionStep5Async.fulfilled, (state, action) => {
+        state.loading.submitStep5 = false;
+        state.currentEviction = action.payload.eviction;
+
+        if (action.payload.eviction.hearing_date) {
+          state.receipt.hearing_date = action.payload.eviction.hearing_date;
+        }
+        if (action.payload.eviction.hearing_time) {
+          state.receipt.hearing_time = action.payload.eviction.hearing_time;
+        }
+        if (action.payload.eviction.case_number) {
+          state.receipt.case_number = action.payload.eviction.case_number;
+        }
+
+        state.currentStep = 6;
+      })
+      .addCase(submitEvictionStep5Async.rejected, (state, action) => {
+        state.loading.submitStep5 = false;
+        state.error.submitStep5 = action.payload || 'Failed to submit step 5';
+      })
+
+      // Update Petition Text
+      .addCase(updatePetitionTextAsync.pending, (state) => {
+        state.loading.updatePetitionText = true;
+        state.error.updatePetitionText = null;
+      })
+      .addCase(updatePetitionTextAsync.fulfilled, (state, action) => {
+        state.loading.updatePetitionText = false;
+        state.currentEviction = action.payload.eviction;
+
+        if (action.payload.eviction.petition_text) {
+          state.petition.petition_text = action.payload.eviction.petition_text;
+        }
+      })
+      .addCase(updatePetitionTextAsync.rejected, (state, action) => {
+        state.loading.updatePetitionText = false;
+        state.error.updatePetitionText = action.payload || 'Failed to update petition text';
+      })
+
+      // Download Petition
+      .addCase(downloadPetitionAsync.pending, (state) => {
+        state.loading.downloadPetition = true;
+        state.error.downloadPetition = null;
+      })
+      .addCase(downloadPetitionAsync.fulfilled, (state, action) => {
+        state.loading.downloadPetition = false;
+        state.petition.petition_url = action.payload.petition_url;
+        state.currentEviction = action.payload.eviction;
+
+        if (action.payload.eviction.petition_url) {
+          state.petition.petition_url = action.payload.eviction.petition_url;
+        }
+      })
+      .addCase(downloadPetitionAsync.rejected, (state, action) => {
+        state.loading.downloadPetition = false;
+        state.error.downloadPetition = action.payload || 'Failed to download petition';
+      })
+
+      // Upload Receipt
+      .addCase(uploadReceiptAsync.pending, (state) => {
+        state.loading.uploadReceipt = true;
+        state.error.uploadReceipt = null;
+      })
+      .addCase(uploadReceiptAsync.fulfilled, (state, action) => {
+        state.loading.uploadReceipt = false;
+        state.currentEviction = action.payload.eviction;
+
+        if (action.payload.eviction.hearing_date) {
+          state.receipt.hearing_date = action.payload.eviction.hearing_date;
+        }
+        if (action.payload.eviction.hearing_time) {
+          state.receipt.hearing_time = action.payload.eviction.hearing_time;
+        }
+        if (action.payload.eviction.case_number) {
+          state.receipt.case_number = action.payload.eviction.case_number;
+        }
+      })
+      .addCase(uploadReceiptAsync.rejected, (state, action) => {
+        state.loading.uploadReceipt = false;
+        state.error.uploadReceipt = action.payload || 'Failed to upload receipt';
       });
   },
 });

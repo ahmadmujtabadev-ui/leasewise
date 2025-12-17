@@ -1,179 +1,298 @@
-import { DashboardLayout } from '@/components/layouts';
-import React, { useState } from 'react';
-import { Search, MoreVertical } from 'lucide-react';
+import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useRouter } from "next/router";
+import { DashboardLayout } from "@/components/layouts";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { getEvictionsAsync, deleteEvictionAsync } from "@/services/evicton/asyncthunk";
+import { DeleteConfirmationModal } from "@/components/models/DeleteConfirmationModal";
+import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 interface Eviction {
-  id: string;
-  title: string;
-  baseLease: string;
-  baseLeaseAddress: string;
-  grounds: string;
-  status: 'In Active Process' | 'In Queue Pending' | 'Unknown';
-  cureDeadline: string;
-  updated: string;
+  eviction_id?: string;
+  _id?: string;
+  id?: string;
+  title?: string;
+  property_address?: string;
+  leaseData?: {
+    property_address?: string;
+    lease_title?: string;
+  };
+  base_lease_id?: string;
+  reason_for_eviction?: string;
+  status?: string;
+  days_counter?: string;
+  days?: number;
+  updated_at?: string;
+  tenant_name?: string;
+  county?: string;
 }
 
-export default function Eviction() {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('All Status');
+const FILTER_ALL = "All";
 
-  const evictions: Eviction[] = [
-    {
-      id: '1',
-      title: 'Eviction - Jordan Real LLC',
-      baseLease: 'Retail Lease - 562 Comodeca St',
-      baseLeaseAddress: 'Zero Irvine #, Irvine, CA 92620',
-      grounds: 'Non-Payment',
-      status: 'In Active Process',
-      cureDeadline: '30/01/2024',
-      updated: '30/10/2024'
-    },
-    {
-      id: '2',
-      title: 'Eviction - Manhattan Gate',
-      baseLease: 'Office Lease - 1505 Flowerdale Way',
-      baseLeaseAddress: 'West Covina, CA 91792',
-      grounds: 'Unauthorized Use',
-      status: 'In Queue Pending',
-      cureDeadline: '20/01/2024',
-      updated: '30/10/2024'
-    },
-    {
-      id: '3',
-      title: 'Eviction - Manhattan Gate',
-      baseLease: 'Restaurant Lease - 390 West St',
-      baseLeaseAddress: 'New York, NY 10014',
-      grounds: 'Unknown',
-      status: 'In Queue Pending',
-      cureDeadline: '15/03/2024',
-      updated: '01/01/2024'
-    }
+const STATUS_STEP_MAP: Record<string, number> = {
+  eligibility: 2,
+  vacate: 3,
+  timer: 4,
+  petition: 5,
+  service: 6,
+  "hearing-judgment": 7,
+  "post-judgment": 7,
+};
+
+const getEvictionId = (eviction: Eviction): string => 
+  String(eviction?.eviction_id || eviction?._id || eviction?.id || "");
+
+const formatDate = (dateString?: string): string => {
+  if (!dateString) return "—";
+  const date = new Date(dateString);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-GB");
+};
+
+const calculateCureDeadline = (eviction: Eviction): string => {
+  if (!eviction?.days_counter || !eviction?.days) return "—";
+  
+  const baseDate = new Date(eviction.days_counter);
+  if (Number.isNaN(baseDate.getTime())) return "—";
+  
+  const deadlineDate = new Date(baseDate);
+  deadlineDate.setDate(deadlineDate.getDate() + Number(eviction.days));
+  
+  return deadlineDate.toLocaleDateString("en-GB");
+};
+
+const getNextStep = (status?: string): number => {
+  const normalizedStatus = (status || "").trim().toLowerCase();
+  return STATUS_STEP_MAP[normalizedStatus] ?? 1;
+};
+
+const matchesSearchQuery = (eviction: Eviction, query: string): boolean => {
+  if (!query) return true;
+  
+  const searchableFields = [
+    eviction?.title,
+    eviction?.tenant_name,
+    eviction?.county,
+    eviction?.reason_for_eviction,
   ];
+  
+  return searchableFields.some(field => 
+    (field || "").toLowerCase().includes(query)
+  );
+};
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'In Active Process':
-        return 'bg-yellow-100 text-yellow-700';
-      case 'In Queue Pending':
-        return 'bg-yellow-100 text-yellow-700';
-      default:
-        return 'bg-gray-100 text-gray-700';
+const EvictionsListPage: React.FC = () => {
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+
+  const evictions = useAppSelector((state) => state.eviction.evictions) || [];
+  const isLoadingEvictions = useAppSelector((state) => state.eviction.loading.getEvictions);
+  const evictionsError = useAppSelector((state) => state.eviction.error.getEvictions);
+  const isDeletingEviction = useAppSelector((state) => state.eviction.loading.deleteEviction);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState(FILTER_ALL);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [evictionToDelete, setEvictionToDelete] = useState<string | null>(null);
+
+  useEffect(() => {
+    dispatch(getEvictionsAsync());
+  }, [dispatch]);
+
+  const availableStatuses = useMemo(() => {
+    const statusSet = new Set<string>();
+    evictions.forEach((eviction: Eviction) => {
+      if (eviction?.status) statusSet.add(eviction.status);
+    });
+    return [FILTER_ALL, ...Array.from(statusSet)];
+  }, [evictions]);
+
+  const filteredEvictions = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    return evictions.filter((eviction: Eviction) => {
+      const matchesSearch = matchesSearchQuery(eviction, normalizedQuery);
+      const matchesStatus = selectedStatus === FILTER_ALL || 
+        (eviction?.status || "") === selectedStatus;
+      
+      return matchesSearch && matchesStatus;
+    });
+  }, [evictions, searchQuery, selectedStatus]);
+
+  const navigateToEviction = useCallback((eviction: Eviction) => {
+    const id = getEvictionId(eviction);
+    if (!id) return;
+
+    const step = getNextStep(eviction?.status);
+    router.push(`/dashboard/pages/eviction/${id}?step=${step}`);
+  }, [router]);
+
+  const handleRegisterDefault = useCallback(() => {
+    router.push(`/dashboard/pages/eviction/eviction?step=1`);
+  }, [router]);
+
+  const openDeleteModal = useCallback((id: string) => {
+    if (!id) return;
+    setEvictionToDelete(id);
+    setIsDeleteModalOpen(true);
+  }, []);
+
+  const closeDeleteModal = useCallback(() => {
+    setIsDeleteModalOpen(false);
+    setEvictionToDelete(null);
+  }, []);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!evictionToDelete) return;
+
+    const result = await dispatch(deleteEvictionAsync(evictionToDelete));
+
+    if (deleteEvictionAsync.fulfilled.match(result)) {
+      closeDeleteModal();
+      await dispatch(getEvictionsAsync());
     }
+  }, [evictionToDelete, dispatch, closeDeleteModal]);
+
+  const renderTableHeader = () => (
+    <div className="grid grid-cols-10 gap-2 px-6 py-3 text-xs font-semibold text-gray-500 border-b border-gray-200">
+      <div className="col-span-3">TITLE</div>
+      <div className="col-span-2">BASE LEASE</div>
+      {/* <div className="col-span-2">GROUNDS</div> */}
+      <div className="col-span-2">STATUS</div>
+      <div className="col-span-1">CURE DEADLINE</div>
+      <div className="col-span-1">UPDATED</div>
+      <div className="col-span-1 text-right">ACTIONS</div>
+    </div>
+  );
+
+  const renderEvictionRow = useCallback((eviction: Eviction) => {
+    const id = getEvictionId(eviction);
+    const step = getNextStep(eviction?.status);
+
+    return (
+      <div
+        key={id}
+        className="grid grid-cols-10 gap-2 px-4 py-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+        onClick={() => navigateToEviction(eviction)}
+      >
+        <div className="col-span-3">
+          <div className="text-sm font-medium text-gray-900">
+            {eviction?.title || "—"}
+          </div>
+          <div className="text-xs text-gray-500">
+            {eviction?.property_address || eviction?.leaseData?.property_address || "—"}
+          </div>
+        </div>
+
+        {/* <div className="col-span-2 text-sm text-gray-700">
+          {eviction?.base_lease_id || eviction?.leaseData?.lease_title || "—"}
+        </div> */}
+
+        <div className="col-span-2 text-sm text-gray-700">
+          {eviction?.reason_for_eviction || "—"}
+        </div>
+
+        <div className="col-span-2 text-sm text-gray-700">
+          {eviction?.status ? (
+            <span>
+              {eviction.status}{" "}
+              <span className="text-xs text-gray-500">(Step {step})</span>
+            </span>
+          ) : (
+            "—"
+          )}
+        </div>
+
+        <div className="col-span-1 text-sm text-gray-700">
+          {calculateCureDeadline(eviction)}
+        </div>
+
+        <div className="col-span-1 text-sm text-gray-700">
+          {formatDate(eviction?.updated_at)}
+        </div>
+
+        <div className="col-span-1 flex justify-end">
+          <div onClick={(e) => e.stopPropagation()}>
+            <ActionsDropdown
+              onDelete={() => openDeleteModal(id)}
+              showEdit={false}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }, [navigateToEviction, openDeleteModal]);
+
+  const renderTableContent = () => {
+    if (isLoadingEvictions) {
+      <LoadingOverlay visible/>
+    }
+
+    if (evictionsError) {
+      return <div className="px-4 py-6 text-sm text-red-600">{evictionsError}</div>;
+    }
+
+    if (filteredEvictions.length === 0) {
+      return <div className="px-4 py-6 text-sm text-center text-gray-500">No evictions found.</div>;
+    }
+
+    return filteredEvictions.map(renderEvictionRow);
   };
 
   return (
     <DashboardLayout>
-      <div className="p-6">
-        {/* Header */}
+      <div className="p-8">
         <div className="mb-6">
-          <h1 className="text-2xl font-semibold text-gray-900 mb-1">Evictions</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-lg font-semibold text-gray-900">Evictions</h1>
+          <p className="text-sm text-gray-600">
             Manage lease defaults and eviction proceedings
           </p>
         </div>
 
-        {/* Actions Bar */}
-        <div className="flex items-center justify-between mb-6">
-          {/* Search */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <div className="flex items-center gap-4 mb-4">
+          <div className="flex-1">
             <input
-              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by title, tenant, county..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
-          {/* Filter and Button */}
-          <div className="flex items-center gap-3 ml-4">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
-            >
-              <option>All Status</option>
-              <option>In Active Process</option>
-              <option>In Queue Pending</option>
-              <option>Unknown</option>
-            </select>
+          <select
+            value={selectedStatus}
+            onChange={(e) => setSelectedStatus(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-md bg-white"
+          >
+            {availableStatuses.map((status) => (
+              <option key={status} value={status}>
+                {status === FILTER_ALL ? "All Status" : status}
+              </option>
+            ))}
+          </select>
 
-            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">
-              + Register Default
-            </button>
-          </div>
+          <button
+            onClick={handleRegisterDefault}
+            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+          >
+            + Register Default
+          </button>
         </div>
 
-        {/* Table */}
-        <div className="bg-white rounded-lg border border-gray-200 overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b border-gray-200">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Title
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Base Lease
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Grounds
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Cure Deadline
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Updated
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {evictions.map((eviction) => (
-                <tr key={eviction.id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm font-medium text-gray-900">
-                      {eviction.title}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="text-sm text-gray-900">{eviction.baseLease}</div>
-                    <div className="text-xs text-gray-500">{eviction.baseLeaseAddress}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">{eviction.grounds}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span
-                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(
-                        eviction.status
-                      )}`}
-                    >
-                      {eviction.status}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">{eviction.cureDeadline}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-900">{eviction.updated}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right">
-                    <button className="text-gray-400 hover:text-gray-600">
-                      <MoreVertical className="w-5 h-5" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="bg-white border border-gray-200 rounded-lg overflow-visible">
+          {renderTableHeader()}
+          {renderTableContent()}
         </div>
+
+        <DeleteConfirmationModal
+          isOpen={isDeleteModalOpen}
+          onConfirm={handleDeleteConfirm}
+          onCancel={closeDeleteModal}
+          itemType="eviction"
+          isDeleting={isDeletingEviction}
+        />
       </div>
     </DashboardLayout>
   );
-}
+};
+
+export default EvictionsListPage;
