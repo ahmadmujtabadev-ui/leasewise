@@ -16,6 +16,10 @@ import {
   updatePetitionTextAsync,
   downloadPetitionAsync,
   uploadReceiptAsync,
+  rescheduleConstableAsync,
+  appealAsync,
+  submitEvictionStep6Async,
+  downloadWritAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
@@ -27,9 +31,13 @@ interface LoadingState {
   submitStep3: boolean;
   submitStep4: boolean;
   submitStep5: boolean;
+  submitStep6: boolean;
+  appeal: boolean;
+  rescheduleConstable: boolean;
   updatePetitionText: boolean;
   downloadPetition: boolean;
   uploadReceipt: boolean;
+  downloadWrit: boolean,
 }
 
 interface ErrorState {
@@ -41,15 +49,23 @@ interface ErrorState {
   submitStep3: string | null;
   submitStep4: string | null;
   submitStep5: string | null;
+  submitStep6: string | null;
+  appeal: string | null;
+  rescheduleConstable: string | null;
   updatePetitionText: string | null;
   downloadPetition: string | null;
   uploadReceipt: string | null;
+  downloadWrit: string,
+
 }
 
 interface PetitionState {
   petition_text: string | null;
   petition_html: string | null;
   petition_url: string | null;
+  appeal_petition_text?: string | null;
+  appeal_petition_html?: string | null;
+  appeal_petition_url?: string | null;
 }
 
 interface ReceiptState {
@@ -84,6 +100,11 @@ const initialState: EvictionState = {
     submitStep3: false,
     submitStep4: false,
     submitStep5: false,
+    downloadWrit: false,
+    submitStep6: false,
+    appeal: false,
+    rescheduleConstable: false,
+
     updatePetitionText: false,
     downloadPetition: false,
     uploadReceipt: false,
@@ -97,6 +118,10 @@ const initialState: EvictionState = {
     submitStep3: null,
     submitStep4: null,
     submitStep5: null,
+    downloadWrit: "",
+    submitStep6: null,
+    appeal: null,
+    rescheduleConstable: null,
     updatePetitionText: null,
     downloadPetition: null,
     uploadReceipt: null,
@@ -106,6 +131,10 @@ const initialState: EvictionState = {
     petition_text: null,
     petition_html: null,
     petition_url: null,
+
+    appeal_petition_text: null,
+    appeal_petition_html: null,
+    appeal_petition_url: null,
   },
   receipt: {
     hearing_date: null,
@@ -135,6 +164,9 @@ const evictionSlice = createSlice({
       state.petition = initialState.petition;
       state.receipt = initialState.receipt;
       state.error = initialState.error;
+    },
+    clearReceipt(state) {
+      state.receipt = initialState.receipt; // or {} depending on your initial structure
     },
     markEvictionCured: (state) => {
       if (state.currentEviction?.step_3_data) {
@@ -309,6 +341,7 @@ const evictionSlice = createSlice({
         }
 
         state.currentStep = 6;
+        state.receipt = initialState.receipt;
       })
       .addCase(submitEvictionStep5Async.rejected, (state, action) => {
         state.loading.submitStep5 = false;
@@ -374,7 +407,79 @@ const evictionSlice = createSlice({
       .addCase(uploadReceiptAsync.rejected, (state, action) => {
         state.loading.uploadReceipt = false;
         state.error.uploadReceipt = action.payload || 'Failed to upload receipt';
-      });
+      })
+      .addCase(submitEvictionStep6Async.pending, (state) => {
+        state.loading.submitStep6 = true;
+        state.error.submitStep6 = null;
+      })
+      .addCase(submitEvictionStep6Async.fulfilled, (state, action) => {
+        state.loading.submitStep6 = false;
+        state.currentEviction = action.payload.eviction;
+        state.currentStep = 7;
+      })
+      .addCase(submitEvictionStep6Async.rejected, (state, action) => {
+        state.loading.submitStep6 = false;
+        state.error.submitStep6 = action.payload || 'Failed to submit step 6';
+      })
+      .addCase(appealAsync.pending, (state) => {
+        state.loading.appeal = true;
+        state.error.appeal = null;
+      })
+      .addCase(appealAsync.fulfilled, (state, action) => {
+        state.loading.appeal = false;
+        state.currentEviction = action.payload.eviction;
+        if (action.payload.petition_url) {
+          state.petition.petition_url = action.payload.petition_url;
+        }
+        if (action.payload.appeal_petition_url) {
+          state.petition.appeal_petition_url = action.payload.appeal_petition_url;
+        }
+        if (action.payload.appeal_petition_html) {
+          state.petition.appeal_petition_html = action.payload.appeal_petition_html;
+        }
+        if (action.payload.appeal_petition_text) {
+          state.petition.appeal_petition_text = action.payload.appeal_petition_text;
+        }
+      })
+      .addCase(appealAsync.rejected, (state, action) => {
+        state.loading.appeal = false;
+        state.error.appeal = action.payload || 'Failed to generate appeal petition';
+      })
+      .addCase(rescheduleConstableAsync.pending, (state) => {
+        state.loading.rescheduleConstable = true;
+        state.error.rescheduleConstable = null;
+      })
+      .addCase(rescheduleConstableAsync.fulfilled, (state, action) => {
+        state.loading.rescheduleConstable = false;
+        state.currentEviction = action.payload.eviction;
+      })
+      .addCase(rescheduleConstableAsync.rejected, (state, action) => {
+        state.loading.rescheduleConstable = false;
+        state.error.rescheduleConstable = action.payload || 'Failed to reschedule constable lock-out';
+        state.currentStep = 8;
+      })
+      // Download Writ
+      .addCase(downloadWritAsync.pending, (state) => {
+        state.loading.downloadWrit = true;
+      })
+      .addCase(downloadWritAsync.fulfilled, (state, action) => {
+        state.loading.downloadWrit = false;
+
+        // if backend returned eviction update
+        if (action.payload.eviction) {
+          state.currentEviction = action.payload.eviction;
+        }
+
+        // store url (blob url or real url)
+        if (state.currentEviction && action.payload.writ_url) {
+          (state.currentEviction as any).writ_of_possession = action.payload.writ_url;
+        }
+      })
+      .addCase(downloadWritAsync.rejected, (state, action) => {
+        state.loading.downloadWrit = false;
+        state.error.downloadWrit = action.payload || "Failed to download writ";
+      })
+
   },
 });
 
@@ -382,6 +487,7 @@ export const {
   setCurrentStep,
   clearCurrentEviction,
   clearErrors,
+  clearReceipt,
   resetEvictionFlow,
   markEvictionCured,
 } = evictionSlice.actions;

@@ -13,7 +13,80 @@ import {
   UploadReceiptResponse,
   DeleteEvictionResponse,
   Step5Response,
+  RescheduleConstableResponse,
+  AppealResponse,
+  Step6Response,
+  HearingOutcome,
+  DownloadWritResponse,
 } from "./endpoints";
+
+
+export type MonthsInDefected = Record<string, number>;
+
+// -----------------------------
+// NEW: APPEAL (Petition generation)
+// -----------------------------
+export interface AppealPayload {
+  eviction_id: string;
+  judgment_date: string; // ISO datetime
+  hearing_outcome: "Judgment for Landlord" | "Judgment for Tenant";
+  court_venue?: string; // required when appealing (backend will validate)
+}
+
+export interface SubmitStep1Payload {
+  title: string;
+  juridiction: string;
+  county: string;
+  eviction_reason: string;
+  event_date: string;
+
+  addition_notes?: string;
+  base_lease_id?: string;
+
+  lease_file?: File;
+  supporting_documents?: File[];
+
+  // NEW
+  months_in_defected?: MonthsInDefected;
+}
+
+export interface SubmitStep2Payload {
+  eviction_id: string;
+  tenant_email?: string;
+  tenant_name?: string;
+  landlord_name?: string;
+  landlord_email?: string;
+  property_address?: string;
+  service_address?: string;
+  delivery_method: string;
+  proof_of_service: File;
+  rent_a_mailbox?: boolean;
+  days?: number;
+  court_venue?: string;
+  verify_tel_court_number?: boolean;
+  verify_court_vanue?: boolean;
+  date?: string;
+}
+
+export interface SubmitStep5Payload {
+  eviction_id: string;
+  hearing_date: string;
+  hearing_time: string;
+  case_number: string;
+  confirm_hearing_date: boolean;
+  confirm_hearing_time: boolean;
+  confirm_case_number: boolean;
+}
+
+export interface UploadReceiptPayload {
+  eviction_id: string;
+  Upload_fill_receipt: File;
+}
+
+// payload
+export interface DownloadWritPayload {
+  eviction_id: string;
+}
 
 const setAuthToken = () => {
   const token = `${ls.get("access_token", { decrypt: true })}`;
@@ -52,7 +125,7 @@ export const getEvictionByIdAsync = createAsyncThunk<
       return rejectWithValue(response?.message || "Failed to fetch eviction");
     }
 
-    return response.data;
+    return response.data.evictions;
   } catch (error: any) {
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to fetch eviction");
   }
@@ -76,18 +149,6 @@ export const deleteEvictionAsync = createAsyncThunk<
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to delete eviction");
   }
 });
-
-export interface SubmitStep1Payload {
-  title: string;
-  juridiction: string;
-  county: string;
-  eviction_reason: string;
-  event_date: string;
-  addition_notes?: string;
-  base_lease_id?: string;
-  lease_file?: File;
-  supporting_documents?: File[];
-}
 
 export const submitEvictionStep1Async = createAsyncThunk<
   Eviction,
@@ -114,6 +175,10 @@ export const submitEvictionStep1Async = createAsyncThunk<
       });
     }
 
+    if (payload.months_in_defected && Object.keys(payload.months_in_defected).length) {
+      formData.append("months_in_defected", JSON.stringify(payload.months_in_defected));
+    }
+
     const response: EvictionResponse = await evictionService.submitStep1(formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
@@ -127,24 +192,6 @@ export const submitEvictionStep1Async = createAsyncThunk<
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 1");
   }
 });
-
-export interface SubmitStep2Payload {
-  eviction_id: string;
-  tenant_email?: string;
-  tenant_name?: string;
-  landlord_name?: string;
-  landlord_email?: string;
-  property_address?: string;
-  service_address?: string;
-  delivery_method: string;
-  proof_of_service: File;
-  rent_a_mailbox?: boolean;
-  days?: number;
-  court_venue?: string;
-  verify_tel_court_number?: boolean;
-  verify_court_vanue?: boolean;
-  date?: string;
-}
 
 export const submitEvictionStep2Async = createAsyncThunk<
   Eviction,
@@ -309,11 +356,6 @@ export const downloadPetitionAsync = createAsyncThunk<
   }
 });
 
-export interface UploadReceiptPayload {
-  eviction_id: string;
-  Upload_fill_receipt: File;
-}
-
 export const uploadReceiptAsync = createAsyncThunk<
   { eviction_id: string; eviction: Eviction },
   UploadReceiptPayload,
@@ -339,17 +381,6 @@ export const uploadReceiptAsync = createAsyncThunk<
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to upload receipt");
   }
 });
-
-
-export interface SubmitStep5Payload {
-  eviction_id: string;
-  hearing_date: string;
-  hearing_time: string;
-  case_number: string;
-  confirm_hearing_date: boolean;
-  confirm_hearing_time: boolean;
-  confirm_case_number: boolean;
-}
 
 export const submitEvictionStep5Async = createAsyncThunk<
   { eviction_id: string; eviction: Eviction },
@@ -380,5 +411,175 @@ export const submitEvictionStep5Async = createAsyncThunk<
     return response.data;
   } catch (error: any) {
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 5");
+  }
+});
+
+// -----------------------------
+// NEW: SUBMIT STEP 6 (Hearing Judgment)
+// -----------------------------
+export interface SubmitStep6Payload {
+  eviction_id: string;
+  hearing_outcome: HearingOutcome;
+  judgment_date: string; // ISO datetime `YYYY-MM-DDTHH:MM:SS`
+}
+
+export const submitEvictionStep6Async = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  SubmitStep6Payload,
+  { rejectValue: string }
+>("eviction/submitStep6", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("hearing_outcome", payload.hearing_outcome);
+    formData.append("judgment_date", payload.judgment_date);
+
+    const response: Step6Response = await evictionService.submitStep6(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to submit step 6");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to submit step 6"
+    );
+  }
+});
+
+export const appealAsync = createAsyncThunk<
+  {
+    eviction_id: string;
+    eviction: Eviction;
+    petition_url?: string;
+    appeal_petition_url?: string;
+    appeal_petition_html?: string;
+    appeal_petition_text?: string;
+  },
+  AppealPayload,
+  { rejectValue: string }
+>("eviction/appeal", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("judgment_date", payload.judgment_date);
+    formData.append("hearing_outcome", payload.hearing_outcome);
+    if (payload.court_venue) formData.append("court_venue", payload.court_venue);
+
+    const response: AppealResponse = await evictionService.appeal(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to generate appeal petition");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to generate appeal petition"
+    );
+  }
+});
+
+// -----------------------------
+// NEW: RESCHEDULE CONSTABLE LOCK-OUT
+// -----------------------------
+export interface RescheduleConstablePayload {
+  eviction_id: string;
+  lock_out_date: string; // YYYY-MM-DD
+  lock_out_time: string; // HH:MM:SS
+  confirm_date: boolean; // true
+  confirm_time: boolean; // true
+}
+
+export const rescheduleConstableAsync = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  RescheduleConstablePayload,
+  { rejectValue: string }
+>("eviction/rescheduleConstable", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("lock_out_date", payload.lock_out_date);
+    formData.append("lock_out_time", payload.lock_out_time);
+    formData.append("confirm_date", String(payload.confirm_date));
+    formData.append("confirm_time", String(payload.confirm_time));
+
+    const response: RescheduleConstableResponse = await evictionService.rescheduleConstable(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to reschedule constable lock-out");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to reschedule constable lock-out"
+    );
+  }
+});
+
+export const downloadWritAsync = createAsyncThunk<
+  { eviction_id: string; writ_url?: string; eviction?: Eviction },
+  DownloadWritPayload,
+  { rejectValue: string }
+>("eviction/downloadWrit", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+
+    const resp: any = await evictionService.downloadWrit(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+      responseType: "blob", 
+    });
+
+    const maybeBlob = resp instanceof Blob ? resp : resp?.data instanceof Blob ? resp.data : null;
+console.log(maybeBlob)
+    if (maybeBlob) {
+      const url = window.URL.createObjectURL(maybeBlob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `writ_of_possession_${payload.eviction_id}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return { eviction_id: payload.eviction_id, writ_url: url };
+    }
+
+    const json: DownloadWritResponse = resp;
+
+    if (!json?.success || json?.status === 400) {
+      return rejectWithValue(json?.message || "Failed to download writ");
+    }
+
+    return {
+      eviction_id: json.data?.eviction_id || payload.eviction_id,
+      writ_url: json.data?.evictions.writ_of_possession,
+      eviction: json.data?.eviction,
+    };
+  } catch (error: any) {
+    try {
+      const blob = error?.response?.data;
+      if (blob instanceof Blob) {
+        const txt = await blob.text();
+        const parsed = JSON.parse(txt);
+        return rejectWithValue(parsed?.message || "Failed to download writ");
+      }
+    } catch { }
+
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to download writ"
+    );
   }
 });

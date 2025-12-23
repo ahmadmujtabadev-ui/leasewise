@@ -37,7 +37,6 @@ const onlyDate = (v?: string | null) => {
 
 const onlyTime = (v?: string | null) => {
     if (!v) return "";
-    // if already HH:mm or HH:mm:ss
     if (/^\d{2}:\d{2}(:\d{2})?$/.test(v)) return v.slice(0, 5);
     const d = new Date(v);
     if (Number.isNaN(d.getTime())) return "";
@@ -49,27 +48,19 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onB
     const dispatch = useAppDispatch();
 
     const { currentEviction, receipt, loading, error } = useAppSelector((s) => s.eviction);
-
-    // prefer currentEviction id, fallback to route param
     const evictionId = useMemo(() => {
         const fromStore = getEvictionId(currentEviction as EvictionIdSource | null);
         return fromStore || getParam(router.query.eviction_id);
     }, [currentEviction, router.query.eviction_id]);
 
-    // receipt upload
     const [file, setFile] = useState<File | null>(null);
-
-    // hearing details (from API receipt response)
     const [hearingDate, setHearingDate] = useState<string>("");
     const [hearingTime, setHearingTime] = useState<string>("");
     const [caseNumber, setCaseNumber] = useState<string>("");
-
-    // confirmations
     const [confirmHearingDate, setConfirmHearingDate] = useState<boolean>(false);
     const [confirmHearingTime, setConfirmHearingTime] = useState<boolean>(false);
     const [confirmCaseNumber, setConfirmCaseNumber] = useState<boolean>(false);
 
-    // sync local fields when receipt in slice updates
     useEffect(() => {
         setHearingDate(onlyDate(receipt?.hearing_date));
         setHearingTime(onlyTime(receipt?.hearing_time));
@@ -110,7 +101,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onB
     };
 
     const handleSubmitStep5 = async () => {
-        // require receipt-populated values
         if (!hearingDate || !hearingTime || !caseNumber) {
             Toast.fire("Please upload receipt to get hearing details");
             return;
@@ -131,8 +121,8 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onB
             await dispatch(
                 submitEvictionStep5Async({
                     eviction_id: evictionId,
-                    hearing_date: hearingDate, // YYYY-MM-DD
-                    hearing_time: hearingTime, // HH:mm
+                    hearing_date: hearingDate, 
+                    hearing_time: hearingTime, 
                     case_number: caseNumber,
                     confirm_hearing_date: confirmHearingDate,
                     confirm_hearing_time: confirmHearingTime,
@@ -141,6 +131,9 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onB
             ).unwrap();
 
             Toast.fire("Step 5 completed successfully!");
+            setCaseNumber("")
+            setHearingDate("")
+            setHearingTime("")
             onNext();
         } catch (err: any) {
             Toast.fire(err || "Failed to complete step 5");

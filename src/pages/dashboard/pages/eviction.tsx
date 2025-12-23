@@ -156,7 +156,6 @@ const EvictionsListPage: React.FC = () => {
     <div className="grid grid-cols-10 gap-2 px-6 py-3 text-xs font-semibold text-gray-500 border-b border-gray-200">
       <div className="col-span-3">TITLE</div>
       <div className="col-span-2">BASE LEASE</div>
-      {/* <div className="col-span-2">GROUNDS</div> */}
       <div className="col-span-2">STATUS</div>
       <div className="col-span-1">CURE DEADLINE</div>
       <div className="col-span-1">UPDATED</div>
@@ -182,11 +181,7 @@ const EvictionsListPage: React.FC = () => {
             {eviction?.property_address || eviction?.leaseData?.property_address || "—"}
           </div>
         </div>
-
-        {/* <div className="col-span-2 text-sm text-gray-700">
-          {eviction?.base_lease_id || eviction?.leaseData?.lease_title || "—"}
-        </div> */}
-
+        
         <div className="col-span-2 text-sm text-gray-700">
           {eviction?.reason_for_eviction || "—"}
         </div>

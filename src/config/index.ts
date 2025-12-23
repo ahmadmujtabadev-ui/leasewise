@@ -28,13 +28,11 @@ API_ENDPOINT:  "https://api.fairleases.com",
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://cfac5bde984a.ngrok-free.app",  
+  API_ENDPOINT:"https://e625bcf1cbad.ngrok-free.app",  
   API_TIMEOUT: 30000,
   MAX_RETRIES: 1,
   DEBUG: false,
 };
-
-// Pa$$w0rd!
 
 const stage = process.env.NEXT_PUBLIC_STAGE;
 const validStages = ['local', 'dev', 'stag', 'prod'];
@@ -50,12 +48,10 @@ const config: ConfigType = {
      prod),
 };
 
-// Add runtime validation
 if (!config.API_ENDPOINT) {
   throw new Error('API_ENDPOINT is not configured');
 }
 
-// Log current environment (only in development)
 if (process.env.NODE_ENV === 'development') {
   console.log(`🔧 Running in ${stage || 'prod'} mode`);
   console.log(`🌐 API Endpoint: ${config.API_ENDPOINT}`);
@@ -63,5 +59,4 @@ if (process.env.NODE_ENV === 'development') {
 
 export default config;
 
-// Export individual config values for easier testing
-export const { API_ENDPOINT, API_TIMEOUT, MAX_RETRIES, DEBUG } = config;
+export const { API_ENDPOINT, API_TIMEOUT, MAX_RETRIES, DEBUG } = config;  

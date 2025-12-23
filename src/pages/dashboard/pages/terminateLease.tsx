@@ -495,7 +495,7 @@ const leaseArray: LeaseItem[] = useMemo(() => extractLeaseArray(leases), [leases
                                     {isSubmitting ? (
                                         <>
                                             <Loader2 className="h-4 w-4 animate-spin" />
-                                            <span>Processing...</span>
+                                            <span><LoadingOverlay/></span>
                                         </>
                                     ) : (
                                         <>

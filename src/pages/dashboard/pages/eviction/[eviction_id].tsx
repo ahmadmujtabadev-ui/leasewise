@@ -3,10 +3,6 @@
 import React, { useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import { EvictionStepper } from "@/components/dashboard/eviction/evictionStepper";
-import {
-  Step6HearingJudgment,
-  Step7PostJudgment,
-} from "@/components/dashboard/eviction/PlaceholderSteps";
 import { Step1IntakeEligibility } from "@/components/dashboard/eviction/Step1IntakeEligibilty";
 import { Step2NoticeToVacate } from "@/components/dashboard/eviction/Step2NoticeToVocate";
 import { Step3CureVacateTimer } from "@/components/dashboard/eviction/Step3CureVocateTimer";
@@ -15,12 +11,15 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { setCurrentStep } from "@/redux/slices/evictionSlice";
 import { DashboardLayout } from "@/components/layouts";
 import Step5FileCaseService from "@/components/dashboard/eviction/Step5FileCaseService";
+import Step6HearingJudgment from "@/components/dashboard/eviction/Step6HearningJugdement";
+import Step7PostJudgment from "@/components/dashboard/eviction/Step7PostJugdement";
+import Step8Reviews from "@/components/dashboard/eviction/Step8Reviews";
 
 const parseStep = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
   const n = Number(raw);
   if (!Number.isFinite(n)) return 1;
-  return Math.min(7, Math.max(1, n));
+  return Math.min(8, Math.max(1, n));
 };
 
 const getParam = (v: unknown) => {
@@ -46,7 +45,7 @@ const EvictionFlowSlugPage: React.FC = () => {
   };
 
   const handleNext = () => {
-    if (currentStep < 7) goStep(currentStep + 1);
+    if (currentStep < 8) goStep(currentStep + 1);
   };
 
   const handleBack = () => {
@@ -68,7 +67,9 @@ const EvictionFlowSlugPage: React.FC = () => {
       case 6:
         return <Step6HearingJudgment onNext={handleNext} onBack={handleBack} />;
       case 7:
-        return <Step7PostJudgment onNext={handleNext} onBack={handleBack} />;
+        return <Step7PostJudgment  onNext={handleNext} onBack={handleBack} />;
+      case 8:
+        return <Step8Reviews onBack={handleBack} />;
       default:
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
     }

@@ -14,24 +14,34 @@ export enum DeliveryMethod {
   POSTING_ON_DOOR = "Posting on Door",
 }
 
+export interface DownloadWritResponse {
+  success: boolean;
+  status?: number;
+  data?: {
+    eviction_id: string;
+    writ_of_possession?: string; // URL if backend returns URL
+    eviction?: any;
+  };
+  message?: string;
+}
+
 export enum FilingMethod {
   E_FILE = "E-File",
   IN_PERSON = "In-person",
   FAIR = "Fair",
 }
 
-export interface Step5Response {
-  success: boolean;
-  status?: number;
-  data: {
-    eviction_id: string;
-    eviction: Eviction;
-  };
-  message?: string;
-}
+export type HearingOutcome =
+  | "Judgment for Landlord"
+  | "Judgment for Tenant"
+  | "Case Dismissed"
+  | "Stipulation";
 
 export interface Eviction {
-  id: string;
+  // backend returns _id, some screens use id — keep both safe
+  id?: string;
+  _id?: string;
+  evictions: any,
   title: string;
   juridiction: string;
   county: string;
@@ -42,15 +52,34 @@ export interface Eviction {
   created_at?: string;
   updated_at?: string;
   status?: string;
+
   step_1_data?: Step1Data;
   step_2_data?: Step2Data;
   step_3_data?: Step3Data;
+
   petition_text?: string;
   petition_html?: string;
   petition_url?: string;
+
+  // receipt fields
   hearing_date?: string;
   hearing_time?: string;
   case_number?: string;
+
+  // NEW: step 6 (hearing judgment)
+  hearing_outcome?: HearingOutcome | string;
+  judgment_date?: string;
+
+  // NEW: post-judgment / constable lock-out
+  lock_out_date?: string;
+  lock_out_time?: string;
+  confirm_date?: boolean;
+  confirm_time?: boolean;
+
+  // optional: backend may return appeal docs/urls
+  appeal_petition_url?: string;
+  appeal_petition_html?: string;
+  appeal_petition_text?: string;
 }
 
 export interface Step1Data {
@@ -91,7 +120,8 @@ export interface Step3Data {
 export interface EvictionListResponse {
   success: boolean;
   status?: number;
-  data: Eviction[];
+  // your API is returning data.evictions in some places
+  data: any;
   message?: string;
 }
 
@@ -115,6 +145,57 @@ export interface Step3Response {
 }
 
 export interface Step4Response {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+  };
+  message?: string;
+}
+
+export interface Step5Response {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+  };
+  message?: string;
+}
+
+/** NEW: Step 6 response */
+export interface Step6Response {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+  };
+  message?: string;
+}
+
+/** NEW: Appeal response (petition generation) */
+export interface AppealResponse {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+
+    // in case backend returns a direct url
+    petition_url?: string;
+
+    // or appeal-specific fields
+    appeal_petition_url?: string;
+    appeal_petition_html?: string;
+    appeal_petition_text?: string;
+  };
+  message?: string;
+}
+
+/** NEW: Reschedule constable response */
+export interface RescheduleConstableResponse {
   success: boolean;
   status?: number;
   data: {
@@ -185,6 +266,9 @@ class EvictionService extends HttpService {
   submitStep4 = (formData: FormData, options = {}): Promise<Step4Response> =>
     this.post(`/${this.prefix}/submit_step_4`, formData, options);
 
+  submitStep5 = (formData: FormData, options = {}): Promise<Step5Response> =>
+    this.post(`/${this.prefix}/submit_step_5`, formData, options);
+
   updatePetitionText = (formData: FormData, options = {}): Promise<PetitionUpdateResponse> =>
     this.post(`/${this.prefix}/update_petition_text`, formData, options);
 
@@ -193,8 +277,22 @@ class EvictionService extends HttpService {
 
   uploadReceipt = (formData: FormData, options = {}): Promise<UploadReceiptResponse> =>
     this.post(`/${this.prefix}/upload_receipt`, formData, options);
-  submitStep5 = (formData: FormData, options = {}): Promise<Step5Response> =>
-    this.post(`/${this.prefix}/submit_step_5`, formData, options);
+
+  // ==========================
+  // NEW ENDPOINTS
+  // ==========================
+
+  submitStep6 = (formData: FormData, options = {}): Promise<Step6Response> =>
+    this.post(`/${this.prefix}/submit_step_6`, formData, options);
+
+  appeal = (formData: FormData, options = {}): Promise<AppealResponse> =>
+    this.post(`/${this.prefix}/appeal`, formData, options);
+
+  rescheduleConstable = (formData: FormData, options = {}): Promise<RescheduleConstableResponse> =>
+    this.post(`/${this.prefix}/reschedule_constable`, formData, options);
+  // inside EvictionService class add:
+  downloadWrit = (formData: FormData, options = {}): Promise<any> =>
+    this.post(`/${this.prefix}/download_writs`, formData, options);
 }
 
 export const evictionService = new EvictionService();

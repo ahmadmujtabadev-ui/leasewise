@@ -4,7 +4,6 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getEvictionByIdAsync, submitEvictionStep3Async } from "@/services/evicton/asyncthunk";
 import { markEvictionCured } from "@/redux/slices/evictionSlice";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-import { DashboardLayout } from "@/components/layouts";
 
 interface Step3CureVacateTimerProps {
   onNext: () => void;
@@ -39,13 +38,6 @@ const addDays = (iso: string, days: number) => {
   const end = new Date(base);
   end.setDate(end.getDate() + days);
   return end;
-};
-
-const computeRemainingDays = (end: Date) => {
-  const today = new Date();
-  const diffTime = end.getTime() - today.getTime();
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return Math.max(0, diffDays);
 };
 
 const pickEviction = (raw: unknown): EvictionApi | null => {

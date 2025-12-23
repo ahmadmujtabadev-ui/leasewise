@@ -63,27 +63,3 @@ const PlaceholderStep: React.FC<PlaceholderStepProps> = ({
     </div>
   );
 };
-
-// export const Step5FileCaseService: React.FC<Omit<PlaceholderStepProps, 'title' | 'description'>> = (props) => (
-//   <PlaceholderStep
-//     title="File Case & Service"
-//     description="File the eviction case and serve legal documents"
-//     {...props}
-//   />
-// );
-
-export const Step6HearingJudgment: React.FC<Omit<PlaceholderStepProps, 'title' | 'description'>> = (props) => (
-  <PlaceholderStep
-    title="Hearing & Judgment"
-    description="Attend court hearing and receive judgment"
-    {...props}
-  />
-);
-
-export const Step7PostJudgment: React.FC<Omit<PlaceholderStepProps, 'title' | 'description'>> = (props) => (
-  <PlaceholderStep
-    title="Post-Judgment"
-    description="Execute judgment and complete eviction process"
-    {...props}
-  />
-);
