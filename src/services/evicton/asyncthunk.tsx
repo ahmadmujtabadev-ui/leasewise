@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
 import { HttpService } from "../index";
@@ -17,7 +19,6 @@ import {
   AppealResponse,
   Step6Response,
   HearingOutcome,
-  DownloadWritResponse,
 } from "./endpoints";
 
 
@@ -81,6 +82,11 @@ export interface SubmitStep5Payload {
 export interface UploadReceiptPayload {
   eviction_id: string;
   Upload_fill_receipt: File;
+}
+
+export interface UploadWritPayload {
+  eviction_id: string;
+  writ_of_possession: File;
 }
 
 // payload
@@ -382,6 +388,33 @@ export const uploadReceiptAsync = createAsyncThunk<
   }
 });
 
+export const uploadPossessionAsync = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  UploadWritPayload,
+  { rejectValue: string }
+>("eviction/uploadpossession", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("writ", payload.writ_of_possession);
+
+    const response: UploadReceiptResponse = await evictionService.uploadPossession(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to upload receipt");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to upload receipt");
+  }
+});
+
+
 export const submitEvictionStep5Async = createAsyncThunk<
   { eviction_id: string; eviction: Eviction },
   SubmitStep5Payload,
@@ -474,7 +507,7 @@ export const appealAsync = createAsyncThunk<
     const response: AppealResponse = await evictionService.appeal(formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-
+    console.log("response 477", response)
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to generate appeal petition");
     }
@@ -528,58 +561,58 @@ export const rescheduleConstableAsync = createAsyncThunk<
   }
 });
 
-export const downloadWritAsync = createAsyncThunk<
-  { eviction_id: string; writ_url?: string; eviction?: Eviction },
-  DownloadWritPayload,
-  { rejectValue: string }
->("eviction/downloadWrit", async (payload, { rejectWithValue }) => {
-  try {
-    setAuthToken();
+// export const downloadWritAsync = createAsyncThunk<
+//   { eviction_id: string; writ_url?: string; eviction?: Eviction },
+//   DownloadWritPayload,
+//   { rejectValue: string }
+// >("eviction/downloadWrit", async (payload, { rejectWithValue }) => {
+//   try {
+//     setAuthToken();
 
-    const formData = new FormData();
-    formData.append("eviction_id", payload.eviction_id);
+//     const formData = new FormData();
+//     formData.append("eviction_id", payload.eviction_id);
 
-    const resp: any = await evictionService.downloadWrit(formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-      responseType: "blob", 
-    });
+//     const resp: any = await evictionService.downloadWrit(formData, {
+//       headers: { "Content-Type": "multipart/form-data" },
+//       responseType: "blob",
+//     });
 
-    const maybeBlob = resp instanceof Blob ? resp : resp?.data instanceof Blob ? resp.data : null;
-console.log(maybeBlob)
-    if (maybeBlob) {
-      const url = window.URL.createObjectURL(maybeBlob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `writ_of_possession_${payload.eviction_id}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      return { eviction_id: payload.eviction_id, writ_url: url };
-    }
+//     const maybeBlob = resp instanceof Blob ? resp : resp?.data instanceof Blob ? resp.data : null;
+//     console.log(maybeBlob)
+//     if (maybeBlob) {
+//       const url = window.URL.createObjectURL(maybeBlob);
+//       const a = document.createElement("a");
+//       a.href = url;
+//       a.download = `writ_of_possession_${payload.eviction_id}.pdf`;
+//       document.body.appendChild(a);
+//       a.click();
+//       a.remove();
+//       return { eviction_id: payload.eviction_id, writ_url: url };
+//     }
 
-    const json: DownloadWritResponse = resp;
+//     const json: DownloadWritResponse = resp;
 
-    if (!json?.success || json?.status === 400) {
-      return rejectWithValue(json?.message || "Failed to download writ");
-    }
+//     if (!json?.success || json?.status === 400) {
+//       return rejectWithValue(json?.message || "Failed to download writ");
+//     }
 
-    return {
-      eviction_id: json.data?.eviction_id || payload.eviction_id,
-      writ_url: json.data?.evictions.writ_of_possession,
-      eviction: json.data?.eviction,
-    };
-  } catch (error: any) {
-    try {
-      const blob = error?.response?.data;
-      if (blob instanceof Blob) {
-        const txt = await blob.text();
-        const parsed = JSON.parse(txt);
-        return rejectWithValue(parsed?.message || "Failed to download writ");
-      }
-    } catch { }
+//     return {
+//       eviction_id: json.data?.eviction_id || payload.eviction_id,
+//       writ_url: json.data?.evictions.writ_of_possession,
+//       eviction: json.data?.eviction,
+//     };
+//   } catch (error: any) {
+//     try {
+//       const blob = error?.response?.data;
+//       if (blob instanceof Blob) {
+//         const txt = await blob.text();
+//         const parsed = JSON.parse(txt);
+//         return rejectWithValue(parsed?.message || "Failed to download writ");
+//       }
+//     } catch { }
 
-    return rejectWithValue(
-      error?.response?.data?.message || error?.message || "Failed to download writ"
-    );
-  }
-});
+//     return rejectWithValue(
+//       error?.response?.data?.message || error?.message || "Failed to download writ"
+//     );
+//   }
+// });

@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // pages/eviction/index.tsx
 
 import React, { useEffect, useMemo } from "react";
@@ -42,7 +44,7 @@ const EvictionFlowPage: React.FC = () => {
   const goToSlugStep = (step: number) => {
     const id = getEvictionId();
     if (!id) return;
-    router.push(`/dashboard/pages/eviction/${id}?step=${step}`);
+    router.push(`/dashboard/pages/eviction/?step=${step}`);
   };
 
   const handleNext = () => {

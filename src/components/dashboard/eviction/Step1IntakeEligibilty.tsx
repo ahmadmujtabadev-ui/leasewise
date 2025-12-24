@@ -1,7 +1,12 @@
-import { LoadingOverlay } from '@/components/loaders/overlayloader';
-import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
-import { submitEvictionStep1Async } from '@/services/evicton/asyncthunk';
-import { EvictionReason } from '@/services/evicton/endpoints';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+// components/dashboard/eviction/Step1IntakeEligibility.tsx
+
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { submitEvictionStep1Async } from "@/services/evicton/asyncthunk";
+import { EvictionReason } from "@/services/evicton/endpoints";
+import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
 import React, {
   useState,
   ChangeEvent,
@@ -9,14 +14,21 @@ import React, {
   DragEvent,
   useEffect,
   useRef,
-} from 'react';
+  useMemo,
+} from "react";
+
+type LeaseOption = {
+  lease_id: string;
+  lease_title: string;
+};
 
 interface Step1IntakeEligibilityProps {
   onNext: () => void;
   onBack: () => void;
+  leases?: LeaseOption[];
 }
 
-interface FormData {
+type Step1FormData = {
   title: string;
   juridiction: string;
   county: string;
@@ -24,7 +36,7 @@ interface FormData {
   event_date: string;
   addition_notes: string;
   base_lease_id: string;
-}
+};
 
 interface EvictionState {
   loading: {
@@ -35,24 +47,74 @@ interface EvictionState {
   };
 }
 
-const ALLOWED_LEASE_TYPES = '.pdf,.doc,.docx';
-const ALLOWED_SUPPORTING_TYPES = '.pdf,.doc,.docx,.jpg,.png';
+const ALLOWED_LEASE_TYPES = ".pdf,.doc,.docx";
+const ALLOWED_SUPPORTING_TYPES = ".pdf,.doc,.docx,.jpg,.png";
 
 type MonthRentRow = { month: string; rent: string };
 
+type SupportingDocItem = {
+  id: string; // stable key per original file
+  file: File; // original file
+  title: string; // user entered
+};
+
 const MONTH_OPTIONS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
 ];
 
-// Helper: merge files (append) + dedupe
-const mergeFiles = (prev: File[], next: File[]) => {
-  const map = new Map<string, File>();
+const keyOfFile = (f: File) => `${f.name}_${f.size}_${f.lastModified}`;
 
-  const keyOf = (f: File) => `${f.name}_${f.size}_${f.lastModified}`;
+const stripExt = (name: string) => {
+  const idx = name.lastIndexOf(".");
+  return idx > 0 ? name.slice(0, idx) : name;
+};
 
-  prev.forEach((f) => map.set(keyOf(f), f));
-  next.forEach((f) => map.set(keyOf(f), f));
+const getExt = (name: string) => {
+  const idx = name.lastIndexOf(".");
+  if (idx < 0) return "";
+  return name.slice(idx + 1).trim();
+};
+
+const sanitizeTitle = (title: string) => {
+  // keep it filename-safe (basic)
+  return title
+    .replace(/[\/\\:*?"<>|]/g, "") // windows-illegal chars
+    .replace(/\s+/g, " ")
+    .trim();
+};
+
+const renameFileWithTitle = (file: File, title: string) => {
+  const safeTitle = sanitizeTitle(title) || stripExt(file.name);
+  const ext = getExt(file.name);
+  const newName = ext ? `${safeTitle}.${ext}` : safeTitle;
+
+  return new File([file], newName, {
+    type: file.type,
+    lastModified: file.lastModified,
+  });
+};
+
+const mergeSupportingItems = (prev: SupportingDocItem[], nextFiles: File[]) => {
+  const map = new Map<string, SupportingDocItem>();
+  prev.forEach((it) => map.set(it.id, it));
+
+  nextFiles.forEach((f) => {
+    const id = keyOfFile(f);
+    if (!map.has(id)) {
+      map.set(id, { id, file: f, title: stripExt(f.name) });
+    }
+  });
 
   return Array.from(map.values());
 };
@@ -64,34 +126,42 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   const dispatch = useAppDispatch();
   const loading = useAppSelector((state) => (state.eviction as EvictionState).loading);
   const error = useAppSelector((state) => (state.eviction as EvictionState).error);
-
-  const [formData, setFormData] = useState<FormData>({
-    title: '',
-    juridiction: '',
-    county: '',
-    eviction_reason: '',
-    event_date: '',
-    addition_notes: '',
-    base_lease_id: '',
+  const { leaseList } = useAppSelector((s) => s.lease);
+  const leases: any[] = leaseList?.my_lease ?? [];
+  
+  const [formData, setFormData] = useState<Step1FormData>({
+    title: "",
+    juridiction: "",
+    county: "",
+    eviction_reason: "",
+    event_date: "",
+    addition_notes: "",
+    base_lease_id: "",
   });
 
   const [leaseFile, setLeaseFile] = useState<File | null>(null);
 
-  // Supporting docs: LIST
-  const [supportingDocs, setSupportingDocs] = useState<File[]>([]);
+  // ✅ Supporting docs with titles
+  const [supportingDocs, setSupportingDocs] = useState<SupportingDocItem[]>([]);
   const supportingInputRef = useRef<HTMLInputElement | null>(null);
 
   const [showNotEligible, setShowNotEligible] = useState(false);
   const [isDraggingLease, setIsDraggingLease] = useState(false);
   const [isDraggingSupporting, setIsDraggingSupporting] = useState(false);
 
-  // Months/rent state
+  const [monthsError, setMonthsError] = useState<string | null>(null);
+  const [leaseSourceError, setLeaseSourceError] = useState<string | null>(null);
+
   const requiresMonthsInDefected =
     formData.eviction_reason === EvictionReason.NON_PAYMENT ||
     formData.eviction_reason === EvictionReason.HOLDOVER_TENANT;
 
   const [monthsRows, setMonthsRows] = useState<MonthRentRow[]>([]);
-  const [monthsError, setMonthsError] = useState<string | null>(null);
+
+  useEffect(() => {
+        dispatch(getUserLeasesAsync());
+      
+    }, [dispatch]);
 
   useEffect(() => {
     if (!requiresMonthsInDefected) {
@@ -99,27 +169,36 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       setMonthsError(null);
       return;
     }
-
-    setMonthsRows((prev) => (prev.length ? prev : [{ month: '', rent: '' }]));
+    setMonthsRows((prev) => (prev.length ? prev : [{ month: "", rent: "" }]));
     setMonthsError(null);
   }, [requiresMonthsInDefected]);
 
+  const selectedLease = useMemo(() => {
+    if (!formData.base_lease_id) return null;
+    return leases.find((l) => l.lease_id === formData.base_lease_id) || null;
+  }, [leases, formData.base_lease_id]);
+
+  const handleBaseLeaseSelect = useCallback((leaseId: string) => {
+    setFormData((prev) => ({ ...prev, base_lease_id: leaseId }));
+    setLeaseSourceError(null);
+    if (leaseId) setLeaseFile(null);
+  }, []);
+
+  const clearBaseLease = useCallback(() => {
+    setFormData((prev) => ({ ...prev, base_lease_id: "" }));
+  }, []);
+
   const addMonthRow = useCallback(() => {
-    setMonthsRows((prev) => [...prev, { month: '', rent: '' }]);
+    setMonthsRows((prev) => [...prev, { month: "", rent: "" }]);
   }, []);
 
   const removeMonthRow = useCallback((index: number) => {
     setMonthsRows((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
-  const updateMonthRow = useCallback(
-    (index: number, key: keyof MonthRentRow, value: string) => {
-      setMonthsRows((prev) =>
-        prev.map((row, i) => (i === index ? { ...row, [key]: value } : row))
-      );
-    },
-    []
-  );
+  const updateMonthRow = useCallback((index: number, key: keyof MonthRentRow, value: string) => {
+    setMonthsRows((prev) => prev.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
+  }, []);
 
   const handleInputChange = useCallback(
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -129,43 +208,56 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     []
   );
 
-  const handleLeaseFileChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setLeaseFile(e.target.files[0]);
-      // allow re-selecting same file later
-      e.target.value = '';
-    }
-  }, []);
+  const handleLeaseFileChange = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      if (formData.base_lease_id) return;
+      if (e.target.files && e.target.files[0]) {
+        setLeaseFile(e.target.files[0]);
+        setLeaseSourceError(null);
+        setFormData((prev) => ({ ...prev, base_lease_id: "" }));
+        e.target.value = "";
+      }
+    },
+    [formData.base_lease_id]
+  );
 
-  // FIX: append new selections to existing list
+  // ✅ Supporting docs change => append + auto title (from filename)
   const handleSupportingDocsChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
-      setSupportingDocs((prev) => mergeFiles(prev, newFiles));
+      setSupportingDocs((prev) => mergeSupportingItems(prev, newFiles));
     }
-
-    // reset input so selecting same file again triggers onChange
-    if (supportingInputRef.current) supportingInputRef.current.value = '';
+    if (supportingInputRef.current) supportingInputRef.current.value = "";
   }, []);
 
-  const handleLeaseDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDraggingLease(true);
-  }, []);
+  const handleLeaseDragOver = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      if (formData.base_lease_id) return;
+      setIsDraggingLease(true);
+    },
+    [formData.base_lease_id]
+  );
 
   const handleLeaseDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDraggingLease(false);
   }, []);
 
-  const handleLeaseDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDraggingLease(false);
+  const handleLeaseDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDraggingLease(false);
+      if (formData.base_lease_id) return;
 
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setLeaseFile(e.dataTransfer.files[0]);
-    }
-  }, []);
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setLeaseFile(e.dataTransfer.files[0]);
+        setLeaseSourceError(null);
+        setFormData((prev) => ({ ...prev, base_lease_id: "" }));
+      }
+    },
+    [formData.base_lease_id]
+  );
 
   const handleSupportingDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -177,14 +269,14 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     setIsDraggingSupporting(false);
   }, []);
 
-  // FIX: append dropped files to existing list
+  // ✅ Supporting docs drop => append + auto title
   const handleSupportingDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDraggingSupporting(false);
 
     if (e.dataTransfer.files) {
       const dropped = Array.from(e.dataTransfer.files);
-      setSupportingDocs((prev) => mergeFiles(prev, dropped));
+      setSupportingDocs((prev) => mergeSupportingItems(prev, dropped));
     }
   }, []);
 
@@ -192,18 +284,25 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     setLeaseFile(null);
   }, []);
 
-  const removeSupportingDoc = useCallback((index: number) => {
-    setSupportingDocs((prev) => prev.filter((_, i) => i !== index));
+  const removeSupportingDoc = useCallback((id: string) => {
+    setSupportingDocs((prev) => prev.filter((it) => it.id !== id));
+  }, []);
+
+  // ✅ update a doc title
+  const updateSupportingTitle = useCallback((id: string, title: string) => {
+    setSupportingDocs((prev) => prev.map((it) => (it.id === id ? { ...it, title } : it)));
   }, []);
 
   const handleSubmit = useCallback(async () => {
-    if (
-      !formData.title ||
-      !formData.juridiction ||
-      !formData.county ||
-      !formData.eviction_reason ||
-      !formData.event_date
-    ) {
+    setLeaseSourceError(null);
+
+    if (!formData.title || !formData.juridiction || !formData.county || !formData.eviction_reason || !formData.event_date) {
+      return;
+    }
+
+    // ✅ Require either base lease OR file
+    if (!formData.base_lease_id && !leaseFile) {
+      setLeaseSourceError("Please select a base lease or upload a lease agreement file.");
       return;
     }
 
@@ -212,10 +311,10 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     if (requiresMonthsInDefected) {
       const cleaned = monthsRows
         .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
-        .filter((r) => r.month && r.rent !== '');
+        .filter((r) => r.month && r.rent !== "");
 
       if (!cleaned.length) {
-        setMonthsError('Please add at least one month and rent amount.');
+        setMonthsError("Please add at least one month and rent amount.");
         return;
       }
 
@@ -231,7 +330,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
 
         const rentNum = Number(r.rent);
         if (!Number.isFinite(rentNum) || rentNum <= 0) {
-          setMonthsError('Rent amount must be a positive number.');
+          setMonthsError("Rent amount must be a positive number.");
           return;
         }
 
@@ -244,13 +343,18 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       setMonthsError(null);
     }
 
+    // ✅ IMPORTANT: replace file name with title (backend will treat filename as document title)
+    const supportingFiles: File[] =
+      supportingDocs.length > 0
+        ? supportingDocs.map((it) => renameFileWithTitle(it.file, it.title))
+        : [];
+
     const result = await dispatch(
       submitEvictionStep1Async({
         ...formData,
         months_in_defected,
         lease_file: leaseFile || undefined,
-        // now this always contains the whole LIST
-        supporting_documents: supportingDocs.length > 0 ? supportingDocs : undefined,
+        supporting_documents: supportingFiles.length > 0 ? supportingFiles : undefined,
       })
     );
 
@@ -262,15 +366,21 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
         onNext();
       }
     }
-  }, [formData, leaseFile, supportingDocs, monthsRows, requiresMonthsInDefected, dispatch, onNext]);
+  }, [
+    formData,
+    leaseFile,
+    supportingDocs,
+    monthsRows,
+    requiresMonthsInDefected,
+    dispatch,
+    onNext,
+  ]);
 
   return (
     <div className="w-full mx-auto">
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Intake & Eligibility</h2>
-        <p className="text-sm text-gray-600 mb-6">
-          Upload lease documents and verify eligibility for eviction
-        </p>
+        <p className="text-sm text-gray-600 mb-6">Upload lease documents and verify eligibility for eviction</p>
 
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
@@ -317,71 +427,131 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Upload Lease Agreement
-            </label>
-            <div
-              onDragOver={handleLeaseDragOver}
-              onDragLeave={handleLeaseDragLeave}
-              onDrop={handleLeaseDrop}
-              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
-                isDraggingLease ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50'
-              }`}
-            >
-              <input
-                type="file"
-                id="lease-file"
-                onChange={handleLeaseFileChange}
-                className="hidden"
-                accept={ALLOWED_LEASE_TYPES}
-              />
+          {/* Lease Source */}
+          <div className="rounded-lg border border-gray-200 p-4 bg-gray-50">
+            <h3 className="text-lg font-semibold mb-2">Lease Source</h3>
+            <p className="text-sm text-gray-600 mb-4">
+              Select a base lease from your saved list or upload a lease agreement file.
+            </p>
 
-              {!leaseFile ? (
-                <label htmlFor="lease-file" className="flex flex-col items-center cursor-pointer">
-                  <svg className="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                    />
-                  </svg>
-                  <p className="text-sm text-gray-600 mb-1">
-                    <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
-                  </p>
-                  <p className="text-xs text-gray-500">PDF, DOC, DOCX (MAX. 10MB)</p>
-                </label>
-              ) : (
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <svg className="w-8 h-8 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            {/* Base lease dropdown */}
+            <div className="mb-4">
+              <label className="block text-sm font-medium mb-2">Select base lease</label>
+              <select
+                value={formData.base_lease_id}
+                onChange={(e) => handleBaseLeaseSelect(e.target.value)}
+                disabled={!!leaseFile}
+                className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
+              >
+                <option value="">Select Lease</option>
+                {leases.map((l) => (
+                  <option key={l.lease_id} value={l.lease_id}>
+                    {l.lease_title}
+                  </option>
+                ))}
+              </select>
+              {leaseFile && <p className="text-xs text-gray-500 mt-1">(Remove uploaded file to select base lease)</p>}
+            </div>
+
+            {selectedLease && (
+              <div className="bg-white rounded-lg p-4 border border-gray-200">
+                <p className="text-sm text-gray-600">Lease Title:</p>
+                <p className="font-medium">{selectedLease.lease_title}</p>
+
+                <button type="button" onClick={clearBaseLease} className="mt-3 text-sm text-red-600 hover:text-red-700">
+                  Clear base lease
+                </button>
+              </div>
+            )}
+
+            <div className="text-center my-6">
+              <p className="text-gray-500 text-sm">OR</p>
+            </div>
+
+            {/* Upload Lease Agreement */}
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Upload Lease Agreement</label>
+
+              <div
+                onDragOver={handleLeaseDragOver}
+                onDragLeave={handleLeaseDragLeave}
+                onDrop={handleLeaseDrop}
+                className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
+                  formData.base_lease_id
+                    ? "border-gray-200 bg-gray-100 cursor-not-allowed"
+                    : isDraggingLease
+                    ? "border-blue-500 bg-blue-50"
+                    : "border-gray-300 bg-white"
+                }`}
+              >
+                <input
+                  type="file"
+                  id="lease-file"
+                  onChange={handleLeaseFileChange}
+                  className="hidden"
+                  accept={ALLOWED_LEASE_TYPES}
+                  disabled={!!formData.base_lease_id}
+                />
+
+                {!leaseFile ? (
+                  <label
+                    htmlFor="lease-file"
+                    className={`flex flex-col items-center ${
+                      formData.base_lease_id ? "cursor-not-allowed text-gray-400" : "cursor-pointer"
+                    }`}
+                  >
+                    <svg className="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         strokeWidth={2}
-                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
                       />
                     </svg>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{leaseFile.name}</p>
-                      <p className="text-xs text-gray-500">{(leaseFile.size / 1024).toFixed(2)} KB</p>
+
+                    <p className="text-sm mb-1">
+                      <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
+                    </p>
+                    <p className="text-xs text-gray-500">PDF, DOC, DOCX</p>
+
+                    {formData.base_lease_id && (
+                      <p className="text-xs text-gray-500 mt-2">(Clear base lease to upload file)</p>
+                    )}
+                  </label>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center">
+                      <svg className="w-8 h-8 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          strokeWidth={2}
+                          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                        />
+                      </svg>
+                      <div>
+                        <p className="text-sm font-medium text-gray-900">{leaseFile.name}</p>
+                        <p className="text-xs text-gray-500">{(leaseFile.size / 1024).toFixed(2)} KB</p>
+                      </div>
                     </div>
+                    <button type="button" onClick={removeLeaseFile} className="text-red-600 hover:text-red-800">
+                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path
+                          fillRule="evenodd"
+                          d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                    </button>
                   </div>
-                  <button type="button" onClick={removeLeaseFile} className="text-red-600 hover:text-red-800">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path
-                        fillRule="evenodd"
-                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </button>
-                </div>
-              )}
+                )}
+              </div>
+
+              {leaseSourceError && <p className="text-sm text-red-600 mt-2">{leaseSourceError}</p>}
             </div>
           </div>
 
+          {/* Reason + Date */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -411,11 +581,11 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 value={formData.event_date}
                 onChange={handleInputChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="dd-mm-yyyy"
               />
             </div>
           </div>
 
+          {/* Months & Rent */}
           {requiresMonthsInDefected && (
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
               <div className="flex items-center justify-between mb-3">
@@ -426,11 +596,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={addMonthRow}
-                  className="text-sm text-blue-600 hover:text-blue-700"
-                >
+                <button type="button" onClick={addMonthRow} className="text-sm text-blue-600 hover:text-blue-700">
                   + Add month
                 </button>
               </div>
@@ -444,7 +610,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                       </label>
                       <select
                         value={row.month}
-                        onChange={(e) => updateMonthRow(idx, 'month', e.target.value)}
+                        onChange={(e) => updateMonthRow(idx, "month", e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                       >
                         <option value="">Select month</option>
@@ -465,7 +631,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                         min="0"
                         step="0.01"
                         value={row.rent}
-                        onChange={(e) => updateMonthRow(idx, 'rent', e.target.value)}
+                        onChange={(e) => updateMonthRow(idx, "rent", e.target.value)}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                         placeholder="e.g. 1300"
                       />
@@ -495,9 +661,10 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
             </div>
           )}
 
+          {/* ✅ Supporting Documents with Title */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Supporting Documents {supportingDocs.length > 0 ? `(${supportingDocs.length})` : ''}
+              Supporting Documents {supportingDocs.length > 0 ? `(${supportingDocs.length})` : ""}
             </label>
 
             <div
@@ -505,7 +672,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
               onDragLeave={handleSupportingDragLeave}
               onDrop={handleSupportingDrop}
               className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
-                isDraggingSupporting ? 'border-blue-500 bg-blue-50' : 'border-gray-300 bg-gray-50'
+                isDraggingSupporting ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
               }`}
             >
               <input
@@ -531,47 +698,86 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                   <p className="text-sm text-gray-600 mb-1">
                     <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
                   </p>
-                  <p className="text-xs text-gray-500">
-                    PDF, DOC, DOCX, JPG, PNG (Multiple files allowed)
-                  </p>
+                  <p className="text-xs text-gray-500">PDF, DOC, DOCX, JPG, PNG (Multiple files allowed)</p>
                 </label>
               ) : (
-                <div className="space-y-2">
-                  {supportingDocs.map((file, index) => (
-                    <div
-                      key={`${file.name}_${file.size}_${file.lastModified}`}
-                      className="flex items-center justify-between bg-white p-3 rounded-md border border-gray-200"
-                    >
-                      <div className="flex items-center">
-                        <svg className="w-6 h-6 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                          />
-                        </svg>
-                        <div>
-                          <p className="text-sm font-medium text-gray-900">{file.name}</p>
-                          <p className="text-xs text-gray-500">{(file.size / 1024).toFixed(2)} KB</p>
+                <div className="space-y-3">
+                  {supportingDocs.map((it) => {
+                    const ext = getExt(it.file.name);
+                    const safeTitle = sanitizeTitle(it.title) || stripExt(it.file.name);
+                    const willSendName = ext ? `${safeTitle}.${ext}` : safeTitle;
+
+                    return (
+                      <div
+                        key={it.id}
+                        className="bg-white p-3 rounded-md border border-gray-200 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <svg
+                              className="w-6 h-6 text-blue-600 mt-0.5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                              />
+                            </svg>
+
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-gray-900 truncate">
+                                Original: {it.file.name}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {(it.file.size / 1024).toFixed(2)} KB
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeSupportingDoc(it.id)}
+                            className="text-red-600 hover:text-red-800"
+                            title="Remove"
+                          >
+                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                              <path
+                                fillRule="evenodd"
+                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-12 gap-3 items-end">
+                          <div className="col-span-8">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Document Title (used as file name)
+                            </label>
+                            <input
+                              type="text"
+                              value={it.title}
+                              onChange={(e) => updateSupportingTitle(it.id, e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="e.g. Proof of Service"
+                            />
+                          </div>
+
+                          <div className="col-span-4">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">Will be sent as</label>
+                            <div className="px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-sm text-gray-700 truncate">
+                              {willSendName}
+                            </div>
+                          </div>
                         </div>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => removeSupportingDoc(index)}
-                        className="text-red-600 hover:text-red-800"
-                      >
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                          <path
-                            fillRule="evenodd"
-                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </div>
-                  ))}
+                    );
+                  })}
 
                   <label
                     htmlFor="supporting-docs"
@@ -584,6 +790,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
             </div>
           </div>
 
+          {/* Additional Notes */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
             <textarea
@@ -612,8 +819,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
               <div className="ml-3">
                 <h3 className="text-sm font-medium text-red-800">Not Eligible</h3>
                 <p className="text-sm text-red-700 mt-1">
-                  This case does not meet the eligibility requirements. Please review the lease terms
-                  and consult with legal counsel before proceeding.
+                  This case does not meet the eligibility requirements. Please review the lease terms and consult with
+                  legal counsel before proceeding.
                 </p>
               </div>
             </div>
@@ -635,9 +842,11 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
           disabled={loading.submitStep1}
           className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
-          {loading.submitStep1 ? <LoadingOverlay visible /> : 'Next'}
+          {loading.submitStep1 ? <LoadingOverlay visible /> : "Next"}
         </button>
       </div>
     </div>
   );
 };
+
+export default Step1IntakeEligibility;

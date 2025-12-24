@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { HttpService } from "../index";
 
 export enum EvictionReason {
@@ -26,9 +28,9 @@ export interface DownloadWritResponse {
 }
 
 export enum FilingMethod {
-  E_FILE = "E-File",
-  IN_PERSON = "In-person",
-  FAIR = "Fair",
+  E_FILE = "E-file (Electronic Filing)",
+  IN_PERSON = "In-person Filing",
+  FAIR = "FAIR (Filing Assistance and Information Resource)",
 }
 
 export type HearingOutcome =
@@ -39,6 +41,7 @@ export type HearingOutcome =
 
 export interface Eviction {
   // backend returns _id, some screens use id — keep both safe
+  eviction: string,
   id?: string;
   _id?: string;
   evictions: any,
@@ -293,6 +296,12 @@ class EvictionService extends HttpService {
   // inside EvictionService class add:
   downloadWrit = (formData: FormData, options = {}): Promise<any> =>
     this.post(`/${this.prefix}/download_writs`, formData, options);
+
+    uploadPossession = (formData: FormData, options = {}): Promise<any> =>
+    this.post(`/${this.prefix}/upload_writ_of_possession`, formData, options);
+
+   
 }
+
 
 export const evictionService = new EvictionService();

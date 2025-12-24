@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -166,7 +168,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
             disabled={isProceedDisabled || loading.submitStep3}
             className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
           >
-            {loading.submitStep3 ? "Processing..." : "Proceed to Filing"}
+            {loading.submitStep3 ? <LoadingOverlay visible/> : "Proceed to Filing"}
           </button>
         </div>
 

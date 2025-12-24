@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // src/services/dashboard/asyncThunk.ts
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { dashboardStatusService } from "./endpoint";

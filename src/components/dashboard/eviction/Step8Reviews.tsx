@@ -1,33 +1,20 @@
-import React, { useEffect, useMemo, useState } from "react";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+import React, { useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getEvictionByIdAsync } from "@/services/evicton/asyncthunk";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
-type EvictionIdSource = {
-  eviction_id?: string;
-  _id?: string;
-  id?: string;
-};
-
-interface EvictionState {
-  loading?: {
-    getById?: boolean;
-    submitStep2?: boolean;
-  };
-  error?: {
-    getById?: string | null;
-  };
-  currentEviction: unknown;
-}
+type AnyObj = Record<string, any>;
 
 const getParam = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
   return typeof raw === "string" ? raw : "";
 };
 
-const getEvictionId = (eviction: EvictionIdSource | null | undefined) =>
-  eviction?.eviction_id || eviction?._id || eviction?.id || "";
+const getEvictionId = (ev: AnyObj | null | undefined) =>
+  ev?.eviction_id || ev?._id || ev?.id || "";
 
 function formatDateTime(v: any) {
   if (!v) return "-";
@@ -40,39 +27,55 @@ function isUrl(v: any) {
   return typeof v === "string" && /^https?:\/\//i.test(v);
 }
 
-function KeyValueRow({ k, v }: { k: string; v: any }) {
-  const value =
-    v === null || v === undefined ? "-" : typeof v === "boolean" ? (v ? "Yes" : "No") : String(v);
-
-  return (
-    <div className="grid grid-cols-12 gap-3 py-2 border-b border-gray-100">
-      <div className="col-span-4 text-sm font-medium text-gray-700 break-words">{k}</div>
-      <div className="col-span-8 text-sm text-gray-900 break-words">
-        {isUrl(v) ? (
-          <a className="text-blue-600 hover:underline" href={v} target="_blank" rel="noreferrer">
-            Open link
-          </a>
-        ) : (
-          value
-        )}
-      </div>
-    </div>
-  );
+function fileNameFromUrl(url: string) {
+  try {
+    const u = new URL(url);
+    const last = u.pathname.split("/").filter(Boolean).pop() || "document";
+    return decodeURIComponent(last);
+  } catch {
+    const parts = url.split("/").filter(Boolean);
+    return decodeURIComponent(parts[parts.length - 1] || "document");
+  }
 }
 
-function ObjectTable({ title, obj }: { title: string; obj: Record<string, any> | null | undefined }) {
-  const entries = obj ? Object.entries(obj) : [];
-  if (!entries.length) return null;
+function DocumentRow({
+  title,
+  url,
+}: {
+  title: string;
+  url?: string | null;
+}) {
+  if (!url || !isUrl(url)) {
+    return (
+      <tr className="border-b border-gray-100">
+        <td className="py-3 px-4 text-gray-900">{title}</td>
+        <td className="py-3 px-4 text-gray-500">Not available</td>
+        <td className="py-3 px-4">
+          <span className="inline-block px-3 py-1.5 text-sm text-gray-400 bg-gray-100 rounded-md cursor-not-allowed">
+            Open
+          </span>
+        </td>
+      </tr>
+    );
+  }
+
+  const name = fileNameFromUrl(url);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4">
-      <div className="text-sm font-semibold text-gray-900 mb-3">{title}</div>
-      <div className="space-y-0">
-        {entries.map(([k, v]) => (
-          <KeyValueRow key={k} k={k} v={v} />
-        ))}
-      </div>
-    </div>
+    <tr className="border-b border-gray-100 hover:bg-gray-50">
+      <td className="py-3 px-4 text-gray-900 font-medium">{title}</td>
+      <td className="py-3 px-4 text-gray-700 break-words text-sm">{name}</td>
+      <td className="py-3 px-4">
+        <a
+          href={url}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-block px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-md hover:bg-blue-700 transition-colors duration-150"
+        >
+          Open
+        </a>
+      </td>
+    </tr>
   );
 }
 
@@ -80,43 +83,59 @@ function Step8Reviews() {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const loading = useAppSelector((state) => (state.eviction as EvictionState).loading);
-  const error = useAppSelector((state) => (state.eviction as EvictionState).error);
-  const currentEviction = useAppSelector(
-    (state) => (state.eviction as EvictionState).currentEviction
-  );
-  console.log("currentEvent",currentEviction)
+  const loadingGetById = useAppSelector((s: any) => s.eviction?.loading?.getEvictionById);
+  const errorGetById = useAppSelector((s: any) => s.eviction?.error?.getEvictionById);
+
+  const currentEvictionRaw = useAppSelector((s: any) => s.eviction?.currentEviction);
+
+  const ev: AnyObj | null = useMemo(() => {
+    const v =
+      currentEvictionRaw?.data?.evictions ||
+      currentEvictionRaw?.evictions ||
+      currentEvictionRaw?.eviction ||
+      currentEvictionRaw ||
+      null;
+    return v;
+  }, [currentEvictionRaw]);
 
   const evictionId = useMemo(() => {
-    const fromStore = getEvictionId(currentEviction as EvictionIdSource | null);
-    return fromStore || getParam(router.query.eviction_id);
-  }, [currentEviction, router.query.eviction_id]);
+    const fromStore = getEvictionId(ev || undefined);
+    return fromStore || getParam(router.query.eviction_id) || getParam(router.query.id);
+  }, [ev, router.query.eviction_id, router.query.id]);
 
-  
   useEffect(() => {
     if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
   }, [evictionId, dispatch]);
 
-  const ev = (currentEviction || null) as any;
-
-  const isBusy = Boolean(loading?.getById) && !ev;
+  const isBusy = Boolean(loadingGetById) && !ev;
 
   const logs: Array<{ created_at?: string; reason?: string }> = Array.isArray(ev?.log) ? ev.log : [];
-  const scheduleList: Array<any> = Array.isArray(ev?.schedule_record_list) ? ev.schedule_record_list : [];
 
-  const hiddenTopLevelKeys = new Set([
-    "leaseData",
-    "supporting_documents",
-    "months_in_defected",
-    "log",
-    "schedule_record_list",
-    "eviction_petition_html",
-    "eviction_petition_preview_txt",
-  ]);
+  const documents = useMemo(() => {
+    const docs: Array<{ title: string; url?: string | null }> = [];
 
-  const topLevelObject: Record<string, any> = ev
-    ? Object.fromEntries(Object.entries(ev).filter(([k]) => !hiddenTopLevelKeys.has(k)))
-    : {};
+    docs.push({ title: "Lease", url: ev?.lease_url });
+    docs.push({ title: "Proof of Service", url: ev?.proof_of_service });
+    docs.push({ title: "Eviction Petition (PDF)", url: ev?.eviction_petition_url || ev?.petition_url });
+    docs.push({ title: "Filing Receipt", url: ev?.upload_fill_receipt });
+    docs.push({ title: "Dossier Document", url: ev?.dosier_doc });
+    docs.push({ title: "Lease Ledger for Dossier", url: ev?.lease_summary_for_dossior });
+    docs.push({ title: "Writ of Possession (Generated)", url: ev?.writ_of_possession });
+    docs.push({ title: "Writ of Possession (Uploaded)", url: ev?.uploaded_writ });
+    docs.push({ title: "Lock-out Proof", url: ev?.lock_out_proof });
+
+    const supporting = ev?.supporting_documents;
+    if (supporting && typeof supporting === "object") {
+      Object.entries(supporting).forEach(([key, val]) => {
+        docs.push({
+          title: `Supporting Document (${key})`,
+          url: typeof val === "string" ? val : null,
+        });
+      });
+    }
+
+    return docs;
+  }, [ev]);
 
   return (
     <div className="w-full mx-auto p-8">
@@ -125,7 +144,7 @@ function Step8Reviews() {
           <div>
             <h2 className="text-xl font-semibold text-gray-900">Review</h2>
             <p className="text-sm text-gray-600 mt-1">
-              Review all API response fields and logs before finalizing.
+              Final step shows only documents and logs.
             </p>
           </div>
         </div>
@@ -136,8 +155,8 @@ function Step8Reviews() {
           </div>
         )}
 
-        {error?.getById && (
-          <div className="mt-6 text-sm text-red-600">{error.getById}</div>
+        {errorGetById && (
+          <div className="mt-6 text-sm text-red-600">{errorGetById}</div>
         )}
 
         {!ev && !isBusy && (
@@ -148,17 +167,14 @@ function Step8Reviews() {
 
         {!!ev && (
           <div className="mt-6 space-y-6">
-            {/* Quick Summary */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                 <div className="text-xs text-gray-500">Status</div>
                 <div className="text-sm font-semibold text-gray-900 mt-1">{ev.status ?? "-"}</div>
               </div>
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                <div className="text-xs text-gray-500">Jurisdiction / County</div>
-                <div className="text-sm font-semibold text-gray-900 mt-1">
-                  {(ev.juridiction ?? "-") + " / " + (ev.county ?? "-")}
-                </div>
+                <div className="text-xs text-gray-500">Title</div>
+                <div className="text-sm font-semibold text-gray-900 mt-1">{ev.title ?? "-"}</div>
               </div>
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
                 <div className="text-xs text-gray-500">Updated</div>
@@ -168,93 +184,55 @@ function Step8Reviews() {
               </div>
             </div>
 
-            <ObjectTable title="Eviction Details (Top-Level Fields)" obj={topLevelObject} />
+            {/* Documents */}
+            <div className="bg-white rounded-lg p-4">
+              <div className="text-sm font-semibold text-gray-900 mb-3">Documents</div>
 
-            {ev?.leaseData && (
-              <ObjectTable title="Lease Data" obj={ev.leaseData as Record<string, any>} />
-            )}
-
-            {ev?.supporting_documents && (
-              <ObjectTable
-                title="Supporting Documents"
-                obj={ev.supporting_documents as Record<string, any>}
-              />
-            )}
-
-            {ev?.months_in_defected && (
-              <ObjectTable
-                title="Months In Defected"
-                obj={ev.months_in_defected as Record<string, any>}
-              />
-            )}
-
-            {ev?.eviction_petition_preview_txt && (
-              <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="text-sm font-semibold text-gray-900 mb-3">
-                  Eviction Petition Preview (Text)
-                </div>
-                <pre className="whitespace-pre-wrap text-sm text-gray-900 bg-gray-50 border border-gray-200 rounded p-3 max-h-[380px] overflow-auto">
-                  {String(ev.eviction_petition_preview_txt)}
-                </pre>
+              <div className="overflow-auto border border-gray-200 rounded-md">
+                <table className="min-w-full text-sm">
+                  <thead className="bg-gray-50 text-gray-600">
+                    <tr className="border-b border-gray-200">
+                      <th className="text-left py-3 px-4 font-semibold">Title</th>
+                      <th className="text-left py-3 px-4 font-semibold">File</th>
+                      <th className="text-left py-3 px-4 font-semibold">Link</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-gray-900 bg-white">
+                    {documents.map((d, idx) => (
+                      <DocumentRow key={`${d.title}-${idx}`} title={d.title} url={d.url} />
+                    ))}
+                  </tbody>
+                </table>
               </div>
-            )}
+            </div>
 
-            {scheduleList.length > 0 && (
-              <div className="bg-white border border-gray-200 rounded-lg p-4">
-                <div className="text-sm font-semibold text-gray-900 mb-3">Schedule Records</div>
-                <div className="overflow-auto">
-                  <table className="min-w-full text-sm">
-                    <thead className="text-gray-600">
-                      <tr className="border-b border-gray-200">
-                        <th className="text-left py-2 pr-3">Lock Out Date</th>
-                        <th className="text-left py-2 pr-3">Lock Out Time</th>
-                        <th className="text-left py-2 pr-3">Confirm Date</th>
-                        <th className="text-left py-2 pr-3">Confirm Time</th>
-                        <th className="text-left py-2 pr-3">Created At</th>
-                      </tr>
-                    </thead>
-                    <tbody className="text-gray-900">
-                      {scheduleList.map((r, idx) => (
-                        <tr key={idx} className="border-b border-gray-100">
-                          <td className="py-2 pr-3">{formatDateTime(r.lock_out_date)}</td>
-                          <td className="py-2 pr-3">{String(r.lock_out_time ?? "-")}</td>
-                          <td className="py-2 pr-3">{r.confirm_date ? "Yes" : "No"}</td>
-                          <td className="py-2 pr-3">{r.confirm_time ? "Yes" : "No"}</td>
-                          <td className="py-2 pr-3">{formatDateTime(r.created_at)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
-
-            <div className="bg-white border border-gray-200 rounded-lg p-4">
+            {/* Logs */}
+            <div className="bg-white rounded-lg p-4">
               <div className="text-sm font-semibold text-gray-900 mb-3">Logs</div>
 
               {logs.length === 0 ? (
                 <div className="text-sm text-gray-600">No logs found.</div>
               ) : (
-                <div className="overflow-auto">
+                <div className="overflow-auto border border-gray-200 rounded-md">
                   <table className="min-w-full text-sm">
-                    <thead className="text-gray-600">
+                    <thead className="bg-gray-50 text-gray-600">
                       <tr className="border-b border-gray-200">
-                        <th className="text-left py-2 pr-3">Created At</th>
-                        <th className="text-left py-2 pr-3">Reason</th>
+                        <th className="text-left py-3 px-4 font-semibold">Created At</th>
+                        <th className="text-left py-3 px-4 font-semibold">Reason</th>
                       </tr>
                     </thead>
-                    <tbody className="text-gray-900">
+                    <tbody className="text-gray-900 bg-white">
                       {logs
                         .slice()
                         .sort((a, b) => {
                           const da = a.created_at ? new Date(a.created_at).getTime() : 0;
                           const db = b.created_at ? new Date(b.created_at).getTime() : 0;
-                          return db - da;
+                          return da - db;
                         })
                         .map((l, idx) => (
-                          <tr key={idx} className="border-b border-gray-100">
-                            <td className="py-2 pr-3">{formatDateTime(l.created_at)}</td>
-                            <td className="py-2 pr-3">{l.reason ?? "-"}</td>
+                          <tr key={idx} className="border-b border-gray-100 hover:bg-gray-50">
+                            <td className="py-3 px-4">{formatDateTime(l.created_at)}</td>
+                            <td className="py-3 px-4">{l.reason ?? "-"}</td>
                           </tr>
                         ))}
                     </tbody>

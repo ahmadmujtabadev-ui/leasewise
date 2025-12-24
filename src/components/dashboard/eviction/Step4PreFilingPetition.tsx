@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
@@ -9,6 +11,7 @@ import {
 } from '@/services/evicton/asyncthunk';
 import { FilingMethod } from '@/services/evicton/endpoints';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
+import { clearReceipt } from '@/redux/slices/evictionSlice';
 
 interface Step4PreFilingPetitionProps {
   onNext: () => void;
@@ -30,6 +33,8 @@ interface CurrentEviction {
   eviction_reason?: string;
   petition_url?: string;
   evictions?: EvictionData;
+  eviction?: any
+  eviction_petition_html: string
 }
 
 interface Petition {
@@ -51,6 +56,7 @@ interface EvictionState {
     downloadPetition: string | null;
   };
   petition: Petition | null;
+
 }
 
 const PLACEHOLDER_NAME = '[Name]';
@@ -70,8 +76,9 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  
+
   const currentEviction = useAppSelector((state) => (state.eviction as EvictionState).currentEviction);
+  console.log("Current eviction at step 4 ", currentEviction)
   const loading = useAppSelector((state) => (state.eviction as EvictionState).loading);
   const error = useAppSelector((state) => (state.eviction as EvictionState).error);
   const petition = useAppSelector((state) => (state.eviction as EvictionState).petition);
@@ -92,8 +99,8 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   }, [evictionId, dispatch]);
 
   useEffect(() => {
-    const petitionHtml = currentEviction?.evictions?.eviction_petition_html;
-    
+    const petitionHtml = currentEviction?.evictions?.eviction_petition_html || currentEviction?.eviction?.eviction_petition_html || currentEviction?.eviction_petition_html;
+
     if (petitionHtml) {
       setHasPetition(true);
       setEditedPetitionText(petitionHtml);
@@ -110,22 +117,6 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
     evictionReason: currentEviction?.eviction_reason || PLACEHOLDER_REASON,
   }), [currentEviction]);
 
-  const handleGeneratePetition = useCallback(async () => {
-    if (!selectedFilingMethod || !evictionId) return;
-
-    const result = await dispatch(
-      submitEvictionStep4Async({
-        eviction_id: evictionId,
-        filling_method: selectedFilingMethod,
-      })
-    );
-
-    if (submitEvictionStep4Async.fulfilled.match(result)) {
-      await dispatch(getEvictionByIdAsync(evictionId));
-      setHasPetition(true);
-    }
-  }, [selectedFilingMethod, evictionId, dispatch]);
-
   const handleNextGeneratePetition = useCallback(async () => {
     if (!selectedFilingMethod || !evictionId) return;
 
@@ -135,6 +126,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
         filling_method: selectedFilingMethod,
       })
     );
+    clearReceipt()
 
     if (submitEvictionStep4Async.fulfilled.match(result)) {
       await dispatch(getEvictionByIdAsync(evictionId));
@@ -214,14 +206,14 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                 </label>
               ))}
             </div>
-
+            {/* 
             <button
               onClick={handleGeneratePetition}
               disabled={!selectedFilingMethod || loading.submitStep4}
               className="mt-4 px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
             >
-              {loading.submitStep4 ? 'Generating...' : 'Generate Petition'}
-            </button>
+              {loading.submitStep4 ? <LoadingOverlay visible /> : 'Generate Petition'}
+            </button> */}
 
             {error.submitStep4 && (
               <div className="mt-4 text-sm text-red-600">{error.submitStep4}</div>
@@ -238,7 +230,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                     disabled={loading.downloadPetition || !hasPetition}
                     className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
                   >
-                    {loading.downloadPetition ? 'Downloading...' : 'Download'}
+                    {loading.downloadPetition ? <LoadingOverlay visible /> : 'Download'}
                   </button>
                 ) : (
                   <>
@@ -253,7 +245,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                       disabled={loading.updatePetitionText}
                       className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
                     >
-                      {loading.updatePetitionText ? <LoadingOverlay visible/> : 'Save'}
+                      {loading.updatePetitionText ? <LoadingOverlay visible /> : 'Save'}
                     </button>
                   </>
                 )}
@@ -275,11 +267,11 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
               </div>
             ) : (
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
-                {currentEviction?.evictions?.eviction_petition_html ? (
+                {editedPetitionText ? (
                   <div
                     className="prose prose-sm max-w-none"
                     dangerouslySetInnerHTML={{
-                      __html: currentEviction.evictions.eviction_petition_html,
+                      __html: editedPetitionText,
                     }}
                   />
                 ) : (
@@ -332,7 +324,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
           disabled={!selectedFilingMethod || loading.submitStep4}
           className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
-          Next
+          {loading.submitStep4 ? <LoadingOverlay visible/> :"Next"}
         </button>
       </div>
     </div>

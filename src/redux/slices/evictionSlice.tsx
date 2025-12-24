@@ -1,6 +1,4 @@
-// ============================================
-// FILE 3: slice.ts - COMPLETE REFINED VERSION
-// ============================================
+/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { Eviction } from '@/services/evicton/endpoints';
@@ -19,7 +17,8 @@ import {
   rescheduleConstableAsync,
   appealAsync,
   submitEvictionStep6Async,
-  downloadWritAsync,
+  uploadPossessionAsync,
+  // downloadWritAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
@@ -200,6 +199,7 @@ const evictionSlice = createSlice({
       .addCase(getEvictionByIdAsync.pending, (state) => {
         state.loading.getEvictionById = true;
         state.error.getEvictionById = null;
+        state.receipt = initialState.receipt;
       })
       .addCase(getEvictionByIdAsync.fulfilled, (state, action) => {
         state.loading.getEvictionById = false;
@@ -305,6 +305,7 @@ const evictionSlice = createSlice({
       .addCase(submitEvictionStep4Async.fulfilled, (state, action) => {
         state.loading.submitStep4 = false;
         state.currentEviction = action.payload.eviction;
+        state.receipt = initialState.receipt;
 
         if (action.payload.eviction.petition_text) {
           state.petition.petition_text = action.payload.eviction.petition_text;
@@ -315,6 +316,7 @@ const evictionSlice = createSlice({
         if (action.payload.eviction.petition_url) {
           state.petition.petition_url = action.payload.eviction.petition_url;
         }
+
       })
       .addCase(submitEvictionStep4Async.rejected, (state, action) => {
         state.loading.submitStep4 = false;
@@ -417,6 +419,21 @@ const evictionSlice = createSlice({
         state.currentEviction = action.payload.eviction;
         state.currentStep = 7;
       })
+
+      .addCase(uploadPossessionAsync.rejected, (state, action) => {
+        state.loading.uploadReceipt = false;
+        state.error.uploadReceipt = action.payload || 'Failed to upload receipt';
+      })
+      .addCase(uploadPossessionAsync.pending, (state) => {
+         state.loading.uploadReceipt = true;
+        state.loading.submitStep6 = true;
+        state.error.submitStep6 = null;
+      })
+      .addCase(uploadPossessionAsync.fulfilled, (state, action) => {
+         state.loading.uploadReceipt = false;
+        state.currentEviction = action.payload.eviction;
+        state.currentStep = 7;
+      })
       .addCase(submitEvictionStep6Async.rejected, (state, action) => {
         state.loading.submitStep6 = false;
         state.error.submitStep6 = action.payload || 'Failed to submit step 6';
@@ -458,28 +475,6 @@ const evictionSlice = createSlice({
         state.error.rescheduleConstable = action.payload || 'Failed to reschedule constable lock-out';
         state.currentStep = 8;
       })
-      // Download Writ
-      .addCase(downloadWritAsync.pending, (state) => {
-        state.loading.downloadWrit = true;
-      })
-      .addCase(downloadWritAsync.fulfilled, (state, action) => {
-        state.loading.downloadWrit = false;
-
-        // if backend returned eviction update
-        if (action.payload.eviction) {
-          state.currentEviction = action.payload.eviction;
-        }
-
-        // store url (blob url or real url)
-        if (state.currentEviction && action.payload.writ_url) {
-          (state.currentEviction as any).writ_of_possession = action.payload.writ_url;
-        }
-      })
-      .addCase(downloadWritAsync.rejected, (state, action) => {
-        state.loading.downloadWrit = false;
-        state.error.downloadWrit = action.payload || "Failed to download writ";
-      })
-
   },
 });
 

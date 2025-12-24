@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, {
   useMemo,
   useState,
@@ -34,7 +36,7 @@ interface Step2FormState {
   court_venue: string;
   court_tel_no: string;
   verify_tel_court_number: boolean;
-  verify_court_vanue: boolean; 
+  verify_court_vanue: boolean;
   date: string;
 }
 
@@ -67,11 +69,11 @@ const getEvictionId = (eviction: EvictionIdSource | null | undefined) =>
 const getPayloadEvictionIdSafe = (payload: unknown): string => {
   const p = payload as
     | {
-        eviction_id?: string;
-        _id?: string;
-        id?: string;
-        eviction?: { eviction_id?: string; _id?: string; id?: string };
-      }
+      eviction_id?: string;
+      _id?: string;
+      id?: string;
+      eviction?: { eviction_id?: string; _id?: string; id?: string };
+    }
     | null;
 
   return (
@@ -98,9 +100,7 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
   const error = useAppSelector(
     (state) => (state.eviction as EvictionState).error
   );
-  const currentEviction = useAppSelector(
-    (state) => (state.eviction as EvictionState).currentEviction
-  );
+  const { currentEviction } = useAppSelector((s) => s.eviction);
 
   const evictionId = useMemo(() => {
     const fromStore = getEvictionId(currentEviction as EvictionIdSource | null);
@@ -137,63 +137,63 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
   useEffect(() => {
     if (!currentEviction || didPrefill) return;
 
-    const ev = currentEviction.evictions as any;
-    console.log("ev",ev)
+    const ev = currentEviction.evictions || currentEviction.eviction as any;
+    console.log("ev", ev)
 
     setFormData((prev) => ({
       ...prev,
 
       landlord_name:
         prev.landlord_name ||
-        ev.landlord_name ||
-        ev.leaseData?.landlord_name ||
+        ev?.landlord_name ||
+        ev?.leaseData?.landlord_name ||
         "",
       tenant_name:
-        prev.tenant_name || ev.tenant_name || ev.leaseData?.tenant_name || "",
+        prev.tenant_name || ev?.tenant_name || ev?.leaseData?.tenant_name || "",
       landlord_email:
         prev.landlord_email ||
-        ev.landlord_email ||
-        ev.leaseData?.landlord_email ||
+        ev?.landlord_email ||
+        ev?.leaseData?.landlord_email ||
         "",
       tenant_email:
-        prev.tenant_email ||
-        ev.tenant_email ||
-        ev.leaseData?.tenant_email ||
+        prev?.tenant_email ||
+        ev?.tenant_email ||
+        ev?.leaseData?.tenant_email ||
         "",
       property_address:
-        prev.property_address ||
-        ev.property_address ||
-        ev.leaseData?.property_address ||
+        prev?.property_address ||
+        ev?.property_address ||
+        ev?.leaseData?.property_address ||
         "",
-      service_address: prev.service_address || ev.service_address || "",
+      service_address: prev?.service_address || ev?.service_address || "",
 
-      court_venue: prev.court_venue || ev.court_venue || "",
-      court_tel_no: prev.court_tel_no || ev.court_tel_no || "",
+      court_venue: prev?.court_venue || ev?.court_venue || "",
+      court_tel_no: prev?.court_tel_no || ev?.court_tel_no || "",
 
-      delivery_method: (prev.delivery_method ||
-        ev.delivery_method ||
+      delivery_method: (prev?.delivery_method ||
+        ev?.delivery_method ||
         "") as any,
 
       rent_a_mailbox:
-        typeof ev.rent_a_mailbox === "boolean"
-          ? ev.rent_a_mailbox
-          : prev.rent_a_mailbox,
+        typeof ev?.rent_a_mailbox === "boolean"
+          ? ev?.rent_a_mailbox
+          : prev?.rent_a_mailbox,
 
-      days: Number.isFinite(Number(ev.days)) ? Number(ev.days) : prev.days,
+      days: Number.isFinite(Number(ev?.days)) ? Number(ev?.days) : prev?.days,
 
       verify_court_vanue:
-        typeof ev.verify_court_vanue === "boolean"
-          ? ev.verify_court_vanue
-          : prev.verify_court_vanue,
+        typeof ev?.verify_court_vanue === "boolean"
+          ? ev?.verify_court_vanue
+          : prev?.verify_court_vanue,
 
       verify_tel_court_number:
-        typeof ev.verify_tel_court_number === "boolean"
-          ? ev.verify_tel_court_number
-          : prev.verify_tel_court_number,
+        typeof ev?.verify_tel_court_number === "boolean"
+          ? ev?.verify_tel_court_number
+          : prev?.verify_tel_court_number,
 
       date:
-        prev.date ||
-        (ev.even_date ? String(ev.even_date).slice(0, 10) : "") ||
+        prev?.date ||
+        (ev?.even_date ? String(ev.even_date).slice(0, 10) : "") ||
         "",
     }));
 
@@ -471,11 +471,10 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
-                isDragging
+              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${isDragging
                   ? "border-blue-500 bg-blue-50"
                   : "border-gray-300 bg-gray-50"
-              }`}
+                }`}
             >
               <input
                 type="file"

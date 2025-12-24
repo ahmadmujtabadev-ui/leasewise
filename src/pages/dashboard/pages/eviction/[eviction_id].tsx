@@ -69,7 +69,7 @@ const EvictionFlowSlugPage: React.FC = () => {
       case 7:
         return <Step7PostJudgment  onNext={handleNext} onBack={handleBack} />;
       case 8:
-        return <Step8Reviews onBack={handleBack} />;
+        return <Step8Reviews />;
       default:
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
     }
