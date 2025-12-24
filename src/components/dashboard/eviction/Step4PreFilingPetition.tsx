@@ -78,7 +78,6 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   const dispatch = useAppDispatch();
 
   const currentEviction = useAppSelector((state) => (state.eviction as EvictionState).currentEviction);
-  console.log("Current eviction at step 4 ", currentEviction)
   const loading = useAppSelector((state) => (state.eviction as EvictionState).loading);
   const error = useAppSelector((state) => (state.eviction as EvictionState).error);
   const petition = useAppSelector((state) => (state.eviction as EvictionState).petition);
