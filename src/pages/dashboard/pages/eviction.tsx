@@ -36,7 +36,7 @@ const STATUS_STEP_MAP: Record<string, number> = {
   petition: 5,
   service: 6,
   "hearing-judgment": 7,
-  "post-judgment": 7,
+  "post-judgment": 8,
 };
 
 const getEvictionId = (eviction: Eviction): string => 

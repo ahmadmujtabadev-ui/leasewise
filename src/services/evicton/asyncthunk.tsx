@@ -51,6 +51,10 @@ export interface SubmitStep1Payload {
   months_in_defected?: MonthsInDefected;
 }
 
+export interface SubmitStep7Payload{
+  eviction_id: string
+}
+
 export interface SubmitStep2Payload {
   eviction_id: string;
   tenant_email?: string;
@@ -469,6 +473,32 @@ export const submitEvictionStep6Async = createAsyncThunk<
     formData.append("judgment_date", payload.judgment_date);
 
     const response: Step6Response = await evictionService.submitStep6(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to submit step 6");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to submit step 6"
+    );
+  }
+});
+
+export const submitEvictionStep7Async = createAsyncThunk<
+  { eviction_id: string; eviction: Eviction },
+  SubmitStep7Payload,
+  { rejectValue: string }
+>("eviction/submitStep7", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+
+    const response: Step6Response = await evictionService.submitStep7(formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
 

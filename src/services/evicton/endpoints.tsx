@@ -281,12 +281,11 @@ class EvictionService extends HttpService {
   uploadReceipt = (formData: FormData, options = {}): Promise<UploadReceiptResponse> =>
     this.post(`/${this.prefix}/upload_receipt`, formData, options);
 
-  // ==========================
-  // NEW ENDPOINTS
-  // ==========================
-
   submitStep6 = (formData: FormData, options = {}): Promise<Step6Response> =>
     this.post(`/${this.prefix}/submit_step_6`, formData, options);
+
+  submitStep7 = (formData: FormData, options = {}): Promise<Step6Response> =>
+    this.post(`/${this.prefix}/submit_step_7`, formData, options);
 
   appeal = (formData: FormData, options = {}): Promise<AppealResponse> =>
     this.post(`/${this.prefix}/appeal`, formData, options);
@@ -297,10 +296,9 @@ class EvictionService extends HttpService {
   downloadWrit = (formData: FormData, options = {}): Promise<any> =>
     this.post(`/${this.prefix}/download_writs`, formData, options);
 
-    uploadPossession = (formData: FormData, options = {}): Promise<any> =>
+  uploadPossession = (formData: FormData, options = {}): Promise<any> =>
     this.post(`/${this.prefix}/upload_writ_of_possession`, formData, options);
 
-   
 }
 
 

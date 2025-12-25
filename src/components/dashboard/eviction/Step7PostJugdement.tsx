@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import {
     getEvictionByIdAsync,
     rescheduleConstableAsync,
+    submitEvictionStep7Async,
     uploadPossessionAsync,
 } from "@/services/evicton/asyncthunk";
 import Toast from "@/components/Toast";
@@ -74,14 +75,10 @@ const Step7PostJudgment: React.FC<Props> = ({ onBack, onNext }) => {
     const router = useRouter();
     const dispatch = useAppDispatch();
     const { currentEviction, loading } = useAppSelector((s) => s.eviction);
-    console.log("loading", loading)
-
     const loadingSchedule = useAppSelector((s: any) => s.eviction?.loading?.rescheduleConstable) || false;
     const errorSchedule = useAppSelector((s: any) => s.eviction?.error?.rescheduleConstable) || "";
-
     const loadingWrit = useAppSelector((s: any) => s.eviction?.loading?.downloadWrit) || false;
     const errorWrit = useAppSelector((s: any) => s.eviction?.error?.downloadWrit) || "";
-
     const loadingUploadWrit = useAppSelector((s: any) => s.eviction?.loading?.uploadWritOfPossession) || false;
     const errorUploadWrit = useAppSelector((s: any) => s.eviction?.error?.uploadWritOfPossession) || "";
 
@@ -135,6 +132,25 @@ const Step7PostJudgment: React.FC<Props> = ({ onBack, onNext }) => {
         setLockOutDate((prev) => prev || d);
         setLockOutTime((prev) => prev || t);
     }, [scheduleRecords]);
+
+
+    const handleSubmitStep7 = async () => {
+        if (!evictionId) return Toast.fire("Eviction id not found.");
+        try {
+            await dispatch(
+                submitEvictionStep7Async({
+                    eviction_id: evictionId
+                }
+                )
+            ).unwrap();
+
+            Toast.fire("Post Judgement Saved!");
+            if (onNext) return onNext();
+            router.push(`/dashboard/pages/eviction/${evictionId}?step=8`);
+        } catch (err: any) {
+            Toast.fire(err || "Failed to submit step 6");
+        }
+    };
 
     const handleBack = () => {
         if (onBack) return onBack();
@@ -401,7 +417,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onBack, onNext }) => {
                     {errorUploadWrit && <div className="mt-3 text-sm text-red-600">{errorUploadWrit}</div>}
                     {!!writUrl && (
                         <div className="mt-3 text-sm text-green-700">
-                            Writ uploaded and available.
+                            To complete please upload the writ.
                         </div>
                     )}
                 </div>
@@ -419,7 +435,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onBack, onNext }) => {
 
                 <button
                     type="button"
-                    onClick={onNext}
+                    onClick={handleSubmitStep7}
                     disabled={isCompleteDisabled}
                     className={`px-5 py-2 rounded-md bg-blue-600 text-white transition
     ${isCompleteDisabled ? "bg-gray-200 text-black pointer-events-none cursor-not-allowed" : "hover:bg-blue-700"}

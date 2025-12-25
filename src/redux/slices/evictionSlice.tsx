@@ -18,6 +18,7 @@ import {
   appealAsync,
   submitEvictionStep6Async,
   uploadPossessionAsync,
+  submitEvictionStep7Async,
   // downloadWritAsync,
 } from '@/services/evicton/asyncthunk';
 
@@ -419,18 +420,27 @@ const evictionSlice = createSlice({
         state.currentEviction = action.payload.eviction;
         state.currentStep = 7;
       })
+      .addCase(submitEvictionStep7Async.pending, (state) => {
+        state.loading.submitStep6 = true;
+        state.error.submitStep6 = null;
+      })
+      .addCase(submitEvictionStep7Async.fulfilled, (state, action) => {
+        state.loading.submitStep6 = false;
+        state.currentEviction = action.payload.eviction;
+        state.currentStep = 7;
+      })
 
       .addCase(uploadPossessionAsync.rejected, (state, action) => {
         state.loading.uploadReceipt = false;
         state.error.uploadReceipt = action.payload || 'Failed to upload receipt';
       })
       .addCase(uploadPossessionAsync.pending, (state) => {
-         state.loading.uploadReceipt = true;
+        state.loading.uploadReceipt = true;
         state.loading.submitStep6 = true;
         state.error.submitStep6 = null;
       })
       .addCase(uploadPossessionAsync.fulfilled, (state, action) => {
-         state.loading.uploadReceipt = false;
+        state.loading.uploadReceipt = false;
         state.currentEviction = action.payload.eviction;
         state.currentStep = 7;
       })
