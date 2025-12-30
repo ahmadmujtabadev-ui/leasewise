@@ -29,7 +29,7 @@ API_ENDPOINT:  "https://api.fairleases.com",
 
 const prod: ConfigType = {
   API_ENDPOINT:"https://api.fairleases.com",  
-  API_TIMEOUT: 30000,
+  API_TIMEOUT: 60000,
   MAX_RETRIES: 1,
   DEBUG: false,
 };

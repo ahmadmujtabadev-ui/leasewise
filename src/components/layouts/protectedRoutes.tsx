@@ -12,7 +12,7 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ 
   children, 
-  redirectTo = '/auth/login' 
+  redirectTo = '/pages/landingfinal' 
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();

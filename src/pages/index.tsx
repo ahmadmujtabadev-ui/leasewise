@@ -1,12 +1,12 @@
 import React from "react";
-import Login from "./auth/login";
 import { AuthLayout } from "@/components/layouts";
+import IroncladFullPage from "./dashboard/pages/landingfinal";
 
 function Home() {
   return (
     <div>
       <AuthLayout>
-        <Login />
+        <IroncladFullPage />
       </AuthLayout>
     </div>
   );

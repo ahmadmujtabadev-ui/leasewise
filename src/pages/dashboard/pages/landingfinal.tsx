@@ -1,5 +1,4 @@
 import React from "react";
-import { AnnouncementBar } from "@/components/homePage/AnnouncementBar";
 import { Header } from "@/components/homePage/Header";
 import { MetricsSection } from "@/components/homePage/MetricsSection";
 import { WorkflowSection } from "@/components/homePage/WorkflowSection";
@@ -17,7 +16,6 @@ import ContractAnimationSection from "./landingPage";
 export default function IroncladFullPage() {
   return (
     <div className="min-h-screen" style={{ backgroundColor: COLORS.bg, color: COLORS.ink }}>
-      <AnnouncementBar />
       <Header />
       
       <HeroSection />
