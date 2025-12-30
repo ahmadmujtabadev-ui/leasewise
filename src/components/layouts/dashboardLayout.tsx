@@ -36,7 +36,7 @@ const NAV_TENANT: NavItem[] = [
   { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
   { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon as unknown as IconType },
   { name: "Lease Review", href: "/dashboard/pages/clauseManagement", icon: leaseIcon as unknown as IconType },
-  { name: "Assignments", href: "/dashboaard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
+  { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon as unknown as IconType },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon as unknown as IconType },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon as unknown as IconType },
   { name: "Eviction", href: "/dashboard/pages/eviction", icon: EvictionIcon as unknown as IconType },

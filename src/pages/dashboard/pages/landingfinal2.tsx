@@ -244,7 +244,7 @@ const ContractAutomationUI: React.FC = () => {
                     <h3 className="text-lg font-semibold mb-4">Upload records</h3>
                     <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4 flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-green-600" />
-                      <span className="text-sm text-green-800">You're using Smart Import to find suggested metadata in your</span>
+                      <span className="text-sm text-green-800">You are using Smart Import to find suggested metadata in your</span>
                     </div>
                     
                     <div className="flex flex-col items-center justify-center py-12 relative min-h-[220px]">

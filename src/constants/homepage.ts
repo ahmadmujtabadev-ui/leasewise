@@ -1,7 +1,4 @@
-import React, { useState, useMemo } from "react";
-
-// ==================== CONSTANTS ====================
-const COLORS = {
+export const COLORS = {
   ink: "#1C212B",
   bg: "#F2F1EE",
   green: "#308970",
@@ -13,7 +10,7 @@ const COLORS = {
   sand: "#DCC7AD",
 };
 
-const ASSETS = {
+export const ASSETS = {
   hormelLogo: "https://ironcladapp.com/wp-content/uploads/2025/09/HOMEPAGE-2A.svg",
   calmLogo: "https://ironcladapp.com/wp-content/uploads/2025/09/HOMEPAGE-2D.svg",
   bitmovinLogo: "https://ironcladapp.com/wp-content/uploads/2025/09/HOMEPAGE-2C.svg",
@@ -33,3 +30,5 @@ const ASSETS = {
   itIntegrations: "https://ironcladapp.com/wp-content/uploads/2025/10/HOMEPAGE-3D%402x-1.png",
   salesCrm: "https://ironcladapp.com/wp-content/uploads/2025/09/HOMEPAGE-3E%402x.webp",
 };
+
+export type DeptTab = "Legal Ops" | "General Counsel" | "Procurement" | "IT" | "Sales";
