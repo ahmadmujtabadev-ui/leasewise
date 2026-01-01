@@ -22,6 +22,7 @@ import {
   updateClauseStatusAsync,
   updateClauseTextAsync,
   updateUsersDetailsAsync,
+  uploadAssignmentFileAsync,
 } from "@/services/assignment/asyncThunk";
 
 const initialState: any = {
@@ -48,6 +49,10 @@ const initialState: any = {
   documentBlob: "",
   documentLoading: false,
   documentError: "",
+
+  // upload
+  uploadLoading: false,
+  uploadError: "",
 };
 
 const getAssignmentFromResult = (
@@ -76,6 +81,26 @@ export const assignmentSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      // UPLOAD ASSIGNMENT FILE
+      .addCase(uploadAssignmentFileAsync.pending, (state) => {
+        state.uploadLoading = true;
+        state.uploadError = "";
+      })
+      .addCase(uploadAssignmentFileAsync.fulfilled, (state, action) => {
+        state.uploadLoading = false;
+        state.current = action.payload.form;
+        state.lastCreatedId = action.payload.assignmentId;
+        const title = action.payload.message || "Assignment file uploaded successfully";
+        Toast.fire({ icon: "success", title });
+      })
+      .addCase(uploadAssignmentFileAsync.rejected, (state, action) => {
+        state.uploadLoading = false;
+        state.uploadError =
+          action.payload ||
+          action.error.message ||
+          "Failed to upload assignment file";
+        Toast.fire({ icon: "error", title: state.uploadError });
+      })
       .addCase(submitAssignmentAsync.pending, (state) => {
         state.isLoading = true;
         state.error = "";
@@ -118,7 +143,6 @@ export const assignmentSlice = createSlice({
       })
       .addCase(getAssignmentsAsync.fulfilled, (state, action) => {
         state.listLoading = false;
-        // keep whatever the API returns: array or { assignments: [] }
         state.list = action.payload ?? [];
       })
       .addCase(getAssignmentsAsync.rejected, (state, action) => {
@@ -262,7 +286,6 @@ export const assignmentSlice = createSlice({
           Toast.fire({ icon: "error", title: state.documentError });
         }
       )
-      // DELETE ASSIGNMENT
       .addCase(deleteAssignmentAsync.pending, (state) => {
         state.deleteLoading = true;
         state.deleteError = "";
@@ -272,7 +295,6 @@ export const assignmentSlice = createSlice({
 
         const deletedId = action.payload.id;
 
-        // list can be: AssignmentApi[] OR { assignments: AssignmentApi[] }
         if (Array.isArray(state.list)) {
           state.list = state.list.filter(
             (item: any) =>
@@ -304,4 +326,4 @@ export const {
 export const selectAssignment = (state: { assignment: AssignmentState }) =>
   state.assignment;
 
-export default assignmentSlice.reducer;
+export default assignmentSlice.reducer; 

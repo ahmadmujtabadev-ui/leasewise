@@ -56,6 +56,35 @@ const normalizeAssignmentDetails = (res: ApiResponse<unknown>): AssignmentDetail
   };
 };
 
+// NEW: Upload assignment file thunk
+export const uploadAssignmentFileAsync = createAsyncThunk<
+  AssignmentThunkReturn,
+  { file: File },
+  { rejectValue: string }
+>("assignment/uploadFile", async ({ file }, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const form = new FormData();
+    form.append("file", file);
+    
+    const res = (await assignmentBaseService.uploadAssignmentFile(form)) as ApiResponse;
+    
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to upload assignment file");
+    }
+
+    const raw = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
+    const apiAssignment = raw.assignment as AssignmentApi;
+    const assignmentId = raw.assignment_id || apiAssignment?._id || undefined;
+    const mapped = mapAssignmentApiToFormValues(apiAssignment);
+
+    return { form: mapped, assignmentId, message: res.message };
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to upload assignment file");
+    return rejectWithValue(msg);
+  }
+});
+
 export const submitAssignmentAsync = createAsyncThunk<
   any,
   any,
@@ -72,12 +101,6 @@ export const submitAssignmentAsync = createAsyncThunk<
       return rejectWithValue(res.message || "Failed to submit assignment");
     }
     console.log(res)
-    // const data = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
-    //   const apiAssignment = data.assignment as AssignmentApi;
-    //   const assignmentId = data.assignment_id || apiAssignment?._id || undefined;
-    //   const mapped = mapAssignmentApiToFormValues(apiAssignment);
-    // console.log("mapped", mapped)
-    // return {  message: res.message };
     return null
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to submit assignment");
@@ -325,7 +348,6 @@ export const downloadAssignmentTemplateAsync = createAsyncThunk<
     }
   }
 );
-
 
 export const downloadCertificareAssignmentTemplateAsync = createAsyncThunk<
   string,              

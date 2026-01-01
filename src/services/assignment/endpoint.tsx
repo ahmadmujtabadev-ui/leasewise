@@ -16,6 +16,13 @@ class AssignmentBaseService extends HttpService {
     });
   }
 
+  // NEW: Upload assignment file endpoint
+  uploadAssignmentFile(form: FormData): Promise<ApiResponse> {
+    return this.post(`/${this.prefix}/upload_file_assignment`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  }
+
   getAssignments(): Promise<ApiResponse<AssignmentRow[]>> {
     return this.get(`/${this.prefix}/get`, {});
   }
@@ -42,22 +49,21 @@ class AssignmentBaseService extends HttpService {
     return this.put(`/${this.prefix}/update_clause/${id}`, body, {});
   }
 
-downloadTemplate(id: string): Promise<{ status: number; data: Blob }> {
-  return this.get(`/${this.prefix}/download_template/${id}`, {
-    responseType: "blob",
-  }) as unknown as Promise<{ status: number; data: Blob }>;
-}
+  downloadTemplate(id: string): Promise<{ status: number; data: Blob }> {
+    return this.get(`/${this.prefix}/download_template/${id}`, {
+      responseType: "blob",
+    }) as unknown as Promise<{ status: number; data: Blob }>;
+  }
 
-downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
-  return this.get(`/${this.prefix}/download_certificate/${id}`, {
-    responseType: "blob",
-  }) as unknown as Promise<{ status: number; data: Blob }>;
-}
+  downloadCertificate(id: string): Promise<{ status: number; data: Blob }> {
+    return this.get(`/${this.prefix}/download_certificate/${id}`, {
+      responseType: "blob",
+    }) as unknown as Promise<{ status: number; data: Blob }>;
+  }
 
-deleteAssignment(id: string): Promise<ApiResponse> {
-  return this.delete(`/${this.prefix}/${id}`, {});
-}
-
+  deleteAssignment(id: string): Promise<ApiResponse> {
+    return this.delete(`/${this.prefix}/${id}`, {});
+  }
 }
 
 export const assignmentBaseService = new AssignmentBaseService();

@@ -233,6 +233,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         const status = 'Submit'
         const body = { ...baseBody, status };
 
+        console.log("body", body)
         await dispatch(submitAssignmentAsync({ body, file })).unwrap();
 
         router.push({

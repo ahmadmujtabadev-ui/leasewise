@@ -22,14 +22,12 @@ const dev: ConfigType = {
 
 const stag: ConfigType = {
 API_ENDPOINT:  "https://api.fairleases.com", 
-  API_TIMEOUT: 20000,
   MAX_RETRIES: 2,
   DEBUG: false,
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://api.fairleases.com",  
-  API_TIMEOUT: 60000,
+  API_ENDPOINT:"https://fa8999d5e930.ngrok-free.app",  
   MAX_RETRIES: 1,
   DEBUG: false,
 };
