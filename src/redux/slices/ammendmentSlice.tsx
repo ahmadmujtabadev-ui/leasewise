@@ -12,6 +12,7 @@ import {
   submitAmendmentAsync,
   updateAmendmentVariablesAsync,
   updateClauseAsync,
+  uploadAmendmentFileAsync,
 } from "@/services/ammendment/asyncThunk";
 import {
   AmendmentRow,
@@ -46,6 +47,12 @@ interface AmendmentState {
   clauseUpdateLoading: boolean;
   clauseUpdateError: string | null;
 
+  // upload amendment state
+  uploadLoading: boolean;
+  uploadError: string | null;
+  uploadedAmendment: any | null;
+  lastCreatedId: string | null;
+
   // signature
   signatureData: AmendmentSignatureData | null;
   signatureLoading: boolean;
@@ -78,13 +85,18 @@ const initialState: AmendmentState = {
   clauseUpdateLoading: false,
   clauseUpdateError: null,
 
+  uploadLoading: false,
+  uploadError: null,
+  uploadedAmendment: null,
+  lastCreatedId: null,
+
   signatureData: null,
   signatureLoading: false,
   signatureError: null,
 
   documentLoading: false,
   documentError: null,
-  documentBlob: "",
+  documentBlob: null,
 };
 
 const amendmentSlice = createSlice({
@@ -102,6 +114,12 @@ const amendmentSlice = createSlice({
       state.updateError = null;
       state.deleteError = null;
       state.clauseUpdateError = null;
+      state.uploadError = null;
+    },
+    clearUploadedAmendment(state) {
+      state.uploadedAmendment = null;
+      state.lastCreatedId = null;
+      state.uploadError = null;
     },
     resetAmendmentState() {
       return initialState;
@@ -153,11 +171,35 @@ const amendmentSlice = createSlice({
         state.submitError = action.payload || "Failed to submit amendment";
       });
 
+    // UPLOAD AMENDMENT FILE
+    builder
+      .addCase(uploadAmendmentFileAsync.pending, (state) => {
+        state.uploadLoading = true;
+        state.uploadError = null;
+        state.uploadedAmendment = null;
+      })
+      .addCase(uploadAmendmentFileAsync.fulfilled, (state, action) => {
+        state.uploadLoading = false;
+        state.uploadedAmendment = action.payload.amendment;
+        state.lastCreatedId = action.payload.amendmentId;
+        const title = action.payload.message || "Amendment file uploaded successfully";
+        Toast.fire({ icon: "success", title });
+      })
+      .addCase(uploadAmendmentFileAsync.rejected, (state, action) => {
+        state.uploadLoading = false;
+        state.uploadError =
+          action.payload ||
+          action.error.message ||
+          "Failed to upload amendment file";
+        state.uploadedAmendment = null;
+        Toast.fire({ icon: "error", title: state.uploadError });
+      });
+
     // DELETE
     builder
       .addCase(deleteAmendmentAsync.pending, (state) => {
         state.deleteLoading = true;
-        state.deleteError = "";
+        state.deleteError = null;
       })
       .addCase(deleteAmendmentAsync.fulfilled, (state, action) => {
         state.deleteLoading = false;
@@ -252,12 +294,12 @@ const amendmentSlice = createSlice({
     builder
       .addCase(downloadExecuteTemplateAsync.pending, (state) => {
         state.documentLoading = true;
-        state.documentError = "";
+        state.documentError = null;
       })
       .addCase(downloadExecuteTemplateAsync.fulfilled, (state, action) => {
         state.documentLoading = false;
         state.documentBlob = action.payload;
-        state.documentError = "";
+        state.documentError = null;
       })
       .addCase(downloadExecuteTemplateAsync.rejected, (state, action) => {
         state.documentLoading = false;
@@ -270,14 +312,14 @@ const amendmentSlice = createSlice({
       })
       .addCase(downloadCertificareExecuteTemplateAsync.pending, (state) => {
         state.documentLoading = true;
-        state.documentError = "";
+        state.documentError = null;
       })
       .addCase(
         downloadCertificareExecuteTemplateAsync.fulfilled,
         (state, action) => {
           state.documentLoading = false;
           state.documentBlob = action.payload;
-          state.documentError = "";
+          state.documentError = null;
         }
       )
       .addCase(
@@ -298,6 +340,7 @@ const amendmentSlice = createSlice({
 export const {
   setCurrentAmendment,
   clearAmendmentErrors,
+  clearUploadedAmendment,
   resetAmendmentState,
 } = amendmentSlice.actions;
 

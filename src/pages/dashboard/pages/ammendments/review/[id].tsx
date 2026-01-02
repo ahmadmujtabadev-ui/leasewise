@@ -116,24 +116,24 @@ const AmendmentSignaturePage: React.FC = () => {
     dispatch(getLoggedInUserAsync());
   }, [dispatch]);
 
- const handleViewDocument = async () => {
-  if (!amendmentId || documentLoading) {
-    console.error("Missing amendmentId or document is already loading");
-    return;
-  }
+  const handleViewDocument = async () => {
+    if (!amendmentId || documentLoading) {
+      console.error("Missing amendmentId or document is already loading");
+      return;
+    }
 
-  try {
-    const pdfUrl = (await dispatch(
-      downloadExecuteTemplateAsync(amendmentId as string)
-    ).unwrap()) as string;
+    try {
+      const pdfUrl = (await dispatch(
+        downloadExecuteTemplateAsync(amendmentId as string)
+      ).unwrap()) as string;
 
-    // Open the PDF in a new tab
-    window.open(pdfUrl, "_blank", "noopener,noreferrer");
-  } catch (error) {
-    console.error("Error viewing amendment document:", error);
-    alert("Failed to open document. Please try again.");
-  }
-};
+      // Open the PDF in a new tab
+      window.open(pdfUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      console.error("Error viewing amendment document:", error);
+      alert("Failed to open document. Please try again.");
+    }
+  };
 
 
   const sendForSignature = async (signatureDataPayload: {
@@ -468,43 +468,42 @@ const AmendmentSignaturePage: React.FC = () => {
                 </div>
               </div>
               <div className="p-3">
-             <button
-  type="button"
-  onClick={handleViewDocument}
-  disabled={documentLoading}
-  className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${
-    documentLoading
-      ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
-      : "border-gray-300 bg-white hover:bg-gray-50"
-  }`}
->
-  {documentLoading ? (
-    <>Downloading…</>
-  ) : (
-    <>
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        className="text-gray-600"
-      >
-        <path
-          d="M7 7h7l3 3v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          fill="none"
-        />
-        <path
-          d="M12 11v6m-3-3l3 3 3-3"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          fill="none"
-        />
-      </svg>
-      Download
-    </>
-  )}
-</button>
+                <button
+                  type="button"
+                  onClick={handleViewDocument}
+                  disabled={documentLoading}
+                  className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${documentLoading
+                      ? "border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed"
+                      : "border-gray-300 bg-white hover:bg-gray-50"
+                    }`}
+                >
+                  {documentLoading ? (
+                    <>Downloading…</>
+                  ) : (
+                    <>
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        className="text-gray-600"
+                      >
+                        <path
+                          d="M7 7h7l3 3v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          fill="none"
+                        />
+                        <path
+                          d="M12 11v6m-3-3l3 3 3-3"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          fill="none"
+                        />
+                      </svg>
+                      Download
+                    </>
+                  )}
+                </button>
 
               </div>
             </div>

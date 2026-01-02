@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { FileText, TrendingUp, CheckCircle, Search } from "lucide-react";
 import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
-import { CreateAmendmentModal } from "@/components/models/ammendmentsModel";
 import { AmendmentRow } from "@/services/ammendment/endpoint";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import {
@@ -13,6 +12,7 @@ import {
 } from "@/services/ammendment/asyncThunk";
 import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
 import { DeleteConfirmationModal } from "@/components/models/DeleteConfirmationModal";
+import { CreateAmendmentModal } from "./modules/modals/createAmendment";
 
 type AmendmentStatus = AmendmentRow["status"];
 type AmendmentFormValues = Record<string, unknown>;

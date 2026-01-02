@@ -129,6 +129,13 @@ class AmendmentBaseService extends HttpService {
     return this.put(`/${this.prefix}/${amendmentId}/clauses`, body, {});
   }
 
+  // NEW: Upload assignment file endpoint
+  uploadAmendmentFile(form: FormData): Promise<ApiResponse> {
+    return this.post(`/${this.prefix}/upload_file_amendment`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  }
+
   updateVariables(
     id: string,
     body: { variables: Record<string, any>; effective_date?: string }

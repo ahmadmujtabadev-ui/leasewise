@@ -4,7 +4,7 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
 import { HttpService } from "../index";
 import { amendmentBaseService, UpdateClausePayload } from "./endpoint";
-import type { ApiResponse } from "@/types/assignments";
+import type { AmendmentThunkReturn, ApiResponse } from "@/types/assignments";
 import type {
   Amendment,
   AmendmentRow,
@@ -13,6 +13,7 @@ import type {
   UpdateAmendmentVariablesPayload,
 } from "./endpoint";
 import Toast from "@/components/Toast";
+import { mapAssignmentApiToFormValues } from "@/constants/assignmentFormData";
 
 export interface AmendmentDetailsResult {
   amendment: Amendment | null;
@@ -105,10 +106,10 @@ export const submitAmendmentAsync = createAsyncThunk<
 
     console.log("res", res)
 
-    if(res.status === 400){
-      Toast.fire({icon:"error", title: res.message})
+    if (res.status === 400) {
+      Toast.fire({ icon: "error", title: res.message })
     }
-    
+
     if (isErrorResponse(res)) {
       return rejectWithValue(res.message || "Failed to submit amendment");
     }
@@ -116,6 +117,87 @@ export const submitAmendmentAsync = createAsyncThunk<
     return normalizeAmendmentDetails(res);
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to submit amendment");
+    return rejectWithValue(msg);
+  }
+});
+
+// Helper to map API response to form values (customize based on your needs)
+const mapAmendmentApiToFormValues = (apiAmendment: any) => {
+  if (!apiAmendment) return null;
+
+  return {
+    amendmentId: apiAmendment._id || apiAmendment.amendment_id,
+    baseLeaseId: apiAmendment.base_lease_id || "",
+    amendmentReason: apiAmendment.amendment_details?.amendment_reason || "",
+    effectiveDate: apiAmendment.amendment_details?.effective_date || "",
+    description: apiAmendment.amendment_details?.description || "",
+    otherReason: apiAmendment.amendment_details?.other_reason || "",
+    
+    // Party information
+    tenantName: apiAmendment.partyInfo?.tenant_name || "",
+    tenantEmail: apiAmendment.partyInfo?.tenant_email || "",
+    landlordName: apiAmendment.partyInfo?.landlord_name || "",
+    landlordEmail: apiAmendment.partyInfo?.landlord_email || "",
+    newTenant: apiAmendment.partyInfo?.new_tenant || false,
+    newLandlord: apiAmendment.partyInfo?.new_landlord || false,
+    
+    // Lease data
+    leaseTitle: apiAmendment.leaseData?.title || "",
+    premisesAddress: apiAmendment.leaseData?.premises_address || "",
+    dateCertain: apiAmendment.leaseData?.Date_Certain || "",
+    
+    // Assignment details (if included)
+    assignmentIncluded: apiAmendment.assignment_included || false,
+    assignmentStructure: {
+      effectiveDate: apiAmendment.assignment_structure?.effective_date || "",
+      securityDepositHandling: apiAmendment.assignment_structure?.security_deposit_handling || "",
+    },
+    
+    // Supporting documents
+    supportingDocuments: apiAmendment.supporting_documents || [],
+    fileUrl: apiAmendment.file_url_submittion || "",
+    
+    // Clauses
+    internalReviewClauses: apiAmendment.internal_review_clauses || {},
+    
+    // Other fields
+    jurisdiction: apiAmendment.jurisdiction || "",
+    status: apiAmendment.status || "Draft",
+  };
+};
+
+// Upload Amendment File AsyncThunk
+export const uploadAmendmentFileAsync = createAsyncThunk<
+  any,
+  { file: File },
+  { rejectValue: string }
+>("amendment/uploadFile", async ({ file }, { rejectWithValue }) => {
+  try {
+    setBearer();
+    const form = new FormData();
+    form.append("file", file);
+
+    const res = (await amendmentBaseService.uploadAmendmentFile(form)) as ApiResponse;
+
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to upload amendment file");
+    }
+
+    const raw = (res.data as { amendment?: any; amendment_id?: string }) ?? {};
+    const apiAmendment = raw.amendment as any;
+    const amendmentId = raw.amendment_id || apiAmendment?._id;
+    
+    const mapped = mapAmendmentApiToFormValues(apiAmendment);
+
+    return { 
+      amendment: mapped, 
+      amendmentId, 
+      message: res.message,
+      rawAmendment: apiAmendment // Keep raw data for reference
+    }
+
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to upload amendment file");
     return rejectWithValue(msg);
   }
 });

@@ -192,6 +192,11 @@ export interface AssignmentThunkReturn {
   message?: string;
 }
 
+export interface AmendmentThunkReturn {
+  form: AssignmentFormValues;
+  amendmentId?: string;
+  message?: string;
+}
 export interface SubmitPayload {
   body: unknown;
   file?: File | null;
