@@ -61,7 +61,6 @@ export const AssignmentDetailsSection: React.FC<AssignmentDetailsSectionProps> =
                   className="text-red-500 text-sm mt-1"
                 />
               </div>
-
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Security Deposit Handling{" "}
@@ -72,7 +71,9 @@ export const AssignmentDetailsSection: React.FC<AssignmentDetailsSectionProps> =
                   name="assignmentStructure.securityDepositHandling"
                   className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 >
-                  <option value="">Select option...</option>
+                  <option value="" disabled>
+                    Select option...
+                  </option>
                   <option value="Transfer existing deposit">
                     Transfer existing deposit
                   </option>
@@ -96,7 +97,7 @@ export const AssignmentDetailsSection: React.FC<AssignmentDetailsSectionProps> =
               <h4 className="text-sm font-semibold text-gray-700">
                 Assignor Information
               </h4>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">
@@ -139,7 +140,7 @@ export const AssignmentDetailsSection: React.FC<AssignmentDetailsSectionProps> =
               <h4 className="text-sm font-semibold text-gray-700">
                 Assignee Information
               </h4>
-              
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">

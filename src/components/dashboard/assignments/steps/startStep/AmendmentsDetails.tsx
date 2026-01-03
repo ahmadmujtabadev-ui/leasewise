@@ -28,7 +28,7 @@ export const AmendmentDetails: React.FC<AmendmentDetailsProps> = ({
   onOtherReasonChange,
 }) => {
   const showOtherReason =
-    amendmentReason === "Other" || amendmentReason === "Miscellaneous";
+    amendmentReason === "Other" ;
 
   return (
     <section>

@@ -9,8 +9,8 @@ const selectBase = inputBase;
 
 interface AssignmentStructureProps {
   effectiveDate: string;
-  depositHandling: string;
-  onDepositHandlingChange: (opt: DepositHandlingOption) => void;
+  depositHandling: DepositHandlingOption | "";
+  onDepositHandlingChange: (opt: DepositHandlingOption | "") => void; 
 }
 
 export const AssignmentStructure: React.FC<AssignmentStructureProps> = ({
@@ -48,14 +48,12 @@ export const AssignmentStructure: React.FC<AssignmentStructureProps> = ({
             Security Deposit handling <span className="text-red-500">*</span>
           </label>
           <select
-            value={depositHandling}
-            onChange={(e) =>
-              onDepositHandlingChange(e.target.value as DepositHandlingOption)
-            }
+            value={depositHandling ?? ""}
+            onChange={(e) => onDepositHandlingChange(e.target.value as DepositHandlingOption | "")}
             className={selectBase}
           >
             {DEPOSIT_HANDLING_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
+              <option key={o.value || "placeholder"} value={o.value}>
                 {o.label}
               </option>
             ))}

@@ -29,10 +29,12 @@ export const BASE_LEASE_OPTIONS = [
 ];
 
 export const DEPOSIT_HANDLING_OPTIONS = [
-  { value: 'transfer', label: 'Transfer existing deposit' },
-  { value: 'topup', label: 'Top-up required' },
-  { value: 'return', label: 'Return to assignor' },
+  { value: "", label: "Select option..." }, // ✅ selectable (not disabled)
+  { value: "transfer", label: "Transfer existing deposit" },
+  { value: "topup", label: "Top-up required" },
+  { value: "return", label: "Return to assignor" },
 ] as const;
+
 
 const DEPOSIT_HANDLING_MAP: Record<DepositHandlingOption, string> = {
   transfer: 'Transfer existing deposit',
@@ -76,8 +78,8 @@ export const ASSIGNMENT_INITIAL_VALUES: AssignmentFormValues = {
     state: '',
     zipCode: '',
   },
+  assignmentStructure: { effectiveDate: "", depositHandling: "" as DepositHandlingOption as any },
 
-  assignmentStructure: { effectiveDate: '', depositHandling: 'transfer' },
   requiresLandlordConsent: true,
   landlordConsentRequired: true,
 
@@ -417,7 +419,7 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
     const name = detailsData.name || signerData?.name || '';
 
     const result: any = {
-      name, 
+      name,
       email: detailsData.email || signerData?.email || '',
       addressLine: detailsData.address_line || signerData?.address_line || '',
       city: detailsData.city || signerData?.city || '',

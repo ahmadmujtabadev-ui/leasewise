@@ -19,7 +19,6 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   accept,
   multiple,
   disabled,
-  fileName,
   onFiles,
   inputRef,
 }) => {
@@ -135,12 +134,12 @@ export const Dropzone: React.FC<DropzoneProps> = ({
           >
             Choose Files
           </button>
-
+{/* 
           {!!fileName && (
             <div className="mt-3 text-[12px] text-gray-600">
               Selected: <span className="font-medium">{fileName}</span>
             </div>
-          )}
+          )} */}
 
           <input
             ref={ref}

@@ -48,7 +48,6 @@ const LeaseAmendmentsApp: React.FC = () => {
   const [selectedAmendmentId, setSelectedAmendmentId] =
     useState<string | null>(null);
 
-  // Note: root reducer key is likely `ammendment`
   const { rows: amendmentsResponse, deleteLoading } = useAppSelector(
     (state) => state.ammendment
   );
@@ -78,7 +77,6 @@ const LeaseAmendmentsApp: React.FC = () => {
       await dispatch(deleteAmendmentAsync(selectedAmendmentId));
       setDeleteModalOpen(false);
       setSelectedAmendmentId(null);
-      // No need to refetch; rows updated in slice immediately
     }
   };
 

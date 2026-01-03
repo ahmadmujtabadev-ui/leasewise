@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { LoggedInUser } from "@/services/dashboard/asyncThunk";
 
 interface RoleSelectionProps {
@@ -12,6 +12,15 @@ export const RoleSelection: React.FC<RoleSelectionProps> = ({
   userRoleMeta,
   onRoleSelect,
 }) => {
+  useEffect(() => {
+    if (!loggedInUser) return;
+
+    // If nothing selected yet, auto-select default
+    if (!userRoleMeta) {
+      onRoleSelect("assignor"); // default selection
+    }
+  }, [loggedInUser, userRoleMeta, onRoleSelect]);
+
   if (!loggedInUser) return null;
 
   return (

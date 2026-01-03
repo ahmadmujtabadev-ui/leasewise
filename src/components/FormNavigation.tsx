@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ChevronRight, Check } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { LoadingOverlay } from "./loaders/overlayloader";
 
 interface FormNavigationProps {
@@ -69,8 +69,7 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
             </>
           ) : isLastStep ? (
             <>
-              <Check className="h-4 w-4" />
-              Submit
+              Exit Assignment
             </>
           ) : (
             <>

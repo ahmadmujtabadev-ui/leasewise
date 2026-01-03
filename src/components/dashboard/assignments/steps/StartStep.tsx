@@ -33,6 +33,12 @@ const normalizeEmail = (email?: string | null) => {
   return email === "N/A" ? "" : email;
 };
 
+const DEPOSIT_HANDLING_REVERSE_MAP: Record<string, DepositHandlingOption> = {
+  "Transfer existing deposit": "transfer",
+  "Top-up required": "topup",
+  "Return to assignor": "return",
+};
+
 export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const dispatch = useAppDispatch();
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
@@ -44,7 +50,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const { current, uploadedAssignment, uploadLoading, lastCreatedId } =
     useAppSelector((s) => s.assignment);
 
-  // ✅ FIX: these refs are ALWAYS (HTMLInputElement | null)
   const assignmentUploadInputRef = useRef<HTMLInputElement | null>(null);
   const leaseUploadInputRef = useRef<HTMLInputElement | null>(null);
   const attachmentsInputRef = useRef<HTMLInputElement | null>(null);
@@ -80,7 +85,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     dispatch(getUserLeasesAsync());
   }, [dispatch]);
 
-  // Clear assignment upload when unchecked
   useEffect(() => {
     if (uploadAssignmentChecked) return;
 
@@ -92,18 +96,16 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     }
   }, [uploadAssignmentChecked, setFieldValue, values]);
 
-  // Populate form when assignment file is uploaded
   useEffect(() => {
-    if (!uploadedAssignment) return;
-
     const assignment = current || uploadedAssignment;
+    if (!assignment) return;
 
     if (lastCreatedId) {
       setFieldValue("meta.assignmentId", lastCreatedId);
     }
 
     if (assignment?.base_lease_id) {
-      setFieldValue("base_lease_id", assignment?.base_lease_id);
+      setFieldValue("base_lease_id", assignment.base_lease_id);
     }
 
     if (assignment?.tenant) {
@@ -137,19 +139,32 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       setFieldValue("assignee.zipCode", assignee.zip_code ?? "");
     }
 
-    if (assignment.assignment_structure || assignment.assignmentStructure) {
-      const structure =
-        assignment.assignment_structure || assignment.assignmentStructure;
+    const structure =
+      assignment.assignmentStructure ||
+      assignment.assignment_structure ||
+      assignment.assignment_structure_data ||
+      null;
+
+    if (structure) {
+      const rawEffectiveDate =
+        structure.effectiveDate ?? structure.effective_date ?? "";
+      const rawDepositHandling =
+        structure.depositHandling ??
+        structure.security_deposit_handling ??
+        "";
 
       setFieldValue(
         "assignmentStructure.effectiveDate",
-        toDateInput(structure.effective_date)
+        toDateInput(rawEffectiveDate)
       );
 
-      setFieldValue(
-        "assignmentStructure.depositHandling",
-        structure.security_deposit_handling as unknown as DepositHandlingOption
-      );
+      const normalizedDepositHandling =
+        DEPOSIT_HANDLING_REVERSE_MAP[String(rawDepositHandling)] ||
+        (["transfer", "topup", "return"].includes(String(rawDepositHandling))
+          ? (rawDepositHandling as DepositHandlingOption)
+          : "");
+
+      setFieldValue("assignmentStructure.depositHandling", normalizedDepositHandling);
     }
 
     if (assignment.Lease_data) {
@@ -201,7 +216,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       "requiresLandlordConsent",
       assignment.landlord_consent_required ?? false
     );
-  }, [uploadedAssignment, lastCreatedId, setFieldValue, current]);
+  }, [current, uploadedAssignment, lastCreatedId, setFieldValue]);
 
   const handleBaseLeaseSelect = (leaseId: string) => {
     setFieldValue("baseLease.leaseId", leaseId);
@@ -219,7 +234,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     setFieldValue("baseLease.uploadFile", file);
   };
 
-  const handleDepositHandling = (opt: DepositHandlingOption) => {
+  const handleDepositHandling = (opt: DepositHandlingOption | "") => {
     setFieldValue("assignmentStructure.depositHandling", opt);
   };
 
@@ -292,31 +307,14 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     }
   };
 
-  // const handleNext = () => {
-  //   const errors = validateStartStep(values);
-  //   setValidationErrors(errors);
-
-  //   if (errors.length === 0) {
-  //     onNext?.();
-  //   } else {
-  //     window.scrollTo({ top: 0, behavior: "smooth" });
-  //   }
-  // };
-
   return (
     <div className="space-y-8">
-      {/* {validationErrors.length > 0 && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-          <h4 className="text-sm font-semibold text-red-800 mb-2">
-            Please fix the following errors:
-          </h4>
-          <ul className="list-disc list-inside space-y-1 text-sm text-red-700">
-            {validationErrors.map((error, idx) => (
-              <li key={idx}>{error}</li>
-            ))}
-          </ul>
-        </div>
-      )} */}
+
+      <RoleSelection
+        loggedInUser={loggedInUser}
+        userRoleMeta={userRoleMeta}
+        onRoleSelect={handleRoleSelection}
+      />
 
       <ReviewAssignment
         uploadAssignmentChecked={uploadAssignmentChecked}
@@ -325,14 +323,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
         selectedAssignmentFileName={selectedAssignmentFileName}
         onCheckChange={handleAssignmentCheckChange}
         onFileUpload={handleAssignmentFileUpload}
-        // ✅ FIX: component prop must accept RefObject<HTMLInputElement | null>
         inputRef={assignmentUploadInputRef}
-      />
-
-      <RoleSelection
-        loggedInUser={loggedInUser}
-        userRoleMeta={userRoleMeta}
-        onRoleSelect={handleRoleSelection}
       />
 
       <BaseLease
@@ -342,7 +333,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
         selectedLeaseFileName={selectedLeaseFileName}
         onLeaseSelect={handleBaseLeaseSelect}
         onLeaseUpload={handleLeaseUpload}
-        // ✅ FIX: component prop must accept RefObject<HTMLInputElement | null>
         inputRef={leaseUploadInputRef}
       />
 
@@ -436,7 +426,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
         <>
           <AssignmentStructure
             effectiveDate={values.assignmentStructure.effectiveDate}
-            depositHandling={values.assignmentStructure.depositHandling}
+            depositHandling={(values.assignmentStructure.depositHandling as DepositHandlingOption) ?? ""}
             onDepositHandlingChange={handleDepositHandling}
           />
 

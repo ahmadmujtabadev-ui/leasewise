@@ -25,7 +25,6 @@ interface SignatureStepProps {
 export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) => {
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
   const [isDownloading, setIsDownloading] = useState(false);
-  
   const sig = values.signature;
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSigner, setSelectedSigner] = useState<Signer | null>(null);
@@ -43,10 +42,10 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
     }
     const signerEmail = signer.email.toLowerCase().trim();
     const matches = signerEmail === loggedInUserEmail;
-    console.log("🔍 Email match check:", { 
-      signerEmail, 
-      loggedInUserEmail, 
-      matches 
+    console.log("🔍 Email match check:", {
+      signerEmail,
+      loggedInUserEmail,
+      matches
     });
     return matches;
   };
@@ -64,7 +63,7 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
       ).unwrap();
 
       let blob: Blob;
-      
+
       if (result && typeof result === 'object' && 'size' in result && 'type' in result) {
         blob = result as Blob;
       } else if (typeof result === 'string') {
@@ -81,7 +80,7 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
       link.download = `assignment-${values.assignmentId}.pdf`;
       document.body.appendChild(link);
       link.click();
-      
+
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (error) {
@@ -92,23 +91,23 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
     }
   };
 
-  const sendForSignature = async (signatureData: { 
-    sign_type: string; 
-    sign_text?: string; 
-    signature_img?: File 
+  const sendForSignature = async (signatureData: {
+    sign_type: string;
+    sign_text?: string;
+    signature_img?: File
   }) => {
     if (!selectedSigner) return;
-    
+
     try {
       const formData = new FormData();
       formData.append('sign_type', signatureData.sign_type);
-      
+
       if (signatureData.sign_type === 'text' && signatureData.sign_text) {
         formData.append('sign_text', signatureData.sign_text);
       } else if (signatureData.signature_img) {
         formData.append('signature_img', signatureData.signature_img);
       }
-      
+
       const token = ls.get<string>('access_token', { decrypt: true });
       const response = await fetch(
         `${API_ENDPOINT}/assignment/add_sign/${values.assignmentId}`,
@@ -118,27 +117,27 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
           body: formData,
         }
       );
-      
+
       if (response.ok) {
         const updated = sig.signers.map((s) =>
           s.id === selectedSigner.id
             ? {
-                ...s,
-                status: 'signed' as SignerStatus,
-                signed: true,
-                sentAt: new Date().toISOString(),
-                signedAt: new Date().toISOString(),
-              }
+              ...s,
+              status: 'signed' as SignerStatus,
+              signed: true,
+              sentAt: new Date().toISOString(),
+              signedAt: new Date().toISOString(),
+            }
             : s
         );
         setFieldValue('signature.signers', updated);
-        
+
         if (updated.every((s) => s.status === 'signed' || s.signed === true)) {
           setFieldValue('signature.state', 'ready');
         } else {
           setFieldValue('signature.state', 'in_progress');
         }
-        
+
         setModalOpen(false);
         setSelectedSigner(null);
       } else {
@@ -154,7 +153,7 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
       alert('You can only sign for yourself.');
       return;
     }
-    
+
     setSelectedSigner(signer);
     setModalOpen(true);
   };
@@ -163,15 +162,15 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
     const updated = sig.signers.map((s) =>
       s.id === id
         ? {
-            ...s,
-            status: 'signed' as SignerStatus,
-            signed: true,
-            signedAt: new Date().toISOString(),
-          }
+          ...s,
+          status: 'signed' as SignerStatus,
+          signed: true,
+          signedAt: new Date().toISOString(),
+        }
         : s
     );
     setFieldValue('signature.signers', updated);
-    
+
     if (updated.every((s) => s.status === 'signed' || s.signed === true)) {
       setFieldValue('signature.state', 'ready');
     }
@@ -222,26 +221,14 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
               const isPending = (s.status === 'Pending' || s.status === 'pending') && !isSigned;
               const isSent = s.status === 'sent' && !isSigned;
               const isCurrentUser = canUserActOnSigner(s);
-
-              console.log('Signer:', s.name, {
-                status: s.status,
-                signed: s.signed,
-                isPending,
-                isSent,
-                isSigned,
-                isCurrentUser,
-                loggedInEmail: loggedInUserEmail,
-                signerEmail: s.email?.toLowerCase()
-              });
-
+              
               return (
                 <div
                   key={s.id}
-                  className={`flex items-center justify-between px-3 py-3 rounded-lg border ${
-                    isCurrentUser 
-                      ? 'bg-blue-50 border-blue-200' 
+                  className={`flex items-center justify-between px-3 py-3 rounded-lg border ${isCurrentUser
+                      ? 'bg-blue-50 border-blue-200'
                       : 'bg-gray-50 border-gray-200'
-                  }`}
+                    }`}
                 >
                   <div>
                     <div className="flex items-center gap-2">
@@ -337,14 +324,13 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
               type="button"
               onClick={handleViewDocument}
               disabled={isDownloading}
-              className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${
-                isDownloading
+              className={`inline-flex items-center gap-2 h-10 px-3 rounded-md border text-[14px] ${isDownloading
                   ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed'
                   : 'border-gray-300 bg-white hover:bg-gray-50'
-              }`}
+                }`}
             >
               {isDownloading ? (
-         <LoadingOverlay visible/>
+                <LoadingOverlay visible />
               ) : (
                 <>
                   <svg width="16" height="16" viewBox="0 0 24 24" className="text-gray-600">
@@ -361,7 +347,7 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
                       fill="none"
                     />
                   </svg>
-                  Download 
+                  Download
                 </>
               )}
             </button>

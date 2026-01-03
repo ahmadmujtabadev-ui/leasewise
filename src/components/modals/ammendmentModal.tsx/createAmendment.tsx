@@ -1,7 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useCallback } from "react";
 import { Formik, FormikHelpers, FormikProps } from "formik";
-import { AmendmentFormValues, CreateAmendmentModalProps } from "../../../types/amendments";
+import {
+  AmendmentFormValues,
+  CreateAmendmentModalProps,
+} from "../../../types/amendments";
 import { useCreateAmendmentModal } from "@/hooks/useCreateAmendmentsModal";
 import { ModalShell } from "../../dashboard/amendments/components/ModelShell";
 import { createAmendmentInitialValues } from "../../../constants/initialValues";
@@ -16,7 +19,14 @@ type BodyProps = {
 };
 
 const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
-  const { values, handleSubmit, isValid, setFieldValue } = formik;
+  const {
+    values,
+    handleSubmit,
+    isValid,
+    setFieldValue,
+    validateForm,
+    setTouched,
+  } = formik;
 
   useEffect(() => {
     modal.hydrateFromUploaded(setFieldValue);
@@ -26,11 +36,89 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
   const isOther = values.amendmentReason === "Other";
   const otherOk = !isOther || !!values.other_reason?.trim();
 
+  // your existing gating (button enable/disable)
   const canProceed = useMemo(() => {
     if (modal.step === 0) return !!values.baseLeaseId || !!modal.leaseFile;
     if (modal.step === 1) return isValid && otherOk;
     return isValid;
   }, [modal.step, values.baseLeaseId, modal.leaseFile, isValid, otherOk]);
+
+  /**
+   * STRICT next:
+   * - validate current step
+   * - mark touched for required fields
+   * - if no errors for this step => handleSubmit() (your onSubmit handler will advance step)
+   */
+  const handleNextStrict = useCallback(async () => {
+    // 1) step-based touched map (so errors show immediately)
+    if (modal.step === 0) {
+      // only baseLeaseId is in formik values; leaseFile is outside formik.
+      // touch baseLeaseId so its error shows.
+      await setTouched({ baseLeaseId: true } as any, true);
+    }
+
+    if (modal.step === 1) {
+      await setTouched(
+        {
+          amendmentReason: true,
+          other_reason: true, // only relevant if Other
+          effectiveDate: true,
+          landlordName: true,
+          landlordEmail: true,
+          tenantName: true,
+          tenantEmail: true,
+          jurisdiction: true,
+        } as any,
+        true
+      );
+    }
+
+    if (modal.step === 2) {
+      // step 2 is optional in your UI, so usually no required fields
+      // keep it empty; still validate to be safe
+      await setTouched({} as any, true);
+    }
+
+    // 2) run full validation (or schema validation if you have it)
+    const errors = await validateForm();
+
+    // 3) manual step conditions not captured by schema:
+    // step 0: must have baseLeaseId OR leaseFile
+    if (modal.step === 0) {
+      const ok = Boolean(values.baseLeaseId) || Boolean(modal.leaseFile);
+      if (!ok) return; // touched already, UI will show error for baseLeaseId
+      // if ok, proceed
+      handleSubmit();
+      return;
+    }
+
+    // step 1: "Other" requires other_reason
+    if (modal.step === 1) {
+      if (values.amendmentReason === "Other" && !values.other_reason?.trim()) return;
+
+      // if schema returns errors anywhere for step 1 fields, block
+      const step1Fields = [
+        "amendmentReason",
+        "other_reason",
+        "effectiveDate",
+        "landlordName",
+        "landlordEmail",
+        "tenantName",
+        "tenantEmail",
+        "jurisdiction",
+      ];
+
+      const hasStep1Error = step1Fields.some((k) => (errors as any)?.[k]);
+      if (hasStep1Error) return;
+
+      handleSubmit();
+      return;
+    }
+
+    // step 2: if you later add required fields, check here
+    // For now, just submit
+    handleSubmit();
+  }, [modal.step, modal.leaseFile, values, validateForm, setTouched, handleSubmit]);
 
   return (
     <>
@@ -86,7 +174,8 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
         isSubmitting={modal.isSubmitting}
         canProceed={canProceed}
         onBack={modal.onBack}
-        onNext={() => handleSubmit()}
+        // ✅ FIX: call local strict handler, not modal.onNextStrict
+        onNext={handleNextStrict}
       />
     </>
   );
@@ -119,7 +208,6 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
       return;
     }
 
-    // final submit
     await modal.submit(values);
     onSubmit(values);
     helpers.setSubmitting(false);
@@ -134,139 +222,12 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
       <Formik<AmendmentFormValues>
         initialValues={createAmendmentInitialValues}
         onSubmit={handleFormikSubmit}
+        // ✅ IMPORTANT: if you have a validationSchema, keep it here
+        // validationSchema={...}
+        validateOnMount
       >
         {(formik) => <CreateAmendmentModalBody modal={modal} formik={formik} />}
       </Formik>
     </ModalShell>
   );
 };
-
-
-// /* eslint-disable @typescript-eslint/no-explicit-any */
-// import React, { useEffect, useMemo } from "react";
-// import { Formik } from "formik";
-// import { AmendmentFormValues, CreateAmendmentModalProps } from "../../types";
-// import { useCreateAmendmentModal } from "@/hooks/useCreateAmendmentsModal";
-// import { ModalShell } from "../components/ModelShell";
-// import { createAmendmentInitialValues } from "../../constants/initialValues";
-// import { Step0BaseLease } from "../components/steps/Step0BaseLease";
-// import { Step1Details } from "../components/steps/Step01Details";
-// import { Step2SupportingDocs } from "../components/steps/Step03SupportingDocs";
-// import { FooterNav } from "../components/ModalFooterNav";
-
-// export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
-//     isOpen,
-//     onClose,
-//     onSubmit,
-//     onSuccess,
-// }) => {
-//     const modal = useCreateAmendmentModal(isOpen, onClose, onSuccess);
-
-//     if (!isOpen) return null;
-
-//     return (
-//         <ModalShell title="Create New Amendment" onClose={onClose}>
-//             <p className="text-sm text-gray-600 mb-6">
-//                 Start a new lease amendment by selecting the base lease and providing amendment details.
-//             </p>
-
-//             <Formik<AmendmentFormValues>
-//                 initialValues={createAmendmentInitialValues}
-//                 onSubmit={async (values, helpers) => {
-//                     // step navigation
-//                     if (modal.step === 0) {
-//                         if (!values.baseLeaseId && !modal.leaseFile) return;
-//                         modal.setStep(1);
-//                         return;
-//                     }
-
-//                     if (modal.step === 1) {
-//                         if (values.amendmentReason === "Other" && !values.other_reason.trim()) return;
-//                         modal.setStep(2);
-//                         return;
-//                     }
-
-//                     // final submit
-//                     await modal.submit(values);
-//                     onSubmit(values);
-//                     helpers.setSubmitting(false);
-//                 }}
-//             >
-//                 {({ values, handleSubmit, isValid, setFieldValue }) => {
-//                     useEffect(() => {
-//                         modal.hydrateFromUploaded(setFieldValue);
-//                         // eslint-disable-next-line react-hooks/exhaustive-deps
-//                     }, [modal.uploadedAmendment]);
-
-//                     const isOther = values.amendmentReason === "Other";
-//                     const otherOk = !isOther || !!values.other_reason.trim();
-
-//                     const canProceed = useMemo(() => {
-//                         if (modal.step === 0) return !!values.baseLeaseId || !!modal.leaseFile;
-//                         if (modal.step === 1) return isValid && otherOk;
-//                         return isValid;
-//                     }, [modal.step, values.baseLeaseId, modal.leaseFile, isValid, otherOk]);
-
-//                     return (
-//                         <>
-//                             {modal.step === 0 && (
-//                                 <Step0BaseLease
-//                                     leases={modal.leases}
-//                                     selectedLease={modal.leases.find((l: any) => l.lease_id === values.baseLeaseId)}
-//                                     baseLeaseId={values.baseLeaseId}
-//                                     leaseFile={modal.leaseFile}
-//                                     onSelectLease={(id) => {
-//                                         setFieldValue("baseLeaseId", id);
-//                                         if (id && modal.leaseFile) modal.setLeaseFile(null);
-//                                     }}
-//                                     onUploadLease={(file) => {
-//                                         modal.setLeaseFile(file);
-//                                         if (file) setFieldValue("baseLeaseId", "");
-//                                     }}
-//                                     onRemoveLease={() => modal.setLeaseFile(null)}
-//                                     uploadAmendmentChecked={!!values.uploadAmendmentDocument}
-//                                     uploadLoading={modal.uploadLoading}
-//                                     uploadedAmendment={modal.uploadedAmendment}
-//                                     selectedAmendmentFileName={values.amendmentUploadFile?.name || ""}
-//                                     onCheckChange={(checked) => modal.handleAmendmentCheckChange(setFieldValue, checked)}
-//                                     onFileUpload={(files) => modal.handleAmendmentFileUpload(setFieldValue, files)}
-//                                     inputRef={modal.amendmentUploadInputRef as React.RefObject<HTMLInputElement>}
-//                                 />
-//                             )}
-
-//                             {modal.step === 1 && (
-//                                 <Step1Details
-//                                     isOther={isOther}
-//                                     otherValue={values.other_reason}
-//                                     onReasonChange={(v) => {
-//                                         setFieldValue("amendmentReason", v);
-//                                         if (v !== "Other") setFieldValue("other_reason", "");
-//                                     }}
-//                                     onOtherChange={(v) => setFieldValue("other_reason", v)}
-//                                     assignmentIncluded={values.assignmentIncluded}
-//                                     onAssignmentToggle={(checked) => modal.handleAssignmentToggle(setFieldValue, checked)}
-//                                 />
-//                             )}
-
-//                             {modal.step === 2 && (
-//                                 <Step2SupportingDocs
-//                                     supportFile={modal.supportFile}
-//                                     onUpload={(file) => modal.setSupportFile(file)}
-//                                     onRemove={() => modal.setSupportFile(null)}
-//                                 />
-//                             )}
-
-//                             <FooterNav
-//                                 step={modal.step}
-//                                 isSubmitting={modal.isSubmitting}
-//                                 canProceed={canProceed}
-//                                 onBack={modal.onBack}
-//                                 onNext={() => handleSubmit()}
-//                             />
-//                         </>
-//                     );
-//                 }}
-//             </Formik>
-//         </ModalShell>
-//     );
-// };
