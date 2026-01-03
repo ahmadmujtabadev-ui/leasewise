@@ -19,8 +19,8 @@ import Toast from "@/components/Toast";
 import { exportLoiToDocx } from "@/utils/exportDocx";
 import axios from "axios";
 import Config from "@/config/index";
+import ClauseDetailsModel from "@/components/modals/clausesModal.tsx/clauseDetailsModel";
 
-import ClauseDetailsModel from "@/components/models/clauseDetailsModel";
 
 type ClauseHistoryComment = { text: string; author?: string; created_at?: string };
 type ClauseHistoryEntry = {

@@ -13,7 +13,7 @@ import ls from "localstorage-slim";
 import { Letter } from "@/types/loi";
 import axios from "axios";
 import Config from "@/config/index";
-import { DeleteLoiModal } from "../models/loiDeleteModel";
+import { DeleteLoiModal } from "../modals/LOIModals.tsx/loiDeleteModel";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { deleteLOIAsync } from "@/services/loi/asyncThunk";
 import DeleteIcon from '@/icons/delete.svg';

@@ -1,6 +1,6 @@
 import React from "react";
 import { AmendmentRow } from "@/services/ammendment/endpoint";
-import { getStatusColor } from "../utils/amendmentStatus";
+import { getStatusColor } from "../../../../utils/amendments/utils/amendmentStatus";
 
 export function StatusBadge({ status }: { status: AmendmentRow["status"] }) {
   return (

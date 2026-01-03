@@ -1,14 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo } from "react";
 import { Formik, FormikHelpers, FormikProps } from "formik";
-import { AmendmentFormValues, CreateAmendmentModalProps } from "../../types";
+import { AmendmentFormValues, CreateAmendmentModalProps } from "../../../types/amendments";
 import { useCreateAmendmentModal } from "@/hooks/useCreateAmendmentsModal";
-import { ModalShell } from "../components/ModelShell";
-import { createAmendmentInitialValues } from "../../../../../../constants/initialValues";
-import { Step0BaseLease } from "../components/steps/Step0BaseLease";
-import { Step1Details } from "../components/steps/Step01Details";
-import { Step2SupportingDocs } from "../components/steps/Step03SupportingDocs";
-import { FooterNav } from "../components/ModalFooterNav";
+import { ModalShell } from "../../dashboard/amendments/components/ModelShell";
+import { createAmendmentInitialValues } from "../../../constants/initialValues";
+import { Step0BaseLease } from "../../dashboard/amendments/steps/Step0BaseLease";
+import { Step1Details } from "../../dashboard/amendments/steps/Step01Details";
+import { Step2SupportingDocs } from "../../dashboard/amendments/steps/Step03SupportingDocs";
+import { FooterNav } from "../../dashboard/amendments/components/ModalFooterNav";
 
 type BodyProps = {
   modal: ReturnType<typeof useCreateAmendmentModal>;

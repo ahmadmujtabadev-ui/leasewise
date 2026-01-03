@@ -11,8 +11,8 @@ import {
   deleteAmendmentAsync,
 } from "@/services/ammendment/asyncThunk";
 import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
-import { DeleteConfirmationModal } from "@/components/models/DeleteConfirmationModal";
-import { CreateAmendmentModal } from "./modules/modals/createAmendment";
+import { DeleteConfirmationModal } from "@/components/modals/leaseModals.tsx/DeleteConfirmationModal";
+import { CreateAmendmentModal } from "../../../../components/modals/ammendmentModal.tsx/createAmendment";
 
 type AmendmentStatus = AmendmentRow["status"];
 type AmendmentFormValues = Record<string, unknown>;

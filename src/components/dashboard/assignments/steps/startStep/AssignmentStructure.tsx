@@ -14,7 +14,6 @@ interface AssignmentStructureProps {
 }
 
 export const AssignmentStructure: React.FC<AssignmentStructureProps> = ({
-  effectiveDate,
   depositHandling,
   onDepositHandlingChange,
 }) => {

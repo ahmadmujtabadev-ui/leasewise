@@ -9,7 +9,7 @@ import Toast from "../Toast";
 import { LoadingOverlay } from "../loaders/overlayloader";
 import Config from "@/config/index";
 import ls from "localstorage-slim";
-import { DeleteLoiModal } from "../models/loiDeleteModel";
+import { DeleteLoiModal } from "../modals/LOIModals.tsx/loiDeleteModel";
 import { useAppDispatch } from "@/hooks/hooks";
 import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
 import { deleteLeaseAsync } from "@/services/lease/asyncThunk";

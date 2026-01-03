@@ -1,12 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import { DashboardLayout } from "@/components/layouts";
-import { DeleteConfirmationModal } from "@/components/models/DeleteConfirmationModal";
+import { DeleteConfirmationModal } from "@/components/modals/leaseModals.tsx/DeleteConfirmationModal";
 import { useAmendmentsPage } from "@/hooks/useAmendmentsPage";
-import { AmendmentsStats } from "./components/AmendmentsStats";
-import { AmendmentsToolbar } from "./components/AmendmentsToolbar";
-import { AmendmentsTable } from "./components/AmendmentsTable";
-import { CreateAmendmentModal } from "./modals/createAmendment";
+import { AmendmentsStats } from "../../../../../components/dashboard/amendments/components/AmendmentsStats";
+import { AmendmentsToolbar } from "../../../../../components/dashboard/amendments/components/AmendmentsToolbar";
+import { AmendmentsTable } from "../../../../../components/dashboard/amendments/components/AmendmentsTable";
+import { CreateAmendmentModal } from "../../../../../components/modals/ammendmentModal.tsx/createAmendment";
 
 
 export default function AmendmentsPage() {

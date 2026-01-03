@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { AssignmentFormValues } from "@/types/assignments";
 
 export const validateStartStep = (values: AssignmentFormValues): string[] => {

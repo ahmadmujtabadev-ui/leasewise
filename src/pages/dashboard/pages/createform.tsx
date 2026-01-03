@@ -17,7 +17,7 @@ import { AdditionalTermsStep } from '@/components/dashboard/loi/steps/Additional
 import { ReviewSubmitStep } from '@/components/dashboard/loi/steps/ReviewSubmitStep';
 import { unwrapResult } from '@reduxjs/toolkit';
 import { useRouter } from 'next/router';
-import AiAssistantModal from '@/components/models/aIAssistant';
+import AiAssistantModal from '@/components/modals/leaseModals.tsx/aIAssistant';
 import { FormValues } from '@/types/loi';
 import { clearLoiIdInSession, getLoiIdFromSession } from '@/utils/loisesion';
 import { EDIT_INITIAL_VALUES, INITIAL_VALUES, VALIDATION_SCHEMAS } from '@/constants/formData';

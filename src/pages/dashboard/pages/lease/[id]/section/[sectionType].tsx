@@ -15,8 +15,8 @@ import { ClausesList } from "@/components/dashboard/lease/viewleaseSection/claus
 import Config from "@/config/index";
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
-import ClauseDetailsModel, { ClauseHistoryComment, ClauseHistoryEntry } from "@/components/models/clauseDetailsModel";
-import DocumentPreviewModal from "@/components/models/documentPreviewModel";
+import ClauseDetailsModel, { ClauseHistoryComment, ClauseHistoryEntry } from "@/components/modals/clausesModal.tsx/clauseDetailsModel";
+import DocumentPreviewModal from "@/components/modals/clausesModal.tsx/documentPreviewModel";
 
 export const clauseKey = (clause: any) => {
   if (clause?.id) return String(clause.id);
@@ -538,7 +538,7 @@ export default function SectionClausesPage() {
       )}
 
       {previewOpen && (
-        <DocumentPreviewModal
+        <DocumentPreviewModal 
           onClose={() => setPreviewOpen(false)}
           onDownload={handleDownload}
           clauses={displayClauses}

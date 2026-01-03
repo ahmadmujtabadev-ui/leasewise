@@ -4,7 +4,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { X, Check, Pencil } from "lucide-react";
-import { LoadingOverlay } from "../loaders/overlayloader";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 export type ClauseHistoryComment = {
   text: string;

@@ -4,8 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { X, Check, Pencil } from "lucide-react";
 import { useAppDispatch } from "@/hooks/hooks";
 import { updateClauseTextAsync } from "@/services/assignment/asyncThunk";
-import { LoadingOverlay } from "../loaders/overlayloader";
-
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
+              
 type AssignmentDetailsModalProps = {
   loading?: boolean;
   assignmentId?: string;

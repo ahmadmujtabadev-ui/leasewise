@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getAmendmentsAsync, deleteAmendmentAsync } from "@/services/ammendment/asyncThunk";
-import { filterAmendments } from "@/pages/dashboard/pages/ammendments/modules/utils/amendmentsFilters";
-import { getRouteForStatus } from "@/pages/dashboard/pages/ammendments/modules/utils/amendmentRoutes";
+import { filterAmendments } from "@/utils/amendments/utils/amendmentsFilters";
+import { getRouteForStatus } from "@/utils/amendments/utils/amendmentRoutes";
 
 export const useAmendmentsPage = () => {
   const dispatch = useAppDispatch();

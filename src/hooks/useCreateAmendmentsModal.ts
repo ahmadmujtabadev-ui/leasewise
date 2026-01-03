@@ -8,7 +8,7 @@ import {
   submitAmendmentAsync,
   uploadAmendmentFileAsync,
 } from "@/services/ammendment/asyncThunk";
-import { AmendmentFormValues } from "@/pages/dashboard/pages/ammendments/types";
+import { AmendmentFormValues } from "@/types/amendments";
 
 
 export function useCreateAmendmentModal(isOpen: boolean, onClose: () => void, onSuccess?: () => void) {

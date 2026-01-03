@@ -21,7 +21,7 @@ import LegalIcon from "@/icons/legal.svg";
 
 import { userLogout } from "../../redux/slices/userSlice";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
-import { LogoutModal } from "../models/logoutModel";
+import { LogoutModal } from "../modals/logoutModel";
 import { User } from "lucide-react";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";

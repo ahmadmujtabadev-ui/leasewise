@@ -357,7 +357,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
             }
             onSubmit={handleSubmit}
           >
-            {({ values, isValid, validateForm, setTouched, errors }) => (
+            {({ values, isValid, validateForm, setTouched }) => (
               <Form>
                 <StepperNavigation
                   steps={stepTitles}

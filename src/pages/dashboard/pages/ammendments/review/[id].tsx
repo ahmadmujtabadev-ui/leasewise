@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { SignatureModal } from "@/components/models/signatureModel";
+import { SignatureModal } from "@/components/modals/leaseModals.tsx/signatureModel";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import ls from "localstorage-slim";

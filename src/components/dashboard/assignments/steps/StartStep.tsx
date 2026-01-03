@@ -10,7 +10,6 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 
 // Import sub-components
 
-import { validateStartStep } from "./startStep/validation";
 import { AmendmentDetails } from "./startStep/AmendmentsDetails";
 import { AssignmentStructure } from "./startStep/AssignmentStructure";
 import { ReviewAssignment } from "./startStep/ReviewAssignment";
@@ -34,12 +33,12 @@ const normalizeEmail = (email?: string | null) => {
   return email === "N/A" ? "" : email;
 };
 
-export const StartStep: React.FC<StartStepProps> = ({ loggedInUser, onNext }) => {
+export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const dispatch = useAppDispatch();
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
 
   const [userRole, setUserRole] = useState<"assignor" | "assignee" | "">("");
-  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  console.log(userRole)
 
   const { leaseList: leases } = useAppSelector((s) => s.lease);
   const { current, uploadedAssignment, uploadLoading, lastCreatedId } =
@@ -293,20 +292,20 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser, onNext }) =>
     }
   };
 
-  const handleNext = () => {
-    const errors = validateStartStep(values);
-    setValidationErrors(errors);
+  // const handleNext = () => {
+  //   const errors = validateStartStep(values);
+  //   setValidationErrors(errors);
 
-    if (errors.length === 0) {
-      onNext?.();
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
+  //   if (errors.length === 0) {
+  //     onNext?.();
+  //   } else {
+  //     window.scrollTo({ top: 0, behavior: "smooth" });
+  //   }
+  // };
 
   return (
     <div className="space-y-8">
-      {validationErrors.length > 0 && (
+      {/* {validationErrors.length > 0 && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4">
           <h4 className="text-sm font-semibold text-red-800 mb-2">
             Please fix the following errors:
@@ -317,7 +316,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser, onNext }) =>
             ))}
           </ul>
         </div>
-      )}
+      )} */}
 
       <ReviewAssignment
         uploadAssignmentChecked={uploadAssignmentChecked}

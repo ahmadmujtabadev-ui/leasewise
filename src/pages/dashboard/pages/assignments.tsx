@@ -8,7 +8,7 @@ import { AssignmentRow, AssignmentStatus } from '@/types/assignments';
 import { mapAssignmentsToRows } from '@/utils/mappers/assignments';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
 import { ActionsDropdown } from '@/components/ui/ActionsDropdown';
-import { DeleteConfirmationModal } from '@/components/models/DeleteConfirmationModal';
+import { DeleteConfirmationModal } from '@/components/modals/leaseModals.tsx/DeleteConfirmationModal';
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);

@@ -3,7 +3,7 @@ import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getEvictionsAsync, deleteEvictionAsync } from "@/services/evicton/asyncthunk";
-import { DeleteConfirmationModal } from "@/components/models/DeleteConfirmationModal";
+import { DeleteConfirmationModal } from "@/components/modals/leaseModals.tsx/DeleteConfirmationModal";
 import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 

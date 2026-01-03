@@ -11,7 +11,7 @@ import {
 } from "@/services/ammendment/asyncThunk";
 import { ArrowLeft, Eye } from "lucide-react";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-import ClausePreviewModal from "@/components/models/ClausePreviewModal";
+import ClausePreviewModal from "@/components/modals/clausesModal.tsx/ClausePreviewModal";
 
 // ============================================================================
 // CONSTANTS

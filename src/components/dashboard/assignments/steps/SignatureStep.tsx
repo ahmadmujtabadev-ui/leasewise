@@ -3,7 +3,7 @@ import { useFormikContext } from 'formik';
 import { AssignmentFormValues, Signer, SignerStatus } from '@/types/assignments';
 import ls from 'localstorage-slim';
 import { API_ENDPOINT } from '@/config';
-import { SignatureModal } from '@/components/models/signatureModel';
+import { SignatureModal } from '@/components/modals/leaseModals.tsx/signatureModel';
 import { useAppDispatch } from '@/hooks/hooks';
 import { downloadAssignmentTemplateAsync } from '@/services/assignment/asyncThunk';
 import { LoggedInUser } from '@/services/dashboard/asyncThunk';

@@ -2,7 +2,7 @@
 import React from "react";
 import { ErrorMessage } from "formik";
 import { LeaseUploadCard } from "../shared/LeaseUploadCard";
-import { ReviewAmendment } from "@/pages/dashboard/pages/ammendments/modules/components/ReviewAmendment";
+import { ReviewAmendment } from "@/components/dashboard/amendments/components/ReviewAmendment";
 import { UploadedFileRow } from "../shared/UploadFileRow";
 
 export function Step0BaseLease({

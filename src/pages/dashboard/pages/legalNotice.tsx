@@ -23,16 +23,16 @@ import {
   WizardStep,
 } from "@/types/legal-notice";
 import { clearSelectedNotice, selectLegalNotice } from "@/redux/slices/legalNoticeSlice";
-import DeliveryTrackingModal from "@/components/models/legalNoticeModal.tsx/DeliveryTrackingModal";
-import PreviewModal from "@/components/models/legalNoticeModal.tsx/PreviewModal";
-import CertifiedMailModal from "@/components/models/legalNoticeModal.tsx/CertifiedMailModal";
-import GenerateNoticeModal from "@/components/models/legalNoticeModal.tsx/GenerateNoticeModal";
-import MailTypeSelectorModal from "@/components/models/legalNoticeModal.tsx/MailSelectorModal";
+import DeliveryTrackingModal from "@/components/modals/legalNoticeModal.tsx/DeliveryTrackingModal";
+import PreviewModal from "@/components/modals/legalNoticeModal.tsx/PreviewModal";
+import CertifiedMailModal from "@/components/modals/legalNoticeModal.tsx/CertifiedMailModal";
+import GenerateNoticeModal from "@/components/modals/legalNoticeModal.tsx/GenerateNoticeModal";
+import MailTypeSelectorModal from "@/components/modals/legalNoticeModal.tsx/MailSelectorModal";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-import SendEmailModal from "@/components/models/legalNoticeModal.tsx/SendEmailModal";
-import ExecutedAssignmentModal from "@/components/models/legalNoticeModal.tsx/ExecutedModal";
+import SendEmailModal from "@/components/modals/legalNoticeModal.tsx/SendEmailModal";
+import ExecutedAssignmentModal from "@/components/modals/legalNoticeModal.tsx/ExecutedModal";
 import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
-import { DeleteConfirmationModal } from "@/components/models/DeleteConfirmationModal";
+import { DeleteConfirmationModal } from "@/components/modals/leaseModals.tsx/DeleteConfirmationModal";
 
 interface NoticeItem {
   legal: any;
