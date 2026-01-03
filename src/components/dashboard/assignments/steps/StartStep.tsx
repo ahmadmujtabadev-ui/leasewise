@@ -475,13 +475,13 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser, onNext }) =>
           Cancel
         </button>
 
-        <button
+        {/* <button
           type="button"
           onClick={handleNext}
           className="px-6 h-10 rounded-md bg-blue-600 text-white text-[14px] font-medium hover:bg-blue-700"
         >
           Next Step
-        </button>
+        </button> */}
       </div>
     </div>
   );
