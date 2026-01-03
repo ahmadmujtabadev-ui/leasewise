@@ -1,4 +1,4 @@
-import type { AmendmentFormValues } from "../types";
+import type { AmendmentFormValues } from "../pages/dashboard/pages/ammendments/types";
 
 export const createAmendmentInitialValues: AmendmentFormValues = {
   uploadAmendmentDocument: false,

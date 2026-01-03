@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export interface AmendmentFormValues {
   uploadAmendmentDocument?: boolean;
   amendmentUploadFile?: File | null;

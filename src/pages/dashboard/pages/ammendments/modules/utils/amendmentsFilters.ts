@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export const filterAmendments = (amendments: any[], searchTerm: string) => {
   const term = searchTerm.toLowerCase().trim();
   if (!term) return amendments;

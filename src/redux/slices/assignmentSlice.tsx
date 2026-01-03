@@ -182,6 +182,7 @@ export const assignmentSlice = createSlice({
         state.detailsLoading = false;
         const payload = action.payload as AssignmentDetailsResult;
         const assignment = getAssignmentFromResult(payload);
+        console.log("assignment 185",assignment)
         state.details = assignment;
         if (assignment) {
           state.current = mapAssignmentApiToFormValues(assignment);

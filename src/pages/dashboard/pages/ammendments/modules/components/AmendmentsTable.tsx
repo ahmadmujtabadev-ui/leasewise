@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React from "react";
 import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
 import { StatusBadge } from "./StatusBadge";

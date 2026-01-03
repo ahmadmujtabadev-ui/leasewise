@@ -15,11 +15,7 @@ import {
   toAssignmentApiPayload,
   mapAssignmentApiToFormValues,
 } from '@/constants/assignmentFormData';
-import { StartStep } from '@/components/dashboard/assignments/steps/StartStep';
-import { DraftStep } from '@/components/dashboard/assignments/steps/DraftStep';
-import { InternalReviewStep } from '@/components/dashboard/assignments/steps/InternelStep';
-import { SignatureStep } from '@/components/dashboard/assignments/steps/Signature';
-import { ExecutedStep } from '@/components/dashboard/assignments/steps/Executed';
+
 import { Step } from '@/types/loi';
 import {
   saveAssignmentAsync,
@@ -31,6 +27,12 @@ import { getLoggedInUserAsync, LoggedInUser } from '@/services/dashboard/asyncTh
 import { RootState } from '@/redux/store';
 import { ArrowLeft } from 'lucide-react';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
+import Toast from '@/components/Toast';
+import { StartStep } from '@/components/dashboard/assignments/steps/StartStep';
+import { DraftStep } from '@/components/dashboard/assignments/steps/DraftStep';
+import { InternalReviewStep } from '@/components/dashboard/assignments/steps/InternelStep';
+import { SignatureStep } from '@/components/dashboard/assignments/steps/SignatureStep';
+import { ExecutedStep } from '@/components/dashboard/assignments/steps/Executed';
 
 interface Props {
   mode?: 'edit' | 'create';
@@ -171,10 +173,64 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         setTimeout(() => {
           setStepReady(true);
           setIsLoadingStep(false);
-        }, 500); 
+        }, 500);
       });
     }
   };
+
+  const flattenErrors = (errs: any, prefix = ""): string[] => {
+  if (!errs) return [];
+  if (typeof errs === "string") return [prefix ? `${prefix}: ${errs}` : errs];
+
+  if (Array.isArray(errs)) {
+    return errs.flatMap((e, i) => flattenErrors(e, `${prefix}[${i}]`));
+  }
+
+  if (typeof errs === "object") {
+    return Object.keys(errs).flatMap((k) => {
+      const nextPrefix = prefix ? `${prefix}.${k}` : k;
+      return flattenErrors(errs[k], nextPrefix);
+    });
+  }
+
+  return [];
+}
+
+  const markAllTouched = (errors: any) => {
+  const touched: any = {};
+
+  const walk = (obj: any, path: string[] = []) => {
+    if (!obj) return;
+    if (typeof obj === "string") {
+      let curr = touched;
+      for (let i = 0; i < path.length; i++) {
+        const key = path[i];
+        curr[key] = curr[key] ?? {};
+        curr = curr[key];
+      }
+      return true;
+    }
+    if (typeof obj === "object") {
+      Object.keys(obj).forEach((k) => {
+        const val = obj[k];
+        if (typeof val === "string") {
+          let curr = touched;
+          for (let i = 0; i < path.length; i++) {
+            const key = path[i];
+            curr[key] = curr[key] ?? {};
+            curr = curr[key];
+          }
+          curr[k] = true;
+        } else {
+          walk(val, [...path, k]);
+        }
+      });
+    }
+  };
+
+  walk(errors);
+  return touched;
+};
 
   const isStepComplete = useCallback((step: number) => {
     return step < currentStep;
@@ -185,7 +241,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     if (derivedMode === 'create' && isMappedMode && assignmentValue === true) {
       return ASSIGNMENT_INITIAL_VALUES;
     }
-    if (derivedMode === 'create' && assignmentMapped && assignmentValue === false ) {
+    if (derivedMode === 'create' && assignmentMapped && assignmentValue === false) {
       return current
     }
     if (derivedMode === 'edit' && details) {
@@ -244,8 +300,8 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
         setSaving(true);
         const status = getStatusForStep(currentStep);
         const body = { ...baseBody, status };
+        console.log("body", body)
 
-        console.log('💾 Saving - Current step:', currentStep, '| Status:', status);
 
         await dispatch(saveAssignmentAsync({ body, file })).unwrap();
 
@@ -301,7 +357,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
             }
             onSubmit={handleSubmit}
           >
-            {({ values, isValid, validateForm }) => (
+            {({ values, isValid, validateForm, setTouched, errors }) => (
               <Form>
                 <StepperNavigation
                   steps={stepTitles}
@@ -362,12 +418,32 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                         isSubmitting={submitting || saving}
                         onPrevStep={prevStep}
                         onSubmit={async () => {
-                          const errors = await validateForm();
-                          if (Object.keys(errors).length === 0) {
-                            await handleSubmit(values);
+                          const errs = await validateForm();
+
+                          if (Object.keys(errs).length > 0) {
+                            await setTouched(markAllTouched(errs), true);
+
+                            const msgs = flattenErrors(errs);
+                            const firstMsg = msgs[0] || "Please fix required fields.";
+                            Toast.fire(firstMsg);
+
+                            requestAnimationFrame(() => {
+                              const el =
+                                document.querySelector("[data-error='true']") ||
+                                document.querySelector(".formik-error") ||
+                                document.querySelector("[aria-invalid='true']");
+                              if (el && "scrollIntoView" in el) {
+                                (el as any).scrollIntoView({ behavior: "smooth", block: "center" });
+                              }
+                            });
+
+                            return;
                           }
+
+                          await handleSubmit(values);
                         }}
                       />
+
                     </div>
                   </section>
                 </div>

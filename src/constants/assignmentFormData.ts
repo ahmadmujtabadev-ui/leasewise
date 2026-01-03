@@ -9,6 +9,8 @@ import {
 } from '@/types/assignments';
 import * as Yup from 'yup';
 
+const normalize = (v: unknown) => String(v ?? "").toLowerCase().trim();
+
 export const BASE_LEASE_OPTIONS = [
   {
     id: 'lease-1',
@@ -114,45 +116,161 @@ export const ASSIGNMENT_INITIAL_VALUES: AssignmentFormValues = {
     timeline: [] as TimelineEvent[],
   },
 
-  // NEW: meta used to compute backend "assignor" boolean
+  amendmentIncluded: false,
+  amendmentDetails: {
+    amendmentReason: "",
+    other_reason: "",
+    effectiveDate: "",
+    description: "",
+  },
+
   meta: {
     userRole: '',
   },
 
-  // optional: form-level status if you want it
   status: 'Draft',
 };
 
 export const startStepSchema = Yup.object({
-  // baseLease: Yup.object({
-  //   leaseId: Yup.string().nullable(),
-  //   uploadFile: Yup.mixed().nullable(),
-  // }).test('leaseOrUpload', 'Select a base lease or upload a lease', (val) =>
-  //   Boolean(val?.leaseId || val?.uploadFile)
-  // ),
-  // assignee: Yup.object({
-  //   legalName: Yup.string().required('Required'),
-  //   primaryContact: Yup.string().required('Required'),
-  //   email: Yup.string().email('Invalid email').required('Required'),
-  //   phone: Yup.string().required('Required'),
-  // }),
-  // assignmentStructure: Yup.object({
-  //   effectiveDate: Yup.string().required('Required'),
-  //   depositHandling: Yup.mixed<DepositHandlingOption>()
-  //     .oneOf(['transfer', 'topup', 'return'])
-  //     .required('Required'),
-  // }),
-  // requiresLandlordConsent: Yup.boolean().required(),
-  // landlordConsentRequired: Yup.boolean().required(),
+  meta: Yup.object({
+    userRole: Yup.mixed<"assignor" | "assignee">()
+      .oneOf(["assignor", "assignee"], "Select a role")
+      .required("Select a role"),
+  }),
+
+  baseLease: Yup.object({
+    leaseId: Yup.string().nullable(),
+    uploadFile: Yup.mixed<any>().nullable(),
+  }).test("leaseOrUpload", "Select a base lease or upload a lease", (val) =>
+    Boolean(val?.leaseId || val?.uploadFile)
+  ),
+
+  assignor: Yup.object({
+    name: Yup.string().trim().required("Assignor name is required"),
+    email: Yup.string().trim().email("Invalid email").required("Assignor email is required"),
+  }),
+
+  assignee: Yup.object({
+    legalName: Yup.string().trim().required("Assignee legal name is required"),
+    email: Yup.string().trim().email("Invalid email").required("Assignee email is required"),
+  }),
+
+  landlord: Yup.object({
+    name: Yup.string().trim().when("$requireLandlord", {
+      is: true,
+      then: (s) => s.required("Landlord name is required"),
+      otherwise: (s) => s.notRequired(),
+    }),
+    email: Yup.string().trim().when("$requireLandlord", {
+      is: true,
+      then: (s) => s.email("Invalid email").required("Landlord email is required"),
+      otherwise: (s) => s.notRequired(),
+    }),
+  }),
+
+  tenant: Yup.object({
+    name: Yup.string().trim().when("$requireTenant", {
+      is: true,
+      then: (s) => s.required("Tenant name is required"),
+      otherwise: (s) => s.notRequired(),
+    }),
+    email: Yup.string().trim().when("$requireTenant", {
+      is: true,
+      then: (s) => s.email("Invalid email").required("Tenant email is required"),
+      otherwise: (s) => s.notRequired(),
+    }),
+  }),
+
+  assignmentStructure: Yup.object({
+    effectiveDate: Yup.string().required("Effective date is required"),
+    depositHandling: Yup.mixed<DepositHandlingOption>()
+      .oneOf(["transfer", "topup", "return"], "Select deposit handling")
+      .required("Deposit handling is required"),
+  }),
+
+  requiresLandlordConsent: Yup.boolean().required(),
+  landlordConsentRequired: Yup.boolean().required(),
+
+  amendmentIncluded: Yup.boolean().required(),
+
+  amendmentDetails: Yup.object({
+    amendmentReason: Yup.string().when("$amendmentIncluded", {
+      is: true,
+      then: (s) => s.required("Amendment reason is required"),
+      otherwise: (s) => s.notRequired(),
+    }),
+
+    effectiveDate: Yup.string().when("$amendmentIncluded", {
+      is: true,
+      then: (s) => s.required("Amendment effective date is required"),
+      otherwise: (s) => s.notRequired(),
+    }),
+
+    other_reason: Yup.string().when(["$amendmentIncluded", "amendmentReason"], {
+      is: (included: boolean, reason: string) =>
+        included === true && (reason === "Other" || reason === "Miscellaneous"),
+      then: (s) => s.required("Other reason is required"),
+      otherwise: (s) => s.notRequired(),
+    }),
+
+    description: Yup.string().nullable(),
+  }),
 });
 
 const passthrough = Yup.object({});
 
+export const internalReviewStepSchema = Yup.object({
+  internalReview: Yup.object({
+    clauses: Yup.array()
+      .of(
+        Yup.object({
+          id: Yup.string().required(),
+          title: Yup.string().nullable(),
+          status: Yup.string().nullable(),
+        })
+      )
+      .min(1, "Clauses are required for internal review")
+      .test(
+        "all-clauses-approved",
+        "Please approve all clauses before proceeding.",
+        (clauses) => {
+          if (!clauses || clauses.length === 0) return false;
+          return clauses.every((c) => normalize(c?.status) === "approved");
+        }
+      ),
+  }),
+});
+
+export const signatureStepSchema = Yup.object({
+  signature: Yup.object({
+    signers: Yup.array()
+      .of(
+        Yup.object({
+          id: Yup.string().required(),
+          email: Yup.string().nullable(),
+          status: Yup.string().nullable(),
+          signed: Yup.boolean().nullable(),
+        })
+      )
+      .min(1, "At least one signer is required.")
+      .test(
+        "all-signers-signed",
+        "All signers must sign before proceeding.",
+        (signers) => {
+          if (!signers || signers.length === 0) return false;
+          return signers.every(
+            (s) => s?.signed === true || normalize(s?.status) === "signed"
+          );
+        }
+      ),
+  }),
+});
+
 export const ASSIGNMENT_VALIDATION_SCHEMAS = {
   1: startStepSchema,
   2: passthrough,
-  3: passthrough,
-  4: passthrough,
+  3: internalReviewStepSchema,
+  4: signatureStepSchema,
   5: passthrough,
 };
 
@@ -225,9 +343,17 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
         state: values.assignee.state || '',
       },
 
+
     assignment_structure: {
       effective_date: values.assignmentStructure.effectiveDate,
       security_deposit_handling: DEPOSIT_HANDLING_MAP[values.assignmentStructure.depositHandling],
+    },
+    "amendment_included": true,
+    amendment_details: {
+      "amendment_reason": "Other",
+      "other_reason": "i want to terminate this lease",
+      "effective_date": "2025-11-27",
+      "description": "Descriptions"
     },
 
     landlord_consent_required: values.landlordConsentRequired,
@@ -291,7 +417,7 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
     const name = detailsData.name || signerData?.name || '';
 
     const result: any = {
-      name, // always set name
+      name, 
       email: detailsData.email || signerData?.email || '',
       addressLine: detailsData.address_line || signerData?.address_line || '',
       city: detailsData.city || signerData?.city || '',
@@ -300,7 +426,6 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
     };
 
     if (options.useLegalName) {
-      // extra field, allowed by [key: string]: any
       (result as any).legalName = name;
     }
 
@@ -442,6 +567,14 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
       noticesAddress,
     },
 
+    amendmentIncluded: Boolean(assignment.amendment_included),
+    amendmentDetails: {
+      amendmentReason: assignment.amendment_details?.amendment_reason || "",
+      other_reason: assignment.amendment_details?.other_reason || "",
+      effectiveDate: formatDate(assignment.amendment_details?.effective_date),
+      description: assignment.amendment_details?.description || "",
+    },
+
     context: {
       property: leaseData.property_address || leaseData.Title || '',
       term: leaseData.Term || '',
@@ -484,188 +617,9 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
       userRole: assignment.assignor === true ? 'assignor' : 'assignee',
     },
   };
+
   return mappedValues;
 };
-
-// export const mapAssignmentApiToFormValues = (source: any): AssignmentFormValues => {
-//   const assignment = source.assignment || source;
-//   const landlordSigner = assignment.signers_details?.landlord;
-//   const tenantSigner = assignment.signers_details?.tenant;
-//   const assigneeSigner = assignment.signers_details?.assignee;
-//   const assignorSigner = assignment.signers_details?.assignor;
-//   const leaseData = assignment.Lease_data || {};
-//   const assignmentStructure = assignment.assignment_structure || {};
-//   const assigneeDetails = assignment.assignee_details || {};
-//   const assignorDetails = assignment.assignor_details || {};
-//   const landlordDetails = assignment.landlord_details || {};
-//   const tenantDetails = assignment.tenant_details || {};
-
-//   let clausesArray: {
-//     id: string;
-//     title: string;
-//     text: string;
-//     original: string;
-//     status: 'approved' | 'pending';
-//   }[] = [];
-
-//   if (Array.isArray(assignment.clauses)) {
-//     clausesArray = assignment.clauses.map((c: any) => ({
-//       id: (c.id || c.title || '').toLowerCase().replace(/\s+/g, '_'),
-//       title: c.title || '',
-//       text: c.current_version || c.text || c.clause_details || '',
-//       original: c.clause_details || c.original || c.text || '',
-//       status:
-//         (c.status || '').toLowerCase() === 'approved' ? 'approved' : 'pending',
-//     }));
-//   } else if (assignment.clauses && typeof assignment.clauses === 'object') {
-//     clausesArray = Object.entries(assignment.clauses).map(
-//       ([title, value]: [string, any]) => ({
-//         id: title.toLowerCase().replace(/\s+/g, '_'),
-//         title,
-//         text: value?.current_version || value?.clause_details || '',
-//         original: value?.clause_details || '',
-//         status:
-//           (value?.status || '').toLowerCase() === 'approved'
-//             ? 'approved'
-//             : 'pending',
-//       })
-//     );
-//   }
-
-
-//   const signersDetails = assignment.signers_details || {};
-//   const signers = Object.entries(signersDetails).map(
-//     ([id, signer]: [string, any]) => ({
-//       id,                 
-//       ...signer,         
-//       signedAt: signer.assignment_sign_time,
-//       sentAt: signer.assignment_deliver_time,
-//     })
-//   );
-
-//   const noticesAddress =
-//     assigneeDetails.address_line && assigneeDetails.city
-//       ? `${assigneeDetails.address_line}, ${assigneeDetails.city}, ${assigneeDetails.state || ''} ${assigneeDetails.zip_code || ''}`
-//       : assigneeSigner?.address_line
-//         ? `${assigneeSigner.address_line}, ${assigneeSigner.city || ''}, ${assigneeSigner.state || ''} ${assigneeSigner.zip_code || ''}`
-//         : '';
-
-//   const mappedValues: AssignmentFormValues = {
-//     assignmentId: source._id || assignment._id,
-
-//     baseLease: {
-//       leaseId: assignment.base_lease_id || '',
-//       uploadFile: null,
-//     },
-
-//     assignor: {
-//       name: assignorDetails.name || assignorSigner?.name || '',
-//       email: assignorDetails.email || assignorSigner?.email || '',
-//       addressLine: assignorDetails.address_line || '',
-//       city: assignorDetails.city || '',
-//       state: assignorDetails.state || '',
-//       zipCode: assignorDetails.zip_code || '',
-//     },
-
-//     assignee: {
-//       legalName: assigneeDetails.name || assigneeSigner?.name || '',
-//       primaryContact: assigneeDetails.name || assigneeSigner?.name || '',
-//       email: assigneeDetails.email || assigneeSigner?.email || '',
-//       phone: assigneeDetails.contact_phone || '',
-//       addressLine: assigneeDetails.address_line || '',
-//       city: assigneeDetails.city || '',
-//       state: assigneeDetails.state || '',
-//       zipCode: assigneeDetails.zip_code || '',
-//     },
-
-//     landlord: {
-//       name: landlordDetails.name || landlordSigner?.name || '',
-//       email: landlordDetails.email || landlordSigner?.email || '',
-//       addressLine: landlordDetails.address_line || '',
-//       city: landlordDetails.city || '',
-//       state: landlordDetails.state || '',
-//       zipCode: landlordDetails.zip_code || '',
-//     },
-
-//     tenant: {
-//       name: tenantDetails.name || tenantSigner?.name || '',
-//       email: tenantDetails.email || tenantSigner?.email || '',
-//       addressLine: tenantDetails.address_line || '',
-//       city: tenantDetails.city || '',
-//       state: tenantDetails.state || '',
-//       zipCode: tenantDetails.zip_code || '',
-//     },
-
-//     assignmentStructure: {
-//       effectiveDate: assignmentStructure.effective_date || '',
-//       depositHandling: assignmentStructure.security_deposit_handling || '',
-//     },
-
-//     requiresLandlordConsent: assignment.landlord_consent_required ?? true,
-//     landlordConsentRequired: assignment.landlord_consent_required ?? true,
-
-//     attachments: {
-//       list: Array.isArray(assignment.attachments)
-//         ? assignment.attachments.join(', ')
-//         : '',
-//       files: [],
-//     },
-
-//     draftText: '',
-
-//     variables: {
-//       noticesAddress,
-//     },
-
-//     context: {
-//       property: leaseData.property_address || leaseData.Title || '',
-//       term: leaseData.Term || '',
-//       rent: leaseData.Rent || '',
-//       deposit: leaseData.Deposit?.toString() || '',
-//       assignmentClause: leaseData.Assignment_Clause || '',
-//       reminders: [],
-//       riskFlags: [],
-//     },
-
-//     clauses: clausesArray,
-
-//     internalReview: {
-//       status: clausesArray.length > 0 &&
-//         clausesArray.every(c => c.status === 'approved')
-//         ? 'approved'
-//         : 'in_internal_review',
-//       clauses: clausesArray.map(c => ({
-//         id: c.id,
-//         title: c.title,
-//         original: c.original,
-//         status: c.status as any,
-//       })),
-//     },
-
-//     signature: {
-//       state: assignment.status === 'Signature' ? 'in_progress' : 'waiting_on_landlord',
-//       documentUrl: assignment.file_url || '#',
-//       signers: signers as any[],
-//     },
-
-//     executed: {
-//       pdfUrl: assignment.executed_pdf_url || '#',
-//       certificateUrl: assignment.completion_certificate_url || '#',
-//       responsibilityTransferDate: assignmentStructure.effective_date || '',
-//       noticesUpdated: assignment.notice_addresses_updated ?? false,
-//       timeline: [],
-//     },
-
-//     meta: {
-//       userRole: assignment.assignor ? 'assignor' : 'assignee',
-//     },
-
-//     status: assignment.status || 'Draft',
-//   };
-
-//   console.log("✅ Final mapped values.clauses:", mappedValues.clauses);
-//   return mappedValues;
-// };
 
 export const mapAssignmentsToRows = (items: any[]): AssignmentRow[] => {
   const normalizeStatus = (raw?: string | null): AssignmentStatus => {

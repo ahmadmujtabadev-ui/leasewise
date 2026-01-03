@@ -7,16 +7,17 @@ import { LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
 import { uploadAssignmentFileAsync } from "@/services/assignment/asyncThunk";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { validateStartStep } from "./startStep/validation";
 
 // Import sub-components
-import { ConsentAndAttachments } from "./startStep/ConsentAndAttachments";
+
+import { validateStartStep } from "./startStep/validation";
+import { AmendmentDetails } from "./startStep/AmendmentsDetails";
+import { AssignmentStructure } from "./startStep/AssignmentStructure";
 import { ReviewAssignment } from "./startStep/ReviewAssignment";
 import { RoleSelection } from "./startStep/RoleSelection";
 import { BaseLease } from "./startStep/BaseLease";
 import { PartyDetails } from "./startStep/PartyDetails";
-import { AssignmentStructure } from "./startStep/AssignmentStructure";
-import { AmendmentDetails } from "./startStep/AmendmentDetails";
+import { ConsentAndAttachments } from "./startStep/ConsentAndAttachments";
 
 interface StartStepProps {
   loggedInUser: LoggedInUser | null;

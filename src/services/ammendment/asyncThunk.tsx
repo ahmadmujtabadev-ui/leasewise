@@ -4,7 +4,7 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
 import { HttpService } from "../index";
 import { amendmentBaseService, UpdateClausePayload } from "./endpoint";
-import type { AmendmentThunkReturn, ApiResponse } from "@/types/assignments";
+import type { ApiResponse } from "@/types/assignments";
 import type {
   Amendment,
   AmendmentRow,
@@ -13,7 +13,6 @@ import type {
   UpdateAmendmentVariablesPayload,
 } from "./endpoint";
 import Toast from "@/components/Toast";
-import { mapAssignmentApiToFormValues } from "@/constants/assignmentFormData";
 
 export interface AmendmentDetailsResult {
   amendment: Amendment | null;

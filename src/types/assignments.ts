@@ -86,8 +86,7 @@ export interface SignatureSection {
 
 export interface AssignmentFormValues {
   assignmentId?: string;
-  amendmentIncluded?: string;
-  baseLease: {
+    baseLease: {
     leaseId: string;
     uploadFile: File | null;
   };
@@ -136,6 +135,13 @@ export interface AssignmentFormValues {
     assignmentClause: string;
     reminders: string[];
     riskFlags: string[];
+  };
+  amendmentIncluded: boolean;
+  amendmentDetails?: {
+    amendmentReason: string;
+    other_reason: string;
+    effectiveDate: string;
+    description: string;
   };
 
   clauses: {

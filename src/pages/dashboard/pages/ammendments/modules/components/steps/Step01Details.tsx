@@ -3,9 +3,8 @@ import React from "react";
 import { Field, ErrorMessage } from "formik";
 import { AssignmentDetailsSection } from "@/pages/dashboard/pages/ammendments/modules/components/AssignmentDetails";
 import { PartyField } from "../shared/PartyFiels";
-import { US_STATES } from "../../../constants/states";
-import { AMENDMENT_REASONS } from "../../../constants/reasons";
-
+import { US_STATES } from "../../../../../../../constants/states";
+import { AMENDMENT_REASONS } from "../../../../../../../constants/reasons";
 
 export function Step1Details({
   isOther,

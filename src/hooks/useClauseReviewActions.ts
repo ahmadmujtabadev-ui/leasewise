@@ -76,8 +76,10 @@ export const useClauseReviewActions = ({
       const prevStatus = values.internalReview?.status ?? "in_internal_review";
 
       const updatedReview = reviewClauses.map((c) =>
-        c.id === clauseId ? { ...c, status: "pending" as ClauseStatus } : c
+        c.id === clauseId ? { ...c, status: "rejected" as ClauseStatus } : c
       );
+
+      console.log("updatedReview", updatedReview)
 
       // optimistic local update
       setFieldValue("internalReview.clauses", updatedReview);
