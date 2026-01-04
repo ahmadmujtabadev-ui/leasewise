@@ -262,7 +262,11 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const handleSubmit = async (formValues: AssignmentFormValues) => {
     try {
       nextStep();
+
+            console.log("formValues", formValues)
+
       const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+      console.log("base", baseBody)
       const file = formValues.baseLease.uploadFile || undefined;
 
       const getStatusForStep = (step: number): string => {

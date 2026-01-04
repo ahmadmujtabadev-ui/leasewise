@@ -208,12 +208,12 @@ export const startStepSchema = Yup.object({
       otherwise: (s) => s.notRequired(),
     }),
 
-    other_reason: Yup.string().when(["$amendmentIncluded", "amendmentReason"], {
-      is: (included: boolean, reason: string) =>
-        included === true && (reason === "Other" || reason === "Miscellaneous"),
-      then: (s) => s.required("Other reason is required"),
-      otherwise: (s) => s.notRequired(),
-    }),
+    // other_reason: Yup.string().when(["$amendmentIncluded", "amendmentReason"], {
+    //   is: (included: boolean, reason: string) =>
+    //     included === true && (reason === "Other" || reason === "Miscellaneous"),
+    //   then: (s) => s.required("Other reason is required"),
+    //   otherwise: (s) => s.notRequired(),
+    // }),
 
     description: Yup.string().nullable(),
   }),
@@ -350,12 +350,12 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
       effective_date: values.assignmentStructure.effectiveDate,
       security_deposit_handling: DEPOSIT_HANDLING_MAP[values.assignmentStructure.depositHandling],
     },
-    "amendment_included": false,
+    "amendment_included": values.amendmentIncluded,
     amendment_details: {
-      "amendment_reason": "",
-      "other_reason": "",
-      "effective_date": "",
-      "description": ""
+      "amendment_reason": values.amendmentDetails?.amendmentReason,
+      "other_reason": values.amendmentDetails?.other_reason,
+      "effective_date": values.amendmentDetails?.effectiveDate,
+      "description": values.amendmentDetails?.description
     },
 
     landlord_consent_required: values.landlordConsentRequired,

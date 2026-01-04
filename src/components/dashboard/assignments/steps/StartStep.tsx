@@ -42,7 +42,7 @@ const DEPOSIT_HANDLING_REVERSE_MAP: Record<string, DepositHandlingOption> = {
 export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const dispatch = useAppDispatch();
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
-
+  console.log("45", values.amendmentIncluded)
   const [userRole, setUserRole] = useState<"assignor" | "assignee" | "">("");
   console.log(userRole)
 
