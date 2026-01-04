@@ -98,6 +98,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
   useEffect(() => {
     const assignment = current || uploadedAssignment;
+    console.log("assignment", assignment)
     if (!assignment) return;
 
     if (lastCreatedId) {
@@ -120,6 +121,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
     if (assignment?.assignor) {
       const assignor = assignment.assignor;
+      console.log("assigner", assignor)
       setFieldValue("assignor.name", assignor.name || "");
       setFieldValue("assignor.email", normalizeEmail(assignor.email));
       setFieldValue("assignor.addressLine", assignor.address_line || "");
@@ -138,6 +140,17 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       setFieldValue("assignee.state", assignee.state || "");
       setFieldValue("assignee.zipCode", assignee.zip_code ?? "");
     }
+
+    if (assignment?.landlord) {
+      const assignee = assignment.landlord;
+      setFieldValue("landlord.name", assignee.name || "");
+      setFieldValue("landlord.email", normalizeEmail(assignee.email));
+      setFieldValue("assignee.addressLine", assignee.address_line || "");
+      setFieldValue("assignee.city", assignee.city || "");
+      setFieldValue("assignee.state", assignee.state || "");
+      setFieldValue("assignee.zipCode", assignee.zip_code ?? "");
+    }
+
 
     const structure =
       assignment.assignmentStructure ||
