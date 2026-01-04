@@ -10,7 +10,6 @@ interface InlineLoaderProps {
   className?: string;
 }
 
-// Map is typed with the same union as `size`
 const sizeClasses: Record<LoaderSize, string> = {
   small: "h-4 w-4",
   default: "h-5 w-5",
