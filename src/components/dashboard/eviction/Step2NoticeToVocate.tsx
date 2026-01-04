@@ -30,11 +30,16 @@ interface Step2FormState {
   tenant_email: string;
   property_address: string;
   service_address: string;
-  delivery_method: DeliveryMethod | "";
+
+  // ✅ multi
+  delivery_method: DeliveryMethod[];
+
   rent_a_mailbox: boolean;
   days: number;
+
   court_venue: string;
   court_tel_no: string;
+
   verify_tel_court_number: boolean;
   verify_court_vanue: boolean;
   date: string;
@@ -47,7 +52,7 @@ interface EvictionState {
   error: {
     submitStep2: string | null;
   };
-  currentEviction: unknown;
+  currentEviction: any;
 }
 
 const ALLOWED_FILE_TYPES = ".pdf,.doc,.docx,.jpg,.png";
@@ -69,11 +74,11 @@ const getEvictionId = (eviction: EvictionIdSource | null | undefined) =>
 const getPayloadEvictionIdSafe = (payload: unknown): string => {
   const p = payload as
     | {
-      eviction_id?: string;
-      _id?: string;
-      id?: string;
-      eviction?: { eviction_id?: string; _id?: string; id?: string };
-    }
+        eviction_id?: string;
+        _id?: string;
+        id?: string;
+        eviction?: { eviction_id?: string; _id?: string; id?: string };
+      }
     | null;
 
   return (
@@ -85,6 +90,22 @@ const getPayloadEvictionIdSafe = (payload: unknown): string => {
     p?.eviction?.id ||
     ""
   );
+};
+
+const normalizeDeliveryMethods = (raw: any): DeliveryMethod[] => {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw.filter(Boolean) as DeliveryMethod[];
+  if (typeof raw === "string") {
+    // if backend ever sends a comma string
+    if (raw.includes(",")) {
+      return raw
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean) as DeliveryMethod[];
+    }
+    return [raw as DeliveryMethod];
+  }
+  return [];
 };
 
 export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
@@ -100,7 +121,7 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
   const error = useAppSelector(
     (state) => (state.eviction as EvictionState).error
   );
-  const { currentEviction } = useAppSelector((s) => s.eviction);
+  const { currentEviction } = useAppSelector((s) => s.eviction) as EvictionState;
 
   const evictionId = useMemo(() => {
     const fromStore = getEvictionId(currentEviction as EvictionIdSource | null);
@@ -114,9 +135,11 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     tenant_email: "",
     property_address: "",
     service_address: "",
-    delivery_method: "",
+
+    delivery_method: [],
+
     rent_a_mailbox: false,
-    days: 7,
+    days: 3,
 
     court_venue: "",
     court_tel_no: "",
@@ -125,6 +148,7 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     verify_court_vanue: false,
     date: "",
   });
+
   const [didPrefill, setDidPrefill] = useState(false);
   const [proofOfService, setProofOfService] = useState<File | null>(null);
   const [validationError, setValidationError] = useState("");
@@ -134,11 +158,14 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
   }, [evictionId, dispatch]);
 
+  // ✅ Prefill from currentEviction (includes court venue & tel)
   useEffect(() => {
     if (!currentEviction || didPrefill) return;
 
-    const ev = currentEviction.evictions || currentEviction.eviction as any;
-    console.log("ev", ev)
+    const ev =
+      currentEviction?.evictions ||
+      currentEviction?.eviction ||
+      currentEviction;
 
     setFormData((prev) => ({
       ...prev,
@@ -149,50 +176,55 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
         ev?.leaseData?.landlord_name ||
         "",
       tenant_name:
-        prev.tenant_name || ev?.tenant_name || ev?.leaseData?.tenant_name || "",
+        prev.tenant_name ||
+        ev?.tenant_name ||
+        ev?.leaseData?.tenant_name ||
+        "",
       landlord_email:
         prev.landlord_email ||
         ev?.landlord_email ||
         ev?.leaseData?.landlord_email ||
         "",
       tenant_email:
-        prev?.tenant_email ||
+        prev.tenant_email ||
         ev?.tenant_email ||
         ev?.leaseData?.tenant_email ||
         "",
       property_address:
-        prev?.property_address ||
+        prev.property_address ||
         ev?.property_address ||
         ev?.leaseData?.property_address ||
         "",
-      service_address: prev?.service_address || ev?.service_address || "",
+      service_address: prev.service_address || ev?.service_address || "",
 
-      court_venue: prev?.court_venue || ev?.court_venue || "",
-      court_tel_no: prev?.court_tel_no || ev?.court_tel_no || "",
+      // ✅ THESE
+      court_venue: prev.court_venue || ev?.court_venue || "",
+      court_tel_no: prev.court_tel_no || ev?.court_tel_no || "",
 
-      delivery_method: (prev?.delivery_method ||
-        ev?.delivery_method ||
-        "") as any,
+      delivery_method:
+        prev.delivery_method.length > 0
+          ? prev.delivery_method
+          : normalizeDeliveryMethods(ev?.delivery_method),
 
       rent_a_mailbox:
         typeof ev?.rent_a_mailbox === "boolean"
-          ? ev?.rent_a_mailbox
-          : prev?.rent_a_mailbox,
+          ? ev.rent_a_mailbox
+          : prev.rent_a_mailbox,
 
-      days: Number.isFinite(Number(ev?.days)) ? Number(ev?.days) : prev?.days,
+      days: Number.isFinite(Number(ev?.days)) ? Number(ev.days) : prev.days,
 
       verify_court_vanue:
         typeof ev?.verify_court_vanue === "boolean"
-          ? ev?.verify_court_vanue
-          : prev?.verify_court_vanue,
+          ? ev.verify_court_vanue
+          : prev.verify_court_vanue,
 
       verify_tel_court_number:
         typeof ev?.verify_tel_court_number === "boolean"
-          ? ev?.verify_tel_court_number
-          : prev?.verify_tel_court_number,
+          ? ev.verify_tel_court_number
+          : prev.verify_tel_court_number,
 
       date:
-        prev?.date ||
+        prev.date ||
         (ev?.even_date ? String(ev.even_date).slice(0, 10) : "") ||
         "",
     }));
@@ -221,11 +253,15 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     []
   );
 
-  const handleDeliveryMethodChange = useCallback((method: DeliveryMethod) => {
-    setFormData((prev) => ({
-      ...prev,
-      delivery_method: prev.delivery_method === method ? "" : method,
-    }));
+  // ✅ multi toggle (array)
+  const handleDeliveryMethodToggle = useCallback((method: DeliveryMethod) => {
+    setFormData((prev) => {
+      const exists = prev.delivery_method.includes(method);
+      const next = exists
+        ? prev.delivery_method.filter((m) => m !== method)
+        : [...prev.delivery_method, method];
+      return { ...prev, delivery_method: next };
+    });
   }, []);
 
   const handleProofFileChange = useCallback(
@@ -280,8 +316,8 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
       return;
     }
 
-    if (!formData.delivery_method) {
-      setValidationError("Please select a delivery method.");
+    if (!formData.delivery_method.length) {
+      setValidationError("Please select at least one delivery method.");
       return;
     }
 
@@ -295,12 +331,20 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
       return;
     }
 
+    /**
+     * ✅ IMPORTANT:
+     * Because you are sending a file, your asyncThunk likely builds FormData.
+     * Ensure delivery_method is appended as ARRAY entries:
+     *   delivery_method[] = "Email"
+     *   delivery_method[] = "Certified Mail"
+     */
     const result = await dispatch(
       submitEvictionStep2Async({
         eviction_id: evictionId,
         ...formData,
+        delivery_method: formData.delivery_method, // keep as array
         proof_of_service: proofOfService,
-      })
+      } as any)
     );
 
     if (submitEvictionStep2Async.fulfilled.match(result)) {
@@ -443,17 +487,19 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
             </div>
           </div>
 
+          {/* ✅ FIXED: MULTI SELECT CHECKBOX -> ARRAY */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
               Delivery Methods <span className="text-red-500">*</span>
             </label>
+
             <div className="space-y-2">
               {Object.values(DeliveryMethod).map((method) => (
                 <label key={method} className="flex items-center">
                   <input
                     type="checkbox"
-                    checked={formData.delivery_method === method}
-                    onChange={() => handleDeliveryMethodChange(method)}
+                    checked={formData.delivery_method.includes(method)}
+                    onChange={() => handleDeliveryMethodToggle(method)}
                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                   />
                   <span className="ml-2 text-sm text-gray-700">{method}</span>
@@ -471,10 +517,9 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${isDragging
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-gray-300 bg-gray-50"
-                }`}
+              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
+                isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
+              }`}
             >
               <input
                 type="file"
@@ -489,23 +534,8 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
                   htmlFor="proof-of-service"
                   className="flex flex-col items-center cursor-pointer"
                 >
-                  <svg
-                    className="w-12 h-12 text-gray-400 mb-3"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
-                    />
-                  </svg>
                   <p className="text-sm text-gray-600 mb-1">
-                    <span className="text-blue-600 font-medium">
-                      Click to upload
-                    </span>{" "}
+                    <span className="text-blue-600 font-medium">Click to upload</span>{" "}
                     or drag and drop
                   </p>
                   <p className="text-xs text-gray-500">
@@ -514,52 +544,25 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
                 </label>
               ) : (
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <svg
-                      className="w-8 h-8 text-blue-600 mr-3"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-                      />
-                    </svg>
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">
-                        {proofOfService.name}
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        {(proofOfService.size / 1024).toFixed(2)} KB
-                      </p>
-                    </div>
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">{proofOfService.name}</p>
+                    <p className="text-xs text-gray-500">
+                      {(proofOfService.size / 1024).toFixed(2)} KB
+                    </p>
                   </div>
                   <button
                     type="button"
                     onClick={removeProofFile}
                     className="text-red-600 hover:text-red-800"
                   >
-                    <svg
-                      className="w-5 h-5"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
+                    Remove
                   </button>
                 </div>
               )}
             </div>
           </div>
 
-          {/* Court Venue */}
+          {/* ✅ Court Venue */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Court Venue
@@ -574,7 +577,7 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
             />
           </div>
 
-          {/* Court Tel No */}
+          {/* ✅ Court Telephone Number */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Court Telephone Number
@@ -666,3 +669,5 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     </div>
   );
 };
+
+export default Step2NoticeToVacate;

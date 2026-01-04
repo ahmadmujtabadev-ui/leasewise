@@ -1,12 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// components/dashboard/eviction/Step1IntakeEligibility.tsx
-
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { submitEvictionStep1Async } from "@/services/evicton/asyncthunk";
 import { EvictionReason } from "@/services/evicton/endpoints";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
+import { useRouter } from "next/router";
 import React, {
   useState,
   ChangeEvent,
@@ -36,6 +35,7 @@ type Step1FormData = {
   event_date: string;
   addition_notes: string;
   base_lease_id: string;
+  other: string;
 };
 
 interface EvictionState {
@@ -53,9 +53,9 @@ const ALLOWED_SUPPORTING_TYPES = ".pdf,.doc,.docx,.jpg,.png";
 type MonthRentRow = { month: string; rent: string };
 
 type SupportingDocItem = {
-  id: string; // stable key per original file
-  file: File; // original file
-  title: string; // user entered
+  id: string;
+  file: File;
+  title: string;
 };
 
 const MONTH_OPTIONS = [
@@ -87,11 +87,7 @@ const getExt = (name: string) => {
 };
 
 const sanitizeTitle = (title: string) => {
-  // keep it filename-safe (basic)
-  return title
-    .replace(/[\/\\:*?"<>|]/g, "") // windows-illegal chars
-    .replace(/\s+/g, " ")
-    .trim();
+  return title.replace(/[\/\\:*?"<>|]/g, "").replace(/\s+/g, " ").trim();
 };
 
 const renameFileWithTitle = (file: File, title: string) => {
@@ -119,16 +115,28 @@ const mergeSupportingItems = (prev: SupportingDocItem[], nextFiles: File[]) => {
   return Array.from(map.values());
 };
 
+type LegalNoticeAnswer = "" | "yes" | "no";
+
 export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   onNext,
   onBack,
 }) => {
+  const router = useRouter();
   const dispatch = useAppDispatch();
-  const loading = useAppSelector((state) => (state.eviction as EvictionState).loading);
-  const error = useAppSelector((state) => (state.eviction as EvictionState).error);
+
+  const loading = useAppSelector(
+    (state) => (state.eviction as EvictionState).loading
+  );
+  const error = useAppSelector(
+    (state) => (state.eviction as EvictionState).error
+  );
   const { leaseList } = useAppSelector((s) => s.lease);
   const leases: any[] = leaseList?.my_lease ?? [];
-  
+
+  // ✅ NEW: legal notice served question
+  const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeAnswer>("");
+  const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
+
   const [formData, setFormData] = useState<Step1FormData>({
     title: "",
     juridiction: "",
@@ -137,11 +145,11 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     event_date: "",
     addition_notes: "",
     base_lease_id: "",
+    other: "",
   });
 
   const [leaseFile, setLeaseFile] = useState<File | null>(null);
 
-  // ✅ Supporting docs with titles
   const [supportingDocs, setSupportingDocs] = useState<SupportingDocItem[]>([]);
   const supportingInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -159,9 +167,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   const [monthsRows, setMonthsRows] = useState<MonthRentRow[]>([]);
 
   useEffect(() => {
-        dispatch(getUserLeasesAsync());
-      
-    }, [dispatch]);
+    dispatch(getUserLeasesAsync());
+  }, [dispatch]);
 
   useEffect(() => {
     if (!requiresMonthsInDefected) {
@@ -196,17 +203,25 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     setMonthsRows((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
-  const updateMonthRow = useCallback((index: number, key: keyof MonthRentRow, value: string) => {
-    setMonthsRows((prev) => prev.map((row, i) => (i === index ? { ...row, [key]: value } : row)));
-  }, []);
-
-  const handleInputChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
-      const { name, value } = e.target;
-      setFormData((prev) => ({ ...prev, [name]: value }));
+  const updateMonthRow = useCallback(
+    (index: number, key: keyof MonthRentRow, value: string) => {
+      setMonthsRows((prev) =>
+        prev.map((row, i) => (i === index ? { ...row, [key]: value } : row))
+      );
     },
     []
   );
+
+  const handleInputChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
   const handleLeaseFileChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
@@ -221,7 +236,6 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     [formData.base_lease_id]
   );
 
-  // ✅ Supporting docs change => append + auto title (from filename)
   const handleSupportingDocsChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const newFiles = Array.from(e.target.files);
@@ -269,7 +283,6 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     setIsDraggingSupporting(false);
   }, []);
 
-  // ✅ Supporting docs drop => append + auto title
   const handleSupportingDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDraggingSupporting(false);
@@ -288,19 +301,47 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     setSupportingDocs((prev) => prev.filter((it) => it.id !== id));
   }, []);
 
-  // ✅ update a doc title
   const updateSupportingTitle = useCallback((id: string, title: string) => {
-    setSupportingDocs((prev) => prev.map((it) => (it.id === id ? { ...it, title } : it)));
+    setSupportingDocs((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, title } : it))
+    );
   }, []);
+
+  // ✅ NEW: legal notice answer handler (two checkboxes behaving like radio)
+  const handleLegalNoticeChange = useCallback(
+    (answer: LegalNoticeAnswer) => {
+      setLegalNoticeServed(answer);
+      setLegalNoticeError(null);
+    },
+    []
+  );
 
   const handleSubmit = useCallback(async () => {
     setLeaseSourceError(null);
+    setLegalNoticeError(null);
 
-    if (!formData.title || !formData.juridiction || !formData.county || !formData.eviction_reason || !formData.event_date) {
+    // ✅ must answer Yes/No first
+    if (!legalNoticeServed) {
+      setLegalNoticeError("Please select Yes or No to continue.");
       return;
     }
 
-    // ✅ Require either base lease OR file
+    // ✅ if NO: show message (already visible) and redirect to Legal Notice page
+    if (legalNoticeServed === "no") {
+      router.push("/dashboard/pages/legalNotice");
+      return;
+    }
+
+    if (
+      !formData.title ||
+      !formData.juridiction ||
+      !formData.county ||
+      !formData.eviction_reason ||
+      !formData.event_date
+    ) {
+      return;
+    }
+
     if (!formData.base_lease_id && !leaseFile) {
       setLeaseSourceError("Please select a base lease or upload a lease agreement file.");
       return;
@@ -343,7 +384,6 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       setMonthsError(null);
     }
 
-    // ✅ IMPORTANT: replace file name with title (backend will treat filename as document title)
     const supportingFiles: File[] =
       supportingDocs.length > 0
         ? supportingDocs.map((it) => renameFileWithTitle(it.file, it.title))
@@ -367,6 +407,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       }
     }
   }, [
+    legalNoticeServed,
+    router,
     formData,
     leaseFile,
     supportingDocs,
@@ -380,8 +422,71 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     <div className="w-full mx-auto">
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Intake & Eligibility</h2>
-        <p className="text-sm text-gray-600 mb-6">Upload lease documents and verify eligibility for eviction</p>
+        <p className="text-sm text-gray-600 mb-6">
+          Upload lease documents and verify eligibility for eviction
+        </p>
 
+        {/* ✅ NEW: Legal Notice Served */}
+        <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="text-sm font-medium text-gray-900">
+                Has a legal notice been served?
+              </div>
+              <div className="text-xs text-gray-600 mt-1">
+                Select Yes to continue with eviction intake. Select No to go to Legal Notice.
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center gap-6">
+            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={legalNoticeServed === "yes"}
+                onChange={() => handleLegalNoticeChange(legalNoticeServed === "yes" ? "" : "yes")}
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              Yes
+            </label>
+
+            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={legalNoticeServed === "no"}
+                onChange={() => handleLegalNoticeChange(legalNoticeServed === "no" ? "" : "no")}
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              No
+            </label>
+          </div>
+
+          {/* If NO -> show guidance + redirect hint */}
+          {legalNoticeServed === "no" && (
+            <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+              <div className="text-sm font-medium text-amber-900">
+                Serving a legal notice is usually the first legal step before proceeding to eviction.
+              </div>
+              <div className="text-sm text-amber-800 mt-1">
+                You’ll be redirected to the Legal Notice page when you click Next.
+              </div>
+
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard/pages/legalNotice")}
+                className="mt-3 inline-flex items-center px-3 py-2 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700"
+              >
+                Go to Legal Notice
+              </button>
+            </div>
+          )}
+
+          {legalNoticeError && (
+            <div className="mt-3 text-sm text-red-600">{legalNoticeError}</div>
+          )}
+        </div>
+
+        {/* rest of your existing form stays same */}
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div>
@@ -434,7 +539,6 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
               Select a base lease from your saved list or upload a lease agreement file.
             </p>
 
-            {/* Base lease dropdown */}
             <div className="mb-4">
               <label className="block text-sm font-medium mb-2">Select base lease</label>
               <select
@@ -450,7 +554,11 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                   </option>
                 ))}
               </select>
-              {leaseFile && <p className="text-xs text-gray-500 mt-1">(Remove uploaded file to select base lease)</p>}
+              {leaseFile && (
+                <p className="text-xs text-gray-500 mt-1">
+                  (Remove uploaded file to select base lease)
+                </p>
+              )}
             </div>
 
             {selectedLease && (
@@ -458,7 +566,11 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 <p className="text-sm text-gray-600">Lease Title:</p>
                 <p className="font-medium">{selectedLease.lease_title}</p>
 
-                <button type="button" onClick={clearBaseLease} className="mt-3 text-sm text-red-600 hover:text-red-700">
+                <button
+                  type="button"
+                  onClick={clearBaseLease}
+                  className="mt-3 text-sm text-red-600 hover:text-red-700"
+                >
                   Clear base lease
                 </button>
               </div>
@@ -468,9 +580,10 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
               <p className="text-gray-500 text-sm">OR</p>
             </div>
 
-            {/* Upload Lease Agreement */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Upload Lease Agreement</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Upload Lease Agreement
+              </label>
 
               <div
                 onDragOver={handleLeaseDragOver}
@@ -497,10 +610,17 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                   <label
                     htmlFor="lease-file"
                     className={`flex flex-col items-center ${
-                      formData.base_lease_id ? "cursor-not-allowed text-gray-400" : "cursor-pointer"
+                      formData.base_lease_id
+                        ? "cursor-not-allowed text-gray-400"
+                        : "cursor-pointer"
                     }`}
                   >
-                    <svg className="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg
+                      className="w-12 h-12 text-gray-400 mb-3"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"
@@ -510,18 +630,28 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                     </svg>
 
                     <p className="text-sm mb-1">
-                      <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
+                      <span className="text-blue-600 font-medium">
+                        Click to upload
+                      </span>{" "}
+                      or drag and drop
                     </p>
                     <p className="text-xs text-gray-500">PDF, DOC, DOCX</p>
 
                     {formData.base_lease_id && (
-                      <p className="text-xs text-gray-500 mt-2">(Clear base lease to upload file)</p>
+                      <p className="text-xs text-gray-500 mt-2">
+                        (Clear base lease to upload file)
+                      </p>
                     )}
                   </label>
                 ) : (
                   <div className="flex items-center justify-between">
                     <div className="flex items-center">
-                      <svg className="w-8 h-8 text-blue-600 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg
+                        className="w-8 h-8 text-blue-600 mr-3"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                      >
                         <path
                           strokeLinecap="round"
                           strokeLinejoin="round"
@@ -530,12 +660,24 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                         />
                       </svg>
                       <div>
-                        <p className="text-sm font-medium text-gray-900">{leaseFile.name}</p>
-                        <p className="text-xs text-gray-500">{(leaseFile.size / 1024).toFixed(2)} KB</p>
+                        <p className="text-sm font-medium text-gray-900">
+                          {leaseFile.name}
+                        </p>
+                        <p className="text-xs text-gray-500">
+                          {(leaseFile.size / 1024).toFixed(2)} KB
+                        </p>
                       </div>
                     </div>
-                    <button type="button" onClick={removeLeaseFile} className="text-red-600 hover:text-red-800">
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <button
+                      type="button"
+                      onClick={removeLeaseFile}
+                      className="text-red-600 hover:text-red-800"
+                    >
+                      <svg
+                        className="w-5 h-5"
+                        fill="currentColor"
+                        viewBox="0 0 20 20"
+                      >
                         <path
                           fillRule="evenodd"
                           d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
@@ -547,7 +689,9 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 )}
               </div>
 
-              {leaseSourceError && <p className="text-sm text-red-600 mt-2">{leaseSourceError}</p>}
+              {leaseSourceError && (
+                <p className="text-sm text-red-600 mt-2">{leaseSourceError}</p>
+              )}
             </div>
           </div>
 
@@ -557,10 +701,16 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Reason for Eviction <span className="text-red-500">*</span>
               </label>
+
               <select
                 name="eviction_reason"
                 value={formData.eviction_reason}
-                onChange={handleInputChange}
+                onChange={(e) => {
+                  handleInputChange(e);
+                  if (e.target.value !== EvictionReason.OTHER) {
+                    setFormData((prev) => ({ ...prev, other: "" }));
+                  }
+                }}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="">Select reason</option>
@@ -569,6 +719,22 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 <option value={EvictionReason.HOLDOVER_TENANT}>Holdover Tenant</option>
                 <option value={EvictionReason.OTHER}>Other</option>
               </select>
+
+              {formData.eviction_reason === EvictionReason.OTHER && (
+                <div className="mt-3">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Other <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    name="other"
+                    value={formData.other}
+                    onChange={handleInputChange}
+                    placeholder="Enter reason..."
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
             </div>
 
             <div>
@@ -596,7 +762,11 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                   </p>
                 </div>
 
-                <button type="button" onClick={addMonthRow} className="text-sm text-blue-600 hover:text-blue-700">
+                <button
+                  type="button"
+                  onClick={addMonthRow}
+                  className="text-sm text-blue-600 hover:text-blue-700"
+                >
                   + Add month
                 </button>
               </div>
@@ -661,7 +831,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
             </div>
           )}
 
-          {/* ✅ Supporting Documents with Title */}
+          {/* Supporting Documents */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Supporting Documents {supportingDocs.length > 0 ? `(${supportingDocs.length})` : ""}
@@ -687,7 +857,12 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
 
               {supportingDocs.length === 0 ? (
                 <label htmlFor="supporting-docs" className="flex flex-col items-center cursor-pointer">
-                  <svg className="w-12 h-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg
+                    className="w-12 h-12 text-gray-400 mb-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
                     <path
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -698,7 +873,9 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                   <p className="text-sm text-gray-600 mb-1">
                     <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
                   </p>
-                  <p className="text-xs text-gray-500">PDF, DOC, DOCX, JPG, PNG (Multiple files allowed)</p>
+                  <p className="text-xs text-gray-500">
+                    PDF, DOC, DOCX, JPG, PNG (Multiple files allowed)
+                  </p>
                 </label>
               ) : (
                 <div className="space-y-3">
@@ -747,7 +924,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                             <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
                               <path
                                 fillRule="evenodd"
-                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 0 010-1.414z"
                                 clipRule="evenodd"
                               />
                             </svg>
@@ -769,7 +946,9 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                           </div>
 
                           <div className="col-span-4">
-                            <label className="block text-xs font-medium text-gray-700 mb-1">Will be sent as</label>
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Will be sent as
+                            </label>
                             <div className="px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-sm text-gray-700 truncate">
                               {willSendName}
                             </div>
@@ -792,7 +971,9 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
 
           {/* Additional Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Additional Notes</label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+              Additional Notes
+            </label>
             <textarea
               name="addition_notes"
               value={formData.addition_notes}
@@ -837,6 +1018,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
         >
           Back
         </button>
+
         <button
           onClick={handleSubmit}
           disabled={loading.submitStep1}

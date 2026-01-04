@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getEvictionByIdAsync, submitEvictionStep3Async } from "@/services/evicton/asyncthunk";
@@ -12,14 +12,24 @@ interface Step3CureVacateTimerProps {
   onBack: () => void;
 }
 
+type LeaseData = {
+  Notice_days?: number | string | null;
+};
+
 type EvictionApi = {
   _id?: string;
   eviction_id?: string;
   id?: string;
+
   status?: string;
-  remaining_days?: number;
-  days_counter?: string;
-  date?: string;
+
+  remaining_days?: number | null;
+  days_counter?: string | null; // served date anchor
+  date?: string | null;         // served date (fallback)
+  even_date?: string | null;    // fallback
+
+  days?: number | null;         // fallback notice days
+  leaseData?: LeaseData | null; // ✅ Notice_days moved here
 };
 
 const getParam = (v: unknown) => {
@@ -27,7 +37,7 @@ const getParam = (v: unknown) => {
   return typeof raw === "string" ? raw : "";
 };
 
-const toDateString = (value?: string) => {
+const toUSDate = (value?: string | null) => {
   if (!value) return "";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "";
@@ -42,16 +52,21 @@ const addDays = (iso: string, days: number) => {
   return end;
 };
 
+const diffDaysCeil = (from: Date, to: Date) => {
+  const ms = to.getTime() - from.getTime();
+  const days = Math.ceil(ms / (1000 * 60 * 60 * 24));
+  return Number.isFinite(days) ? days : 0;
+};
+
+const toNumberSafe = (v: unknown, fallback = 0) => {
+  const n = typeof v === "string" ? Number(v) : (v as number);
+  return Number.isFinite(n) ? n : fallback;
+};
+
 const pickEviction = (raw: unknown): EvictionApi | null => {
   if (!raw) return null;
-
   const r = raw as any;
-
-  // Most common shapes:
-  // 1) { status, success, data: { evictions: {...} } }
-  // 2) { evictions: {...} }
-  // 3) {...eviction}
-  return (r?.data?.evictions ?? r?.evictions ?? r) as EvictionApi;
+  return (r?.data?.evictions ?? r?.evictions ?? r?.eviction ?? r) as EvictionApi;
 };
 
 export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
@@ -62,10 +77,17 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   const dispatch = useAppDispatch();
 
   const { loading, error, currentEviction, step3Data } = useAppSelector((state) => state.eviction);
-  const evictionId = useMemo(() => getParam(router.query.eviction_id), [router.query.eviction_id]);
+
+  const evictionId = useMemo(
+    () => getParam(router.query.eviction_id),
+    [router.query.eviction_id]
+  );
+
   const eviction = useMemo(() => pickEviction(currentEviction), [currentEviction]);
+
   const [countdownDays, setCountdownDays] = useState<number>(0);
   const [isCured, setIsCured] = useState(false);
+
   const [noticeServedDate, setNoticeServedDate] = useState<string>("");
   const [curePeriodEnd, setCurePeriodEnd] = useState<string>("");
 
@@ -74,26 +96,55 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   }, [evictionId, dispatch]);
 
   useEffect(() => {
-    const daysFromApi =
-      typeof eviction?.remaining_days === "number" && Number.isFinite(eviction.remaining_days) ? eviction.remaining_days : 0;
+    if (!eviction) return;
 
-    const servedIso = eviction?.days_counter || eviction?.date || "";
-    setNoticeServedDate(toDateString(servedIso));
+    // ✅ served date
+    const servedIso =
+      eviction.days_counter ||
+      eviction.date ||
+      eviction.even_date ||
+      "";
 
-    const end = addDays(servedIso, 0);
+    setNoticeServedDate(toUSDate(servedIso));
+
+    // ✅ notice days moved to leaseData.Notice_days
+    const noticeDays =
+      toNumberSafe(eviction.leaseData?.Notice_days, NaN) ||
+      toNumberSafe(eviction.days, 0);
+
+    // ✅ compute cure end date
+    const end = servedIso ? addDays(servedIso, noticeDays) : null;
     if (end) {
       setCurePeriodEnd(end.toLocaleDateString("en-US"));
-      setCountdownDays(daysFromApi);
+
+      // ✅ countdown: prefer backend remaining_days; else compute from today
+      const remainingFromApi =
+        typeof eviction.remaining_days === "number" && Number.isFinite(eviction.remaining_days)
+          ? eviction.remaining_days
+          : null;
+
+      if (remainingFromApi !== null) {
+        setCountdownDays(Math.max(0, remainingFromApi));
+      } else {
+        const today = new Date();
+        // normalize "today" to start of day
+        const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const endStart = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+        const computed = diffDaysCeil(todayStart, endStart);
+        setCountdownDays(Math.max(0, computed));
+      }
     } else {
       setCurePeriodEnd("");
       setCountdownDays(0);
     }
 
-
-    const status = (eviction?.status || "").toLowerCase();
+    // ✅ cured status
+    const status = (eviction.status || "").toLowerCase();
     if (status === "cured" || status === "resolved") setIsCured(true);
+    else setIsCured(false);
   }, [eviction]);
 
+  // If step3 API returns countdown_days, let it override UI countdown
   useEffect(() => {
     const apiDays = (step3Data as { countdown_days?: number } | null)?.countdown_days;
     if (typeof apiDays === "number" && Number.isFinite(apiDays)) {
@@ -101,12 +152,12 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     }
   }, [step3Data]);
 
-  const handleRecordCure = () => {
+  const handleRecordCure = useCallback(() => {
     setIsCured(true);
     dispatch(markEvictionCured());
-  };
+  }, [dispatch]);
 
-  const handleProceedToFiling = async () => {
+  const handleProceedToFiling = useCallback(async () => {
     if (!evictionId) return;
 
     const result = await dispatch(
@@ -118,7 +169,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     if (submitEvictionStep3Async.fulfilled.match(result)) {
       onNext();
     }
-  };
+  }, [dispatch, evictionId, onNext]);
 
   const isProceedDisabled = countdownDays > 0 && !isCured;
 
@@ -163,12 +214,13 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
           >
             {isCured ? "Cure Recorded" : "Record Cure"}
           </button>
+
           <button
             onClick={handleProceedToFiling}
             disabled={isProceedDisabled || loading.submitStep3}
             className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
           >
-            {loading.submitStep3 ? <LoadingOverlay visible/> : "Proceed to Filing"}
+            {loading.submitStep3 ? <LoadingOverlay visible /> : "Proceed to Filing"}
           </button>
         </div>
 
@@ -183,6 +235,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
                 </p>
               </div>
             </li>
+
             <li className="flex items-start">
               <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full mt-1.5 mr-3"></span>
               <div className="flex-1">
@@ -191,6 +244,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
                 </p>
               </div>
             </li>
+
             <li className="flex items-start">
               <span className="flex-shrink-0 w-2 h-2 bg-gray-400 rounded-full mt-1.5 mr-3"></span>
               <div className="flex-1">
@@ -234,12 +288,13 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
         >
           Back
         </button>
+
         <button
           onClick={handleProceedToFiling}
           disabled={isProceedDisabled || loading.submitStep3}
           className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
         >
-          {loading.submitStep3 ? <LoadingOverlay visible/> : "Next"}
+          {loading.submitStep3 ? <LoadingOverlay visible /> : "Next"}
         </button>
       </div>
     </div>

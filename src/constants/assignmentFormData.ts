@@ -350,12 +350,12 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
       effective_date: values.assignmentStructure.effectiveDate,
       security_deposit_handling: DEPOSIT_HANDLING_MAP[values.assignmentStructure.depositHandling],
     },
-    "amendment_included": true,
+    "amendment_included": false,
     amendment_details: {
-      "amendment_reason": "Other",
-      "other_reason": "i want to terminate this lease",
-      "effective_date": "2025-11-27",
-      "description": "Descriptions"
+      "amendment_reason": "",
+      "other_reason": "",
+      "effective_date": "",
+      "description": ""
     },
 
     landlord_consent_required: values.landlordConsentRequired,

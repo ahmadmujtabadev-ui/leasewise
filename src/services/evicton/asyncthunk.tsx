@@ -19,19 +19,17 @@ import {
   AppealResponse,
   Step6Response,
   HearingOutcome,
+  DeliveryMethod,
 } from "./endpoints";
 
 
 export type MonthsInDefected = Record<string, number>;
 
-// -----------------------------
-// NEW: APPEAL (Petition generation)
-// -----------------------------
 export interface AppealPayload {
   eviction_id: string;
   judgment_date: string; // ISO datetime
   hearing_outcome: "Judgment for Landlord" | "Judgment for Tenant";
-  court_venue?: string; // required when appealing (backend will validate)
+  court_venue?: string;
 }
 
 export interface SubmitStep1Payload {
@@ -46,32 +44,37 @@ export interface SubmitStep1Payload {
 
   lease_file?: File;
   supporting_documents?: File[];
+  other: string,
 
-  // NEW
   months_in_defected?: MonthsInDefected;
 }
 
-export interface SubmitStep7Payload{
+export interface SubmitStep7Payload {
   eviction_id: string
 }
 
-export interface SubmitStep2Payload {
+export type SubmitStep2Payload = {
   eviction_id: string;
+  delivery_method: DeliveryMethod[]; // ✅ array
+  proof_of_service: File;
+
   tenant_email?: string;
   tenant_name?: string;
   landlord_name?: string;
   landlord_email?: string;
   property_address?: string;
   service_address?: string;
-  delivery_method: string;
-  proof_of_service: File;
+
   rent_a_mailbox?: boolean;
   days?: number;
+
   court_venue?: string;
+  court_tel_no?: string;
+
   verify_tel_court_number?: boolean;
   verify_court_vanue?: boolean;
   date?: string;
-}
+};
 
 export interface SubmitStep5Payload {
   eviction_id: string;
@@ -174,6 +177,9 @@ export const submitEvictionStep1Async = createAsyncThunk<
     formData.append("county", payload.county);
     formData.append("eviction_reason", payload.eviction_reason);
     formData.append("event_date", payload.event_date);
+    if (payload.other) {
+      formData.append("other", payload.other);
+    }
 
     if (payload.addition_notes) formData.append("addition_notes", payload.addition_notes);
     if (payload.base_lease_id) formData.append("base_lease_id", payload.base_lease_id);
@@ -202,7 +208,6 @@ export const submitEvictionStep1Async = createAsyncThunk<
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 1");
   }
 });
-
 export const submitEvictionStep2Async = createAsyncThunk<
   Eviction,
   SubmitStep2Payload,
@@ -212,9 +217,22 @@ export const submitEvictionStep2Async = createAsyncThunk<
     setAuthToken();
 
     const formData = new FormData();
+
     formData.append("eviction_id", payload.eviction_id);
-    formData.append("delivery_method", payload.delivery_method);
-    formData.append("proof_of_service", payload.proof_of_service);
+
+    // ✅ delivery_method is an array now
+    if (Array.isArray(payload.delivery_method) && payload.delivery_method.length > 0) {
+      payload.delivery_method.forEach((m) => {
+        if (m) formData.append("delivery_method", m);
+        // If your backend expects delivery_method[] instead:
+        // formData.append("delivery_method[]", m);
+      });
+    }
+
+    // ✅ file
+    if (payload.proof_of_service) {
+      formData.append("proof_of_service", payload.proof_of_service);
+    }
 
     if (payload.tenant_email) formData.append("tenant_email", payload.tenant_email);
     if (payload.tenant_name) formData.append("tenant_name", payload.tenant_name);
@@ -222,13 +240,28 @@ export const submitEvictionStep2Async = createAsyncThunk<
     if (payload.landlord_email) formData.append("landlord_email", payload.landlord_email);
     if (payload.property_address) formData.append("property_address", payload.property_address);
     if (payload.service_address) formData.append("service_address", payload.service_address);
-    if (payload.rent_a_mailbox !== undefined) formData.append("rent_a_mailbox", String(payload.rent_a_mailbox));
-    if (payload.days !== undefined) formData.append("days", String(payload.days));
+
+    if (payload.rent_a_mailbox !== undefined) {
+      formData.append("rent_a_mailbox", String(payload.rent_a_mailbox));
+    }
+
+    if (payload.days !== undefined) {
+      formData.append("days", String(payload.days));
+    }
+
     if (payload.court_venue) formData.append("court_venue", payload.court_venue);
-    if (payload.verify_tel_court_number !== undefined)
+
+    // ✅ add tel (you were missing this)
+    if (payload.court_tel_no) formData.append("court_tel_no", payload.court_tel_no);
+
+    if (payload.verify_tel_court_number !== undefined) {
       formData.append("verify_tel_court_number", String(payload.verify_tel_court_number));
-    if (payload.verify_court_vanue !== undefined)
+    }
+
+    if (payload.verify_court_vanue !== undefined) {
       formData.append("verify_court_vanue", String(payload.verify_court_vanue));
+    }
+
     if (payload.date) formData.append("date", payload.date);
 
     const response: EvictionResponse = await evictionService.submitStep2(formData, {
@@ -241,9 +274,12 @@ export const submitEvictionStep2Async = createAsyncThunk<
 
     return response.data;
   } catch (error: any) {
-    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 2");
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to submit step 2"
+    );
   }
 });
+
 
 export interface SubmitStep3Payload {
   eviction_id: string;
