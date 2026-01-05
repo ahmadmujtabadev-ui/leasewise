@@ -39,7 +39,7 @@ const STATUS_STEP_MAP: Record<string, number> = {
   "post-judgment": 8,
 };
 
-const getEvictionId = (eviction: Eviction): string => 
+const getEvictionId = (eviction: Eviction): string =>
   String(eviction?.eviction_id || eviction?._id || eviction?.id || "");
 
 const formatDate = (dateString?: string): string => {
@@ -50,13 +50,13 @@ const formatDate = (dateString?: string): string => {
 
 const calculateCureDeadline = (eviction: Eviction): string => {
   if (!eviction?.days_counter || !eviction?.days) return "—";
-  
+
   const baseDate = new Date(eviction.days_counter);
   if (Number.isNaN(baseDate.getTime())) return "—";
-  
+
   const deadlineDate = new Date(baseDate);
   deadlineDate.setDate(deadlineDate.getDate() + Number(eviction.days));
-  
+
   return deadlineDate.toLocaleDateString("en-GB");
 };
 
@@ -67,15 +67,15 @@ const getNextStep = (status?: string): number => {
 
 const matchesSearchQuery = (eviction: Eviction, query: string): boolean => {
   if (!query) return true;
-  
+
   const searchableFields = [
     eviction?.title,
     eviction?.tenant_name,
     eviction?.county,
     eviction?.reason_for_eviction,
   ];
-  
-  return searchableFields.some(field => 
+
+  return searchableFields.some(field =>
     (field || "").toLowerCase().includes(query)
   );
 };
@@ -111,9 +111,9 @@ const EvictionsListPage: React.FC = () => {
 
     return evictions.filter((eviction: Eviction) => {
       const matchesSearch = matchesSearchQuery(eviction, normalizedQuery);
-      const matchesStatus = selectedStatus === FILTER_ALL || 
+      const matchesStatus = selectedStatus === FILTER_ALL ||
         (eviction?.status || "") === selectedStatus;
-      
+
       return matchesSearch && matchesStatus;
     });
   }, [evictions, searchQuery, selectedStatus]);
@@ -181,7 +181,7 @@ const EvictionsListPage: React.FC = () => {
             {eviction?.property_address || eviction?.leaseData?.property_address || "—"}
           </div>
         </div>
-        
+
         <div className="col-span-2 text-sm text-gray-700">
           {eviction?.reason_for_eviction || "—"}
         </div>
@@ -219,7 +219,7 @@ const EvictionsListPage: React.FC = () => {
 
   const renderTableContent = () => {
     if (isLoadingEvictions) {
-      <LoadingOverlay visible/>
+      <LoadingOverlay visible />
     }
 
     if (evictionsError) {

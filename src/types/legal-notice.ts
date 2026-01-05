@@ -1,7 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-/* Shared types for Legal Notice feature */
-
 export type WizardStep =
   | "idle"
   | "create"
@@ -14,7 +12,6 @@ export type WizardStep =
 
 export type MailType = "Email" | "Certified Mail" | "Return Receipt Request" | "Other";
 
-/** Add strongly-typed issues (optional but recommended) */
 export type LegalNoticeIssue =
   | "Non-Payment of Rent"
   | "Lease Default"
@@ -24,7 +21,7 @@ export type LegalNoticeIssue =
   | "Other";
 
 export interface GenerateNoticeFormValues {
-  issue: LegalNoticeIssue; // was string
+  issue: LegalNoticeIssue; 
 
   baseLeaseId?: string;
   leaseFile?: File | null;
@@ -33,23 +30,32 @@ export interface GenerateNoticeFormValues {
   tenantEmail: string;
   landlordEmail: string;
 
-  /** Only when issue === "Lease Renewal" */
-  new_term_start?: string; // yyyy-mm-dd
-  new_term_end?: string;   // yyyy-mm-dd
-  base_rent?: string;      // keep string for input
-  escalation?: string;     // keep string for input
+  new_term_start?: string; 
+  new_term_end?: string;  
+  base_rent?: string;     
+  escalation?: string;    
 
-  /** Only when issue === "Other" (optional) */
   other_issue?: string;
 }
 
 export interface LeaseItem {
   _id: string;
-  lease_id?: string; // ✅ important (you are using lease.lease_id in your modal)
-  lease_title?: string; // ✅ you also use lease.lease_title in getLeaseLabel
+  lease_id?: string; 
+  lease_title?: string; 
   title?: string;
   premises_address?: string;
   property_address?: string;
   name_tenant?: string;
   [key: string]: any;
+}
+
+export interface NoticeItem {
+  legal: any;
+  tracking: any;
+}
+
+export interface StatusInfo {
+  label: string;
+  color: string;
+  rawStatus: string;
 }
