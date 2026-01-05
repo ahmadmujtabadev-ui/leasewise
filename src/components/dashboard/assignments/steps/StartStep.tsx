@@ -42,7 +42,6 @@ const DEPOSIT_HANDLING_REVERSE_MAP: Record<string, DepositHandlingOption> = {
 export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const dispatch = useAppDispatch();
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
-  console.log("45", values.amendmentIncluded)
   const [userRole, setUserRole] = useState<"assignor" | "assignee" | "">("");
   console.log(userRole)
 
@@ -477,13 +476,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
           Cancel
         </button>
 
-        {/* <button
-          type="button"
-          onClick={handleNext}
-          className="px-6 h-10 rounded-md bg-blue-600 text-white text-[14px] font-medium hover:bg-blue-700"
-        >
-          Next Step
-        </button> */}
       </div>
     </div>
   );
