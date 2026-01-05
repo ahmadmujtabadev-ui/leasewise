@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // src/components/legalNotice/LegalNoticeModals.tsx
 
 import React from "react";

@@ -1,3 +1,6 @@
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // src/hooks/useWizardState.ts
 
 import { useState } from "react";

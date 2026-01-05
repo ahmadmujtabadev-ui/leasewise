@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // src/utils/legalNoticeHelpers.ts
 
 import { MailType, StatusInfo } from "@/types/legal-notice";

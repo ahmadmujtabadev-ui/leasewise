@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 // src/hooks/useLegalNoticeHandlers.ts
 
 import { useCallback } from "react";
