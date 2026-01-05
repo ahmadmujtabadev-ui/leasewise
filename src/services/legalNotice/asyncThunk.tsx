@@ -7,13 +7,34 @@ import { ApiResponse } from "@/types/assignments";
 import { legalNoticeBaseService } from "./endpoints";
 import Toast from "@/components/Toast";
 
+export type LegalNoticeIssue =
+  | "Non-Payment of Rent"
+  | "Lease Default"
+  | "Termination"
+  | "Security Deposit Dispute"
+  | "Lease Renewal"
+  | "Other";
+
 export interface CreateLegalNoticePayload {
-  issue: string;
+  issue: LegalNoticeIssue;
+
   base_lease_id?: string;
-  lease_file?: File | null;
+  lease_file?: File;
+  doc_id?: string;
   tenant_email: string;
   landlord_email: string;
+
+  // Lease Renewal
+  new_term_start?: string;
+  new_term_end?: string;
+  base_rent?: string;
+  escalation?: string;
+
+
+  // Other
+  other_issue?: string;
 }
+
 
 interface SendLegalNoticePayload {
   legal_notice_id: string;
@@ -30,10 +51,16 @@ export interface GetLegalNoticeSinglePayload {
   legal_notice_id: string;
 }
 
+
 export const setBearer = () => {
   const token = ls.get<string>("access_token", { decrypt: true });
   if (token) HttpService.setToken(token);
 };
+
+export interface UploadLegalNoticeFilePayload {
+  legal_notice_id: string;
+  legal_notice_file: File;
+}
 
 const extractErrorMessage = (err: unknown, fallback: string): string => {
   if (typeof err === "string") return err;
@@ -73,6 +100,33 @@ export const getLegalNoticesAsync = createAsyncThunk<
   }
 });
 
+export const uploadLegalNoticeFileAsync = createAsyncThunk<
+  ApiResponse<any>,
+  UploadLegalNoticeFilePayload,
+  { rejectValue: string }
+>("legalNotice/uploadFile", async (payload, { rejectWithValue }) => {
+  try {
+    setBearer();
+
+    const form = new FormData();
+    form.append("file", payload.legal_notice_file);
+
+    const res = (await legalNoticeBaseService.uploadLegalNoticeFile(
+      form
+    )) as ApiResponse<any>;
+
+    if (isErrorResponse(res)) {
+      return rejectWithValue(res.message || "Failed to upload legal notice file");
+    }
+
+    return res;
+  } catch (err) {
+    const msg = extractErrorMessage(err, "Failed to upload legal notice file");
+    return rejectWithValue(msg);
+  }
+});
+
+
 export const createLegalNoticeAsync = createAsyncThunk<
   ApiResponse<any>,
   CreateLegalNoticePayload,
@@ -84,19 +138,29 @@ export const createLegalNoticeAsync = createAsyncThunk<
     const form = new FormData();
     form.append("issue", payload.issue);
 
-    if (payload.base_lease_id) {
-      form.append("base_lease_id", payload.base_lease_id);
+    // ✅ doc_id (legal_notice_id from upload)
+    if (payload.doc_id) {
+      form.append("doc_id", payload.doc_id);
     }
-    if (payload.lease_file) {
-      form.append("lease_file", payload.lease_file);
-    }
+
+    if (payload.base_lease_id) form.append("base_lease_id", payload.base_lease_id);
+    if (payload.lease_file) form.append("lease_file", payload.lease_file);
 
     form.append("tenant_email", payload.tenant_email);
     form.append("landlord_email", payload.landlord_email);
 
-    const res = (await legalNoticeBaseService.postLegalNotice(
-      form
-    )) as ApiResponse<any>;
+    if (payload.issue === "Lease Renewal") {
+      if (payload.new_term_start) form.append("New_term_start", payload.new_term_start);
+      if (payload.new_term_end) form.append("New_term_end", payload.new_term_end);
+      if (payload.base_rent) form.append("Base_rent", payload.base_rent);
+      if (payload.escalation) form.append("Escalation", payload.escalation);
+    }
+
+    if (payload.issue === "Other" && payload.other_issue) {
+      form.append("other_issue", payload.other_issue);
+    }
+
+    const res = (await legalNoticeBaseService.postLegalNotice(form)) as ApiResponse<any>;
 
     if (isErrorResponse(res)) {
       return rejectWithValue(res.message || "Failed to create legal notice");
@@ -107,6 +171,7 @@ export const createLegalNoticeAsync = createAsyncThunk<
     return rejectWithValue(msg);
   }
 });
+
 
 export const sendLegalNoticeMailAsync = createAsyncThunk<
   ApiResponse<any>,

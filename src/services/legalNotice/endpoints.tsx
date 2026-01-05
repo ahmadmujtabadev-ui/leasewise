@@ -48,6 +48,14 @@ class LegalNoticeBaseService extends HttpService {
   deleteLegalNotice(id: string): Promise<ApiResponse> {
     return this.delete(`/${this.prefix}/delete_legal_notice/${id}`, {});
   }
+
+  uploadLegalNoticeFile(form: FormData): Promise<ApiResponse<any>> {
+  return this.post(`/${this.prefix}/upload_legal_notice`, form, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+}
+
+
 }
 
 export const legalNoticeBaseService = new LegalNoticeBaseService();
