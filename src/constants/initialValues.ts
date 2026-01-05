@@ -15,7 +15,7 @@ export const createAmendmentInitialValues: AmendmentFormValues = {
   tenantEmail: "",
   landlordName: "",
   landlordEmail: "",
-  jurisdiction: "California",
+  jurisdiction: "",
 
   assignmentIncluded: false,
   assignmentStructure: { effectiveDate: "", securityDepositHandling: "" },

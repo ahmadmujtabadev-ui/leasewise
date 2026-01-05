@@ -184,9 +184,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
               >
                 {helper}
               </p>
-              <p className="text-xs text-gray-400">
-                Accepted: {accept} (max {maxSize}MB)
-              </p>
+  
             </>
           )}
         </label>

@@ -70,7 +70,7 @@ export const ReviewAmendment: React.FC<ReviewAmendmentProps> = ({
             <Dropzone
               title="Upload Amendment Document"
               subtitle="Upload the amendment document to extract and prefill details"
-              helper="Drag & drop your PDF, DOC, or DOCX file here, or click to browse."
+              helper="Drag & drop your PDF"
               accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               multiple={false}
               disabled={uploadLoading}
