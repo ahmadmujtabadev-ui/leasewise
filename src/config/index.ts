@@ -27,7 +27,7 @@ API_ENDPOINT:  "https://api.fairleases.com",
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://3a1043ae9bd7.ngrok-free.app",  
+  API_ENDPOINT:"https://api.fairleases.com",  
   MAX_RETRIES: 1,
   DEBUG: false,
 };
@@ -51,8 +51,8 @@ if (!config.API_ENDPOINT) {
 }
 
 if (process.env.NODE_ENV === 'development') {
-  console.log(` Running in ${stage || 'prod'} mode`);
-  console.log(` API Endpoint: ${config.API_ENDPOINT}`);
+  console.log(`🔧 Running in ${stage || 'prod'} mode`);
+  console.log(`🌐 API Endpoint: ${config.API_ENDPOINT}`);
 }
 
 export default config;
