@@ -33,7 +33,7 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modal.uploadedAmendment]);
 
-  const isOther = values.amendmentReason === "Other";
+  const isOther = values.amendment_reason === "Other";
   const otherOk = !isOther || !!values.other_reason?.trim();
 
   // your existing gating (button enable/disable)
@@ -60,7 +60,7 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
     if (modal.step === 1) {
       await setTouched(
         {
-          amendmentReason: true,
+          amendment_reason: true,
           other_reason: true, // only relevant if Other
           effectiveDate: true,
           landlordName: true,
@@ -94,11 +94,11 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
 
     // step 1: "Other" requires other_reason
     if (modal.step === 1) {
-      if (values.amendmentReason === "Other" && !values.other_reason?.trim()) return;
+      if (values.amendment_reason === "Other" && !values.other_reason?.trim()) return;
 
       // if schema returns errors anywhere for step 1 fields, block
       const step1Fields = [
-        "amendmentReason",
+        "amendment_reason",
         "other_reason",
         "effectiveDate",
         "landlordName",
@@ -152,7 +152,7 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
           isOther={isOther}
           otherValue={values.other_reason}
           onReasonChange={(v) => {
-            setFieldValue("amendmentReason", v);
+            setFieldValue("amendment_reason", v);
             if (v !== "Other") setFieldValue("other_reason", "");
           }}
           onOtherChange={(v) => setFieldValue("other_reason", v)}
@@ -203,7 +203,7 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
     }
 
     if (modal.step === 1) {
-      if (values.amendmentReason === "Other" && !values.other_reason.trim()) return;
+      if (values.amendment_reason === "Other" && !values.other_reason.trim()) return;
       modal.setStep(2);
       return;
     }

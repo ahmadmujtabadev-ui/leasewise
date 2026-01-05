@@ -5,7 +5,7 @@ export const createAmendmentInitialValues: AmendmentFormValues = {
   amendmentUploadFile: null,
 
   baseLeaseId: "",
-  amendmentReason: "",
+  amendment_reason: "",
   other_reason: "",
 
   effectiveDate: "",

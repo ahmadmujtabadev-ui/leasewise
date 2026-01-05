@@ -40,7 +40,7 @@ export function Step1Details({
 
           <Field
             as="select"
-            name="amendmentReason"
+            name="amendment_reason"
             onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onReasonChange(e.target.value)}
             className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           >
@@ -52,7 +52,7 @@ export function Step1Details({
             ))}
           </Field>
 
-          <ErrorMessage name="amendmentReason" component="div" className="text-red-500 text-sm mt-1" />
+          <ErrorMessage name="amendment_reason" component="div" className="text-red-500 text-sm mt-1" />
 
           {isOther && (
             <div className="mt-3">
