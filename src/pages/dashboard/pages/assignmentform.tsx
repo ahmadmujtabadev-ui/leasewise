@@ -102,7 +102,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const statusFromDetails = useMemo(() => {
     if (!details) return '';
     const status = ((details as any).status || (details as any).submit_status || '') as string;
-    console.log("📊 Status from database:", status);
+    console.log(" Status from database:", status);
     return status;
   }, [details]);
 
@@ -157,7 +157,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   const prevStep = () => {
     const prev = Math.max(currentStep - 1, 1);
-    console.log('⬅️ Prev step:', currentStep, '->', prev);
+    console.log('Prev step:', currentStep, '->', prev);
     setLocalCurrentStep(prev);
   };
 
@@ -311,7 +311,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
       }
     } catch (e) {
-      console.error('❌ Submit failed', e);
+      console.error(' Submit failed', e);
     } finally {
       setSubmitting(false);
       setSaving(false);

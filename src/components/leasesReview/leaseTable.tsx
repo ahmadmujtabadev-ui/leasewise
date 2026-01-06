@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React from "react";
 import Pill from "@/components/ui/Pill";
 import Card from "@/components/ui/Card";

@@ -118,13 +118,14 @@ export function useCreateAmendmentModal(isOpen: boolean, onClose: () => void, on
     setIsSubmitting(true);
     try {
       const finalReason =
-        values.amendmentReason === "Other"
+        values.amendment_reason === "Other"
           ? values.other_reason.trim()
-          : values.amendmentReason;
+          : values.amendment_reason;
 
       const body: any = {
         base_lease_id: values.baseLeaseId,
-        amendment_reason: finalReason,
+        amendment_reason: values.amendment_reason,
+        other_reason:finalReason,
         effective_date: values.effectiveDate,
         description: values.description || "",
         tenant_name: values.tenantName,

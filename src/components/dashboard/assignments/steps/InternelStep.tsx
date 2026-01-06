@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useFormikContext } from "formik";
 import { AssignmentFormValues, ClauseStatus } from "@/types/assignments";
 import { useClauseReviewActions } from "@/hooks/useClauseReviewActions";
-import { AssignmentDetailsModal } from "@/components/modals/assignmentModal.tsx/assignmentClauseModel";
+import { AssignmentDetailsModal } from "@/components/models/assignmentModal.tsx/assignmentClauseModel";
 
 interface InternalReviewStepProps {
   assignmentId?: string;

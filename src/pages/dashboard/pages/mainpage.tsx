@@ -5,10 +5,10 @@ import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
 import { getDashboardStatsAsync } from '@/services/dashboard/asyncThunk';
 import { clearErrors } from '@/redux/slices/dashboardSlice';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
-import { DashboardHeader } from '@/components/dashboard/DashboardHeader';
-import { LOITable } from '@/components/dashboard/LOITable';
-import { LeaseTable } from '@/components/dashboard/LeaseTable';
-import { QuickActions } from '@/components/dashboard/QuickActions';
+import { DashboardHeader } from '@/components/dashboard/dashboardMain/DashboardHeader';
+import { LOITable } from '@/components/dashboard/dashboardMain/LOITable';
+import { QuickActions } from '@/components/dashboard/dashboardMain/QuickActions';
+import { LeaseTable } from '@/components/dashboard/dashboardMain/LeaseTable';
 
 function MainPage() {
     const router = useRouter();

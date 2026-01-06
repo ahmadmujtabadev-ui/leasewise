@@ -11,6 +11,7 @@ import {
   downloadCertificaTeNLAsync,
   downloadLNTemplateAsync,
   deleteLegalNoticeAsync,
+  uploadLegalNoticeFileAsync,
 } from "@/services/legalNotice/asyncThunk";
 
 export interface LegalNoticeState {
@@ -37,9 +38,18 @@ export interface LegalNoticeState {
   // delete state
   deleteLoading: boolean;
   deleteError: string;
+
+  uploadLoading: boolean;
+  uploadError: string;
+  uploadedFile: any | null;
+
 }
 
 const initialState: LegalNoticeState = {
+  uploadLoading: false,
+  uploadError: "",
+  uploadedFile: null,
+
   isCreating: false,
   isSending: false,
   isResending: false,
@@ -285,7 +295,32 @@ export const legalNoticeSlice = createSlice({
         state.deleteError =
           (action.payload as string) || "Failed to delete legal notice";
         Toast.fire({ icon: "error", title: state.deleteError });
+      })
+      
+      /* -------- UPLOAD LEGAL NOTICE FILE -------- */
+      .addCase(uploadLegalNoticeFileAsync.pending, (state) => {
+        state.uploadLoading = true;
+        state.uploadError = "";
+      })
+      .addCase(uploadLegalNoticeFileAsync.fulfilled, (state, action) => {
+        state.uploadLoading = false;
+
+        const api = action.payload as any;
+        state.uploadedFile = api?.data ?? api ?? null;
+
+        const title = api?.message || "Legal notice file uploaded successfully";
+        Toast.fire({ icon: "success", title });
+      })
+      .addCase(uploadLegalNoticeFileAsync.rejected, (state, action) => {
+        state.uploadLoading = false;
+        state.uploadError =
+          (action.payload as string) ||
+          action.error.message ||
+          "Failed to upload legal notice file";
+
+        Toast.fire({ icon: "error", title: state.uploadError });
       });
+
   },
 });
 

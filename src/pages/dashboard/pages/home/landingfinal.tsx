@@ -11,7 +11,7 @@ import IntegrationsSection from "@/components/homePage/IntegrationSections";
 import Footer from "@/components/homePage/FooterSection";
 import ResourcesSection from "@/components/homePage/ResourcesSection";
 import { HeroSection } from "@/components/homePage/HeroSection";
-import ContractAnimationSection from "./landingPage";
+import ContractAnimationSection from "./animations/contractAnimationSection";
 
 export default function IroncladFullPage() {
   return (
@@ -19,7 +19,7 @@ export default function IroncladFullPage() {
       <Header />
       
       <HeroSection />
-      <ContractAnimationSection /> {/* right below hero */}
+      <ContractAnimationSection />
       <MetricsSection />
       <WorkflowSection />
       <AnalystSection />

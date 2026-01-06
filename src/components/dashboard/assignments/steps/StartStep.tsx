@@ -286,7 +286,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     setFieldValue("amendmentIncluded", checked);
 
     if (!checked) {
-      setFieldValue("amendmentDetails.amendmentReason", "");
+      setFieldValue("amendmentDetails.amendment_reason", "");
       setFieldValue("amendmentDetails.effectiveDate", "");
       setFieldValue("amendmentDetails.other_reason", "");
       setFieldValue("amendmentDetails.otherReason", "");
@@ -295,7 +295,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   };
 
   const handleAmendmentReasonChange = (reason: string) => {
-    setFieldValue("amendmentDetails.amendmentReason", reason);
+    setFieldValue("amendmentDetails.amendment_reason", reason);
 
     if (reason !== "Other" && reason !== "Miscellaneous") {
       setFieldValue("amendmentDetails.other_reason", "");

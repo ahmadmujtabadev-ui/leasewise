@@ -5,14 +5,14 @@ import { MoreVertical, ViewIcon, DownloadIcon, SignalIcon, DeleteIcon } from "lu
 import { useRouter } from "next/router";
 import axios from "axios";
 import { formatDate } from "@/utils/dateFormatter";
-import Toast from "../Toast";
-import { LoadingOverlay } from "../loaders/overlayloader";
 import Config from "@/config/index";
 import ls from "localstorage-slim";
-import { DeleteLoiModal } from "../modals/LOIModals.tsx/loiDeleteModel";
 import { useAppDispatch } from "@/hooks/hooks";
 import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
 import { deleteLeaseAsync } from "@/services/lease/asyncThunk";
+import Toast from "@/components/Toast";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { DeleteLoiModal } from "@/components/modals/LOIModals.tsx/loiDeleteModel";
 
 /* ---------- types ---------- */
 type ClauseBlock = { status?: string };

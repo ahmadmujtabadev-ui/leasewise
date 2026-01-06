@@ -16,7 +16,6 @@ class AssignmentBaseService extends HttpService {
     });
   }
 
-  // NEW: Upload assignment file endpoint
   uploadAssignmentFile(form: FormData): Promise<ApiResponse> {
     return this.post(`/${this.prefix}/upload_file_assignment`, form, {
       headers: { "Content-Type": "multipart/form-data" },

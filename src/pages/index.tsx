@@ -1,6 +1,6 @@
 import React from "react";
 import { AuthLayout } from "@/components/layouts";
-import IroncladFullPage from "./dashboard/pages/landingfinal";
+import IroncladFullPage from "./dashboard/pages/home/landingfinal";
 
 function Home() {
   return (
