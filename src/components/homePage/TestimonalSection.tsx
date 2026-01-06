@@ -10,16 +10,12 @@ type Testimonial = {
   quote: string;
   video?: boolean;
 
-  // fallback background (solid/gradient)
   fallbackBg: string;
 
-  // active expanded background asset
   activeBgImage?: string;
 
-  // text color
   textColor: string;
 
-  // special for GONG
   hasGraphic?: boolean;
 };
 
@@ -48,7 +44,6 @@ const testimonials: Testimonial[] = [
     quote:
       "Our whole team has found the interface to be really user friendly with Ironclad. I feel like I could add anyone to the system, non-lawyer or lawyer, and they could figure out how to use it and how to find things.",
     fallbackBg: "linear-gradient(135deg, #2D1B4E 0%, #5B3A8F 100%)",
-    // using the URL you provided (even if it has no extension, it will render if server serves it)
     activeBgImage:
       "https://ironcladapp.com/wp-content/uploads/2025/09/HOMEPAGE-VIDEO-GONG@2x-1024",
     textColor: "#ffffff",
@@ -76,7 +71,6 @@ function useCanHover() {
     const sync = () => setCanHover(mql.matches);
     sync();
 
-    // Safari fallback
     if (mql.addEventListener) mql.addEventListener("change", sync);
     else mql.addListener(sync);
 
@@ -146,7 +140,6 @@ function AccordionCard({
   canHover: boolean;
   onActivate: () => void;
 }) {
-  // RESPONSIVE collapsed width
   const collapsedBasis = "clamp(64px, 7vw, 110px)";
 
   return (
@@ -171,10 +164,8 @@ function AccordionCard({
       onFocus={canHover ? onActivate : undefined}
       aria-label={`Open testimonial: ${t.company}`}
     >
-      {/* ACTIVE (big center card) */}
       {active ? (
         <>
-          {/* Background asset */}
           <div className="absolute inset-0">
             {t.activeBgImage && (
               <img
@@ -184,7 +175,6 @@ function AccordionCard({
                 loading="lazy"
               />
             )}
-            {/* left overlay (like screenshot) */}
             <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/35 to-transparent" />
           </div>
 
@@ -219,7 +209,6 @@ function AccordionCard({
           </div>
         </>
       ) : (
-        /* COLLAPSED (thin gallery bars) */
         <>
           <div className="absolute inset-0">
             {t.activeBgImage ? (
@@ -267,7 +256,6 @@ function AccordionCard({
 export function TestimonialsSection() {
   const canHover = useCanHover();
 
-  // default active (center)
   const [activeId, setActiveId] = useState<number>(testimonials[1]?.id ?? testimonials[0].id);
 
   return (
@@ -280,7 +268,6 @@ export function TestimonialsSection() {
           </h2>
         </div>
 
-        {/* Desktop/tablet accordion */}
         <div className="hidden md:flex items-stretch gap-4 lg:gap-6 overflow-hidden">
           {testimonials.map((t) => (
             <AccordionCard
@@ -293,7 +280,6 @@ export function TestimonialsSection() {
           ))}
         </div>
 
-        {/* Mobile: stacked (tap friendly) */}
         <div className="md:hidden grid grid-cols-1 gap-5">
           {testimonials.map((t) => (
             <div

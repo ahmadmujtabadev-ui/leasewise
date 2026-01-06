@@ -10,17 +10,14 @@ export function Header() {
 
   return (
     <header className="w-full">
-      {/* Top announcement bar (like screenshot) */}
       {showBanner && (
         <div className="w-full bg-[#0F172A]">
           <div className="relative mx-auto flex h-[52px] max-w-[1240px] items-center px-6">
-            {/* Centered content */}
             <div className="mx-auto flex items-center gap-4 text-[13px] font-medium text-white/80">
               <span className="whitespace-nowrap">
                 Ironclad named a Leader in the Gartner® Magic Quadrant™ for CLM 2025
               </span>
 
-              {/* green divider */}
               <span
                 className="h-5 w-px"
                 style={{ backgroundColor: COLORS.green }}
@@ -35,7 +32,6 @@ export function Header() {
               </a>
             </div>
 
-            {/* Close button (right) */}
             <button
               type="button"
               onClick={() => setShowBanner(false)}
@@ -48,7 +44,6 @@ export function Header() {
         </div>
       )}
 
-      {/* Main header */}
       <div className="mx-auto max-w-[1240px] px-6">
         <div className="flex items-center justify-between py-6">
           <div className="flex items-center gap-3">

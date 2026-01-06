@@ -2,8 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { Eye, Check, FileText, Sparkles, AlertCircle, CheckCircle, Calendar, Search } from 'lucide-react';
-
-type View = 'list' | 'detail' | 'ai-detection' | 'signature' | 'final-signature';
+import { View } from '@/types/home';
 
 const ContractAnimationSection = () => {
   const [currentView, setCurrentView] = useState<View>('list');
@@ -31,7 +30,6 @@ const ContractAnimationSection = () => {
         const containerRect = containerRef.current.getBoundingClientRect();
         const rect = elementRef.current.getBoundingClientRect();
 
-        // Cursor position RELATIVE to container
         setCursorPosition({
           x: rect.left - containerRect.left + rect.width / 2,
           y: rect.top - containerRect.top + rect.height / 2,
@@ -56,20 +54,18 @@ const ContractAnimationSection = () => {
     cancelledRef.current = false;
 
     const runAnimation = async () => {
-      // Step 0: Start -> REVIEW
       if (animationStep === 0) {
         await new Promise((resolve) => setTimeout(resolve, 500));
         if (cancelledRef.current) return;
 
         setShowCursor(true);
-        setCursorPosition({ x: -120, y: -80 }); // compact start
+        setCursorPosition({ x: -120, y: -80 }); 
 
         await new Promise((resolve) => setTimeout(resolve, 100));
         if (cancelledRef.current) return;
 
         await moveCursorToElement(reviewButtonRef as unknown as React.RefObject<HTMLElement>, 100);
-        await new Promise((resolve) => setTimeout(resolve, 1800)); // same flow, just UI smaller
-        if (cancelledRef.current) return;
+        await new Promise((resolve) => setTimeout(resolve, 1800)); 
 
         await clickAnimation();
         await new Promise((resolve) => setTimeout(resolve, 250));
@@ -79,7 +75,6 @@ const ContractAnimationSection = () => {
         setAnimationStep(1);
       }
 
-      // Step 1: AI button
       else if (animationStep === 1) {
         await moveCursorToElement(aiButtonRef as unknown as React.RefObject<HTMLElement>, 450);
         await new Promise((resolve) => setTimeout(resolve, 1600));
@@ -93,7 +88,6 @@ const ContractAnimationSection = () => {
         setAnimationStep(2);
       }
 
-      // Step 2: Fix 1
       else if (animationStep === 2) {
         await moveCursorToElement(fixButton1Ref as unknown as React.RefObject<HTMLElement>, 450);
         await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -107,7 +101,6 @@ const ContractAnimationSection = () => {
         setAnimationStep(3);
       }
 
-      // Step 3: Fix 2
       else if (animationStep === 3) {
         await moveCursorToElement(fixButton2Ref as unknown as React.RefObject<HTMLElement>, 120);
         await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -122,7 +115,6 @@ const ContractAnimationSection = () => {
         setAnimationStep(4);
       }
 
-      // Step 4: Sign
       else if (animationStep === 4) {
         await moveCursorToElement(signButtonRef as unknown as React.RefObject<HTMLElement>, 450);
         await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -136,7 +128,6 @@ const ContractAnimationSection = () => {
         setAnimationStep(5);
       }
 
-      // Step 5: Final Sign -> restart
       else if (animationStep === 5) {
         await moveCursorToElement(finalSignRef as unknown as React.RefObject<HTMLElement>, 450);
         await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -171,7 +162,6 @@ const ContractAnimationSection = () => {
             className="relative rounded-2xl bg-white shadow-[0_14px_32px_rgba(0,0,0,0.06)] ring-1 ring-black/5 overflow-hidden"
           >
             <div className="p-6 md:p-8">
-              {/* List View */}
               {currentView === 'list' && (
                 <div>
                   <div className="flex items-center justify-between mb-6">
@@ -253,7 +243,6 @@ const ContractAnimationSection = () => {
                 </div>
               )}
 
-              {/* Detail View (matches screenshot style) */}
               {currentView === 'detail' && (
                 <div>
                   <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-200">
@@ -302,7 +291,6 @@ const ContractAnimationSection = () => {
                 </div>
               )}
 
-              {/* AI Detection View (compact) */}
               {currentView === 'ai-detection' && (
                 <div>
                   <div className="flex items-center gap-3 mb-5">
@@ -357,7 +345,6 @@ const ContractAnimationSection = () => {
                 </div>
               )}
 
-              {/* Signature View (compact) */}
               {currentView === 'signature' && (
                 <div>
                   <div className="flex items-center gap-3 mb-5 pb-4 border-b border-gray-200">
@@ -390,7 +377,6 @@ const ContractAnimationSection = () => {
                 </div>
               )}
 
-              {/* Final Signature View (compact) */}
               {currentView === 'final-signature' && (
                 <div>
                   <div className="flex items-center gap-3 mb-5 pb-4 border-b border-gray-200">
@@ -424,7 +410,6 @@ const ContractAnimationSection = () => {
               )}
             </div>
 
-            {/* Animated Cursor (same animation, now compact layout) */}
             {showCursor && (
               <div
                 className="absolute pointer-events-none z-50 transition-all duration-[2500ms] ease-in-out"

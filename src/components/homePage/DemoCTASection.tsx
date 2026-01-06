@@ -39,7 +39,6 @@ export default function DemoCTASection() {
               </button>
             </div>
 
-            {/* Right Image (inset from right like screenshot) */}
             <div className="relative flex-shrink-0 lg:self-stretch flex items-end justify-end pr-10 sm:pr-14 lg:pr-20">
               <img
                 src="https://ironcladapp.com/wp-content/uploads/2025/10/HOMEPAGE-FOOTER@2x.webp"

@@ -1,20 +1,8 @@
 import React from "react";
 import { COLORS } from "@/constants/homepage";
 import { ArrowRightIcon } from "./Icons";
+import { AnalystCardProps } from "@/types/home";
 
-interface AnalystCardProps {
-  photoSrc: string;
-  logoSrc: string;
-  logoAlt: string;
-  title: string;
-  description?: string;
-  showButton?: boolean;
-
-  // new
-  isActive?: boolean;
-  isDimmed?: boolean;
-  onEnter?: () => void;
-}
 
 export function AnalystCard({
   photoSrc,
@@ -39,15 +27,11 @@ export function AnalystCard({
         "relative overflow-hidden rounded-[28px] bg-white",
         "border border-black/5",
         "transition-all duration-500 ease-out",
-        // baseline shadow
         "shadow-[0_18px_55px_rgba(0,0,0,0.08)]",
-        // focus/active treatment (lift + stronger shadow)
         isActive ? "z-10 -translate-y-2 shadow-[0_30px_90px_rgba(0,0,0,0.16)]" : "",
-        // de-emphasize others when one is active
         isDimmed ? "opacity-[0.98] hover:opacity-100" : "",
       ].join(" ")}
     >
-      {/* Media */}
       <div className="relative h-[230px] overflow-hidden">
         <img
           src={photoSrc}
@@ -59,22 +43,18 @@ export function AnalystCard({
           ].join(" ")}
         />
 
-        {/* overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/28 to-black/22" />
 
-        {/* logo */}
         <div className="absolute inset-0 flex items-center justify-center">
           <img src={logoSrc} alt={logoAlt} className="h-10 w-auto opacity-95" />
         </div>
       </div>
 
-      {/* Content (fixed height so non-active cards keep the same layout like the screenshot) */}
       <div className="px-8 py-8">
         <div className="text-[18px] font-semibold tracking-[-0.01em] text-[#1C232B]">
           {title}
         </div>
 
-        {/* reserve space like the screenshot (blank when not active) */}
         <div className="mt-3 min-h-[92px]">
           {description ? (
             <p
@@ -91,7 +71,6 @@ export function AnalystCard({
           )}
         </div>
 
-        {/* CTA slot (reserved height; only shows for active cards that have showButton) */}
         <div className="min-h-[44px]">
           {showButton ? (
             <button

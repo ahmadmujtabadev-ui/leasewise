@@ -15,18 +15,7 @@ const integrations = [
     name: "Slack",
     src: "https://ironcladapp.com/wp-content/uploads/2025/09/slack_no-drop-shadow_integration_app-logo.svg",
   },
-//   {
-//     name: "Microsoft Teams",
-//     src: "https://ironcladapp.com/wp-content/uploads/2025/09/microsoft-teams_no-drop-shadow_integration_app-logo.svg",
-//   },
-//   {
-//     name: "Datadog",
-//     src: "https://ironcladapp.com/wp-content/uploads/2025/09/datadog_no-drop-shadow_integration_app-logo.svg",
-//   },
-//   {
-//     name: "Microsoft Word",
-//     src: "https://ironcladapp.com/wp-content/uploads/2025/09/microsoft-word_no-drop-shadow_integration_app-logo.svg",
-//   },
+
   {
     name: "Zapier",
     src: "https://ironcladapp.com/wp-content/uploads/2025/09/zapier_no-drop-shadow_integration_app-logo.svg",
@@ -35,10 +24,7 @@ const integrations = [
     name: "Zip",
     src: "https://ironcladapp.com/wp-content/uploads/2025/09/zip_no-drop-shadow_integration_app-logo.svg",
   },
-//   {
-//     name: "Deel",
-//     src: "https://ironcladapp.com/wp-content/uploads/2025/09/deel_no-drop-shadow_integration_app-logo.svg",
-//   },
+
   {
     name: "Adobe Sign",
     src: "https://ironcladapp.com/wp-content/uploads/2025/09/adobe-sign_no-drop-shadow_integration_app-logo.svg",
@@ -76,7 +62,6 @@ export default function IntegrationsSection() {
             </p>
           </div>
 
-          {/* Marquee Logos (right -> left like the video) */}
           <div className="relative mb-10">
             <div className="marquee">
               <div className="marquee__group">
@@ -92,7 +77,6 @@ export default function IntegrationsSection() {
                 ))}
               </div>
 
-              {/* Duplicate group for seamless loop */}
               <div className="marquee__group" aria-hidden="true">
                 {integrations.map((it) => (
                   <div key={`${it.name}-dup`} className="logoTile" title={it.name}>
@@ -102,12 +86,10 @@ export default function IntegrationsSection() {
               </div>
             </div>
 
-            {/* Edge fades (like the card mask in the video) */}
             <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white to-transparent" />
             <div className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white to-transparent" />
           </div>
 
-          {/* Description */}
           <div className="text-center">
             <p className="text-base md:text-lg text-gray-600 mb-8">
               Seamlessly integrate with all your favorite tools like
@@ -115,7 +97,6 @@ export default function IntegrationsSection() {
               Salesforce, Coupa, Ramp, and so many more.
             </p>
 
-            {/* CTA */}
             <button
               className="px-7 py-3 rounded-full font-semibold inline-flex items-center gap-2 hover:opacity-90 transition-opacity"
               style={{ backgroundColor: COLORS.ink, color: "white" }}
@@ -127,7 +108,6 @@ export default function IntegrationsSection() {
         </div>
       </div>
 
-      {/* Component-scoped CSS (works in React; no Next.js jsx requirement) */}
       <style>{`
         .marquee {
           display: flex;

@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// components/StepperNavigation.tsx
 import React from 'react';
 import { Check } from 'lucide-react';
 import { Step } from '../types/loi';
@@ -10,7 +9,7 @@ interface StepperNavigationProps<T = any> {
   currentStep: number;
   isStepComplete: (stepId: number, values: T) => boolean;
   values: T;
-  onStepClick?: (stepId: number) => void; // ✅ optional
+  onStepClick?: (stepId: number) => void; 
 
 }
 

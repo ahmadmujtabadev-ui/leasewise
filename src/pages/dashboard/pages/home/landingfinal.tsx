@@ -3,7 +3,6 @@ import { Header } from "@/components/homePage/Header";
 import { MetricsSection } from "@/components/homePage/MetricsSection";
 import { WorkflowSection } from "@/components/homePage/WorkflowSection";
 import { AnalystSection } from "@/components/homePage/AnalystSection";
-
 import { COLORS } from "@/constants/homepage";
 import { TestimonialsSection } from "@/components/homePage/TestimonalSection";
 import DemoCTASection from "@/components/homePage/DemoCTASection";

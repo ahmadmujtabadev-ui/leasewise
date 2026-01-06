@@ -1,6 +1,7 @@
 import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import CreateLeaseForm from '../../createLeaseform';
+import { LoadingOverlay } from '@/components/loaders/overlayloader';
 
 export default function EditLeasePage() {
   const router = useRouter();
@@ -14,7 +15,7 @@ export default function EditLeasePage() {
     }
   }, [id, router.isReady]);
 
-  if (!leaseId) return <div>Loading...</div>;
+  if (!leaseId) return <LoadingOverlay visible/>;
 
   return <CreateLeaseForm mode="edit" leaseId={leaseId} />;
 }

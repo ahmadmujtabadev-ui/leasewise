@@ -35,7 +35,6 @@ const footerLinks = {
         links: ["About Us", "Careers", "News", "Events", "Pricing"],
     },
 
-    // second row (as in screenshot’s lower area)
     Products: {
         links: ["CLM", "CLM Overview", "Integrations", "AI Assistant – Jurist", "Jurist Overview"],
     },
@@ -67,9 +66,7 @@ export default function Footer() {
 
         >
             <div className="max-w-7xl mx-auto px-6">
-                {/* Top area: brand/disclaimer on left + 4 columns on right */}
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
-                    {/* Brand / disclaimer (LEFT column like screenshot) */}
                     <div className="lg:row-span-2">
                         <div className="flex items-center gap-2 mb-4">
                             <svg
@@ -100,7 +97,6 @@ export default function Footer() {
                         </p>
                     </div>
 
-                    {/* Top row link columns */}
                     {topRow.map((key) => {
                         const data = footerLinks[key];
                         return (
@@ -126,7 +122,6 @@ export default function Footer() {
                         );
                     })}
 
-                    {/* Bottom row columns (aligned under the 4 right columns) */}
                     <div className="lg:col-start-2 lg:col-span-4">
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 mt-2">
                             {bottomRow.map((key) => {
@@ -155,7 +150,6 @@ export default function Footer() {
                     </div>
                 </div>
 
-                {/* Bottom bar */}
                 <div className="border-t border-gray-700 mt-14 pt-8">
                     <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
                         <p className="text-xs text-gray-400">© 2025 Ironclad, Inc. All Rights Reserved</p>

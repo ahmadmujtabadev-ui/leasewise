@@ -12,7 +12,6 @@ export default function ResourcesSection() {
   return (
     <section className="py-24" style={{ backgroundColor: COLORS.bg }}>
       <div className="max-w-6xl mx-auto px-6">
-        {/* Heading */}
         <div className="text-center mb-16">
           <h2
             className="text-5xl md:text-6xl font-semibold tracking-tight mb-2"
@@ -25,9 +24,7 @@ export default function ResourcesSection() {
           </p>
         </div>
 
-        {/* Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:grid-rows-3">
-          {/* LEFT BIG CARD (rounded only top+bottom, flat merge line) */}
           <a
             href="#"
             className="
@@ -35,14 +32,11 @@ export default function ResourcesSection() {
               transition-shadow hover:shadow-[0_14px_40px_rgba(0,0,0,0.08)]
             "
           >
-            {/* TOP SECTION */}
             <div
               className="px-10 pt-10 pb-10"
               style={{ backgroundColor: COLORS.beige }}
             >
-              {/* White frame */}
               <div className=" rounded-[26px] p-8">
-                {/* Inner canvas */}
                 <div className=" rounded-[22px] p-8 flex items-center justify-center">
                   <img
                     src="https://ironcladapp.com/wp-content/uploads/2025/10/AIVision-Blog-Header_920x570.png"
@@ -53,7 +47,6 @@ export default function ResourcesSection() {
               </div>
             </div>
 
-            {/* BOTTOM SECTION (article) */}
             <div
               className="
                 mt-auto px-10 py-10
@@ -84,7 +77,6 @@ export default function ResourcesSection() {
             </div>
           </a>
 
-          {/* RIGHT CARDS */}
           <RightCard
             label="CUSTOMER STORIES"
             title="Rodan + Fields: CLM Maintenance Cut From 3–4 Weeks to 3–4 Minutes"

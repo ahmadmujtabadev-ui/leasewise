@@ -66,7 +66,6 @@ export function MetricsSection() {
         <span className="font-serif italic">measurable value</span>
       </h2>
 
-      {/* 1 col -> 2 col -> 4 col (only on xl so cards don't get squeezed on lg) */}
       <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           color={COLORS.green}

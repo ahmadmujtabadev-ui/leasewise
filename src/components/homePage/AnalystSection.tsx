@@ -3,7 +3,6 @@ import { ASSETS } from "@/constants/homepage";
 import { AnalystCard } from "./AnalystCard";
 
 export function AnalystSection() {
-  // Default like the screenshot (first card expanded)
   const [activeIndex, setActiveIndex] = React.useState<number>(0);
 
   const cards = [
@@ -37,12 +36,10 @@ export function AnalystSection() {
 
   return (
     <section className="relative overflow-hidden bg-[#F6F5F2] py-24">
-      {/* subtle top glow */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(900px_260px_at_50%_0%,rgba(255,255,255,0.9),transparent_70%)]"
       />
-      {/* subtle bottom haze like the screenshot */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 bottom-[-140px] mx-auto h-[340px] w-[85%] rounded-full bg-black/10 blur-[70px] opacity-[0.10]"
@@ -62,7 +59,6 @@ export function AnalystSection() {
           className="relative mt-14 grid grid-cols-1 gap-8 lg:grid-cols-3"
           onMouseLeave={() => setActiveIndex(0)}
         >
-          {/* big soft shadow behind the whole row (screenshot feel) */}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 -bottom-14 mx-auto hidden h-44 w-[92%] rounded-full bg-black/10 blur-3xl opacity-[0.14] lg:block"
