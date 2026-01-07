@@ -1,7 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// src/hooks/useLegalNoticeHandlers.ts
-
 import { useCallback } from "react";
 import { AppDispatch } from "@/redux/store";
 import { useWizardState } from "./useWizardState";
@@ -24,16 +22,26 @@ export const useLegalNoticeHandlers = (
     async (values: GenerateNoticeFormValues) => {
       const body = {
         issue: values.issue,
+        doc_id: (values as any).doc_id, // if you have it coming from extraction flow
+
         base_lease_id: values.baseLeaseId,
         lease_file: values.leaseFile || undefined,
+
         tenant_email: values.tenantEmail,
         landlord_email: values.landlordEmail,
+
         new_term_start: values.new_term_start,
         new_term_end: values.new_term_end,
         base_rent: values.base_rent,
         escalation: values.escalation,
+
         other_issue: values.other_issue,
+
+        // ✅ Non-Payment of Rent fields
+        early_for_rent: (values as any).early_for_rent,
+        months_in_defected: (values as any).months_in_defected,
       };
+
 
       const res = await dispatch(createLegalNoticeAsync(body as any));
 

@@ -3,9 +3,6 @@ import { createSlice } from "@reduxjs/toolkit";
 import { addBulletCommentAsync, changeBulletTextAsync, approveRejectBulletAsync } from "@/services/clause/asyncThunk";
 import Toast from "@/components/Toast";
 
-// Helper: update a nested bullet inside your state by (section, bullet_number).
-// Adjust this to your exact state shape. Here we assume `state.clauseList` is an array
-// of { section: string, bullets: [{ bullet_number, text, comments, status }] }
 const patchBullet = (
   state: any,
   key: { section: string; bullet_number: string | number },
@@ -24,17 +21,15 @@ export const clauseSlice = createSlice({
   initialState: {
     isLoading: false,
     clauseError: "",
-    clauseList: [] as any[],   // [{ section, bullets: [{ bullet_number, text, comments, status }] }]
+    clauseList: [] as any[],
   },
   reducers: {
     setClauseLoading: (state, action) => { state.isLoading = action.payload; },
     setClauseError: (state, action) => { state.clauseError = action.payload; },
     resetClauseState: (state) => { state.isLoading = false; state.clauseError = ""; },
-    // (Optionally add a setter to hydrate clauseList from API if needed)
   },
   extraReducers: (builder) => {
     builder
-      // comment
       .addCase(addBulletCommentAsync.fulfilled, (state, { payload }) => {
         patchBullet(state, payload, (b) => {
           b.comments = Array.isArray(b.comments) ? b.comments : [];
@@ -48,7 +43,6 @@ export const clauseSlice = createSlice({
         Toast.fire({ icon: "error", title: payload as string });
       })
 
-      // change text
       .addCase(changeBulletTextAsync.fulfilled, (state, { payload }) => {
         patchBullet(state, payload, (b) => { b.text = payload.text; });
         Toast.fire({ icon: "success", title: "Clause text updated" });
@@ -58,7 +52,6 @@ export const clauseSlice = createSlice({
         Toast.fire({ icon: "error", title: payload as string });
       })
 
-      // approve / reject
       .addCase(approveRejectBulletAsync.fulfilled, (state, { payload }) => {
         patchBullet(state, payload, (b) => { b.status = payload.action; });
         Toast.fire({ icon: "success", title: payload.action === "approved" ? "Approved" : "Rejected" });

@@ -15,12 +15,14 @@ export type LegalNoticeIssue =
   | "Lease Renewal"
   | "Other";
 
-export interface CreateLegalNoticePayload {
-  issue: LegalNoticeIssue;
+export type CreateLegalNoticePayload = {
+  issue: string;
+
+  doc_id?: string;
 
   base_lease_id?: string;
   lease_file?: File;
-  doc_id?: string;
+
   tenant_email: string;
   landlord_email: string;
 
@@ -30,11 +32,12 @@ export interface CreateLegalNoticePayload {
   base_rent?: string;
   escalation?: string;
 
-
   // Other
   other_issue?: string;
-}
 
+  early_for_rent?: number;
+  months_in_defected?: Record<string, number>;
+};
 
 interface SendLegalNoticePayload {
   legal_notice_id: string;
@@ -138,7 +141,6 @@ export const createLegalNoticeAsync = createAsyncThunk<
     const form = new FormData();
     form.append("issue", payload.issue);
 
-    // ✅ doc_id (legal_notice_id from upload)
     if (payload.doc_id) {
       form.append("doc_id", payload.doc_id);
     }
@@ -148,12 +150,25 @@ export const createLegalNoticeAsync = createAsyncThunk<
 
     form.append("tenant_email", payload.tenant_email);
     form.append("landlord_email", payload.landlord_email);
-
     if (payload.issue === "Lease Renewal") {
       if (payload.new_term_start) form.append("New_term_start", payload.new_term_start);
       if (payload.new_term_end) form.append("New_term_end", payload.new_term_end);
       if (payload.base_rent) form.append("Base_rent", payload.base_rent);
       if (payload.escalation) form.append("Escalation", payload.escalation);
+    }
+
+    if (payload.issue === "Other" && payload.other_issue) {
+      form.append("other_issue", payload.other_issue);
+    }
+
+    // ✅ ADD THIS
+    if (payload.issue === "Non-Payment of Rent") {
+      if (payload.early_for_rent !== undefined && payload.early_for_rent !== null) {
+        form.append("early_for_rent", String(payload.early_for_rent));
+      }
+      if (payload.months_in_defected) {
+        form.append("months_in_defected", JSON.stringify(payload.months_in_defected));
+      }
     }
 
     if (payload.issue === "Other" && payload.other_issue) {

@@ -1,4 +1,3 @@
-// Enhanced configuration with validation and fallbacks
 interface ConfigType {
   API_ENDPOINT: string;
   API_TIMEOUT?: number;
@@ -27,7 +26,7 @@ API_ENDPOINT:  "https://api.fairleases.com",
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://api.fairleases.com",  
+  API_ENDPOINT:"https://0930e6ce40fc.ngrok-free.app" ,  
   MAX_RETRIES: 1,
   DEBUG: false,
 };
@@ -57,4 +56,4 @@ if (process.env.NODE_ENV === 'development') {
 
 export default config;
 
-export const { API_ENDPOINT, API_TIMEOUT, MAX_RETRIES, DEBUG } = config;  
+export const { API_ENDPOINT, API_TIMEOUT, MAX_RETRIES, DEBUG } = config;    

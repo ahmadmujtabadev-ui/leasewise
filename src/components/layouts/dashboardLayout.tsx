@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-
+import EstoppelIcon from '@/icons/estoppel.svg'
 import LoiIcon from "@/icons/doc-icon.svg";
 import leaseIcon from "@/icons/leases.svg";
 import uploadLeaseIcon from "@/icons/upload-lease-icon.svg";
@@ -41,6 +41,7 @@ const NAV_TENANT: NavItem[] = [
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
+  { name: "E-Stoppel", href: "/dashboard/pages/estoppel", icon: EstoppelIcon },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
@@ -224,7 +225,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
             </div>
           </header>
 
-          <main className="flex-1 overflow-y-auto bg-[#FAFAFA] p-6">{children}</main>
+          <main className="flex-1 overflow-y-auto bg-[#FAFAFA] p-3">{children}</main>
         </div>
 
         {/* MOBILE SIDEBAR */}
@@ -263,12 +264,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) =>
                         key={item.name}
                         href={item.href}
                         onClick={() => setSidebarOpen(false)}
-                        className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
-                          active ? "bg-[#4F7EF7] text-white font-medium" : "text-gray-600 hover:bg-gray-50"
-                        }`}
+                        className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${active ? "bg-[#4F7EF7] text-white font-medium" : "text-gray-600 hover:bg-gray-50"
+                          }`}
                       >
                         {/* bigger icons on mobile drawer */}
-                        <SidebarIcon icon={item.icon} active={active} size={22}  />
+                        <SidebarIcon icon={item.icon} active={active} size={22} />
                         <span>{item.name}</span>
                       </Link>
                     );

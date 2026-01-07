@@ -627,7 +627,6 @@ export const rescheduleConstableAsync = createAsyncThunk<
   }
 });
 
-// export const downloadWritAsync = createAsyncThunk<
 //   { eviction_id: string; writ_url?: string; eviction?: Eviction },
 //   DownloadWritPayload,
 //   { rejectValue: string }

@@ -4,10 +4,7 @@ import { FileText, Upload, Search, ChevronDown, Check, X } from "lucide-react";
 import { GenerateNoticeFormValues, LeaseItem } from "@/types/legal-notice";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import {
-  uploadLegalNoticeFileAsync,
-  // createLegalNoticeAsync, // (optional: if you still create via separate endpoint)
-} from "@/services/legalNotice/asyncThunk";
+import { uploadLegalNoticeFileAsync } from "@/services/legalNotice/asyncThunk";
 import { selectLegalNotice } from "@/redux/slices/legalNoticeSlice";
 
 interface GenerateNoticeModalProps {
@@ -17,6 +14,26 @@ interface GenerateNoticeModalProps {
   isSubmitting: boolean;
   leases: any;
 }
+
+type MonthRentRow = { month: string; rent: string };
+
+const MONTH_OPTIONS = [
+  "January","February","March","April","May","June",
+  "July","August","September","October","November","December",
+];
+
+const safeParseMaybeJson = (v: any) => {
+  if (!v) return null;
+  if (typeof v === "object") return v;
+  if (typeof v === "string") {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
 
 const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
   isOpen,
@@ -51,7 +68,12 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
   const [otherIssue, setOtherIssue] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // NEW: “Upload Legal Notice PDF” (extract + prefill)
+  // NEW: Rent fields (same approach as Eviction)
+  const [earlyForRent, setEarlyForRent] = useState<string>("");
+  const [monthsRows, setMonthsRows] = useState<MonthRentRow[]>([]);
+  const [monthsError, setMonthsError] = useState<string | null>(null);
+
+  // Upload Legal Notice PDF (extract + prefill)
   const [legalNoticePdf, setLegalNoticePdf] = useState<File | null>(null);
   const [extractedNoticeId, setExtractedNoticeId] = useState<string | undefined>();
   const [extractedFileUrl, setExtractedFileUrl] = useState<string | undefined>();
@@ -61,6 +83,22 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
   const [showLeaseDropdown, setShowLeaseDropdown] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+
+  const issues = useMemo(
+    () => [
+      "Non-Payment of Rent",
+      "Lease Default",
+      "Termination",
+      "Security Deposit Dispute",
+      "Lease Renewal",
+      "Other",
+    ],
+    []
+  );
+
+  const isLeaseRenewal = selectedIssue === "Lease Renewal";
+  const isOther = selectedIssue === "Other";
+  const requiresMonthsInDefected = selectedIssue === "Non-Payment of Rent";
 
   // -----------------------
   // Reset on close
@@ -86,6 +124,10 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       setOtherIssue("");
       setErrors({});
 
+      setEarlyForRent("");
+      setMonthsRows([]);
+      setMonthsError(null);
+
       setLegalNoticePdf(null);
       setExtractedNoticeId(undefined);
       setExtractedFileUrl(undefined);
@@ -95,20 +137,17 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     }
   }, [isOpen]);
 
-  const issues = useMemo(
-    () => [
-      "Non-Payment of Rent",
-      "Lease Default",
-      "Termination",
-      "Security Deposit Dispute",
-      "Lease Renewal",
-      "Other",
-    ],
-    []
-  );
-
-  const isLeaseRenewal = selectedIssue === "Lease Renewal";
-  const isOther = selectedIssue === "Other";
+  // Like eviction: when Non-Payment selected, ensure at least 1 row
+  useEffect(() => {
+    if (!requiresMonthsInDefected) {
+      setMonthsRows([]);
+      setMonthsError(null);
+      setEarlyForRent("");
+      return;
+    }
+    setMonthsRows((prev) => (prev.length ? prev : [{ month: "", rent: "" }]));
+    setMonthsError(null);
+  }, [requiresMonthsInDefected]);
 
   const getLeaseLabel = (lease: LeaseItem) =>
     lease.lease_title ||
@@ -187,6 +226,24 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     }
   };
 
+  // Months rows actions (same as eviction)
+  const addMonthRow = useCallback(() => {
+    setMonthsRows((prev) => [...prev, { month: "", rent: "" }]);
+  }, []);
+
+  const removeMonthRow = useCallback((index: number) => {
+    setMonthsRows((prev) => prev.filter((_, i) => i !== index));
+  }, []);
+
+  const updateMonthRow = useCallback(
+    (index: number, key: keyof MonthRentRow, value: string) => {
+      setMonthsRows((prev) =>
+        prev.map((row, i) => (i === index ? { ...row, [key]: value } : row))
+      );
+    },
+    []
+  );
+
   // -----------------------
   // Prefill from Upload API response
   // -----------------------
@@ -196,31 +253,21 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     const notice = data?.legal_notice;
 
     if (noticeId) setExtractedNoticeId(noticeId);
-
-    // file url for debugging / optional link
     if (notice?.file_url) setExtractedFileUrl(notice.file_url);
 
-    // Issue
-    if (notice?.issue) {
-      setSelectedIssue(notice.issue);
-    }
+    if (notice?.issue) setSelectedIssue(notice.issue);
 
-    // Other issue
-    if (notice?.issue === "Other") {
-      setOtherIssue(notice?.other_issue || "");
-    } else {
-      setOtherIssue("");
-    }
+    if (notice?.issue === "Other") setOtherIssue(notice?.other_issue || "");
+    else setOtherIssue("");
 
-    // Emails (avoid "N/A")
-    const tenant = notice?.tenant_email && notice?.tenant_email !== "N/A" ? notice.tenant_email : "";
-    const landlord = notice?.landlord_email && notice?.landlord_email !== "N/A" ? notice.landlord_email : "";
+    const tenant =
+      notice?.tenant_email && notice?.tenant_email !== "N/A" ? notice.tenant_email : "";
+    const landlord =
+      notice?.landlord_email && notice?.landlord_email !== "N/A" ? notice.landlord_email : "";
 
     setTenantEmail(tenant);
     setLandlordEmail(landlord);
 
-    // Renewal data
-    // Backend returns renewal_data: null OR object
     const rd = notice?.renewal_data;
     if (notice?.issue === "Lease Renewal" && rd) {
       setNewTermStart(rd?.new_term_start || rd?.New_term_start || "");
@@ -228,14 +275,42 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       setBaseRent(String(rd?.base_rent || rd?.Base_rent || ""));
       setEscalation(String(rd?.escalation || rd?.Escalation || ""));
     } else {
-      // if not renewal, clear
       setNewTermStart("");
       setNewTermEnd("");
       setBaseRent("");
       setEscalation("");
     }
 
-    // Clear validation errors if we prefilled
+    // Prefill rent fields if issue is Non-Payment of Rent
+    if (notice?.issue === "Non-Payment of Rent") {
+      const ef = notice?.early_for_rent ?? notice?.earlyForRent ?? "";
+      setEarlyForRent(ef !== null && ef !== undefined ? String(ef) : "");
+
+      const midRaw =
+        notice?.months_in_defected ??
+        notice?.monthsInDefected ??
+        notice?.months_in_defaulted ??
+        notice?.monthsInDefaulted ??
+        null;
+
+      const mid = safeParseMaybeJson(midRaw);
+      if (mid && typeof mid === "object" && !Array.isArray(mid)) {
+        const rows = Object.entries(mid).map(([month, rent]) => ({
+          month: String(month),
+          rent: String(rent),
+        }));
+        setMonthsRows(rows.length ? rows : [{ month: "", rent: "" }]);
+      } else {
+        setMonthsRows([{ month: "", rent: "" }]);
+      }
+
+      setMonthsError(null);
+    } else {
+      setEarlyForRent("");
+      setMonthsRows([]);
+      setMonthsError(null);
+    }
+
     setErrors({});
   }, []);
 
@@ -244,7 +319,6 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
   // -----------------------
   const handleExtractAndPrefill = async () => {
     const nextErrors: Record<string, string> = {};
-
     if (!legalNoticePdf) nextErrors.legalNoticePdf = "Please upload a legal notice PDF first.";
 
     if (Object.keys(nextErrors).length) {
@@ -253,10 +327,6 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     }
 
     try {
-      // NOTE: Adjust payload shape to match your thunk
-      // Common patterns:
-      // dispatch(uploadLegalNoticeFileAsync({ legal_notice_file: legalNoticePdf })).unwrap()
-      // or dispatch(uploadLegalNoticeFileAsync(legalNoticePdf)).unwrap()
       const res = await dispatch(
         uploadLegalNoticeFileAsync({
           legal_notice_file: legalNoticePdf as File,
@@ -265,11 +335,9 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
       prefillFromUploadResponse(res);
     } catch (e: any) {
-      // slice already shows toast, but keep local error too
       setErrors((p) => ({
         ...p,
-        legalNoticePdf:
-          e?.message || "Failed to extract legal notice from uploaded PDF.",
+        legalNoticePdf: e?.message || "Failed to extract legal notice from uploaded PDF.",
       }));
     }
   };
@@ -302,18 +370,106 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       if (!otherIssue.trim()) nextErrors.otherIssue = "Please enter the issue.";
     }
 
+    // Non-Payment: validate early_for_rent + months rows (same as eviction)
+    if (requiresMonthsInDefected) {
+      const efNum = Number(earlyForRent);
+      if (!earlyForRent.trim() || !Number.isFinite(efNum) || efNum <= 0) {
+        nextErrors.earlyForRent = "Early for rent must be a positive number.";
+      }
+
+      const cleaned = monthsRows
+        .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
+        .filter((r) => r.month && r.rent !== "");
+
+      if (!cleaned.length) {
+        setMonthsError("Please add at least one month and rent amount.");
+      } else {
+        const seen = new Set<string>();
+        for (const r of cleaned) {
+          if (seen.has(r.month)) {
+            setMonthsError(`Duplicate month found: ${r.month}. Please select each month only once.`);
+            break;
+          }
+          seen.add(r.month);
+
+          const rentNum = Number(r.rent);
+          if (!Number.isFinite(rentNum) || rentNum <= 0) {
+            setMonthsError("Rent amount must be a positive number.");
+            break;
+          }
+        }
+      }
+    } else {
+      setMonthsError(null);
+    }
+
     setErrors(nextErrors);
 
-    // Helpful debug log (you asked to console which fields are required)
     if (Object.keys(nextErrors).length > 0) {
       console.log("[LegalNotice Modal] Blocking errors:", nextErrors);
     }
 
+    // block if monthsError exists (when non-payment)
+    if (requiresMonthsInDefected && monthsError) return false;
+
     return Object.keys(nextErrors).length === 0;
   };
 
+  const buildMonthsInDefectedMap = () => {
+    const cleaned = monthsRows
+      .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
+      .filter((r) => r.month && r.rent !== "");
+
+    const map: Record<string, number> = {};
+    cleaned.forEach((r) => {
+      map[r.month] = Number(r.rent);
+    });
+
+    return map;
+  };
+
   const handleSubmit = () => {
+    // if monthsError is set during validate, ensure validate recalculates it cleanly:
+    setMonthsError(null);
+
+    // run validate
     if (!validateBeforeSubmit()) return;
+
+    let months_in_defected: Record<string, number> | undefined = undefined;
+
+    if (requiresMonthsInDefected) {
+      // re-run full strict validation (same as eviction)
+      const cleaned = monthsRows
+        .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
+        .filter((r) => r.month && r.rent !== "");
+
+      if (!cleaned.length) {
+        setMonthsError("Please add at least one month and rent amount.");
+        return;
+      }
+
+      const seen = new Set<string>();
+      const map: Record<string, number> = {};
+
+      for (const r of cleaned) {
+        if (seen.has(r.month)) {
+          setMonthsError(`Duplicate month found: ${r.month}. Please select each month only once.`);
+          return;
+        }
+        seen.add(r.month);
+
+        const rentNum = Number(r.rent);
+        if (!Number.isFinite(rentNum) || rentNum <= 0) {
+          setMonthsError("Rent amount must be a positive number.");
+          return;
+        }
+
+        map[r.month] = rentNum;
+      }
+
+      months_in_defected = map;
+      setMonthsError(null);
+    }
 
     onSubmit({
       issue: selectedIssue,
@@ -332,16 +488,15 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       // Other
       other_issue: isOther ? otherIssue : undefined,
 
-      // NEW: if you already created/saved notice via upload endpoint
+      // Non-payment fields
+      early_for_rent: requiresMonthsInDefected ? Number(earlyForRent) : undefined,
+      months_in_defected,
+
       legal_notice_id: extractedNoticeId,
-    });
+    } as any);
   };
 
-  // -----------------------
-  // Responsive modal wrapper
-  // -----------------------
   if (!isOpen) return null;
-
   const extracting = Boolean(legalNoticeState?.uploadLoading);
 
   return (
@@ -370,7 +525,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
           </button>
         </div>
 
-        {/* Body (scrollable) */}
+        {/* Body */}
         <div className="p-4 sm:p-6 space-y-6 overflow-y-auto">
           {/* Upload Legal Notice PDF (Extract + Prefill) */}
           <div className="border border-gray-200 rounded-lg p-4 space-y-3">
@@ -418,9 +573,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
               </button>
             </div>
 
-            {errors.legalNoticePdf && (
-              <p className="text-sm text-red-600">{errors.legalNoticePdf}</p>
-            )}
+            {errors.legalNoticePdf && <p className="text-sm text-red-600">{errors.legalNoticePdf}</p>}
 
             {extractedNoticeId && (
               <p className="text-xs text-gray-500">
@@ -433,9 +586,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
           <div className={leaseFile ? "opacity-50 pointer-events-none" : ""}>
             <label className="block text-sm font-medium text-gray-900 mb-2">
               Select Lease
-              {leaseFile && (
-                <span className="ml-2 text-xs text-gray-500">(Disabled - File uploaded)</span>
-              )}
+              {leaseFile && <span className="ml-2 text-xs text-gray-500">(Disabled - File uploaded)</span>}
             </label>
 
             <div className="relative">
@@ -479,9 +630,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                         className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between"
                       >
                         <span className="truncate">{getLeaseLabel(lease)}</span>
-                        {selectedLeaseId === lease.lease_id && (
-                          <Check size={16} className="text-blue-600" />
-                        )}
+                        {selectedLeaseId === lease.lease_id && <Check size={16} className="text-blue-600" />}
                       </button>
                     ))}
                   </div>
@@ -498,14 +647,13 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
           <div className={selectedLeaseId ? "opacity-50 pointer-events-none" : ""}>
             <label className="block text-sm font-medium text-gray-900 mb-2">
               Upload Lease
-              {selectedLeaseId && (
-                <span className="ml-2 text-xs text-gray-500">(Disabled - Lease selected)</span>
-              )}
+              {selectedLeaseId && <span className="ml-2 text-xs text-gray-500">(Disabled - Lease selected)</span>}
             </label>
 
             <div
-              className={`border-2 border-dashed rounded-lg p-4 flex items-center justify-between transition-colors cursor-pointer ${isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400"
-                }`}
+              className={`border-2 border-dashed rounded-lg p-4 flex items-center justify-between transition-colors cursor-pointer ${
+                isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400"
+              }`}
               onClick={() => !selectedLeaseId && fileInputRef.current?.click()}
               onDragEnter={handleDragEnter}
               onDragOver={handleDragOver}
@@ -571,7 +719,6 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                         setSelectedIssue(issue);
                         setShowIssueDropdown(false);
 
-                        // clear issue-specific errors/values
                         setErrors((p) => ({
                           ...p,
                           newTermStart: "",
@@ -579,6 +726,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                           baseRent: "",
                           escalation: "",
                           otherIssue: "",
+                          earlyForRent: "",
                         }));
 
                         if (issue !== "Lease Renewal") {
@@ -588,6 +736,12 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                           setEscalation("");
                         }
                         if (issue !== "Other") setOtherIssue("");
+
+                        if (issue !== "Non-Payment of Rent") {
+                          setEarlyForRent("");
+                          setMonthsRows([]);
+                          setMonthsError(null);
+                        }
                       }}
                       className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 flex items-center justify-between"
                     >
@@ -600,7 +754,109 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
             </div>
           </div>
 
-          {/* Lease Renewal block (responsive grid) */}
+          {/* Non-Payment: Early for rent */}
+          {requiresMonthsInDefected && (
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                Early for rent <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={earlyForRent}
+                onChange={(e) => {
+                  setEarlyForRent(e.target.value);
+                  setErrors((p) => ({ ...p, earlyForRent: "" }));
+                }}
+                placeholder="e.g. 1200"
+                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+              />
+              {errors.earlyForRent && <p className="text-sm text-red-600 mt-1">{errors.earlyForRent}</p>}
+            </div>
+          )}
+
+          {/* Non-Payment: Months & Rent (same UI as eviction) */}
+          {requiresMonthsInDefected && (
+            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div>
+                  <h3 className="text-sm font-medium text-gray-900">Months & Rent</h3>
+                  <p className="text-xs text-gray-600">
+                    Add each month and the rent amount. This will be sent as <b>months_in_defected</b>.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={addMonthRow}
+                  className="text-sm text-blue-600 hover:text-blue-700"
+                >
+                  + Add month
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {monthsRows.map((row, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-3 items-end">
+                    <div className="col-span-6">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Month <span className="text-red-500">*</span>
+                      </label>
+                      <select
+                        value={row.month}
+                        onChange={(e) => updateMonthRow(idx, "month", e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      >
+                        <option value="">Select month</option>
+                        {MONTH_OPTIONS.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="col-span-5">
+                      <label className="block text-xs font-medium text-gray-700 mb-1">
+                        Rent Amount <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={row.rent}
+                        onChange={(e) => updateMonthRow(idx, "rent", e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="e.g. 1300"
+                      />
+                    </div>
+
+                    <div className="col-span-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => removeMonthRow(idx)}
+                        className="text-red-600 hover:text-red-800"
+                        title="Remove"
+                      >
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                          <path
+                            fillRule="evenodd"
+                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {monthsError && <p className="text-sm text-red-600 mt-2">{monthsError}</p>}
+            </div>
+          )}
+
+          {/* Lease Renewal block */}
           {isLeaseRenewal && (
             <div className="border border-gray-200 rounded-lg p-4 space-y-4">
               <div>
@@ -619,9 +875,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                     onChange={(e) => setNewTermStart(e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
-                  {errors.newTermStart && (
-                    <p className="text-sm text-red-600 mt-1">{errors.newTermStart}</p>
-                  )}
+                  {errors.newTermStart && <p className="text-sm text-red-600 mt-1">{errors.newTermStart}</p>}
                 </div>
 
                 <div>
@@ -634,9 +888,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                     onChange={(e) => setNewTermEnd(e.target.value)}
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
-                  {errors.newTermEnd && (
-                    <p className="text-sm text-red-600 mt-1">{errors.newTermEnd}</p>
-                  )}
+                  {errors.newTermEnd && <p className="text-sm text-red-600 mt-1">{errors.newTermEnd}</p>}
                 </div>
 
                 <div>
@@ -650,9 +902,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                     placeholder="e.g., 2500"
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
-                  {errors.baseRent && (
-                    <p className="text-sm text-red-600 mt-1">{errors.baseRent}</p>
-                  )}
+                  {errors.baseRent && <p className="text-sm text-red-600 mt-1">{errors.baseRent}</p>}
                 </div>
 
                 <div>
@@ -666,9 +916,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
                     placeholder="e.g., 3"
                     className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                   />
-                  {errors.escalation && (
-                    <p className="text-sm text-red-600 mt-1">{errors.escalation}</p>
-                  )}
+                  {errors.escalation && <p className="text-sm text-red-600 mt-1">{errors.escalation}</p>}
                 </div>
               </div>
             </div>
@@ -716,9 +964,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
               placeholder="landlord@example.com"
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             />
-            {errors.landlordEmail && (
-              <p className="text-sm text-red-600 mt-1">{errors.landlordEmail}</p>
-            )}
+            {errors.landlordEmail && <p className="text-sm text-red-600 mt-1">{errors.landlordEmail}</p>}
           </div>
         </div>
 
