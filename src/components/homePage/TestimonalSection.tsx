@@ -31,7 +31,7 @@ const testimonials: Testimonial[] = [
     company: "Benjamin Moore",
     logo: "△",
     quote:
-      "Ironclad takes what was a highly manual, inefficient process and makes it easy and enjoyable to collaborate on contracts across our departments.",
+      "Fair Leases takes what was a highly manual, inefficient process and makes it easy and enjoyable to collaborate on contracts across our departments.",
     video: true,
     fallbackBg: "#2D2D2D",
     activeBgImage:

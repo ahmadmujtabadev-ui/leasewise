@@ -1,4 +1,3 @@
-import { ASSETS } from "@/constants/homepage";
 import React from "react";
 
 export function WorkflowSection() {
@@ -12,8 +11,8 @@ export function WorkflowSection() {
 
         <div className="mt-14 flex items-center justify-center">
           <img
-            src={ASSETS.workflow}
-            alt="Ironclad workflow"
+            src="/fair.svg"
+            alt="diagram of the workflow"
             className="w-full max-w-[980px]"
           />
         </div>

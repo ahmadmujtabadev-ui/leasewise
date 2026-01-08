@@ -12,7 +12,7 @@ export function AnalystSection() {
       logoAlt: "Balanced",
       title: "Landlord and Tenant Balanced",
       description:
-        "Ironclad named a Leader in the 2025 Gartner Magic Quadrant™ for Contract Lifecycle Management™.",
+        "Fair leases named a Leader in the 2025 Gartner Magic Quadrant™ for Contract Lifecycle Management™.",
       showButton: true,
     },
     {
@@ -21,7 +21,7 @@ export function AnalystSection() {
       logoAlt: "Disclaimer",
       title: "Not a Law Firm",
       description:
-        "Ironclad has been positioned in the Leaders category in The Forrester Wave™: Contract Lifecycle Management Platforms, Q1 2025.",
+        "Fair leases has been positioned in the Leaders category in The Forrester Wave™: Contract Lifecycle Management Platforms, Q1 2025.",
       showButton: true,
     },
     {
@@ -29,7 +29,7 @@ export function AnalystSection() {
       logoSrc: ASSETS.hackettLogo,
       logoAlt: "Practical",
       title: "Practical, not Academic",
-      description: "Ironclad has been positioned in the Leaders category in The Forrester Wave™: Contract Lifecycle Management Platforms, Q1 2025.",
+      description: "Fair leases has been positioned in the Leaders category in The Forrester Wave™: Contract Lifecycle Management Platforms, Q1 2025.",
       showButton: true,
     },
   ];
@@ -54,7 +54,7 @@ export function AnalystSection() {
         </h2>
 
         {/* <p className="mx-auto mt-4 max-w-[820px] text-center text-[14px] leading-6 text-[#4A5059]">
-          Ironclad is proud to be recognized by industry analysts for intelligent contract management that drives results
+          Fair leases is proud to be recognized by industry analysts for intelligent contract management that drives results
           across the enterprise.
         </p> */}
         <p className="mx-auto mt-4 max-w-[820px] text-center text-[14px] leading-6 text-[#4A5059]">

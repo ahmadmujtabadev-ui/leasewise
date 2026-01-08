@@ -27,7 +27,7 @@ export default function DemoCTASection() {
               </h2>
 
               <p className="text-3xl sm:text-4xl italic font-serif text-white/95 mb-8">
-                today
+                Today
               </p>
 
               <Link href={'/auth/login'}>
