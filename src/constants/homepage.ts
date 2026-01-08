@@ -1,7 +1,7 @@
 export const COLORS = {
   ink: "#1C212B",
   bg: "#F2F1EE",
-  green: "#308970",
+  primary: "#2d8eef",
   purple: "#BA89E4",
   orange: "#F1643C",
   blue: "#6A85CF",

@@ -10,6 +10,7 @@ import ammendmentReducer from './slices/ammendmentSlice'
 import  legalReducer  from './slices/legalNoticeSlice';
 import evictionReducer from './slices/evictionSlice'
 import estoppelReducer from './slices/estoppel'
+import subLeaseReducer from "./slices/subLeaseSlice";
 
 export const store = configureStore({
   reducer: {
@@ -24,6 +25,7 @@ export const store = configureStore({
     legalNotice : legalReducer,
     eviction : evictionReducer,
     estoppel: estoppelReducer,
+    subLease: subLeaseReducer,
   },
 });
 

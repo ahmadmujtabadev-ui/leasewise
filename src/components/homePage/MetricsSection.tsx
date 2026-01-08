@@ -6,8 +6,8 @@ type MetricCardProps = {
   label: string;
   value: string;
   lines: string[];
-  logoSrc: string;
-  logoAlt: string;
+  // logoSrc: string;
+  // logoAlt: string;
 };
 
 function MetricCard({
@@ -15,8 +15,8 @@ function MetricCard({
   label,
   value,
   lines,
-  logoSrc,
-  logoAlt,
+  // logoSrc,
+  // logoAlt,
 }: MetricCardProps) {
   return (
     <div
@@ -47,13 +47,13 @@ function MetricCard({
         ))}
       </div>
 
-      <div className="mt-auto pt-8">
+      {/* <div className="mt-auto pt-8">
         <img
           src={logoSrc}
           alt={logoAlt}
           className="h-7 sm:h-8 xl:h-9 w-auto max-w-[180px] opacity-95"
         />
-      </div>
+      </div> */}
     </div>
   );
 }
@@ -62,42 +62,42 @@ export function MetricsSection() {
   return (
     <section className="mx-auto max-w-[1240px] px-6 pb-24">
       <h2 className="text-center text-[40px] font-semibold leading-[1.0] tracking-[-0.04em] sm:text-[58px] lg:text-[72px]">
-        Faster deals, fewer surprises, and{" "}
-        <span className="font-serif italic">measurable value</span>
+        Review leases in minutes {" "}
+        <span className="font-serif italic text-[#2d8eef]">not days</span>
       </h2>
 
       <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          color={COLORS.green}
-          label="ACCELERATION"
-          value="75%"
-          lines={["reduction in contracting", "time"]}
-          logoSrc={ASSETS.hormelLogo}
-          logoAlt="Hormel"
+          color={COLORS.primary}
+          label="SPEED"
+          value="90%"
+          lines={["Faster lease reviews", "compared to manual reading"]}
+          // logoSrc={ASSETS.hormelLogo}
+          // logoAlt="Hormel"
         />
         <MetricCard
           color={COLORS.purple}
-          label="ADOPTION"
-          value="99%"
-          lines={["adoption rate within the", "first 71 days"]}
-          logoSrc={ASSETS.calmLogo}
-          logoAlt="Calm"
+          label="PROTECTION"
+          value="100%"
+          lines={["Instant clause risk", "detection & flagging"]}
+          // logoSrc={ASSETS.calmLogo}
+          // logoAlt="Calm"
         />
         <MetricCard
           color={COLORS.orange}
-          label="OPTIMIZATION"
-          value="70%"
-          lines={["reduction in contracting", "costs"]}
-          logoSrc={ASSETS.bitmovinLogo}
-          logoAlt="Bitmovin"
+          label="FAIRNESS"
+          value="A+"
+          lines={["Landlord vs Tenant", "fairness scoring"]}
+          // logoSrc={ASSETS.bitmovinLogo}
+          // logoAlt="Bitmovin"
         />
         <MetricCard
           color={COLORS.blue}
-          label="EFFICIENCY"
-          value="1k+"
-          lines={["contract templates", "consolidated in 3 months"]}
-          logoSrc={ASSETS.orangetheoryLogo}
-          logoAlt="Orangetheory Fitness"
+          label="SAVINGS"
+          value="$1.5k"
+          lines={["Average savings in", "attorney fees per lease"]}
+          // logoSrc={ASSETS.orangetheoryLogo}
+          // logoAlt="Orangetheory Fitness"
         />
       </div>
 

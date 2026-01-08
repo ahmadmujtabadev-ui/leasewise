@@ -22,6 +22,7 @@ type Testimonial = {
 const COLORS = {
   bg: "#F5F3EF",
   ink: "#1a1a1a",
+  blue:'#2d8eef'
 };
 
 const testimonials: Testimonial[] = [
@@ -30,7 +31,7 @@ const testimonials: Testimonial[] = [
     company: "Benjamin Moore",
     logo: "△",
     quote:
-      "Ironclad takes what was a highly manual, inefficient process and makes it easy and enjoyable to collaborate on contracts across our departments.",
+      "Fair Leases takes what was a highly manual, inefficient process and makes it easy and enjoyable to collaborate on contracts across our departments.",
     video: true,
     fallbackBg: "#2D2D2D",
     activeBgImage:
@@ -184,9 +185,8 @@ function AccordionCard({
                 {t.logo}
               </div>
               <div
-                className={`text-lg ${
-                  t.company === "Calm" ? "font-serif italic" : "font-bold"
-                }`}
+                className={`text-lg ${t.company === "Calm" ? "font-serif italic" : "font-bold"
+                  }`}
                 style={{ color: "#fff" }}
               >
                 {t.company}
@@ -264,7 +264,7 @@ export function TestimonialsSection() {
         <div className="text-center mb-10 sm:mb-16">
           <h2 className="text-3xl sm:text-5xl font-bold" style={{ color: COLORS.ink }}>
             The world is leading companies{" "}
-            <span className="italic font-serif">trust Ironclad</span>
+            <span className="italic font-serif text-[#2d8eef]">trust Fairleases</span>
           </h2>
         </div>
 
@@ -326,8 +326,8 @@ export function TestimonialsSection() {
 
         <div className="text-center mt-10 sm:mt-12">
           <button
-            className="px-6 py-3 rounded-full font-semibold inline-flex items-center gap-2 hover:opacity-80 transition-opacity"
-            style={{ backgroundColor: COLORS.ink, color: "white" }}
+            className="px-6 py-3 rounded-full font-semibold inline-flex cursor-pointer items-center gap-2 hover:opacity-80 transition-opacity"
+            style={{ backgroundColor: COLORS.blue, color: "white" }}
           >
             More Customer Stories
             <ChevronRight className="w-5 h-5" />

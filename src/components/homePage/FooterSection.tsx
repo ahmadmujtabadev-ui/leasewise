@@ -1,56 +1,31 @@
 import React from "react";
 import { Linkedin, Twitter, Facebook, Instagram, Youtube } from "lucide-react";
+import Link from "next/link";
 
 const COLORS = {
     darkBg: "#2C2D3F",
     purple: "#8B7BB8",
 };
 
-const footerLinks = {
-    "Why Ironclad": {
-        links: [
-            "The Leading AI CLM",
-            "Implementation Success",
-            "Enterprise Class",
-            "Customer Stories",
-            "Partners",
-            "Community",
+const footerData = [
+    {
+        title: "Links",
+        items: [
+            { name: "About", href: "#" },
+            { name: "How it works", href: "#" },
+            { name: "Pricing", href: "#" },
+            { name: "Contact", href: "#" },
         ],
     },
-    Solutions: {
-        subtitle: "By Department",
-        links: ["Legal Ops", "General Counsel", "Procurement", "Sales", "IT"],
-    },
-    Resources: {
-        links: [
-            "Resource Center",
-            "Articles",
-            "Customer Stories",
-            "Demo Video Library",
-            "Guides",
-            "On Demand Webinars",
+    {
+        title: "Legal",
+        items: [
+            { name: "Privacy Policy", href: "#" },
+            { name: "Terms of Service", href: "#" },
+            { name: "Disclaimer", href: "#" },
         ],
     },
-    About: {
-        links: ["About Us", "Careers", "News", "Events", "Pricing"],
-    },
-
-    Products: {
-        links: ["CLM", "CLM Overview", "Integrations", "AI Assistant – Jurist", "Jurist Overview"],
-    },
-    "Customer Resources": {
-        links: ["Academy", "Community", "Help Center", "What's New at Ironclad"],
-    },
-    "For Developers": {
-        links: ["ClickWrap API Documentation", "CLM API Documentation", "Rivet"],
-    },
-    Support: {
-        links: ["Security", "Status", "Support Portal"],
-    },
-};
-
-const topRow = ["Why Ironclad", "Solutions", "Resources", "About"] as const;
-const bottomRow = ["Products", "Customer Resources", "For Developers", "Support"] as const;
+];
 
 export default function Footer() {
     return (
@@ -65,11 +40,11 @@ export default function Footer() {
 `}
 
         >
-            <div className="max-w-7xl mx-auto px-6">
+            <div className="max-w-6xl mx-auto px-6">
                 <div className="grid grid-cols-1 lg:grid-cols-5 gap-12">
-                    <div className="lg:row-span-2">
+                    <div className="lg:col-span-2">
                         <div className="flex items-center gap-2 mb-4">
-                            <svg
+                            {/* <svg
                                 width="24"
                                 height="24"
                                 viewBox="0 0 24 24"
@@ -77,108 +52,61 @@ export default function Footer() {
                                 className="text-white"
                             >
                                 <path d="M4 4h4v16H4V4zm8 0h4v16h-4V4zm8 0h4v16h-4V4z" />
-                            </svg>
-                            <span className="text-xl font-bold">Ironclad</span>
+                            </svg> */}
+                            <span className="text-xl font-bold">Fairleases</span>
                         </div>
 
                         <p className="text-xs text-gray-300 leading-relaxed max-w-sm">
-                            Ironclad is not a law firm. Information contained on Ironclad&apos;s site does not
-                            constitute or contain legal advice, and use of and access to any of the resources
-                            contained within Ironclad&apos;s site do not create an attorney-client relationship
-                            between the user and Ironclad. Your access to Ironclad&apos;s website is subject to our{" "}
-                            <a href="#" className="underline hover:text-white">
-                                Terms of Service
-                            </a>{" "}
-                            and{" "}
-                            <a href="#" className="underline hover:text-white">
-                                Privacy Policy
-                            </a>
-                            .
+                            Fair Leases is not a law firm and does not provide legal advice.
+                            Information provided is for educational information and purposes only.
+
                         </p>
                     </div>
 
-                    {topRow.map((key) => {
-                        const data = footerLinks[key];
-                        return (
-                            <div key={key}>
-                                <h4 className="font-bold mb-4" style={{ color: COLORS.purple }}>
-                                    {key}
+                    <div className="lg:col-span-3 grid grid-cols-2 gap-8">
+                        {footerData.map((section) => (
+                            <div key={section.title}>
+                                <h4 className="font-bold mb-6 text-lg" style={{ color: COLORS.purple }}>
+                                    {section.title}
                                 </h4>
-
-                                {"subtitle" in data && data.subtitle ? (
-                                    <p className="text-sm text-gray-300 mb-2">{data.subtitle}</p>
-                                ) : null}
-
-                                <ul className="space-y-2.5">
-                                    {data.links.map((link) => (
-                                        <li key={link}>
-                                            <a href="#" className="text-sm text-gray-300 hover:text-white transition-colors">
-                                                {link}
-                                            </a>
+                                <ul className="space-y-3">
+                                    {section.items.map((link) => (
+                                        <li key={link.name}>
+                                            <Link
+                                                href={link.href}
+                                                className="text-sm text-gray-400 hover:text-white hover:underline transition-colors"
+                                            >
+                                                {link.name}
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>
                             </div>
-                        );
-                    })}
-
-                    <div className="lg:col-start-2 lg:col-span-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 mt-2">
-                            {bottomRow.map((key) => {
-                                const data = footerLinks[key];
-                                return (
-                                    <div key={key}>
-                                        <h4 className="font-bold mb-4" style={{ color: COLORS.purple }}>
-                                            {key}
-                                        </h4>
-                                        <ul className="space-y-2.5">
-                                            {data.links.map((link) => (
-                                                <li key={link}>
-                                                    <a
-                                                        href="#"
-                                                        className="text-sm text-gray-300 hover:text-white transition-colors"
-                                                    >
-                                                        {link}
-                                                    </a>
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </div>
-                                );
-                            })}
-                        </div>
+                        ))}
                     </div>
                 </div>
 
                 <div className="border-t border-gray-700 mt-14 pt-8">
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-                        <p className="text-xs text-gray-400">© 2025 Ironclad, Inc. All Rights Reserved</p>
-
-                        <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-gray-400">
-                            <a href="#" className="hover:text-white transition-colors">Terms of Service</a>
-                            <a href="#" className="hover:text-white transition-colors">Privacy Policy</a>
-                            <a href="#" className="hover:text-white transition-colors">Accessibility Statement</a>
-                            <a href="#" className="hover:text-white transition-colors">Cookies</a>
-                            <a href="#" className="hover:text-white transition-colors">CA Privacy Notice</a>
-                            <a href="#" className="hover:text-white transition-colors">Do Not Sell My Information</a>
+                    <div className="flex flex-col items-center md:flex-row justify-center gap-6 md:gap-12">
+                        <div>
+                            <p className="text-xs text-gray-400">© 2025 Long Marathon Incorporation. All Rights Reserved</p>
                         </div>
-
                         <div className="flex items-center gap-4">
-                            <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                            <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                                 <Linkedin className="w-5 h-5" />
-                            </a>
-                            <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                            </Link>
+                            <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                                 <Twitter className="w-5 h-5" />
-                            </a>
-                            <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                            </Link>
+                            <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                                 <Facebook className="w-5 h-5" />
-                            </a>
-                            <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                            </Link>
+                            <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                                 <Instagram className="w-5 h-5" />
-                            </a>
-                            <a href="#" className="text-gray-400 hover:text-white transition-colors">
+                            </Link>
+                            <Link href="#" className="text-gray-400 hover:text-white transition-colors">
                                 <Youtube className="w-5 h-5" />
-                            </a>
+                            </Link>
                         </div>
                     </div>
                 </div>

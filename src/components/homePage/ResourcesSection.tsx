@@ -1,3 +1,4 @@
+import Link from "next/link";
 import React from "react";
 
 const COLORS = {
@@ -11,21 +12,21 @@ const COLORS = {
 export default function ResourcesSection() {
   return (
     <section className="py-24" style={{ backgroundColor: COLORS.bg }}>
-      <div className="max-w-6xl mx-auto px-6">
+      <div className="max-w-[1240px]  mx-auto px-6">
         <div className="text-center mb-16">
           <h2
             className="text-5xl md:text-6xl font-semibold tracking-tight mb-2"
             style={{ color: COLORS.ink }}
           >
-            Latest insights and resources for
+            Lease insights and practical guidance
           </h2>
-          <p className="text-4xl md:text-5xl italic font-serif text-gray-700">
+          {/* <p className="text-4xl md:text-5xl italic font-serif text-gray-700">
             better contract management
-          </p>
+          </p> */}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:grid-rows-3">
-          <a
+          <Link
             href="#"
             className="
               group lg:row-span-3 rounded-[32px] overflow-hidden flex flex-col
@@ -51,7 +52,7 @@ export default function ResourcesSection() {
               className="
                 mt-auto px-10 py-10
                 bg-white transition-colors duration-200
-                group-hover:bg-[#0F172A]
+                group-hover:bg-[#2d8eef]
               "
             >
               <div
@@ -71,20 +72,19 @@ export default function ResourcesSection() {
                   group-hover:text-white
                 "
               >
-                AI That Works Where You Work: Introducing Ironclad&apos;s Next Wave
-                of AI Agents
+                Fair Lease Principles
               </h3>
             </div>
-          </a>
+          </Link>
 
           <RightCard
-            label="CUSTOMER STORIES"
-            title="Rodan + Fields: CLM Maintenance Cut From 3–4 Weeks to 3–4 Minutes"
+            label="ARTICLES"
+            title="Lease Red Flags"
           />
-          <RightCard label="ARTICLES" title="What Is Contract Management? FAQ" />
+          <RightCard label="ARTICLES" title="Common Tenant Traps" />
           <RightCard
             label="ARTICLES"
-            title="How to Choose the Best Contract Management Software for You"
+            title="Landlord Protection"
           />
         </div>
       </div>
@@ -100,12 +100,12 @@ type RightCardProps = {
 
 function RightCard({ label, title }: RightCardProps) {
   return (
-    <a
+    <Link
       href="#"
       className="
         group rounded-[32px] p-10 h-full
         bg-white transition-all duration-200
-        hover:bg-[#0F172A]
+        hover:bg-[#2d8eef]
         hover:shadow-[0_14px_40px_rgba(0,0,0,0.12)]
       "
     >
@@ -128,6 +128,6 @@ function RightCard({ label, title }: RightCardProps) {
       >
         {title}
       </h3>
-    </a>
+    </Link>
   );
 }

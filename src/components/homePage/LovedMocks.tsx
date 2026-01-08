@@ -5,7 +5,7 @@ export function LegalOpsMock() {
   return (
     <div
       className="relative h-[420px] w-full rounded-[26px] p-10"
-      style={{ backgroundColor: COLORS.green }}
+      style={{ backgroundColor: COLORS.primary }}
     >
       <div className="absolute left-10 top-10 w-[360px] rounded-[10px] bg-white p-5 shadow-[0_18px_50px_rgba(0,0,0,0.18)]">
         <div className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.12em] text-[#8C8F96]">
@@ -196,12 +196,12 @@ export function GeneralCounselMock() {
 
 export function ProcurementMock() {
   return (
-    <div className="relative h-[420px] w-full rounded-[26px]" style={{ backgroundColor: COLORS.green }}>
+    <div className="relative h-[420px] w-full rounded-[26px]" style={{ backgroundColor: COLORS.primary }}>
       <div
         className="absolute left-1/2 top-1/2 h-[360px] w-[560px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[12px] bg-white shadow-[0_18px_60px_rgba(0,0,0,0.16)]"
         style={{ border: "1px solid rgba(0,0,0,0.06)" }}
       >
-        <div className="h-[48px]" style={{ background: COLORS.green }} />
+        <div className="h-[48px]" style={{ background: COLORS.primary }} />
         <div className="px-7 pt-5">
           <div className="text-[18px] font-semibold text-[#1C212B]">Upcoming deadlines</div>
 
