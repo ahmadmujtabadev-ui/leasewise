@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import EstoppelIcon from '@/icons/estoppel.svg'
 import LoiIcon from "@/icons/doc-icon.svg";
 import leaseIcon from "@/icons/leases.svg";
 import uploadLeaseIcon from "@/icons/upload-lease-icon.svg";
