@@ -9,8 +9,8 @@ export function AnalystSection() {
     {
       photoSrc: ASSETS.gartnerPhoto,
       logoSrc: ASSETS.gartnerLogo,
-      logoAlt: "Gartner",
-      title: "Named a Leader by Gartner",
+      logoAlt: "Balanced",
+      title: "Landlord and Tenant Balanced",
       description:
         "Ironclad named a Leader in the 2025 Gartner Magic Quadrant™ for Contract Lifecycle Management™.",
       showButton: true,
@@ -18,8 +18,8 @@ export function AnalystSection() {
     {
       photoSrc: ASSETS.forresterPhoto,
       logoSrc: ASSETS.forresterLogo,
-      logoAlt: "Forrester",
-      title: "Named a Leader by Forrester",
+      logoAlt: "Disclaimer",
+      title: "Not a Law Firm",
       description:
         "Ironclad has been positioned in the Leaders category in The Forrester Wave™: Contract Lifecycle Management Platforms, Q1 2025.",
       showButton: true,
@@ -27,10 +27,10 @@ export function AnalystSection() {
     {
       photoSrc: ASSETS.hackettPhoto,
       logoSrc: ASSETS.hackettLogo,
-      logoAlt: "The Hackett Group",
-      title: "Named a Leader by Hackett",
-      description: "",
-      showButton: false,
+      logoAlt: "Practical",
+      title: "Practical, not Academic",
+      description: "Ironclad has been positioned in the Leaders category in The Forrester Wave™: Contract Lifecycle Management Platforms, Q1 2025.",
+      showButton: true,
     },
   ];
 
@@ -46,13 +46,19 @@ export function AnalystSection() {
       />
 
       <div className="relative mx-auto max-w-[1240px] px-6">
-        <h2 className="text-center text-[46px] font-semibold leading-[1.02] tracking-[-0.04em] text-[#1C232B] sm:text-[66px]">
+        {/* <h2 className="text-center text-[46px] font-semibold leading-[1.02] tracking-[-0.04em] text-[#1C232B] sm:text-[66px]">
           Proven, vetted <span className="font-serif italic">industry leader</span>
+        </h2> */}
+        <h2 className="text-center text-[46px] font-semibold leading-[1.02] tracking-[-0.04em] text-[#1C232B] sm:text-[66px]">
+          Built by real estate lawyers, designed for <span className="font-serif italic text-[#2d8eef]">Real People</span>
         </h2>
 
-        <p className="mx-auto mt-4 max-w-[820px] text-center text-[14px] leading-6 text-[#4A5059]">
+        {/* <p className="mx-auto mt-4 max-w-[820px] text-center text-[14px] leading-6 text-[#4A5059]">
           Ironclad is proud to be recognized by industry analysts for intelligent contract management that drives results
           across the enterprise.
+        </p> */}
+        <p className="mx-auto mt-4 max-w-[820px] text-center text-[14px] leading-6 text-[#4A5059]">
+          Expertise you can trust, simplified for everyone.
         </p>
 
         <div
