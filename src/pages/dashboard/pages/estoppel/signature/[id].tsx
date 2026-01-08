@@ -9,6 +9,9 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
 import { DashboardLayout } from "@/components/layouts";
+import EstoppelStepper from "@/components/dashboard/estoppels/wizard/EstoppelStepper";
+import { useEstoppelWizard } from "@/hooks/userEstoppelWizard";
+import { useEstoppelStepFromRoute } from "@/hooks/useEstoppalRoute";
 
 interface SignatureSigner {
   id: string;
@@ -37,17 +40,13 @@ const pill = {
 const headerBadge =
   "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200";
 
-/**
- * Normalize estoppel response to extract signers
- */
+
 const normalizeSignatureData = (estoppel: any): EstoppelSignatureData | null => {
   if (!estoppel) return null;
 
   const signers: SignatureSigner[] = [];
-
-  // Check if there's a nested signers object first
   const signersData = estoppel.signers || estoppel.Signers;
-  
+
   if (signersData && typeof signersData === "object") {
     const entries = Object.entries(signersData);
     entries.forEach(([key, value]: [string, any]) => {
@@ -69,9 +68,7 @@ const normalizeSignatureData = (estoppel: any): EstoppelSignatureData | null => 
     });
   }
 
-  // If no nested signers found, extract from root level fields
   if (signers.length === 0) {
-    // Owner/User signer
     if (estoppel.Email || estoppel.user_Id) {
       const ownerSigned = Boolean(estoppel.Signature);
       signers.push({
@@ -88,7 +85,6 @@ const normalizeSignatureData = (estoppel: any): EstoppelSignatureData | null => 
       });
     }
 
-    // Tenant/Signer
     if (estoppel.SignerEmail || estoppel.SignerName) {
       const tenantSigned = Boolean(estoppel.SignerSignature);
       signers.push({
@@ -106,7 +102,6 @@ const normalizeSignatureData = (estoppel: any): EstoppelSignatureData | null => 
     }
   }
 
-  // If still no signers found, return null
   if (signers.length === 0) return null;
 
   const allSigned = signers.every((s) => s.signed || String(s.status ?? "").toLowerCase() === "signed");
@@ -130,31 +125,27 @@ const areAllSignersSigned = (data: EstoppelSignatureData | null) => {
 export default function EstoppelSignaturePage() {
   const router = useRouter();
   const params = useParams();
-  const estoppelId = params?.id as string;
   const dispatch = useAppDispatch();
-
+  const currentStep = useEstoppelStepFromRoute();
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSigner, setSelectedSigner] = useState<SignatureSigner | null>(null);
   const [localSignatureData, setLocalSignatureData] = useState<EstoppelSignatureData | null>(null);
   const [finalizeError, setFinalizeError] = useState<string>("");
-
   const { currentEstoppel, loading, error } = useAppSelector((state: RootState) => state.estoppel);
   const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+  const estoppelId = params?.id as string;
 
-  // Keep local normalized data in sync
   useEffect(() => {
     const normalized = normalizeSignatureData(currentEstoppel);
     setLocalSignatureData(normalized);
   }, [currentEstoppel]);
 
-  // Load estoppel data on mount
   useEffect(() => {
     if (estoppelId) {
       dispatch(getEstoppelByIdAsync(estoppelId));
     }
   }, [dispatch, estoppelId]);
 
-  // Load user
   useEffect(() => {
     dispatch(getLoggedInUserAsync());
   }, [dispatch]);
@@ -192,17 +183,16 @@ export default function EstoppelSignaturePage() {
         })
       ).unwrap();
 
-      // Optimistic update
       if (localSignatureData) {
         const updatedSigners = localSignatureData.signers.map((s) =>
           s.id === selectedSigner.id
             ? {
-                ...s,
-                status: "signed",
-                signed: true,
-                sentAt: new Date().toISOString(),
-                signedAt: new Date().toISOString(),
-              }
+              ...s,
+              status: "signed",
+              signed: true,
+              sentAt: new Date().toISOString(),
+              signedAt: new Date().toISOString(),
+            }
             : s
         );
 
@@ -213,7 +203,6 @@ export default function EstoppelSignaturePage() {
         });
       }
 
-      // Refresh from backend
       await dispatch(getEstoppelByIdAsync(estoppelId));
 
       setModalOpen(false);
@@ -244,11 +233,11 @@ export default function EstoppelSignaturePage() {
     const updated = localSignatureData.signers.map((s) =>
       s.id === id
         ? {
-            ...s,
-            status: "signed",
-            signed: true,
-            signedAt: new Date().toISOString(),
-          }
+          ...s,
+          status: "signed",
+          signed: true,
+          signedAt: new Date().toISOString(),
+        }
         : s
     );
 
@@ -265,7 +254,6 @@ export default function EstoppelSignaturePage() {
     if (!estoppelId) return;
 
     try {
-      // Re-fetch to verify all signed
       const fresh = await dispatch(getEstoppelByIdAsync(estoppelId)).unwrap();
       const normalized = normalizeSignatureData(fresh);
       setLocalSignatureData(normalized);
@@ -277,15 +265,13 @@ export default function EstoppelSignaturePage() {
         return;
       }
 
-      // Navigate to finalize or wherever you want
-      router.push(`/dashboard/pages/estoppel/${estoppelId}/finalize`);
+      router.push(`/dashboard/pages/estoppel/execute/${estoppelId}`);
     } catch (e) {
       console.error(e);
       setFinalizeError("Unable to verify signatures right now. Please try again.");
     }
   };
 
-  // Loading state
   if (loading.getEstoppelById || !estoppelId) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
@@ -294,26 +280,6 @@ export default function EstoppelSignaturePage() {
     );
   }
 
-  // Error state
-  if (error.getEstoppelById) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-center max-w-md">
-          <div className="text-red-600 text-6xl mb-4">⚠️</div>
-          <div className="text-xl font-semibold text-gray-900 mb-2">Error Loading Estoppel</div>
-          <div className="text-gray-600 mb-4">{error.getEstoppelById}</div>
-          <button
-            onClick={() => router.push("/dashboard/pages/estoppel")}
-            className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-          >
-            Back to Estoppels
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // No signature data
   if (!localSignatureData) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-50">
@@ -336,173 +302,167 @@ export default function EstoppelSignaturePage() {
 
   return (
     <DashboardLayout>
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="w-full mx-auto">
-        <div className="mb-6">
-          <button
-            onClick={() => router.back()}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
-              <path
-                d="M19 12H5M12 19l-7-7 7-7"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            Back to Estoppel
-          </button>
-
-          <p className="text-gray-600">Review and sign the estoppel certificate</p>
-        </div>
-
-        <div className="flex justify-end pt-2">
-          <button
-            onClick={handleNext}
-            disabled={!allSignedUI || loading.addSign}
-            className={`px-5 py-2 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1
-              ${!allSignedUI || loading.addSign
-                ? "bg-gray-300 text-gray-600 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-              }`}
-            title={!allSignedUI ? "All signers must sign before finalizing" : "Finalize estoppel"}
-          >
-            Finalize
-          </button>
-        </div>
-
-        {finalizeError && (
-          <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {finalizeError}
-          </div>
-        )}
-
-        <div className="space-y-4 mt-4">
-          <div className={`${card} p-4`}>
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="text-[16px] font-semibold text-gray-900">Signature Setup</h3>
-                <p className="text-[13px] text-gray-600">
-                  All parties must sign the estoppel certificate before finalizing.
-                </p>
-              </div>
-              {waitingOnTenant && <span className={headerBadge}>Waiting on Tenant</span>}
-            </div>
-          </div>
-
-          <div className={`${card} p-0`}>
-            <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
-              <svg width="16" height="16" viewBox="0 0 24 24" className="text-gray-600">
+      <div className="min-h-screen bg-gray-50 p-8">
+        <div className="w-full mx-auto mt-4">
+          <div className="mb-6">
+            <button
+              onClick={() => router.back()}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path
-                  d="M12 12a5 5 0 100-10 5 5 0 000 10zM20 21a8 8 0 10-16 0"
-                  stroke="currentColor"
-                  strokeWidth="1.6"
-                  fill="none"
+                  d="M19 12H5M12 19l-7-7 7-7"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 />
               </svg>
-              <span className="text-[14px] font-medium text-gray-900">Signers</span>
+              Back to Estoppel
+            </button>
+            <p className="text-gray-600">Review and sign the estoppel certificate</p>
+          </div>
+
+          <div className="flex justify-end pt-2 mb-5">
+            <button
+              onClick={handleNext}
+              disabled={!allSignedUI || loading.addSign}
+              className={`px-5 py-2 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1
+              ${!allSignedUI || loading.addSign
+                  ? "bg-gray-300 text-gray-600 cursor-not-allowed"
+                  : "bg-blue-600 text-white hover:bg-blue-700"
+                }`}
+              title={!allSignedUI ? "All signers must sign before finalizing" : "Finalize estoppel"}
+            >
+              Finalize
+            </button>
+          </div>
+
+          <EstoppelStepper current={currentStep} />
+
+          <div className="space-y-4 mt-4">
+            <div className={`${card} p-4`}>
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-[16px] font-semibold text-gray-900">Signature Setup</h3>
+                  <p className="text-[13px] text-gray-600">
+                    All parties must sign the estoppel certificate before finalizing.
+                  </p>
+                </div>
+                {waitingOnTenant && <span className={headerBadge}>Waiting on Tenant</span>}
+              </div>
             </div>
 
-            <div className="p-3 space-y-3">
-              {localSignatureData.signers.map((s) => {
-                const isSigned = isSignerSigned(s);
-                const statusLower = String(s.status ?? "").toLowerCase();
+            <div className={`${card} p-0`}>
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center gap-2">
+                <svg width="16" height="16" viewBox="0 0 24 24" className="text-gray-600">
+                  <path
+                    d="M12 12a5 5 0 100-10 5 5 0 000 10zM20 21a8 8 0 10-16 0"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    fill="none"
+                  />
+                </svg>
+                <span className="text-[14px] font-medium text-gray-900">Signers</span>
+              </div>
 
-                const isPending = (statusLower === "pending" || statusLower === "") && !isSigned;
-                const isSent = statusLower === "sent" && !isSigned;
+              <div className="p-3 space-y-3">
+                {localSignatureData.signers.map((s) => {
+                  const isSigned = isSignerSigned(s);
+                  const statusLower = String(s.status ?? "").toLowerCase();
 
-                const isCurrentUser = canUserActOnSigner(s);
+                  const isPending = (statusLower === "pending" || statusLower === "") && !isSigned;
+                  const isSent = statusLower === "sent" && !isSigned;
 
-                return (
-                  <div
-                    key={s.id}
-                    className={`flex items-center justify-between px-3 py-3 rounded-lg border ${
-                      isCurrentUser ? "bg-blue-50 border-blue-200" : "bg-gray-50 border-gray-200"
-                    }`}
-                  >
-                    <div>
+                  const isCurrentUser = canUserActOnSigner(s);
+
+                  return (
+                    <div
+                      key={s.id}
+                      className={`flex items-center justify-between px-3 py-3 rounded-lg border ${isCurrentUser ? "bg-blue-50 border-blue-200" : "bg-gray-50 border-gray-200"
+                        }`}
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <div className="text-[14px] font-semibold text-gray-900">{s.name || "—"}</div>
+                          {isCurrentUser && (
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">
+                              You
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[13px] text-gray-600">{s.email || "—"}</div>
+                        <div className="text-[12px] text-gray-500">Role: {s.role}</div>
+                      </div>
+
                       <div className="flex items-center gap-2">
-                        <div className="text-[14px] font-semibold text-gray-900">{s.name || "—"}</div>
-                        {isCurrentUser && (
-                          <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-medium">
-                            You
+                        {isSigned && (
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.signed}`}>
+                            Signed
+                          </span>
+                        )}
+
+                        {isPending && isCurrentUser && (
+                          <>
+                            <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.pending}`}>
+                              Pending
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openSignatureModal(s)}
+                              className="h-8 px-3 rounded-md bg-blue-600 text-white text-[12px] hover:bg-blue-700 font-medium"
+                            >
+                              Sign Now
+                            </button>
+                          </>
+                        )}
+
+                        {isPending && !isCurrentUser && (
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.pending}`}>
+                            Waiting for {s.name}
+                          </span>
+                        )}
+
+                        {isSent && isCurrentUser && (
+                          <>
+                            <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.sent}`}>
+                              Sent
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => markSigned(s.id)}
+                              className="h-8 px-3 rounded-md border border-gray-300 bg-white text-[12px] hover:bg-gray-50"
+                            >
+                              Mark Signed
+                            </button>
+                          </>
+                        )}
+
+                        {isSent && !isCurrentUser && (
+                          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.sent}`}>
+                            Sent to {s.name}
                           </span>
                         )}
                       </div>
-                      <div className="text-[13px] text-gray-600">{s.email || "—"}</div>
-                      <div className="text-[12px] text-gray-500">Role: {s.role}</div>
                     </div>
-
-                    <div className="flex items-center gap-2">
-                      {isSigned && (
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.signed}`}>
-                          Signed
-                        </span>
-                      )}
-
-                      {isPending && isCurrentUser && (
-                        <>
-                          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.pending}`}>
-                            Pending
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => openSignatureModal(s)}
-                            className="h-8 px-3 rounded-md bg-blue-600 text-white text-[12px] hover:bg-blue-700 font-medium"
-                          >
-                            Sign Now
-                          </button>
-                        </>
-                      )}
-
-                      {isPending && !isCurrentUser && (
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.pending}`}>
-                          Waiting for {s.name}
-                        </span>
-                      )}
-
-                      {isSent && isCurrentUser && (
-                        <>
-                          <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.sent}`}>
-                            Sent
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => markSigned(s.id)}
-                            className="h-8 px-3 rounded-md border border-gray-300 bg-white text-[12px] hover:bg-gray-50"
-                          >
-                            Mark Signed
-                          </button>
-                        </>
-                      )}
-
-                      {isSent && !isCurrentUser && (
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${pill.sent}`}>
-                          Sent to {s.name}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {selectedSigner && (
-        <SignatureModal
-          isOpen={modalOpen}
-          onClose={() => {
-            setModalOpen(false);
-            setSelectedSigner(null);
-          }}
-          signer={selectedSigner}
-          onSubmit={sendForSignature}
-        />
-      )}
-    </div>
+        {selectedSigner && (
+          <SignatureModal
+            isOpen={modalOpen}
+            onClose={() => {
+              setModalOpen(false);
+              setSelectedSigner(null);
+            }}
+            signer={selectedSigner}
+            onSubmit={sendForSignature}
+          />
+        )}
+      </div>
     </DashboardLayout>
   );
 }

@@ -1,30 +1,53 @@
 import React from "react";
+import { useRouter } from "next/router";
+import { getEstoppelRoute, getStatusConfig } from "@/utils/estoppels/estoppelRouting";
 
-export default function EstoppelStatusBadge({ status }: { status?: string }) {
-  const s = (status || "Draft").toLowerCase();
+type Props = {
+  status?: string;
+  estoppelId: string;
+  onClick?: () => void;
+  disabled?: boolean;
+};
 
-  let label = "Draft";
-  let cls = "bg-green-100 text-green-800 border-green-200";
+export default function EstoppelStatusBadge({ 
+  status, 
+  estoppelId, 
+  onClick,
+  disabled = false 
+}: Props) {
+  const router = useRouter();
+  const config = getStatusConfig(status);
 
-  if (s.includes("review")) {
-    label = "In Review";
-    cls = "bg-green-100 text-green-800 border-green-200";
-  } else if (s.includes("final")) {
-    label = "Final";
-    cls = "bg-blue-100 text-blue-800 border-blue-200";
-  } else if (s.includes("draft")) {
-    label = "Draft";
-    cls = "bg-green-100 text-green-800 border-green-200";
-  }
+  const handleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    
+    if (disabled) return;
+    
+    if (onClick) {
+      onClick();
+      return;
+    }
+
+    // Navigate to appropriate page based on status
+    const route = getEstoppelRoute(estoppelId, status);
+    router.push(route);
+  };
 
   return (
-    <span
+    <button
+      onClick={handleClick}
+      disabled={disabled}
       className={[
         "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
-        cls,
+        "transition-all duration-200",
+        !disabled && "hover:shadow-md hover:scale-105 cursor-pointer",
+        !disabled && "focus:outline-none focus:ring-2 focus:ring-offset-1",
+        disabled && "opacity-50 cursor-not-allowed",
+        config.color,
       ].join(" ")}
+      title={disabled ? "" : `Click to open ${config.label} page`}
     >
-      {label}
-    </span>
+      {config.label}
+    </button>
   );
 }

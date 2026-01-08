@@ -97,6 +97,14 @@ export interface AddSignerPayload {
   signImg?: File;
 }
 
+// NEW: Email-related interfaces
+export interface AddMailResponse {
+  success: boolean;
+  status?: number;
+  data?: any;
+  message?: string;
+}
+
 // Existing response interfaces...
 export interface EstoppelListResponse {
   success: boolean;
@@ -173,9 +181,13 @@ class EstoppelService extends HttpService {
   addComment = (estoppelId: string, formData: FormData, options = {}): Promise<AddCommentResponse> =>
     this.post(`/${this.prefix}/comment/${encodeURIComponent(estoppelId)}`, formData, options);
 
-  // NEW: Signature endpoints
+  // Signature endpoints
   addSign = (estoppelId: string, formData: FormData, options = {}): Promise<EstoppelSignatureResponse> =>
     this.post(`/${this.prefix}/addSign/${encodeURIComponent(estoppelId)}`, formData, options);
+
+  // NEW: Email endpoint
+  addMail = (estoppelId: string, formData: FormData, options = {}): Promise<AddMailResponse> =>
+    this.post(`/${this.prefix}/add_mail/${encodeURIComponent(estoppelId)}`, formData, options);
 }
 
 export const estoppelService = new EstoppelService();

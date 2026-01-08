@@ -3,16 +3,18 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
 import { HttpService } from "../index";
-import { 
-  DeleteEstoppelResponse, 
-  Estoppel, 
-  EstoppelListResponse, 
-  EstoppelResponse, 
-  estoppelService, 
+import {
+  DeleteEstoppelResponse,
+  Estoppel,
+  EstoppelListResponse,
+  EstoppelResponse,
+  estoppelService,
   UploadEstoppelResponse,
   UpdateVariablesResponse,
-  AddCommentResponse
+  AddCommentResponse,
+  AddMailResponse
 } from "./endpoint";
+import Toast from "@/components/Toast";
 
 const setAuthToken = () => {
   const token = `${ls.get("access_token", { decrypt: true })}`;
@@ -37,8 +39,6 @@ export interface UploadExistingEstoppelPayload {
   [key: string]: any;
 }
 
-
-
 export interface UpdateVariablesPayload {
   id: string;
   variables: {
@@ -57,6 +57,13 @@ export interface AddCommentPayload {
   text: string;
 }
 
+// NEW: Add Mail Payload
+export interface AddMailPayload {
+  estoppelId: string;
+  mail: string;
+  text?: string;
+}
+
 // GET ALL ESTOPPELS
 export const getEstoppelsAsync = createAsyncThunk<
   Estoppel[],
@@ -72,10 +79,11 @@ export const getEstoppelsAsync = createAsyncThunk<
     }
 
     const payload: any = response.data;
+    console.log("payload", payload)
     const list =
       Array.isArray(payload)
         ? payload
-        : payload?.estoppels ?? payload?.data?.estoppels ?? payload?.data ?? [];
+        :  payload?.items ?? payload?.data ?? [];
 
     return Array.isArray(list) ? list : [];
   } catch (error: any) {
@@ -267,16 +275,17 @@ export const uploadExistingEstoppelAsync = createAsyncThunk<
   }
 });
 
-// DOWNLOAD ESTOPPEL
+/// DOWNLOAD ESTOPPEL
 export const downloadEstoppelAsync = createAsyncThunk<
   { estoppel_id: string; download_url: string },
-  { estoppel_id: string },
+  { estoppel_id: string; certificate?: boolean },
   { rejectValue: string }
->("estoppel/download", async ({ estoppel_id }, { rejectWithValue }) => {
+>("estoppel/download", async ({ estoppel_id, certificate = false }, { rejectWithValue }) => {
   try {
     setAuthToken();
+    console.log("estoppel_id:", estoppel_id, "certificate:", certificate);
 
-    const resp: any = await estoppelService.downloadEstoppel(estoppel_id, {});
+    const resp: any = await estoppelService.downloadEstoppel(estoppel_id, { certificate });
 
     const maybeBlob = resp instanceof Blob ? resp : resp?.data instanceof Blob ? resp.data : null;
     if (maybeBlob) {
@@ -285,33 +294,52 @@ export const downloadEstoppelAsync = createAsyncThunk<
     }
 
     const data: any = resp?.data ?? resp;
-    const url =
-      data?.download_url ??
-      data?.data?.download_url ??
-      data?.file_url ??
-      data?.data?.file_url ??
-      data?.url ??
-      data?.data?.url;
+
+    let url = null;
+
+    if (data?.data?.document_url) {
+      url = certificate
+        ? data.data.document_url.pdf_url
+        : data.data.document_url.pdf_url;
+    } else if (data?.document_url) {
+      url = certificate
+        ? data.document_url.pdf_url
+        : data.document_url.pdf_url;
+    }
 
     if (!url) {
+      url = data?.download_url ??
+        data?.data?.download_url ??
+        data?.file_url ??
+        data?.data?.file_url ??
+        data?.url ??
+        data?.data?.url ??
+        data?.Estoppel_url ??
+        data?.data?.Estoppel_url ??
+        data?.estoppel?.Estoppel_url;
+    }
+
+    if (!url) {
+      console.error("Response data:", data);
       return rejectWithValue("Download link not found in response");
     }
 
     return { estoppel_id, download_url: url };
   } catch (error: any) {
+    console.error("Download error:", error);
     return rejectWithValue(
       error?.response?.data?.message || error?.message || "Failed to download estoppel"
     );
   }
 });
 
-// NEW: UPDATE VARIABLES
+// UPDATE VARIABLES
 export const updateVariablesAsync = createAsyncThunk<
   Estoppel,
   UpdateVariablesPayload,
   { rejectValue: string }
 >("estoppel/updateVariables", async ({ id, variables }, { rejectWithValue }) => {
-    console.log("id", id)
+  console.log("id", id);
   try {
     setAuthToken();
 
@@ -342,7 +370,7 @@ export const updateVariablesAsync = createAsyncThunk<
   }
 });
 
-// NEW: ADD COMMENT
+// ADD COMMENT
 export const addCommentAsync = createAsyncThunk<
   any,
   AddCommentPayload,
@@ -372,7 +400,7 @@ export const addCommentAsync = createAsyncThunk<
   }
 });
 
-// NEW: Add Sign Async Thunk
+// ADD SIGN
 export const addSignAsync = createAsyncThunk<
   any,
   any,
@@ -387,7 +415,7 @@ export const addSignAsync = createAsyncThunk<
     if (signType === "text" && signText) {
       formData.append("signText", signText);
     }
-    
+
     if (signType === "IMG" && signImg) {
       formData.append("signImg", signImg);
     }
@@ -406,6 +434,45 @@ export const addSignAsync = createAsyncThunk<
   } catch (error: any) {
     return rejectWithValue(
       error?.response?.data?.message || error?.message || "Failed to add signature"
+    );
+  }
+});
+
+export const addMailAsync = createAsyncThunk<
+  any,
+  AddMailPayload,
+  { rejectValue: string }
+>("estoppel/addMail", async ({ estoppelId, mail, text }, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("mail", mail);
+
+    if (text) {
+      formData.append("text", text);
+    }
+
+    const response: AddMailResponse = await estoppelService.addMail(
+      estoppelId,
+      formData,
+      { headers: { "Content-Type": "multipart/form-data" } }
+    );
+
+    if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to send email"
     );
   }
 });

@@ -18,22 +18,28 @@ export default function EstoppelsPage() {
 
   return (
     <DashboardLayout>
-    <div className="p-6 space-y-4">
-      <EstoppelsHeader />
+      <div className="min-h-screen bg-slate-50">
+        <div className="mx-auto w-full px-4 sm:px-6 lg:px-8 py-6">
+          <div className="overflow-hidden border border-slate-200 bg-white">
+            <EstoppelsHeader />
 
-      <EstoppelsFilters
-        value={filters.value}
-        onChange={filters.setValue}
-        statusOptions={filters.statusOptions}
-      />
+            <div className="border-b border-slate-200/70 px-6 py-4">
+              <EstoppelsFilters
+                value={filters.value}
+                onChange={filters.setValue}
+                statusOptions={filters.statusOptions}
+              />
+            </div>
 
-      <EstoppelsTable
-        rows={filters.filtered}
-        loading={loading.getEstoppels}
-        onDelete={(id) => dispatch(deleteEstoppelAsync(id))}
-        onDownload={(id) => dispatch(downloadEstoppelAsync({ estoppel_id: id }))}
-      />
-    </div>
+            <EstoppelsTable
+              rows={filters.filtered}
+              loading={loading.getEstoppels}
+              onDelete={(id) => dispatch(deleteEstoppelAsync(id))}
+              onDownload={(id) => dispatch(downloadEstoppelAsync({ estoppel_id: id }))}
+            />
+          </div>
+        </div>
+      </div>
     </DashboardLayout>
   );
 }

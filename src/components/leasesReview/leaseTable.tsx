@@ -131,7 +131,7 @@ export default function LeasesTable({
   return (
     <Card className="p-6 overflow-hidden border border-gray-200 bg-white">
       <div className="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-gray-200">
-        <h2 className="text-sm font-semibold text-gray-900">Documents ({effectiveTotal})</h2>
+        <h2 className="text-sm font-semibold text-gray-900">Leases ({effectiveTotal})</h2>
 
         <div className="flex items-center gap-2">
           <FilterSelect
@@ -171,9 +171,9 @@ export default function LeasesTable({
         <table className="w-full text-sm border rounded-xl p-4 border-gray-200">
 
           <tr className="text-left text-xs font-semibold text-gray-600 uppercase tracking-wide">
-            <th className="px-6 py-3">Document Name</th>
+            <th className="px-6 py-3">Lease Title</th>
             <th className="px-6 py-3">Type</th>
-            <th className="px-6 py-3">Document ID</th>
+            <th className="px-6 py-3">lease ID</th>
             <th className="px-6 py-3">Status</th>
             <th className="px-6 py-3 text-right">Actions</th>
           </tr>

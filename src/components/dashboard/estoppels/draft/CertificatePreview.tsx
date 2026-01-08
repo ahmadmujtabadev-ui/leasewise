@@ -17,10 +17,10 @@ export default function CertificatePreview({
   }, [body, facts, variables]);
 
   return (
-    <div className="border rounded-lg p-3">
+    <div className="border border-gray-200 rounded-lg p-3">
       <div className="text-sm font-semibold mb-2">Preview</div>
 
-      <div className="border rounded-md p-3 bg-muted/20 whitespace-pre-wrap text-sm">
+      <div className="border border-gray-200 rounded-md p-3 bg-muted/20 whitespace-pre-wrap text-sm">
         {preview}
       </div>
     </div>

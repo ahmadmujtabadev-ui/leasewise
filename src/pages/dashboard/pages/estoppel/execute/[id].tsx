@@ -1,0 +1,147 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { useDispatch, useSelector } from 'react-redux';
+import { AppDispatch, RootState } from '@/redux/store';
+import { downloadEstoppelAsync, getEstoppelByIdAsync } from '@/services/estoppel/asyncthunk';
+import { DashboardLayout } from '@/components/layouts';
+import { LoadingOverlay } from '@/components/loaders/overlayloader';
+
+function Execute() {
+  const dispatch = useDispatch<AppDispatch>();
+  const params = useParams();
+  const estoppelId = params?.id as string;
+  
+  const [isDownloadingEstoppel, setIsDownloadingEstoppel] = useState(false);
+  const [isDownloadingCertificate, setIsDownloadingCertificate] = useState(false);
+
+  const estoppelData = useSelector((state: any) => state.estoppel?.data?.estoppel);
+
+  useEffect(() => {
+    if (estoppelId) {
+      dispatch(getEstoppelByIdAsync(estoppelId));
+    }
+  }, [estoppelId, dispatch]);
+
+  const handleDownloadEstoppel = async () => {
+    if (!estoppelId || isDownloadingEstoppel) return;
+    
+    setIsDownloadingEstoppel(true);
+    try {
+      const result = await dispatch(downloadEstoppelAsync({ 
+        estoppel_id: estoppelId,
+        certificate: false
+      })).unwrap();
+      
+      if (result.download_url) {
+        if (result.download_url.startsWith('http')) {
+          window.open(result.download_url, '_blank');
+        } else {
+          const link = document.createElement('a');
+          link.href = result.download_url;
+          link.setAttribute('download', 'executed-estoppel.pdf');
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.URL.revokeObjectURL(result.download_url);
+        }
+      }
+    } catch (error) {
+      console.error('Error downloading estoppel:', error);
+    // Toast.fire({'Failed to download estoppel. Please try again.'});
+    } finally {
+      setIsDownloadingEstoppel(false);
+    }
+  };
+
+  // Download Certificate of Completion - certificate: true
+  const handleDownloadCertificate = async () => {
+    if (!estoppelId || isDownloadingCertificate) return;
+    
+    setIsDownloadingCertificate(true);
+    try {
+      const result = await dispatch(downloadEstoppelAsync({ 
+        estoppel_id: estoppelId,
+        certificate: true
+      })).unwrap();
+      
+      // Open the download URL
+      if (result.download_url) {
+        // For direct URLs (not blob), open in new tab to trigger download
+        if (result.download_url.startsWith('http')) {
+          window.open(result.download_url, '_blank');
+        } else {
+          // For blob URLs, use download link
+          const link = document.createElement('a');
+          link.href = result.download_url;
+          link.setAttribute('download', 'certificate-of-completion.pdf');
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.URL.revokeObjectURL(result.download_url);
+        }
+      }
+    } catch (error) {
+      console.error('Error downloading certificate:', error);
+      alert('Failed to download certificate. Please try again.');
+    } finally {
+      setIsDownloadingCertificate(false);
+    }
+  };
+
+  return (
+    <DashboardLayout>
+    <div className="p-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Executed Estoppel (PDF) Card */}
+        <div className="border border-gray-200 rounded-lg p-6 bg-white shadow-sm">
+          <h3 className="text-lg font-semibold mb-3">Executed Estoppel (PDF)</h3>
+          <button
+            onClick={handleDownloadEstoppel}
+            disabled={isDownloadingEstoppel}
+            className="text-blue-600 hover:text-blue-800 font-medium disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+          >
+            {isDownloadingEstoppel ? <LoadingOverlay visible/>: 'Download'}
+          </button>
+        </div>
+
+        {/* Certificate of Completion Card */}
+        <div className="border border-gray-200  rounded-lg p-6 bg-white shadow-sm">
+          <h3 className="text-lg font-semibold mb-3">Certificate of Completion</h3>
+          <button
+            onClick={handleDownloadCertificate}
+            disabled={isDownloadingCertificate}
+            className="text-blue-600 hover:text-blue-800 font-medium disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+          >
+            {isDownloadingCertificate ? <LoadingOverlay visible/> : 'Download'}
+          </button>
+        </div>
+
+        {/* Summary Card */}
+        <div className="border border-gray-200  rounded-lg p-6 bg-white shadow-sm">
+          <h3 className="text-lg font-semibold mb-4">Summary</h3>
+          <div className="space-y-2">
+            <div className="flex justify-between">
+              <span className="text-gray-600">Requested by</span>
+              <span className="font-medium capitalize">
+                {estoppelData?.Requested_by || 'Landlord'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Purpose</span>
+              <span className="font-medium">{estoppelData?.Purpose || 'refinance'}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Due date met</span>
+              <span className="font-medium">Yes</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </DashboardLayout>
+  );
+}
+
+export default Execute;

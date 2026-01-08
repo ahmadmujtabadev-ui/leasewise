@@ -1,8 +1,7 @@
 "use client";
-
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { getEstoppelByIdAsync, updateVariablesAsync, addCommentAsync } from "@/services/estoppel/asyncthunk";
+import { getEstoppelByIdAsync, updateVariablesAsync, addCommentAsync, addMailAsync } from "@/services/estoppel/asyncthunk";
 import LeaseFactsPanel from "@/components/dashboard/estoppels/draft/LeaseFactsPanel";
 import VariablesPanel from "@/components/dashboard/estoppels/draft/VariablesPanel";
 import CertificateEditor from "@/components/dashboard/estoppels/draft/CertificateEditor";
@@ -10,15 +9,22 @@ import CertificatePreview from "@/components/dashboard/estoppels/draft/Certifica
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import CommentSection from "@/components/dashboard/estoppels/draft/commentSection";
 import { DashboardLayout } from "@/components/layouts";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import EmailModal from "@/components/modals/estoppelModals.tsx/emailModal";
+import Toast from "@/components/Toast";
+import { extractErrorMessage } from "@/utils/error";
+import EstoppelStepper from "@/components/dashboard/estoppels/wizard/EstoppelStepper";
+import { useEstoppelWizard } from "@/hooks/userEstoppelWizard";
+import { useEstoppelStepFromRoute } from "@/hooks/useEstoppalRoute";
 
 export default function DraftPage() {
     const router = useRouter();
     const params = useParams();
     const estoppelId = params?.id as string;
-    
     const dispatch = useAppDispatch();
-    const { currentEstoppel, loading, error } = useAppSelector((state) => state.estoppel);
-
+    const { currentEstoppel, loading } = useAppSelector((state) => state.estoppel);
+    const currentStep = useEstoppelStepFromRoute();
+    const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
     const [variables, setVariables] = React.useState({
         currentRent: "",
         paidThrough: "",
@@ -28,17 +34,14 @@ export default function DraftPage() {
         tenantNotices: "",
         exceptionsText: "",
     });
-
     const [certificateBody, setCertificateBody] = React.useState("");
 
-    // Fetch estoppel data on mount
     useEffect(() => {
         if (estoppelId) {
             dispatch(getEstoppelByIdAsync(estoppelId));
         }
     }, [estoppelId, dispatch]);
 
-    // Populate form from API data
     useEffect(() => {
         if (currentEstoppel) {
             const vars = currentEstoppel.Varibles || {};
@@ -54,7 +57,6 @@ export default function DraftPage() {
 
             const details = currentEstoppel.Certificate?.details || {};
             const metadata = currentEstoppel.Certificate?.metadata || {};
-
             const body = `ESTOPPEL CERTIFICATE
 
 Tenant: ${metadata.tenant || "{{tenant}}"}
@@ -92,7 +94,6 @@ ${details.offsets_defenses_claims || "Not Disclosed"}
 Options Remaining: {{optionsRemaining}}
 Paid Through: {{paidThrough}}
 Exceptions: {{exceptionsText}}
-
 Landlord Notice Address: {{landlordNotices}}
 Tenant Notice Address: {{tenantNotices}}`;
 
@@ -119,7 +120,6 @@ Tenant Notice Address: {{tenantNotices}}`;
 
     const handleUpdateVariables = async () => {
         if (!estoppelId) return;
-
         const payload = {
             Current_Base_Rent: variables.currentRent,
             Paid_through: variables.paidThrough,
@@ -129,8 +129,7 @@ Tenant Notice Address: {{tenantNotices}}`;
             Landlord_notice_address: variables.landlordNotices,
             Tenant_notice_address: variables.tenantNotices,
         };
-
-        await dispatch(updateVariablesAsync({ id:estoppelId, variables: payload }));
+        await dispatch(updateVariablesAsync({ id: estoppelId, variables: payload }));
     };
 
     const handleAddComment = async (text: string) => {
@@ -138,164 +137,114 @@ Tenant Notice Address: {{tenantNotices}}`;
         await dispatch(addCommentAsync({ estoppelId, text }));
     };
 
-    const handleBack = () => {
-        router.push(`/dashboard/estoppels/${estoppelId}/setup`);
+    const handleEmailSubmit = async (email: string, message: string) => {
+        if (!estoppelId) return;
+
+        try {
+            const res = await dispatch(addMailAsync({
+                estoppelId,
+                mail: email,
+                text: message
+            })).unwrap();
+
+            setIsEmailModalOpen(false);
+            console.log("res", res)
+            if (res) {
+                router.push(`/dashboard/pages/estoppel/signature/${estoppelId}`);
+            }
+
+        } catch (err) {
+            Toast.fire({ icon: "warning", title: extractErrorMessage(err) });
+        }
     };
 
-    const handleNext = () => {
-        router.push(`/dashboard/pages/estoppel/signature/${estoppelId}`);
+    const handleSendEmail = () => {
+        setIsEmailModalOpen(true);
     };
-    // http://localhost:3000/dashboard/pages/estoppels/signature/695ece2e0d1a14a1ac72ce61
 
-    // Error state
-    if (error.getEstoppelById) {
-        return (
-            <div className="flex items-center justify-center min-h-screen bg-gray-50">
-                <div className="text-center max-w-md">
-                    <div className="text-red-600 text-6xl mb-4">⚠️</div>
-                    <div className="text-xl font-semibold text-gray-900 mb-2">Error Loading Estoppel</div>
-                    <div className="text-gray-600 mb-4">{error.getEstoppelById}</div>
-                    <button
-                        onClick={() => router.push("/dashboard/estoppels")}
-                        className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                    >
-                        Back to Estoppels
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
-    // No ID
-    if (!estoppelId) {
-        return (
-            <div className="flex items-center justify-center min-h-screen bg-gray-50">
-                <div className="text-center max-w-md">
-                    <div className="text-gray-400 text-6xl mb-4">📄</div>
-                    <div className="text-xl font-semibold text-gray-900 mb-2">No Estoppel ID</div>
-                    <div className="text-gray-600 mb-4">Unable to find estoppel ID in the URL.</div>
-                    <button
-                        onClick={() => router.push("/dashboard/estoppels")}
-                        className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                    >
-                        Back to Estoppels
-                    </button>
-                </div>
-            </div>
-        );
-    }
-
-    // Loading state
     if (loading.getEstoppelById) {
         return (
             <div className="flex items-center justify-center min-h-screen bg-gray-50">
-                <div className="text-center">
-                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                    <div className="text-lg font-medium">Loading estoppel data...</div>
-                </div>
-            </div>
-        );
-    }
-
-    // No data
-    if (!currentEstoppel) {
-        return (
-            <div className="flex items-center justify-center min-h-screen bg-gray-50">
-                <div className="text-center max-w-md">
-                    <div className="text-gray-400 text-6xl mb-4">📭</div>
-                    <div className="text-xl font-semibold text-gray-900 mb-2">Estoppel Not Found</div>
-                    <div className="text-gray-600 mb-4">The requested estoppel could not be found.</div>
-                    <button
-                        onClick={() => router.push("/dashboard/estoppels")}
-                        className="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                    >
-                        Back to Estoppels
-                    </button>
-                </div>
+                <LoadingOverlay visible />
             </div>
         );
     }
 
     return (
         <DashboardLayout>
-        <div className="min-h-screen bg-gray-50 p-6">
-            <div className="w-full mx-auto">
-                {/* Step indicator */}
-                <div className="mb-6">
-                    <div className="flex items-center gap-8 mb-4">
-                        <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center text-sm font-medium">
-                                ✓
-                            </div>
-                            <span className="text-sm font-medium text-gray-600">Setup</span>
+            <div className="min-h-screen bg-gray-50 p-6">
+                <div className="w-full mx-auto">
+                    <div className="mb-6">
+                        <button
+                            onClick={() => router.back()}
+                            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4"
+                        >
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                                <path
+                                    d="M19 12H5M12 19l-7-7 7-7"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                />
+                            </svg>
+                            Back
+                        </button>
+                    </div>
+
+                    <EstoppelStepper current={currentStep} />
+
+                    <div className="grid grid-cols-12 gap-6 mt-5">
+                        <div className="col-span-12 lg:col-span-3 space-y-4">
+                            <LeaseFactsPanel
+                                facts={leaseFacts}
+                                estoppelId={estoppelId}
+                                onUpdate={() => dispatch(getEstoppelByIdAsync(estoppelId))}
+                            />
+                            <VariablesPanel
+                                value={variables}
+                                onChange={setVariables}
+                                onSave={handleUpdateVariables}
+                                saving={loading.updateVariables}
+                            />
                         </div>
-                        <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-medium">
-                                2
+
+                        <div className="col-span-12 lg:col-span-9 space-y-4">
+                            <CertificateEditor
+                                value={certificateBody}
+                                onChange={setCertificateBody}
+                            />
+                            <CertificatePreview
+                                facts={leaseFacts}
+                                variables={variables}
+                                body={certificateBody}
+                            />
+                            <CommentSection
+                                estoppelId={estoppelId}
+                                onAddComment={handleAddComment}
+                                adding={loading.addComment}
+                            />
+
+                            <div className="flex items-center justify-end gap-3 pt-4">
+                                <button
+                                    onClick={handleSendEmail}
+                                    disabled={loading.addMail}
+                                    className="h-10 rounded-md bg-blue-600 text-white text-sm font-medium px-6 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                                >
+                                    {loading.addMail ? <LoadingOverlay visible /> : "Send Email"}
+                                </button>
                             </div>
-                            <span className="text-sm font-medium">Draft</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-gray-300 text-gray-600 flex items-center justify-center text-sm font-medium">
-                                3
-                            </div>
-                            <span className="text-sm text-gray-600">Finalize</span>
                         </div>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-12 gap-6">
-                    {/* Left panel */}
-                    <div className="col-span-12 lg:col-span-3 space-y-4">
-                        <LeaseFactsPanel 
-                            facts={leaseFacts}
-                            estoppelId={estoppelId}
-                            onUpdate={() => dispatch(getEstoppelByIdAsync(estoppelId))}
-                        />
-                        <VariablesPanel 
-                            value={variables}
-                            onChange={setVariables}
-                            onSave={handleUpdateVariables}
-                            saving={loading.updateVariables}
-                        />
-                    </div>
-
-                    {/* Right panel */}
-                    <div className="col-span-12 lg:col-span-9 space-y-4">
-                        <CertificateEditor 
-                            value={certificateBody}
-                            onChange={setCertificateBody}
-                        />
-                        <CertificatePreview
-                            facts={leaseFacts}
-                            variables={variables}
-                            body={certificateBody}
-                        />
-                        <CommentSection 
-                            estoppelId={estoppelId}
-                            onAddComment={handleAddComment}
-                            adding={loading.addComment}
-                        />
-
-                        <div className="flex items-center justify-end gap-3 pt-4">
-                            <button
-                                onClick={handleBack}
-                                className="h-10 rounded-md border border-gray-300 text-sm px-6 hover:bg-gray-50 transition-colors"
-                            >
-                                Back
-                            </button>
-                            <button
-                                onClick={handleNext}
-                                disabled={loading.submitEstoppel}
-                                className="h-10 rounded-md bg-blue-600 text-white text-sm font-medium px-6 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-                            >
-                                {loading.submitEstoppel ? "Saving..." : "Next"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
+                <EmailModal
+                    isOpen={isEmailModalOpen}
+                    onClose={() => setIsEmailModalOpen(false)}
+                    onSubmit={handleEmailSubmit}
+                    loading={loading.addMail}
+                    estoppelId={estoppelId}
+                />
             </div>
-        </div>
         </DashboardLayout>
     );
 }

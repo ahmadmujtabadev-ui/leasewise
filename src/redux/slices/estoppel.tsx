@@ -10,7 +10,8 @@ import {
     uploadExistingEstoppelAsync,
     updateVariablesAsync,
     addCommentAsync,
-    addSignAsync
+    addSignAsync,
+    addMailAsync
 } from "@/services/estoppel/asyncthunk";
 import { Estoppel } from "@/services/estoppel/endpoint";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
@@ -25,8 +26,8 @@ interface LoadingState {
     downloadEstoppel: boolean;
     updateVariables: boolean;
     addComment: boolean;
-    addSign: boolean; // NEW
-
+    addSign: boolean;
+    addMail: boolean; // NEW
 }
 
 interface ErrorState {
@@ -39,7 +40,8 @@ interface ErrorState {
     downloadEstoppel: string | null;
     updateVariables: string | null;
     addComment: string | null;
-    addSign: null, // NEW
+    addSign: string | null;
+    addMail: string | null; // NEW
 }
 
 interface EstoppelState {
@@ -71,7 +73,8 @@ const initialState: EstoppelState = {
         downloadEstoppel: false,
         updateVariables: false,
         addComment: false,
-        addSign: false, // NEW
+        addSign: false,
+        addMail: false, // NEW
     },
 
     error: {
@@ -84,7 +87,8 @@ const initialState: EstoppelState = {
         downloadEstoppel: null,
         updateVariables: null,
         addComment: null,
-        addSign: null, // NEW
+        addSign: null,
+        addMail: null, // NEW
     },
 
     download: {
@@ -251,7 +255,6 @@ const estoppelSlice = createSlice({
                 state.loading.updateVariables = false;
                 state.currentEstoppel = action.payload;
 
-                // Update in list if exists
                 const updatedId = (action.payload as any)?.id ?? (action.payload as any)?._id;
                 if (updatedId) {
                     const index = state.estoppels.findIndex((e: any) => (e?.id ?? e?._id) === updatedId);
@@ -274,7 +277,6 @@ const estoppelSlice = createSlice({
             })
             .addCase(addCommentAsync.fulfilled, (state) => {
                 state.loading.addComment = false;
-                // Optionally handle comment data here
             })
             .addCase(addCommentAsync.rejected, (state, action) => {
                 state.loading.addComment = false;
@@ -282,7 +284,7 @@ const estoppelSlice = createSlice({
             })
 
             // --------------------
-            // ADD SIGN (NEW)
+            // ADD SIGN
             // --------------------
             .addCase(addSignAsync.pending, (state) => {
                 state.loading.addSign = true;
@@ -290,7 +292,6 @@ const estoppelSlice = createSlice({
             })
             .addCase(addSignAsync.fulfilled, (state, action) => {
                 state.loading.addSign = false;
-                // Optionally update currentEstoppel with new signature data
                 if (state.currentEstoppel && action.payload) {
                     state.currentEstoppel = {
                         ...state.currentEstoppel,
@@ -300,6 +301,23 @@ const estoppelSlice = createSlice({
             })
             .addCase(addSignAsync.rejected, (state, action) => {
                 state.loading.addSign = false;
+                state.error.addSign = action.payload || "Failed to add signature";
+            })
+
+            // --------------------
+            // ADD MAIL (NEW)
+            // --------------------
+            .addCase(addMailAsync.pending, (state) => {
+                state.loading.addMail = true;
+                state.error.addMail = null;
+            })
+            .addCase(addMailAsync.fulfilled, (state) => {
+                state.loading.addMail = false;
+                
+            })
+            .addCase(addMailAsync.rejected, (state, action) => {
+                state.loading.addMail = false;
+                state.error.addMail = action.payload || "Failed to send email";
             });
     },
 });

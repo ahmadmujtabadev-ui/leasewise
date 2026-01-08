@@ -25,7 +25,7 @@ export function useEstoppelWizard() {
         requester_company: "",
 
         send_copies_to: "",
-        purpose: "Refinance",
+        purpose: "",
 
         attachments_note: "",
 
@@ -67,47 +67,42 @@ export function useEstoppelWizard() {
 
     const loadingSubmit = loading.submitEstoppel || loading.uploadEstoppel;
 
-    /**
-     * STEP 1 → STEP 2
-     * Setup complete → Navigate to Draft page
-     */
     async function handleContinueToDraft() {
         const payload: any = {
             base_lease_id: setup.base_lease_id || undefined,
-            title: setup.title,
-            requested_by: setup.requested_by,
+            TitleEstoppel: setup.title,
+            Requested_by: setup.requested_by,
 
-            requester_name: setup.requester_name,
-            requester_email: setup.requester_email,
-            requester_title: setup.requester_title,
-            requester_company: setup.requester_company,
+            Name: setup.requester_name,
+            Email: setup.requester_email,
+            Title: setup.requester_title,
+            Company: setup.requester_company,
 
-            send_copies_to: setup.send_copies_to || undefined,
-            purpose: setup.purpose,
+            SendCopyTo: setup.send_copies_to || undefined,
+            Purpose: setup.purpose,
 
-            attachments_note: setup.attachments_note || undefined,
+            Attachments: setup.attachments_note || undefined,
 
-            signer_name: setup.signer_name,
-            signer_email: setup.signer_email,
-            signer_title: setup.signer_title,
-            signer_company: setup.signer_company,
+            SignerNamr: setup.signer_name,
+            SignerEmail: setup.signer_email,
+            SignerTitle: setup.signer_title,
+            SignerCompany: setup.signer_company,
 
-            cc_recipients: setup.cc_recipients || undefined,
+            CCRecipients: setup.cc_recipients || undefined,
+            // estoppel_id: 
 
             lease_file: setup.lease_file || undefined,
 
             status: "Draft",
         };
 
+        console.log("paayloaf", payload)
         const res = await dispatch(submitEstoppelAsync(payload));
 
         if (submitEstoppelAsync.fulfilled.match(res)) {
             const estoppelId = res.payload?.id || res.payload?._id;
 
-            if (estoppelId) {
-                console.log("✅ Step 1 Complete: Estoppel created with ID:", estoppelId);
-                
-                // Navigate to Draft page (Step 2)
+            if (estoppelId) {                
                 router.push(`/dashboard/pages/estoppel/draft/${estoppelId}`);
             } else {
                 console.error("❌ No ID returned, cannot proceed");
@@ -117,17 +112,8 @@ export function useEstoppelWizard() {
         }
     }
 
-    /**
-     * STEP 2 → STEP 3
-     * Draft complete → Navigate to Signature page
-     */
     async function handleSaveDraftAndNext() {
         const estoppelId = (currentEstoppel as any)?.id ?? (currentEstoppel as any)?._id;
-
-        if (!estoppelId) {
-            console.error("❌ No estoppel ID found for saving draft");
-            return;
-        }
 
         const payload: any = {
             estoppel_id: estoppelId,
@@ -147,42 +133,26 @@ export function useEstoppelWizard() {
         const res = await dispatch(submitEstoppelAsync(payload));
 
         if (submitEstoppelAsync.fulfilled.match(res)) {
-            console.log("✅ Step 2 Complete: Draft saved");
             
-            // Navigate to Signature page (Step 3)
             router.push(`/dashboard/pages/estoppel/signature/${estoppelId}`);
         } else {
             console.error("❌ Failed to save draft:", res.error);
         }
     }
 
-    /**
-     * STEP 3 → STEP 4
-     * Signatures complete → Navigate to Finalize page
-     * NOTE: This is called from Signature page after all signed
-     */
     function handleContinueToFinalize(estoppelId: string) {
-        console.log("✅ Step 3 Complete: All signatures collected");
         
-        // Navigate to Finalize page (Step 4)
         router.push(`/dashboard/pages/estoppel/signature/${estoppelId}`);
     }
 
-    /**
-     * Navigate back to previous step
-     */
     function handleBack(currentStep: number, estoppelId?: string) {
         if (currentStep === 2 && estoppelId) {
-            // From Draft → back to Setup
             router.push(`/dashboard/pages/estoppel/new/newEstoppelWizard`);
         } else if (currentStep === 3 && estoppelId) {
-            // From Signature → back to Draft
             router.push(`/dashboard/pages/estoppel/draft/${estoppelId}`);
         } else if (currentStep === 4 && estoppelId) {
-            // From Finalize → back to Signature
             router.push(`/dashboard/pages/estoppel/signature/${estoppelId}`);
         } else {
-            // Default: go back in browser history
             router.back();
         }
     }
@@ -202,12 +172,10 @@ export function useEstoppelWizard() {
 
         leaseFacts,
 
-        // Step navigation handlers
-        handleContinueToDraft,      // Step 1 → 2
-        handleSaveDraftAndNext,      // Step 2 → 3
-        handleContinueToFinalize,    // Step 3 → 4
-        handleBack,                  // Go back
-
+        handleContinueToDraft,  
+        handleSaveDraftAndNext,     
+        handleContinueToFinalize,   
+        handleBack,                
         loadingSubmit,
     };
 }

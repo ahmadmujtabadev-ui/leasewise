@@ -33,7 +33,7 @@ const LeaseFactsPanel: React.FC<LeaseFactsPanelProps> = ({ facts, estoppelId, on
     ];
 
     return (
-        <div className="border rounded-lg p-4 bg-white shadow-sm">
+        <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-sm">
             <div className="text-sm font-semibold mb-3">Lease facts</div>
             <div className="space-y-2.5">
                 {rows.map((r) => (

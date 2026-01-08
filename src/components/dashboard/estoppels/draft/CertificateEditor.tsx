@@ -20,7 +20,7 @@ const CertificateEditor: React.FC<CertificateEditorProps> = ({ value, onChange }
 8. Notices: Landlord {{notices.landlord}}, Tenant {{notices.tenant}}`;
 
     return (
-        <div className="border rounded-lg p-4 bg-white shadow-sm">
+    <div className="border  border-gray-200  rounded-lg p-4 bg-white shadow-sm">
             <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold">Certificate body</div>
                 <div className="flex gap-2">

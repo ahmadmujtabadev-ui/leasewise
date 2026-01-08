@@ -1,108 +1,167 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
+import { Eye, Download, PenLine, Trash2, MoreVertical } from "lucide-react";
+
+type Props = {
+  estoppelId: string;
+  onDelete: () => void;
+  onDownload: () => void;
+
+  // optional (only show if you pass it)
+  onSendForSign?: () => void;
+};
 
 export default function EstoppelRowActions({
-    estoppelId,
-    onDelete,
-    onDownload,
-}: {
-    estoppelId: string;
-    onDelete: () => void;
-    onDownload: () => void;
-}) {
-    const router = useRouter();
-    const [open, setOpen] = useState(false);
-    const wrapRef = useRef<HTMLDivElement | null>(null);
+  estoppelId,
+  onDelete,
+  onDownload,
+  onSendForSign,
+}: Props) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
 
-    // close on outside click
-    useEffect(() => {
-        function onDocMouseDown(e: MouseEvent) {
-            if (!open) return;
-            const target = e.target as Node;
-            if (wrapRef.current && !wrapRef.current.contains(target)) {
-                setOpen(false);
-            }
-        }
+  // close on outside click + esc
+  useEffect(() => {
+    function onDocMouseDown(e: MouseEvent) {
+      if (!open) return;
+      const target = e.target as Node;
+      if (wrapRef.current && !wrapRef.current.contains(target)) setOpen(false);
+    }
+    function onEsc(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
+    }
 
-        function onEsc(e: KeyboardEvent) {
-            if (e.key === "Escape") setOpen(false);
-        }
+    document.addEventListener("mousedown", onDocMouseDown);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDocMouseDown);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [open]);
 
-        document.addEventListener("mousedown", onDocMouseDown);
-        document.addEventListener("keydown", onEsc);
-        return () => {
-            document.removeEventListener("mousedown", onDocMouseDown);
-            document.removeEventListener("keydown", onEsc);
-        };
-    }, [open]);
+  const items = useMemo(
+    () => [
+      {
+        key: "view",
+        label: "View",
+        icon: Eye,
+        onClick: () => router.push(`/estoppels/${estoppelId}`),
+        tone: "normal" as const,
+      },
+      {
+        key: "download",
+        label: "Download",
+        icon: Download,
+        onClick: onDownload,
+        tone: "normal" as const,
+      },
+      ...(onSendForSign
+        ? [
+            {
+              key: "send",
+              label: "Send for Sign",
+              icon: PenLine,
+              onClick: onSendForSign,
+              tone: "normal" as const,
+            },
+          ]
+        : []),
+      {
+        key: "delete",
+        label: "Delete",
+        icon: Trash2,
+        onClick: onDelete,
+        tone: "danger" as const,
+      },
+    ],
+    [router, estoppelId, onDownload, onDelete, onSendForSign],
+  );
 
-    return (
-        <div ref={wrapRef} className="relative inline-block text-left">
-            <button
-                type="button"
-                className="h-9 w-9 rounded-md hover:bg-gray-100 flex items-center justify-center"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                onClick={() => setOpen((v) => !v)}
-            >
-                ⋮
-            </button>
+  return (
+    <div ref={wrapRef} className="relative inline-flex justify-end">
+      {/* Trigger */}
+      <button
+        type="button"
+        className={[
+          "inline-flex h-9 w-9 items-center justify-center rounded-md",
+          "border border-transparent",
+          "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+          "focus:outline-none focus:ring-2 focus:ring-blue-500/30",
+        ].join(" ")}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <MoreVertical size={18} />
+      </button>
 
-            {open && (
-                <div
-                    role="menu"
-                    aria-label="Row actions"
-                    className="absolute right-0 mt-2 w-40 rounded-md border bg-white shadow-md z-50"
-                >
-                    <MenuItem
-                        label="View"
-                        onClick={() => {
-                            setOpen(false);
-                            router.push(`/estoppels/${estoppelId}`);
-                        }}
-                    />
-                    <MenuItem
-                        label="Download"
-                        onClick={() => {
-                            setOpen(false);
-                            onDownload();
-                        }}
-                    />
-                    <MenuItem
-                        label="Delete"
-                        danger
-                        onClick={() => {
-                            setOpen(false);
-                            onDelete();
-                        }}
-                    />
-                </div>
-            )}
+      {/* Backdrop (makes it feel like a proper popup) */}
+      {open && (
+        <button
+          type="button"
+          aria-label="Close actions"
+          className="fixed inset-0 z-40 cursor-default bg-black/30"
+          onClick={() => setOpen(false)}
+        />
+      )}
+
+      {/* Menu */}
+      {open && (
+        <div
+          role="menu"
+          aria-label="Row actions"
+          className={[
+            "absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden",
+            "rounded-xl border border-slate-200 bg-white shadow-xl",
+          ].join(" ")}
+        >
+          <div className="divide-y divide-slate-200/70">
+            {items.map((it) => (
+              <ActionRow
+                key={it.key}
+                label={it.label}
+                Icon={it.icon}
+                danger={it.tone === "danger"}
+                onClick={() => {
+                  setOpen(false);
+                  it.onClick();
+                }}
+              />
+            ))}
+          </div>
         </div>
-    );
+      )}
+    </div>
+  );
 }
 
-function MenuItem({
-    label,
-    onClick,
-    danger,
+function ActionRow({
+  label,
+  Icon,
+  onClick,
+  danger,
 }: {
-    label: string;
-    onClick: () => void;
-    danger?: boolean;
+  label: string;
+  Icon: React.ComponentType<{ size?: number; className?: string }>;
+  onClick: () => void;
+  danger?: boolean;
 }) {
-    return (
-        <button
-            type="button"
-            role="menuitem"
-            className={[
-                "w-full text-left px-3 py-2 text-sm",
-                "hover:bg-gray-50",
-                danger ? "text-red-600" : "text-gray-900",
-            ].join(" ")}
-            onClick={onClick}
-        >
-            {label}
-        </button>
-    );
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className={[
+        "flex w-full items-center gap-3 px-4 py-3 text-left",
+        "text-base",
+        "hover:bg-slate-50",
+        "focus:outline-none focus:bg-slate-50",
+        danger ? "text-red-600" : "text-slate-900",
+      ].join(" ")}
+    >
+      <Icon size={20} className={danger ? "text-red-600" : "text-slate-900"} />
+      <span className="font-medium">{label}</span>
+    </button>
+  );
 }

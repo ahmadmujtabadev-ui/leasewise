@@ -34,10 +34,10 @@ const Field: React.FC<FieldProps> = ({ label, children }) => {
 };
 
 const VariablesPanel: React.FC<VariablesPanelProps> = ({ value, onChange, onSave, saving }) => {
-    const inputCls = "w-full h-10 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent";
+    const inputCls = "w-full h-10 border-gray-200 rounded-md border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent";
 
     return (
-        <div className="border rounded-lg p-4 bg-white shadow-sm">
+        <div className="border border-gray-200 rounded-lg p-4 bg-white shadow-sm">
             <div className="text-sm font-semibold mb-4">Variables</div>
 
             <div className="space-y-4">

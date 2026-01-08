@@ -9,7 +9,7 @@ export default function EstoppelStepper({ current }: { current: number }) {
   ];
 
   return (
-    <div className="border rounded-lg p-4 bg-white">
+    <div className="border border-gray-200 rounded-lg p-4 bg-white">
       <div className="flex items-center justify-between max-w-3xl mx-auto">
         {steps.map((s) => {
           const active = s.n === current;
