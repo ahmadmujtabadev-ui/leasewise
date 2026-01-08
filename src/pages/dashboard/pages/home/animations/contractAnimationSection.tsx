@@ -165,29 +165,29 @@ const ContractAnimationSection = () => {
               {currentView === 'list' && (
                 <div>
                   <div className="flex items-center justify-between mb-6">
-                    <h1 className="text-2xl md:text-3xl font-bold text-gray-900">All Contracts</h1>
+                    <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Your Leases</h1>
                     <button className="bg-gray-900 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-800 transition-colors">
-                      New Contract
+                      Upload Lease
                     </button>
                   </div>
 
                   <div className="flex flex-wrap gap-2.5 mb-6">
                     <button className="px-4 py-2 border border-gray-200 rounded-full text-gray-600 text-sm bg-white hover:bg-gray-50 transition-colors">
-                      Current status
+                      Commercial
                     </button>
                     <button className="px-4 py-2 border border-gray-200 rounded-full text-gray-600 text-sm bg-white hover:bg-gray-50 transition-colors">
-                      Type
+                      Residential
                     </button>
                     <button className="px-4 py-2 border border-gray-200 rounded-full text-gray-600 text-sm bg-white hover:bg-gray-50 transition-colors">
-                      Date
+                      Sub-lease
                     </button>
                     <button className="px-4 py-2 border border-gray-200 rounded-full text-gray-600 text-sm bg-white hover:bg-gray-50 transition-colors flex items-center gap-2">
-                      All
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                      Amendment
+                      {/* <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                         <line x1="4" y1="6" x2="20" y2="6" />
                         <line x1="4" y1="12" x2="20" y2="12" />
                         <line x1="4" y1="18" x2="20" y2="18" />
-                      </svg>
+                      </svg> */}
                     </button>
                     <button className="px-3 py-2 border border-gray-200 rounded-full text-gray-600 bg-white hover:bg-gray-50 transition-colors">
                       <Search className="w-4 h-4" />
@@ -196,46 +196,46 @@ const ContractAnimationSection = () => {
 
                   <div className="space-y-3">
                     <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100">
-                      <h3 className="text-base md:text-lg font-medium text-gray-900">NDA with Sedona Inc.</h3>
+                      <h3 className="text-base md:text-lg font-medium text-gray-900">Commercial Lease - Downtown Office</h3>
                       <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-green-50">
                           <div className="bg-green-600 rounded-md p-1.5">
                             <Check className="w-4 h-4 text-white" />
                           </div>
-                          <span className="font-semibold text-green-700 text-xs md:text-sm">COMPLETED</span>
+                          <span className="font-semibold text-green-700 text-xs md:text-sm">READY TO SIGN</span>
                         </div>
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-400 to-purple-600 flex items-center justify-center text-lg shadow-sm">
-                          👨🏾
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-lg shadow-sm">
+                          🏢
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100">
-                      <h3 className="text-base md:text-lg font-medium text-gray-900">MSA with Potrero Labs</h3>
+                      <h3 className="text-base md:text-lg font-medium text-gray-900">Residetial Lease - Apt 4B</h3>
                       <div className="flex items-center gap-4">
                         <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-purple-50">
                           <div className="bg-purple-600 rounded-md p-1.5">
                             <FileText className="w-4 h-4 text-white" />
                           </div>
-                          <span className="font-semibold text-purple-700 text-xs md:text-sm">SIGN</span>
+                          <span className="font-semibold text-purple-700 text-xs md:text-sm">NEEDS ATTENTION</span>
                         </div>
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center text-lg shadow-sm">
-                          👩🏼
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-orange-400 to-red-500 flex items-center justify-center text-lg shadow-sm">
+                          🏠
                         </div>
                       </div>
                     </div>
 
                     <div className="flex items-center justify-between p-4 bg-gray-50 rounded-xl border border-gray-100 hover:bg-gray-100 transition-colors">
-                      <h3 className="text-base md:text-lg font-medium text-gray-900">Order with Sedona Inc.</h3>
+                      <h3 className="text-base md:text-lg font-medium text-gray-900">Sub-lease Agreement - Unit 12</h3>
                       <div className="flex items-center gap-4">
                         <div ref={reviewButtonRef} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-50">
                           <div className="bg-blue-600 rounded-md p-1.5">
                             <Eye className="w-4 h-4 text-white" />
                           </div>
-                          <span className="font-semibold text-blue-700 text-xs md:text-sm">REVIEW</span>
+                          <span className="font-semibold text-blue-700 text-xs md:text-sm">REVIEWED</span>
                         </div>
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-lg shadow-sm">
-                          👩🏽
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-400 to-purple-500 flex items-center justify-center text-lg shadow-sm">
+                          🤝
                         </div>
                       </div>
                     </div>
@@ -247,16 +247,16 @@ const ContractAnimationSection = () => {
                 <div>
                   <div className="flex items-center gap-3 mb-6 pb-4 border-b border-gray-200">
                     <FileText className="w-6 h-6 text-gray-700" />
-                    <h1 className="text-xl md:text-2xl font-bold text-gray-900">Order with Sedona Inc.</h1>
+                    <h1 className="text-xl md:text-2xl font-bold text-gray-900">Sub-lease Agreement - Unit 12</h1>
                   </div>
 
                   <div className="flex items-center justify-between gap-6 flex-wrap">
                     <div className="max-w-xl">
                       <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-2">It is time for you to review</h2>
                       <p className="text-sm md:text-base text-gray-600 leading-relaxed">
-                        Take a moment to review the documents
+                        Fairleases AI has scanned this document.
                         <br />
-                        and properties in this contract.
+                        Review the risk flags below.
                       </p>
                     </div>
 
@@ -301,7 +301,7 @@ const ContractAnimationSection = () => {
                   <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 mb-6 flex items-center gap-3">
                     <AlertCircle className="w-5 h-5 text-gray-900 flex-shrink-0" />
                     <span className="text-sm md:text-base text-gray-900 font-medium">
-                      2 clauses need to be fixed before signature.
+                      2 unfair clauses detected.
                     </span>
                   </div>
 
@@ -310,14 +310,14 @@ const ContractAnimationSection = () => {
                       <div className="flex items-start gap-3 mb-5">
                         <AlertCircle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
                         <div>
-                          <div className="text-gray-500 text-xs md:text-sm mb-1">Confidentiality</div>
-                          <div className="text-lg md:text-xl font-semibold text-gray-900">Custom language</div>
+                          <div className="text-gray-500 text-xs md:text-sm mb-1">Rent Escalation</div>
+                          <div className="text-lg md:text-xl font-semibold text-gray-900">Rent Escalation</div>
                         </div>
                       </div>
                       <button
                         ref={fixButton1Ref}
                         className={`w-full py-3 rounded-xl font-semibold text-sm md:text-base transition-all ${
-                          fixedClauses.clause1 ? 'bg-green-600 text-white' : 'bg-gray-900 text-white hover:bg-gray-800'
+                          fixedClauses.clause1 ? 'bg-[#2d8eef] text-white' : 'bg-gray-900 text-white hover:bg-gray-800'
                         }`}
                       >
                         {fixedClauses.clause1 ? 'Fixed ✓' : 'Fix'}
@@ -328,14 +328,14 @@ const ContractAnimationSection = () => {
                       <div className="flex items-start gap-3 mb-5">
                         <AlertCircle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
                         <div>
-                          <div className="text-gray-500 text-xs md:text-sm mb-1">Governing law</div>
-                          <div className="text-lg md:text-xl font-semibold text-gray-900">New York</div>
+                          <div className="text-gray-500 text-xs md:text-sm mb-1">Early Termination</div>
+                          <div className="text-lg md:text-xl font-semibold text-gray-900">Excessive Fee</div>
                         </div>
                       </div>
                       <button
                         ref={fixButton2Ref}
                         className={`w-full py-3 rounded-xl font-semibold text-sm md:text-base transition-all ${
-                          fixedClauses.clause2 ? 'bg-green-600 text-white' : 'bg-gray-900 text-white hover:bg-gray-800'
+                          fixedClauses.clause2 ? 'bg-[#2d8eef] text-white' : 'bg-gray-900 text-white hover:bg-gray-800'
                         }`}
                       >
                         {fixedClauses.clause2 ? 'Fixed ✓' : 'Fix'}
@@ -359,11 +359,11 @@ const ContractAnimationSection = () => {
 
                   <div className="flex items-center justify-between gap-6 flex-wrap">
                     <div className="max-w-xl">
-                      <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-2">It is time for you to sign</h2>
+                      <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-2">Ready to sign</h2>
                       <p className="text-sm md:text-base text-gray-600 leading-relaxed">
-                        Take a moment to review the documents
-                        <br />
-                        and properties in this contract.
+                        The lease is now balanced and fair.
+                        {/* <br />
+                        and properties in this contract. */}
                       </p>
                     </div>
 
@@ -371,7 +371,7 @@ const ContractAnimationSection = () => {
                       ref={signButtonRef}
                       className="bg-gray-900 text-white px-6 py-3 rounded-xl font-semibold text-sm md:text-base hover:bg-gray-800 transition-all shadow-sm"
                     >
-                      Sign
+                      Sign Lease
                     </button>
                   </div>
                 </div>
@@ -385,10 +385,10 @@ const ContractAnimationSection = () => {
                   </div>
 
                   <div className="max-w-2xl mx-auto bg-gray-50 rounded-2xl p-6 md:p-8 border border-gray-200">
-                    <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-6">Sedona, Inc.</h2>
+                    <h2 className="text-lg md:text-xl font-bold text-gray-900 mb-6">Commercial Lease Agreement</h2>
 
                     <div className="mb-5">
-                      <div className="text-gray-700 mb-2 text-sm md:text-base">Authorized Signature:</div>
+                      <div className="text-gray-700 mb-2 text-sm md:text-base">Commercial Lease Agreement</div>
                       <button
                         ref={finalSignRef}
                         className="bg-purple-500 text-white px-6 py-3 rounded-xl font-semibold text-sm md:text-base flex items-center gap-2 hover:bg-purple-600 transition-colors shadow-sm"

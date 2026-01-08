@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 const COLORS = {
   bg: "#F5F3EF",
   ink: "#1a1a1a",
+  blue:"#2d8eef"
 };
 
 const integrations = [
@@ -57,7 +58,7 @@ export default function IntegrationsSection() {
             >
               Contracts that work
             </h2>
-            <p className="text-3xl md:text-4xl italic font-serif text-gray-700">
+            <p className="text-3xl md:text-4xl italic font-serif text-[#2d8eef]">
               where you work
             </p>
           </div>
@@ -98,8 +99,8 @@ export default function IntegrationsSection() {
             </p>
 
             <button
-              className="px-7 py-3 rounded-full font-semibold inline-flex items-center gap-2 hover:opacity-90 transition-opacity"
-              style={{ backgroundColor: COLORS.ink, color: "white" }}
+              className="px-7 py-3 rounded-full cursor-pointer font-semibold inline-flex items-center gap-2 hover:opacity-90 transition-opacity"
+              style={{ backgroundColor: COLORS.blue, color: "white" }}
             >
               Explore Our Integrations
               <ChevronRight className="w-5 h-5" />
