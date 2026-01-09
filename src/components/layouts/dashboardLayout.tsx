@@ -42,7 +42,7 @@ const NAV_TENANT: NavItem[] = [
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
   { name: "E-Stoppel", href: "/dashboard/pages/estoppel", icon: EstoppelIcon },
-  // { name: "Sub-Lease", href: "/dashboard/pages/subLease", icon: StorageIcon },
+  { name: "Sub-Lease", href: "/dashboard/pages/subLease", icon: StorageIcon },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
