@@ -274,12 +274,14 @@ Tenant Notice Address: {{tenantNotices}}`;
                                     {loading.updateDraft ? <LoadingOverlay visible /> : "Generate Preview (Variables)"}
                                 </button>
                             </div>
-                            
+
                             <CommentSection
                                 estoppelId={estoppelId}
                                 onAddComment={handleAddComment}
                                 adding={loading.addComment || loading.updateDraft}
-                                onAfterGenerate={() => dispatch(getEstoppelByIdAsync(estoppelId))}
+                                onAfterGenerate={async () => {
+                                    await dispatch(getEstoppelByIdAsync(estoppelId)).unwrap();
+                                }}
                             />
 
 

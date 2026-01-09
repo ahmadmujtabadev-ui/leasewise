@@ -415,18 +415,18 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     return Object.keys(nextErrors).length === 0;
   };
 
-  const buildMonthsInDefectedMap = () => {
-    const cleaned = monthsRows
-      .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
-      .filter((r) => r.month && r.rent !== "");
+  // const buildMonthsInDefectedMap = () => {
+  //   const cleaned = monthsRows
+  //     .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
+  //     .filter((r) => r.month && r.rent !== "");
 
-    const map: Record<string, number> = {};
-    cleaned.forEach((r) => {
-      map[r.month] = Number(r.rent);
-    });
+  //   const map: Record<string, number> = {};
+  //   cleaned.forEach((r) => {
+  //     map[r.month] = Number(r.rent);
+  //   });
 
-    return map;
-  };
+  //   return map;
+  // };
 
   const handleSubmit = () => {
     // if monthsError is set during validate, ensure validate recalculates it cleanly:

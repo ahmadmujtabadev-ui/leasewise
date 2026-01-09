@@ -25,7 +25,7 @@ function LovedDots({ activeIndex, count }: { activeIndex: number; count: number 
         <span
           key={i}
           className="h-[5px] w-[5px] rounded-full"
-          style={{ backgroundColor: i === activeIndex ? COLORS.green : "#D7D2C9" }}
+          style={{ backgroundColor: i === activeIndex ? COLORS.primary : "#D7D2C9" }}
         />
       ))}
     </div>

@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import EstoppelIcon from '@/icons/estoppel.svg'
 import LoiIcon from "@/icons/doc-icon.svg";
 import leaseIcon from "@/icons/leases.svg";
 import uploadLeaseIcon from "@/icons/upload-lease-icon.svg";
@@ -18,6 +17,7 @@ import EvictionIcon from "@/icons/law-icon.svg";
 import AssignmentIcon from "@/icons/assignment.svg";
 import AmmendmentIcon from "@/icons/ammendment-icon.svg";
 import LegalIcon from "@/icons/legal.svg";
+import EstoppelIcon from '@/icons/estoppel.svg'
 
 import { userLogout } from "../../redux/slices/userSlice";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
