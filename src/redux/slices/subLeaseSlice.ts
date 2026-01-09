@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
 import type { SubLeaseEntity, SubLeaseStatus, SubLeaseStep } from "@/types/subLease";
 import {
@@ -17,7 +19,7 @@ type State = {
 
 const nowISO = () => new Date().toISOString();
 
-const makeEmpty = (): SubLeaseEntity => {
+const makeEmpty = (): any => {
   const id = nanoid();
   const createdAt = nowISO();
 

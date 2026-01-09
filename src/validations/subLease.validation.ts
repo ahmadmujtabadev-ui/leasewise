@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import * as Yup from "yup";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;

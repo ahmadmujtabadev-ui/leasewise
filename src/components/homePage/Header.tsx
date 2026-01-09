@@ -35,7 +35,7 @@ export function Header() {
       <div className="mx-auto max-w-[1240px] px-6">
         <div className="flex items-center justify-between py-6">
           <div className="flex items-center gap-3">
-            <Image src="/logo.png" alt="Fairleases Logo" width={50} height={50} />
+            <Image src="/logo.png" alt="Fairleases Logo" width={70} height={70} />
             <span className="text-[26px] font-semibold tracking-[-0.02em]">Fairleases</span>
           </div>
 

@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import EstoppelIcon from '@/icons/estoppel.svg'
 import LoiIcon from "@/icons/doc-icon.svg";
 import leaseIcon from "@/icons/leases.svg";
 import uploadLeaseIcon from "@/icons/upload-lease-icon.svg";
@@ -41,8 +40,8 @@ const NAV_TENANT: NavItem[] = [
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
-  { name: "E-Stoppel", href: "/dashboard/pages/estoppel", icon: EstoppelIcon },
-  { name: "Sub-Lease", href: "/dashboard/pages/subLease", icon: StorageIcon },
+  // { name: "E-Stoppel", href: "/dashboard/pages/estoppel", icon: EstoppelIcon },
+  // { name: "Sub-Lease", href: "/dashboard/pages/subLease", icon: StorageIcon },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
