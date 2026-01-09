@@ -11,7 +11,7 @@ export function WorkflowSection() {
 
         <div className="mt-14 flex items-center justify-center">
           <img
-            src="/fair.svg"
+            src="/Fair.svg"
             alt="diagram of the workflow"
             className="w-full max-w-[980px]"
           />
