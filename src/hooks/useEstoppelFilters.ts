@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useMemo, useState } from "react";
 
 export function useEstoppelFilters(rows: any[]) {

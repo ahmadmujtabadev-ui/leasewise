@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React from "react";
 import { useRouter } from "next/router";
 import EstoppelStatusBadge from "./EstoppelStatusBadge";
@@ -94,10 +96,6 @@ export default function EstoppelsTable({ rows, loading, onDelete }: Props) {
                   {/* Status */}
                   <td
                     className="px-6 py-4"
-                    onClick={(e) => {
-                      // Optional: prevent row click if you want status badge to do something else
-                      // e.stopPropagation();
-                    }}
                   >
                     <EstoppelStatusBadge status={status} estoppelId={id} />
                   </td>

@@ -21,7 +21,7 @@ interface LeaseFactsPanelProps {
     onUpdate?: () => void;
 }
 
-const LeaseFactsPanel: React.FC<LeaseFactsPanelProps> = ({ facts, estoppelId, onUpdate }) => {
+const LeaseFactsPanel: React.FC<LeaseFactsPanelProps> = ({ facts, onUpdate }) => {
     const rows = [
         { label: "Lease Start", value: facts?.commencement_date ?? "—" },
         { label: "Lease End", value: facts?.expiration_date ?? "—" },

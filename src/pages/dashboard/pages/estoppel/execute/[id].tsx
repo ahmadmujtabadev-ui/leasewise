@@ -1,9 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 'use client';
 
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
-import { AppDispatch, RootState } from '@/redux/store';
+import { AppDispatch } from '@/redux/store';
 import { downloadEstoppelAsync, getEstoppelByIdAsync } from '@/services/estoppel/asyncthunk';
 import { DashboardLayout } from '@/components/layouts';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';

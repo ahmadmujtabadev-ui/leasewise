@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export const DEFAULT_TEMPLATE = `ESTOPPEL CERTIFICATE
 
 1. Lease Start: {{leaseStart}}

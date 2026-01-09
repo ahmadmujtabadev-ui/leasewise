@@ -1,7 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useMemo } from "react";
 import { EstoppelVariables } from "./VariablesPanel";
 import { renderTemplate } from "@/utils/estoppels/template";
-
 
 export default function CertificatePreview({
   facts,

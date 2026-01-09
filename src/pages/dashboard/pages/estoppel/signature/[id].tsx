@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -10,7 +12,6 @@ import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncTh
 import { RootState } from "@/redux/store";
 import { DashboardLayout } from "@/components/layouts";
 import EstoppelStepper from "@/components/dashboard/estoppels/wizard/EstoppelStepper";
-import { useEstoppelWizard } from "@/hooks/userEstoppelWizard";
 import { useEstoppelStepFromRoute } from "@/hooks/useEstoppalRoute";
 
 interface SignatureSigner {
@@ -130,8 +131,7 @@ export default function EstoppelSignaturePage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSigner, setSelectedSigner] = useState<SignatureSigner | null>(null);
   const [localSignatureData, setLocalSignatureData] = useState<EstoppelSignatureData | null>(null);
-  const [finalizeError, setFinalizeError] = useState<string>("");
-  const { currentEstoppel, loading, error } = useAppSelector((state: RootState) => state.estoppel);
+  const { currentEstoppel, loading } = useAppSelector((state: RootState) => state.estoppel);
   const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const estoppelId = params?.id as string;
 
@@ -169,7 +169,6 @@ export default function EstoppelSignaturePage() {
     sign_text?: string;
     signature_img?: File;
   }) => {
-    setFinalizeError("");
 
     if (!selectedSigner || !estoppelId) return;
 
@@ -209,12 +208,10 @@ export default function EstoppelSignaturePage() {
       setSelectedSigner(null);
     } catch (error) {
       console.error("Error sending signature:", error);
-      setFinalizeError("Failed to send signature. Please try again.");
     }
   };
 
   const openSignatureModal = (signer: SignatureSigner) => {
-    setFinalizeError("");
 
     if (!canUserActOnSigner(signer)) {
       alert("You can only sign for yourself.");
@@ -226,7 +223,6 @@ export default function EstoppelSignaturePage() {
   };
 
   const markSigned = (id: string) => {
-    setFinalizeError("");
 
     if (!localSignatureData) return;
 
@@ -249,7 +245,6 @@ export default function EstoppelSignaturePage() {
   };
 
   const handleNext = async () => {
-    setFinalizeError("");
 
     if (!estoppelId) return;
 
@@ -261,14 +256,12 @@ export default function EstoppelSignaturePage() {
       const allSigned = areAllSignersSigned(normalized);
 
       if (!allSigned) {
-        setFinalizeError("All parties must sign before you can finalize this estoppel.");
         return;
       }
 
       router.push(`/dashboard/pages/estoppel/execute/${estoppelId}`);
     } catch (e) {
       console.error(e);
-      setFinalizeError("Unable to verify signatures right now. Please try again.");
     }
   };
 
@@ -287,7 +280,7 @@ export default function EstoppelSignaturePage() {
           <div className="text-gray-600 text-5xl mb-4">📝</div>
           <div className="text-xl font-semibold text-gray-900 mb-2">No Signature Data Found</div>
           <div className="text-gray-600 mb-4">
-            This estoppel doesn't have signature information yet. Please ensure the estoppel is properly configured.
+          This estoppel does not have signature information yet. Please ensure the estoppel is properly configured.
           </div>
           <button
             onClick={() => router.back()}

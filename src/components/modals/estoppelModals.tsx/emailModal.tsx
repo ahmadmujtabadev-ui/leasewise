@@ -1,6 +1,5 @@
 "use client";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-import { useRouter } from "next/router";
 import React, { useState } from "react";
 
 interface EmailModalProps {
@@ -11,10 +10,9 @@ interface EmailModalProps {
     estoppelId: string;
 }
 
-export default function EmailModal({ isOpen, onClose, onSubmit, loading = false , estoppelId, }: EmailModalProps) {
+export default function EmailModal({ isOpen, onClose, onSubmit, loading = false , }: EmailModalProps) {
     const [email, setEmail] = useState("");
     const [message, setMessage] = useState("");
-    const router = useRouter()
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();

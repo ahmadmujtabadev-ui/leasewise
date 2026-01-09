@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { submitEstoppelAsync } from "@/services/estoppel/asyncthunk";
