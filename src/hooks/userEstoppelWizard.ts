@@ -4,36 +4,29 @@ import { submitEstoppelAsync } from "@/services/estoppel/asyncthunk";
 import { useAppDispatch, useAppSelector } from "./hooks";
 import { EstoppelVariables } from "@/components/dashboard/estoppels/draft/VariablesPanel";
 import { DEFAULT_TEMPLATE } from "@/utils/estoppels/template";
+import { SetupValue } from "@/types/estoppel";
 
 export function useEstoppelWizard() {
     const dispatch = useAppDispatch();
     const router = useRouter();
     const { currentEstoppel, loading } = useAppSelector((s) => s.estoppel);
-
     const [step, setStep] = useState(1);
-
     const [setup, setSetup] = useState({
         base_lease_id: "",
         lease_file: null as File | null,
-
         title: "",
         requested_by: "Landlord" as "Landlord" | "Tenant" | "Lender" | "Other",
-
         requester_name: "",
         requester_email: "",
         requester_title: "",
         requester_company: "",
-
         send_copies_to: "",
         purpose: "",
-
         attachments_note: "",
-
         signer_name: "",
         signer_email: "",
         signer_title: "",
         signer_company: "",
-
         cc_recipients: "",
     });
 
@@ -54,61 +47,50 @@ export function useEstoppelWizard() {
 
         return (
             f ?? {
-                leaseStart: "2024-02-29",
-                leaseEnd: "2027-02-27",
+                leaseStart: "",
+                leaseEnd: "",
                 baseRent: "",
                 paidThrough: "",
                 deposit: "",
                 optionsRemaining: "",
-                defaultsKnown: "none",
+                defaultsKnown: "",
             }
         );
     }, [currentEstoppel]);
 
     const loadingSubmit = loading.submitEstoppel || loading.uploadEstoppel;
 
-    async function handleContinueToDraft() {
+    async function handleContinueToDraft(values: SetupValue) {
+        setSetup(values);
+
         const payload: any = {
-            base_lease_id: setup.base_lease_id || undefined,
-            TitleEstoppel: setup.title,
-            Requested_by: setup.requested_by,
-
-            Name: setup.requester_name,
-            Email: setup.requester_email,
-            Title: setup.requester_title,
-            Company: setup.requester_company,
-
-            SendCopyTo: setup.send_copies_to || undefined,
-            Purpose: setup.purpose,
-
-            Attachments: setup.attachments_note || undefined,
-
-            SignerNamr: setup.signer_name,
-            SignerEmail: setup.signer_email,
-            SignerTitle: setup.signer_title,
-            SignerCompany: setup.signer_company,
-
-            CCRecipients: setup.cc_recipients || undefined,
-            // estoppel_id: 
-
-            lease_file: setup.lease_file || undefined,
-
+            base_lease_id: values.base_lease_id || undefined,
+            TitleEstoppel: values.title,
+            Requested_by: values.requested_by,
+            Name: values.requester_name,
+            Email: values.requester_email,
+            Title: values.requester_title,
+            Company: values.requester_company,
+            SendCopyTo: values.send_copies_to || undefined,
+            Purpose: values.purpose,
+            Attachments: values.attachments_note || undefined,
+            SignerNamr: values.signer_name,
+            SignerEmail: values.signer_email,
+            SignerTitle: values.signer_title,
+            SignerCompany: values.signer_company,
+            CCRecipients: values.cc_recipients || undefined,
+            lease_file: values.lease_file || undefined,
             status: "Draft",
         };
 
-        console.log("paayloaf", payload)
         const res = await dispatch(submitEstoppelAsync(payload));
 
         if (submitEstoppelAsync.fulfilled.match(res)) {
             const estoppelId = res.payload?.id || res.payload?._id;
-
-            if (estoppelId) {                
-                router.push(`/dashboard/pages/estoppel/draft/${estoppelId}`);
-            } else {
-                console.error("❌ No ID returned, cannot proceed");
-            }
+            if (estoppelId) router.push(`/dashboard/pages/estoppel/draft/${estoppelId}`);
+            else console.error("No ID returned, cannot proceed");
         } else {
-            console.error("❌ Failed to create estoppel:", res.error);
+            console.error("Failed to create estoppel:", res.error);
         }
     }
 
@@ -133,15 +115,14 @@ export function useEstoppelWizard() {
         const res = await dispatch(submitEstoppelAsync(payload));
 
         if (submitEstoppelAsync.fulfilled.match(res)) {
-            
+
             router.push(`/dashboard/pages/estoppel/signature/${estoppelId}`);
         } else {
-            console.error("❌ Failed to save draft:", res.error);
+            console.error("Failed to save draft:", res.error);
         }
     }
 
     function handleContinueToFinalize(estoppelId: string) {
-        
         router.push(`/dashboard/pages/estoppel/signature/${estoppelId}`);
     }
 
@@ -160,22 +141,17 @@ export function useEstoppelWizard() {
     return {
         step,
         setStep,
-
         setup,
         setSetup,
-
         variables,
         setVariables,
-
         certificateBody,
         setCertificateBody,
-
         leaseFacts,
-
-        handleContinueToDraft,  
-        handleSaveDraftAndNext,     
-        handleContinueToFinalize,   
-        handleBack,                
+        handleContinueToDraft,
+        handleSaveDraftAndNext,
+        handleContinueToFinalize,
+        handleBack,
         loadingSubmit,
     };
 }

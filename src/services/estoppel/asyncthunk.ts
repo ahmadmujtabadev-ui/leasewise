@@ -12,7 +12,8 @@ import {
   UploadEstoppelResponse,
   UpdateVariablesResponse,
   AddCommentResponse,
-  AddMailResponse
+  AddMailResponse,
+  UpdateDraftResponse
 } from "./endpoint";
 import Toast from "@/components/Toast";
 
@@ -38,6 +39,21 @@ export interface UploadExistingEstoppelPayload {
   file: File;
   [key: string]: any;
 }
+
+export type UpdateDraftByVariablePayload = {
+  estoppelId: string;
+  type: "variable";
+  variable: Record<string, any>; // send ONLY this when type=variable
+};
+
+export type UpdateDraftByCommentPayload = {
+  estoppelId: string;
+  type: "comment";
+  comment: string; // send ONLY this when type=comment
+};
+
+export type UpdateDraftPayload = UpdateDraftByVariablePayload | UpdateDraftByCommentPayload;
+
 
 export interface UpdateVariablesPayload {
   id: string;
@@ -74,8 +90,14 @@ export const getEstoppelsAsync = createAsyncThunk<
     setAuthToken();
     const response: EstoppelListResponse = await estoppelService.getEstoppels();
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to fetch estoppels");
+     if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     const payload: any = response.data;
@@ -103,9 +125,16 @@ export const getEstoppelByIdAsync = createAsyncThunk<
     setAuthToken();
     const response: EstoppelResponse = await estoppelService.getEstoppelById(estoppelId);
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to fetch estoppel");
+  if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
     }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
+    }
+
 
     const data: any = response.data;
     return data?.estoppel ?? data?.data?.estoppel ?? data;
@@ -126,8 +155,14 @@ export const deleteEstoppelAsync = createAsyncThunk<
     setAuthToken();
     const response: DeleteEstoppelResponse = await estoppelService.deleteEstoppel(estoppelId);
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to delete estoppel");
+    if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     return { id: estoppelId };
@@ -174,8 +209,14 @@ export const submitEstoppelAsync = createAsyncThunk<
       headers: { "Content-Type": "multipart/form-data" },
     });
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to submit estoppel");
+    if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     const data: any = response.data;
@@ -218,8 +259,14 @@ export const uploadEstoppelAsync = createAsyncThunk<
       headers: { "Content-Type": "multipart/form-data" },
     });
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to upload estoppel");
+    if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     const data: any = response.data;
@@ -262,8 +309,14 @@ export const uploadExistingEstoppelAsync = createAsyncThunk<
       headers: { "Content-Type": "multipart/form-data" },
     });
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to upload existing estoppel");
+    if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     const data: any = response.data;
@@ -357,8 +410,14 @@ export const updateVariablesAsync = createAsyncThunk<
       { headers: { "Content-Type": "multipart/form-data" } }
     );
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to update variables");
+  if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     const data: any = response.data;
@@ -388,8 +447,14 @@ export const addCommentAsync = createAsyncThunk<
       { headers: { "Content-Type": "multipart/form-data" } }
     );
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to add comment");
+     if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     return response.data;
@@ -426,8 +491,14 @@ export const addSignAsync = createAsyncThunk<
       { headers: { "Content-Type": "multipart/form-data" } }
     );
 
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to add signature");
+     if (response?.status === 200) {
+      Toast.fire({ icon: "success", title: response.message });
+    }
+
+
+    if (response?.status === 400) {
+      Toast.fire({ icon: "error", title: response.message });
+
     }
 
     return response.data;
@@ -459,16 +530,14 @@ export const addMailAsync = createAsyncThunk<
       { headers: { "Content-Type": "multipart/form-data" } }
     );
 
-    if (response?.status === 200) {
+     if (response?.status === 200) {
       Toast.fire({ icon: "success", title: response.message });
     }
-
 
     if (response?.status === 400) {
       Toast.fire({ icon: "error", title: response.message });
 
     }
-
     return response.data;
   } catch (error: any) {
     return rejectWithValue(
@@ -476,3 +545,39 @@ export const addMailAsync = createAsyncThunk<
     );
   }
 });
+
+export const updateDraftAsync = createAsyncThunk<any, UpdateDraftPayload, { rejectValue: string }>(
+  "estoppel/updateDraft",
+  async (payload, { rejectWithValue }) => {
+    try {
+      setAuthToken();
+
+      const formData = new FormData();
+      formData.append("type", payload.type);
+
+      if (payload.type === "variable") {
+        formData.append("variable", JSON.stringify(payload.variable));
+      } else {
+        formData.append("comment", payload.comment);
+      }
+
+      const response: UpdateDraftResponse = await estoppelService.updateDraft(
+        payload.estoppelId,
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+
+      if (response?.status === 200) {
+        Toast.fire({ icon: "success", title: response.message || "Certificate regenerated" });
+      } else if (response?.status === 400) {
+        Toast.fire({ icon: "error", title: response.message || "Bad request" });
+      }
+
+      return response?.data?.estoppel ?? response?.data;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.response?.data?.message || error?.message || "Failed to regenerate certificate"
+      );
+    }
+  }
+);

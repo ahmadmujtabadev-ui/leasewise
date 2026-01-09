@@ -38,12 +38,6 @@ export default function NewEstoppelWizard() {
             leaseLoading={leaseLoading}
           />
         )}
-
-        {/* Example:
-        {currentStep === 2 && <DraftStep ... />}
-        {currentStep === 3 && <FinalizeStep ... />}
-        {currentStep === 4 && <DoneStep ... />}
-        */}
       </div>
     </DashboardLayout>
   );

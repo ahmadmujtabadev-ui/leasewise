@@ -11,7 +11,8 @@ import {
     updateVariablesAsync,
     addCommentAsync,
     addSignAsync,
-    addMailAsync
+    addMailAsync,
+    updateDraftAsync
 } from "@/services/estoppel/asyncthunk";
 import { Estoppel } from "@/services/estoppel/endpoint";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
@@ -28,6 +29,7 @@ interface LoadingState {
     addComment: boolean;
     addSign: boolean;
     addMail: boolean; // NEW
+    updateDraft: boolean;
 }
 
 interface ErrorState {
@@ -42,6 +44,7 @@ interface ErrorState {
     addComment: string | null;
     addSign: string | null;
     addMail: string | null; // NEW
+    updateDraft: string | null;
 }
 
 interface EstoppelState {
@@ -75,6 +78,7 @@ const initialState: EstoppelState = {
         addComment: false,
         addSign: false,
         addMail: false, // NEW
+        updateDraft: false,
     },
 
     error: {
@@ -89,6 +93,7 @@ const initialState: EstoppelState = {
         addComment: null,
         addSign: null,
         addMail: null, // NEW
+        updateDraft: null,
     },
 
     download: {
@@ -313,12 +318,36 @@ const estoppelSlice = createSlice({
             })
             .addCase(addMailAsync.fulfilled, (state) => {
                 state.loading.addMail = false;
-                
+
             })
             .addCase(addMailAsync.rejected, (state, action) => {
                 state.loading.addMail = false;
                 state.error.addMail = action.payload || "Failed to send email";
-            });
+            })
+            // --------------------
+            // UPDATE DRAFT (REGENERATE CERTIFICATE)
+            // --------------------
+            .addCase(updateDraftAsync.pending, (state) => {
+                state.loading.updateDraft = true;
+                state.error.updateDraft = null;
+            })
+            .addCase(updateDraftAsync.fulfilled, (state, action) => {
+                state.loading.updateDraft = false;
+
+                // update current estoppel so DraftPage useEffect rebuilds certificateBody
+                state.currentEstoppel = action.payload;
+
+                const updatedId = (action.payload as any)?.id ?? (action.payload as any)?._id;
+                if (updatedId) {
+                    const index = state.estoppels.findIndex((e: any) => (e?.id ?? e?._id) === updatedId);
+                    if (index !== -1) state.estoppels[index] = action.payload;
+                }
+            })
+            .addCase(updateDraftAsync.rejected, (state, action) => {
+                state.loading.updateDraft = false;
+                state.error.updateDraft = action.payload || "Failed to regenerate certificate";
+            })
+
     },
 });
 

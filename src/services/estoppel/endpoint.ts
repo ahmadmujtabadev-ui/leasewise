@@ -154,6 +154,13 @@ export interface AddCommentResponse {
   message?: string;
 }
 
+export interface UpdateDraftResponse {
+  success: boolean;
+  status?: number;
+  data?: any;
+  message?: string;
+}
+
 class EstoppelService extends HttpService {
   private readonly prefix = "estoppels";
 
@@ -188,6 +195,10 @@ class EstoppelService extends HttpService {
   // NEW: Email endpoint
   addMail = (estoppelId: string, formData: FormData, options = {}): Promise<AddMailResponse> =>
     this.post(`/${this.prefix}/add_mail/${encodeURIComponent(estoppelId)}`, formData, options);
+ // Inside EstoppelService class
+updateDraft = (estoppelId: string, formData: FormData, options = {}): Promise<UpdateDraftResponse> =>
+  this.post(`/${this.prefix}/updateDraft/${encodeURIComponent(estoppelId)}`, formData, options);
+
 }
 
 export const estoppelService = new EstoppelService();

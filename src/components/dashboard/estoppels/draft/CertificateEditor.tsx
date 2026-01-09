@@ -23,14 +23,6 @@ const CertificateEditor: React.FC<CertificateEditorProps> = ({ value, onChange }
     <div className="border  border-gray-200  rounded-lg p-4 bg-white shadow-sm">
             <div className="flex items-center justify-between mb-3">
                 <div className="text-sm font-semibold">Certificate body</div>
-                <div className="flex gap-2">
-                    <button className="px-3 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-50">
-                        Insert Template
-                    </button>
-                    <button className="px-3 py-1.5 text-xs border border-gray-300 rounded hover:bg-gray-50">
-                        Comment
-                    </button>
-                </div>
             </div>
             <textarea
                 className="w-full min-h-[350px] rounded-md border border-gray-300 px-3 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
