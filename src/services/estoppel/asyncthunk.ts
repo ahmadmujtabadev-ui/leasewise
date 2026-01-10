@@ -466,48 +466,54 @@ export const addCommentAsync = createAsyncThunk<
 });
 
 // ADD SIGN
-export const addSignAsync = createAsyncThunk<
-  any,
-  any,
-  { rejectValue: string }
->("estoppel/addSign", async ({ estoppelId, signType, signText, signImg }, { rejectWithValue }) => {
-  try {
-    setAuthToken();
+// ADD SIGN
+export const addSignAsync = createAsyncThunk<any, any, { rejectValue: string }>(
+  "estoppel/addSign",
+  async ({ estoppelId, signType, signText, signImg }, { rejectWithValue }) => {
+    try {
+      setAuthToken();
 
-    const formData = new FormData();
-    formData.append("signType", signType);
+      const normalizedType = String(signType ?? "").toLowerCase(); 
+      // normalizedType will be "text" | "image" | "img" etc.
 
-    if (signType === "text" && signText) {
-      formData.append("signText", signText);
+      const formData = new FormData();
+
+      // Keep what backend expects. If backend expects "IMG", send "IMG".
+      // If backend accepts "image", keep it. (Most likely it accepts "image".)
+      formData.append("signType", normalizedType);
+
+      if (normalizedType === "text" && signText) {
+        formData.append("signText", String(signText));
+      }
+
+      // draw returns signType "image" in your code
+      if ((normalizedType === "image" || normalizedType === "img") && signImg instanceof File) {
+        formData.append("signImg", signImg, signImg.name || "signature.png");
+      }
+
+      // (Optional debug) check keys quickly
+      // for (const [k, v] of formData.entries()) console.log(k, v);
+
+      const response: any = await estoppelService.addSign(estoppelId, formData, {
+        // axios will set boundary; you can omit this header but it's fine
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      if (response?.status === 200) {
+        Toast.fire({ icon: "success", title: response.message });
+      } else if (response?.status === 400) {
+        Toast.fire({ icon: "error", title: response.message });
+      }
+
+      return response.data;
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.response?.data?.message || error?.message || "Failed to add signature"
+      );
     }
-
-    if (signType === "IMG" && signImg) {
-      formData.append("signImg", signImg);
-    }
-
-    const response: any = await estoppelService.addSign(
-      estoppelId,
-      formData,
-      { headers: { "Content-Type": "multipart/form-data" } }
-    );
-
-     if (response?.status === 200) {
-      Toast.fire({ icon: "success", title: response.message });
-    }
-
-
-    if (response?.status === 400) {
-      Toast.fire({ icon: "error", title: response.message });
-
-    }
-
-    return response.data;
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message || error?.message || "Failed to add signature"
-    );
   }
-});
+);
+
 
 export const addMailAsync = createAsyncThunk<
   any,

@@ -99,6 +99,7 @@ export default function SetupStep({
   const { uploadedEstoppelData, loading: estoppelLoading } = useSelector((state: RootState) => state.estoppel);
 
   const [leaseContext, setLeaseContext] = useState<LeaseContext | null>(null);
+  console.log(leaseContext)
 
   const formik = useFormik<SetupValue>({
     validateOnMount: true,
@@ -378,28 +379,6 @@ export default function SetupStep({
             iconVariant="file"
           />
 
-          {leaseContext ? (
-            <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="text-sm font-semibold text-gray-800">Lease Summary (from Certificate)</h3>
-                {leaseContext.estoppel_id ? (
-                  <span className="text-xs text-gray-500">ID: {leaseContext.estoppel_id}</span>
-                ) : null}
-              </div>
-
-              <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                <div><span className="font-medium text-gray-700">Tenant:</span> <span className="text-gray-700">{leaseContext.tenant ?? "—"}</span></div>
-                <div><span className="font-medium text-gray-700">Landlord:</span> <span className="text-gray-700">{leaseContext.landlord ?? "—"}</span></div>
-                <div className="md:col-span-2"><span className="font-medium text-gray-700">Premises:</span> <span className="text-gray-700">{leaseContext.premises ?? "—"}</span></div>
-                <div><span className="font-medium text-gray-700">Commencement:</span> <span className="text-gray-700">{leaseContext.commencement_date ?? "—"}</span></div>
-                <div><span className="font-medium text-gray-700">Expiration:</span> <span className="text-gray-700">{leaseContext.expiration_date ?? "—"}</span></div>
-                <div><span className="font-medium text-gray-700">Monthly Base Rent:</span> <span className="text-gray-700">{leaseContext.monthly_base_rent ?? "—"}</span></div>
-                <div><span className="font-medium text-gray-700">Security Deposit:</span> <span className="text-gray-700">{leaseContext.security_deposit ?? "—"}</span></div>
-                <div className="md:col-span-2"><span className="font-medium text-gray-700">Next Rent Payment:</span> <span className="text-gray-700">{leaseContext.next_rent_payment ?? "—"}</span></div>
-              </div>
-            </div>
-          ) : null}
-
           {/* Title */}
           <div className="space-y-2">
             <label className={labelCls}>Title</label>
@@ -426,8 +405,7 @@ export default function SetupStep({
             >
               <option value="Landlord">Landlord</option>
               <option value="Tenant">Tenant</option>
-              <option value="Lender">Lender</option>
-              <option value="Other">Other</option>
+        
             </select>
             {formik.touched.requested_by && formik.errors.requested_by && (
               <div className={errorCls}>{String(formik.errors.requested_by)}</div>
@@ -467,7 +445,7 @@ export default function SetupStep({
               value={formik.values.send_copies_to}
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
-              placeholder="name@example.com, other@example.com"
+              placeholder="name@example.com"
             />
             {formik.touched.send_copies_to && formik.errors.send_copies_to && (
               <div className={errorCls}>{String(formik.errors.send_copies_to)}</div>

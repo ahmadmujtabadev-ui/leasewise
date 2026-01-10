@@ -15,6 +15,7 @@ export default function EstoppelStatusBadge({
   onClick,
   disabled = false 
 }: Props) {
+  console.log("status", status)
   const router = useRouter();
   const config = getStatusConfig(status);
 
@@ -47,7 +48,7 @@ export default function EstoppelStatusBadge({
       ].join(" ")}
       title={disabled ? "" : `Click to open ${config.label} page`}
     >
-      {config.label}
+      {status}
     </button>
   );
 }

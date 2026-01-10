@@ -12,7 +12,6 @@ import {
 
 import LeaseFactsPanel from "@/components/dashboard/estoppels/draft/LeaseFactsPanel";
 import VariablesPanel from "@/components/dashboard/estoppels/draft/VariablesPanel";
-import CertificateEditor from "@/components/dashboard/estoppels/draft/CertificateEditor";
 import CertificatePreview from "@/components/dashboard/estoppels/draft/CertificatePreview";
 import CommentSection from "@/components/dashboard/estoppels/draft/commentSection";
 
@@ -102,12 +101,7 @@ ${details.security_deposit || "Not Disclosed"}
 
 8. OFFSETS, DEFENSES, CLAIMS
 ${details.offsets_defenses_claims || "Not Disclosed"}
-
-Options Remaining: {{optionsRemaining}}
-Paid Through: {{paidThrough}}
-Exceptions: {{exceptionsText}}
-Landlord Notice Address: {{landlordNotices}}
-Tenant Notice Address: {{tenantNotices}}`;
+`;
 
         setCertificateBody(body);
     }, [currentEstoppel]);
@@ -158,14 +152,12 @@ Tenant Notice Address: {{tenantNotices}}`;
 
         try {
             await dispatch(addCommentAsync({ estoppelId, text })).unwrap();
-            // Optional: keep comments fresh
             await dispatch(getEstoppelByIdAsync(estoppelId));
         } catch (err) {
             Toast.fire({ icon: "warning", title: extractErrorMessage(err) });
         }
     };
 
-    // ✅ Generate button below Preview (VARIABLES) + refetch latest details
     const handleGenerateFromVariables = async () => {
         if (!estoppelId) return;
 
@@ -180,7 +172,6 @@ Tenant Notice Address: {{tenantNotices}}`;
                 })
             ).unwrap();
 
-            // ✅ fetch latest details/certificate
             await dispatch(getEstoppelByIdAsync(estoppelId));
         } catch (err) {
             Toast.fire({ icon: "warning", title: extractErrorMessage(err) });
@@ -259,19 +250,16 @@ Tenant Notice Address: {{tenantNotices}}`;
                         </div>
 
                         <div className="col-span-12 lg:col-span-9 space-y-4">
-                            <CertificateEditor value={certificateBody} onChange={setCertificateBody} />
+                            <CertificatePreview facts={leaseFacts} body={certificateBody} />
 
-                            <CertificatePreview facts={leaseFacts} variables={variables} body={certificateBody} />
-
-                            {/* ✅ Generate below Preview */}
                             <div className="flex items-center justify-end gap-3">
                                 <button
                                     type="button"
                                     onClick={handleGenerateFromVariables}
                                     disabled={loading.updateDraft}
-                                    className="h-10 rounded-md bg-emerald-600 text-white text-sm font-medium px-5 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                                    className="h-10 rounded-md bg-blue-600 text-white text-sm font-medium px-5 hover:bg-emerald-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                                 >
-                                    {loading.updateDraft ? <LoadingOverlay visible /> : "Generate Preview (Variables)"}
+                                    {loading.updateDraft ? <LoadingOverlay visible /> : "Update Variables In Certificate Body"}
                                 </button>
                             </div>
 
@@ -283,7 +271,6 @@ Tenant Notice Address: {{tenantNotices}}`;
                                     await dispatch(getEstoppelByIdAsync(estoppelId)).unwrap();
                                 }}
                             />
-
 
                             <div className="flex items-center justify-end gap-3 pt-4">
                                 <button

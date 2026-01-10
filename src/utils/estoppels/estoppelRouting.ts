@@ -23,6 +23,12 @@ export const STATUS_CONFIG: Record<string, StatusConfig> = {
     color: "bg-yellow-100 text-yellow-800 border-yellow-200",
     route: (id) => `/dashboard/pages/estoppel/draft/${id}`,
   },
+   signature: {
+    label: "Signature",
+    color: "bg-green-100 text-green-800 border-red-200",
+    route: (id) => `/dashboard/pages/estoppel/signature/${id}`,
+  },
+  
   review: {
     label: "In Review",
     color: "bg-green-100 text-green-800 border-green-200",
@@ -31,14 +37,14 @@ export const STATUS_CONFIG: Record<string, StatusConfig> = {
   finalize: {
     label: "Finalize",
     color: "bg-indigo-100 text-indigo-800 border-indigo-200",
-    route: (id) => `/dashboard/pages/estoppel/${id}/finalize`,
+    route: (id) => `/dashboard/pages/estoppel/execute/${id}`,
   },
 };
 
 
 export function getStatusConfig(status?: string): StatusConfig {
   const normalized = (status || "draft").toLowerCase().trim();
-  
+    if (normalized.includes("signature")) return STATUS_CONFIG.signature;
   if (normalized.includes("initial")) return STATUS_CONFIG.initial;
   if (normalized.includes("setup")) return STATUS_CONFIG.setup;
   if (normalized.includes("review")) return STATUS_CONFIG.review;

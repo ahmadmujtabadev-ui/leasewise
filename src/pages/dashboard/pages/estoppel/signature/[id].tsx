@@ -6,13 +6,13 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getEstoppelByIdAsync, addSignAsync } from "@/services/estoppel/asyncthunk";
-import { SignatureModal } from "@/components/modals/leaseModals.tsx/signatureModel";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
 import { DashboardLayout } from "@/components/layouts";
 import EstoppelStepper from "@/components/dashboard/estoppels/wizard/EstoppelStepper";
 import { useEstoppelStepFromRoute } from "@/hooks/useEstoppalRoute";
+import { SignatureModal } from "@/components/modals/leaseModals.tsx/signatureModel";
 
 interface SignatureSigner {
   id: string;
@@ -172,6 +172,13 @@ export default function EstoppelSignaturePage() {
 
     if (!selectedSigner || !estoppelId) return;
 
+    console.log("sign payload", {
+      sign_type: signatureDataPayload.sign_type,
+      sign_text: signatureDataPayload.sign_text,
+      signature_img: signatureDataPayload.signature_img,
+      isFile: signatureDataPayload.signature_img instanceof File,
+    });
+
     try {
       await dispatch(
         addSignAsync({
@@ -280,7 +287,7 @@ export default function EstoppelSignaturePage() {
           <div className="text-gray-600 text-5xl mb-4">📝</div>
           <div className="text-xl font-semibold text-gray-900 mb-2">No Signature Data Found</div>
           <div className="text-gray-600 mb-4">
-          This estoppel does not have signature information yet. Please ensure the estoppel is properly configured.
+            This estoppel does not have signature information yet. Please ensure the estoppel is properly configured.
           </div>
           <button
             onClick={() => router.back()}

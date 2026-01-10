@@ -136,6 +136,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   // ✅ NEW: legal notice served question
   const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeAnswer>("");
   const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
+  console.log(legalNoticeError, setLegalNoticeError, setLegalNoticeServed)
 
   const [formData, setFormData] = useState<Step1FormData>({
     title: "",
@@ -307,30 +308,27 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     );
   }, []);
 
-  // ✅ NEW: legal notice answer handler (two checkboxes behaving like radio)
-  const handleLegalNoticeChange = useCallback(
-    (answer: LegalNoticeAnswer) => {
-      setLegalNoticeServed(answer);
-      setLegalNoticeError(null);
-    },
-    []
-  );
+  // const handleLegalNoticeChange = useCallback(
+  //   (answer: LegalNoticeAnswer) => {
+  //     setLegalNoticeServed(answer);
+  //     setLegalNoticeError(null);
+  //   },
+  //   []
+  // );
 
   const handleSubmit = useCallback(async () => {
     setLeaseSourceError(null);
     setLegalNoticeError(null);
 
-    // ✅ must answer Yes/No first
-    if (!legalNoticeServed) {
-      setLegalNoticeError("Please select Yes or No to continue.");
-      return;
-    }
+    // if (!legalNoticeServed) {
+    //   setLegalNoticeError("Please select Yes or No to continue.");
+    //   return;
+    // }
 
-    // ✅ if NO: show message (already visible) and redirect to Legal Notice page
-    if (legalNoticeServed === "no") {
-      router.push("/dashboard/pages/legalNotice");
-      return;
-    }
+    // if (legalNoticeServed === "no") {
+    //   router.push("/dashboard/pages/legalNotice");
+    //   return;
+    // }
 
     if (
       !formData.title ||
@@ -425,8 +423,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
         <p className="text-sm text-gray-600 mb-6">
           Upload lease documents and verify eligibility for eviction
         </p>
-
-        {/* ✅ NEW: Legal Notice Served */}
+{/* 
         <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -461,7 +458,6 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
             </label>
           </div>
 
-          {/* If NO -> show guidance + redirect hint */}
           {legalNoticeServed === "no" && (
             <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
               <div className="text-sm font-medium text-amber-900">
@@ -484,9 +480,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
           {legalNoticeError && (
             <div className="mt-3 text-sm text-red-600">{legalNoticeError}</div>
           )}
-        </div>
+        </div> */}
 
-        {/* rest of your existing form stays same */}
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div>

@@ -21,7 +21,7 @@ interface LeaseFactsPanelProps {
     onUpdate?: () => void;
 }
 
-const LeaseFactsPanel: React.FC<LeaseFactsPanelProps> = ({ facts, onUpdate }) => {
+const LeaseFactsPanel: React.FC<LeaseFactsPanelProps> = ({ facts }) => {
     const rows = [
         { label: "Lease Start", value: facts?.commencement_date ?? "—" },
         { label: "Lease End", value: facts?.expiration_date ?? "—" },
@@ -45,12 +45,12 @@ const LeaseFactsPanel: React.FC<LeaseFactsPanelProps> = ({ facts, onUpdate }) =>
                     </div>
                 ))}
             </div>
-            <button
+            {/* <button
                 onClick={onUpdate}
                 className="w-full mt-4 h-9 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 transition-colors"
             >
                 Update
-            </button>
+            </button> */}
         </div>
     );
 };

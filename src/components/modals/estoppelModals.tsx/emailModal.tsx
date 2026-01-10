@@ -87,24 +87,6 @@ export default function EmailModal({ isOpen, onClose, onSubmit, loading = false 
                             />
                         </div>
 
-                        {/* Message Input */}
-                        <div>
-                            <label
-                                htmlFor="message"
-                                className="block text-sm font-medium text-gray-700 mb-2"
-                            >
-                                Message (Optional)
-                            </label>
-                            <textarea
-                                id="message"
-                                value={message}
-                                onChange={(e) => setMessage(e.target.value)}
-                                placeholder="Add an optional message..."
-                                rows={5}
-                                disabled={loading}
-                                className="w-full px-4 py-2.5 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all resize-none disabled:bg-gray-100 disabled:cursor-not-allowed"
-                            />
-                        </div>
                     </div>
 
                     {/* Submit Button */}

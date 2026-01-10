@@ -159,16 +159,16 @@ export default function CommentSection({
                         disabled={!!adding || !comment.trim()}
                         className="h-9 px-6 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                     >
-                        {adding ? <LoadingOverlay visible /> : "Add Comment"}
+                        {adding ? <LoadingOverlay visible /> : "Save Comment"}
                     </button>
 
                     <button
                         type="button"
                         onClick={handleGenerateFromComment}
                         disabled={isGenerating || (!comment.trim() && !latestCommentText)}
-                        className="h-9 rounded-md bg-violet-600 text-white text-sm font-medium px-5 hover:bg-violet-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                        className="h-9 rounded-md bg-blue-600 text-white text-sm font-medium px-5 hover:bg-violet-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                     >
-                        {isGenerating ? <LoadingOverlay visible /> : "Generate Preview (Comment)"}
+                        {isGenerating ? <LoadingOverlay visible /> : "Add Comments In Certificate Body"}
                     </button>
                 </div>
 
