@@ -1,7 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 import React, { useEffect, useRef, useState } from "react";
-import { Eye, FileDown, MoreVertical } from "lucide-react";
+import { Eye, FileDown } from "lucide-react";
 import { useRouter } from "next/router";
 import { formatDate } from "@/utils/dateFormatter";
 import { LoadingOverlay } from "../../loaders/overlayloader";
@@ -16,30 +15,26 @@ import Config from "@/config/index";
 import { DeleteLoiModal } from "../../modals/LOIModals.tsx/loiDeleteModel";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { deleteLOIAsync } from "@/services/loi/asyncThunk";
+import ViewIcon from '@/icons/view.svg';
+import DownloadIcon from '@/icons/download.svg';
 import DeleteIcon from '@/icons/delete.svg';
-import SignIcon from '@/icons/sign.svg';
-import DownloadIcon from '@/icons/download.svg'
-import ViewIcon from '@/icons/view.svg'
 import { RootState } from "@/redux/store";
+import { useRowActionMenu } from "../loi/shared/RowActionMenu";
+import { MenuAction, RowActionButton, RowActionMenu } from "../loi/shared/RowSection";
 
 type UserRole = "tenant" | "landlord";
-
 type ClauseBlock = { status?: string };
 
 export type LoiItem = {
   id?: string;
   _id?: string;
-
   title?: string;
   property_address_S1?: string;
   status?: string;
   updated_at?: string;
-
   relatedUser?: UserRole;
-
   Clauses?: unknown;
   clauses?: Record<string, ClauseBlock> | string | null | undefined;
-
   Clauses_id?: string;
   clauses_id?: string;
 };
@@ -103,7 +98,6 @@ const deriveStatusFromClauses = (row: LoiItem) => {
   return "pending";
 };
 
-
 const getStatusPill = (status?: string) => {
   const s = norm(status);
   const base = "inline-flex px-2 py-1 text-xs font-medium rounded-full";
@@ -124,125 +118,17 @@ const truncateWords = (text: string | undefined, limit: number) => {
   return words.length > limit ? words.slice(0, limit).join(" ") + "..." : text;
 };
 
-const RowActionMenu: React.FC<{
-  open: boolean;
-  x: number;
-  y: number;
-  onClose: () => void;
-  onView: () => void;
-  onDownload: () => void;
-  onSendForSign: () => void;
-  onDelete: () => void;
-}> = ({ open, x, y, onClose, onView, onDownload, onSendForSign, onDelete }) => {
-  const menuRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) onClose();
-    };
-    const onEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("mousedown", onDocClick);
-    window.addEventListener("keydown", onEsc);
-    window.addEventListener("scroll", onClose, { passive: true });
-    window.addEventListener("resize", onClose);
-    return () => {
-      window.removeEventListener("mousedown", onDocClick);
-      window.removeEventListener("keydown", onEsc);
-      window.removeEventListener("scroll", onClose);
-      window.removeEventListener("resize", onClose);
-    };
-  }, [open, onClose]);
-
-  if (!open) return null;
-
-  return (
-    <div
-      ref={menuRef}
-      style={{ position: "fixed", top: y + 8, left: x - 8, zIndex: 50 }}
-      className="w-[150px] rounded-xl border border-slate-200 bg-white shadow-lg overflow-hidden"
-      role="menu"
-      aria-label="Actions"
-    >
-      <div
-        role="menu"
-        className="
-    w-[176px] rounded-[6px] border border-slate-200 bg-white
-    shadow-[0_6px_18px_rgba(15,23,42,0.08)]
-    antialiased
-  "
-      >
-        <div className="px-[10px] py-[6px] text-[11px] font-semibold text-slate-500">
-          Actions
-        </div>
-
-        <button
-          role="menuitem"
-          className="flex w-full items-center gap-[10px] px-[10px] py-[6px]
-               text-[13px] leading-[18px] text-slate-800 hover:bg-slate-50"
-          onClick={() => { onView(); onClose(); }}
-        >
-          <ViewIcon className="w-[14px] h-[14px]" />
-          View
-        </button>
-
-        <div className="mx-[6px] h-px bg-slate-100" />
-
-        <button
-          role="menuitem"
-          className="flex w-full items-center gap-[10px] px-[10px] py-[6px]
-               text-[13px] leading-[18px] text-slate-800 hover:bg-slate-50"
-          onClick={() => { onDownload(); onClose(); }}
-        >
-          <DownloadIcon className="w-[14px] h-[14px]" />
-          Download
-        </button>
-
-        <div className="mx-[6px] h-px bg-slate-100" />
-
-        <button
-          role="menuitem"
-          className="flex w-full items-center gap-[10px] px-[10px] py-[6px]
-               text-[13px] leading-[18px] text-slate-800 hover:bg-slate-50"
-          onClick={() => { onSendForSign(); onClose(); }}
-        >
-          <SignIcon className="w-[14px] h-[14px]" />
-          Send for Sign
-        </button>
-
-        <div className="mx-[6px] h-px bg-slate-100" />
-
-        <button
-          role="menuitem"
-          className="flex w-full items-center gap-[10px] px-[10px] py-[6px]
-               text-[13px] leading-[18px] text-rose-600 hover:bg-rose-50"
-          onClick={() => { onDelete(); onClose(); }}
-        >
-          <DeleteIcon className="w-[14px] h-[14px]" />
-          Delete
-        </button>
-
-      </div>
-
-    </div>
-  );
-};
-
 export const LOITable: React.FC<LOITableProps> = ({
   lois,
   isLoading,
-  // onViewAll,
-  // onAddNew,
+  onViewAll,
 }) => {
-
   const router = useRouter();
-  const dispatch = useAppDispatch()
+  const dispatch = useAppDispatch();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
-  const [menuState, setMenuState] = useState<{ id: string | null; x: number; y: number }>({
-    id: null, x: 0, y: 0
-  });
-  const [deleteModal, setDeleteModal] = React.useState<{ open: boolean; id: string | null }>({
+  const { menuState, toggleMenu, closeMenu } = useRowActionMenu();
+  const [deleteModal, setDeleteModal] = useState<{ open: boolean; id: string | null }>({
     open: false,
     id: null,
   });
@@ -257,40 +143,6 @@ export const LOITable: React.FC<LOITableProps> = ({
     };
   }, []);
 
-  const normalizeClauses = (row: LoiItem) => {
-    const id = row._id ?? row.id ?? "";
-
-    const clausesId = String(row.Clauses_id ?? row.clauses_id ?? "").trim();
-
-    let raw = (row.Clauses ?? row.clauses) as unknown;
-    if (typeof raw === "string") {
-      try { raw = JSON.parse(raw); } catch { /* leave as string */ }
-    }
-
-    const isObj = raw && typeof raw === "object" && !Array.isArray(raw);
-    const obj = isObj ? (raw as Record<string, any>) : null;
-
-    const hasObjContent =
-      !!obj && Object.keys(obj).length > 0 &&
-      Object.values(obj).some(v => {
-        if (v == null) return false;
-        if (typeof v === "string") return v.trim().length > 0;
-        if (Array.isArray(v)) return v.length > 0;
-        if (typeof v === "object") return Object.keys(v).length > 0;
-        return true;
-      });
-
-    const hasClauses = clausesId.length > 0 || hasObjContent;
-
-    return {
-      id,
-      hasClauses,
-      clausesId,
-      objKeys: obj ? Object.keys(obj) : [],
-      rawType: typeof (row.Clauses ?? row.clauses)
-    };
-  };
-
   const routeFor = (id: string, userRole: string | undefined, relatedUser?: UserRole) => {
     const me = userRole ?? "tenant";
     const other = (relatedUser ?? "tenant") as UserRole;
@@ -298,11 +150,9 @@ export const LOITable: React.FC<LOITableProps> = ({
     if (me === "tenant" && other === "tenant") {
       return `/dashboard/pages/loi/view/${id}`;
     }
-
     if (me === "landlord" && other === "tenant") {
       return `/landlordDashboard/view/${id}`;
     }
-
     if (me === "landlord" && other === "landlord") {
       return `/dashboard/pages/loi/view/${id}`;
     }
@@ -310,28 +160,12 @@ export const LOITable: React.FC<LOITableProps> = ({
   };
 
   const view = (row: LoiItem) => {
-    const n = normalizeClauses(row);
-    if (!n.id) return;
+    const id = row._id ?? row.id;
+    if (!id) return;
 
     const related = (row.relatedUser ?? "").toLowerCase() as UserRole | undefined;
-    const url = routeFor(n.id, loggedInUser?.role, related);
-
-    console.log("[LOI route debug]", {
-      id: n.id,
-      userRole: loggedInUser?.role,
-      relatedUser: related,
-      resolved: url,
-    });
-
+    const url = routeFor(id, loggedInUser?.role, related);
     router.push(url);
-  };
-
-  type DownloadTemplateDataResponse = {
-    success: boolean;
-    message?: string;
-    data?: {
-      temp?: boolean;
-    };
   };
 
   const handleDownload = async (row: Letter) => {
@@ -351,7 +185,7 @@ export const LOITable: React.FC<LOITableProps> = ({
 
       const payload = sanitizeLoiPayload(row);
 
-      const resp = await axios.post<DownloadTemplateDataResponse>(
+      const resp = await axios.post(
         `${Config.API_ENDPOINT}/dashboard/download_template_data`,
         { ...payload, doc_id: rowId },
         {
@@ -362,13 +196,12 @@ export const LOITable: React.FC<LOITableProps> = ({
         }
       );
 
-      const body = resp.data; // strongly typed ✅
+      const body = resp.data;
 
       if (body.success === false) throw new Error(body.message || "Failed to fetch LOI");
       if (body.message) Toast.fire({ icon: "success", title: body.message });
 
       const data: LoiServerData = normalizeLoiResponse(body as any);
-
       const isTemp = !!body.data?.temp;
       await exportLoiToDocx(data, undefined, isTemp);
 
@@ -395,24 +228,43 @@ export const LOITable: React.FC<LOITableProps> = ({
     }
   };
 
+  const getRowActions = (row: LoiItem): MenuAction[] => {
+    const rowId = row._id || row.id;
+
+    return [
+      {
+        label: "View",
+        icon: ViewIcon,
+        onClick: () => view(row),
+        show: !!rowId
+      },
+      {
+        label: "Download",
+        icon: DownloadIcon,
+        onClick: () => handleDownload(row as Letter),
+        show: !!rowId
+      },
+      {
+        label: "Delete",
+        icon: DeleteIcon,
+        onClick: () => {
+          if (rowId) setDeleteModal({ open: true, id: rowId });
+        },
+        variant: 'danger',
+        show: !!rowId
+      }
+    ];
+  };
+
   const showLoading = isLoading || lois == null;
 
   return (
-
     <div className="bg-white rounded-xl border border-[#E5E7EB]">
       <div className="px-6 py-5 border-gray-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-gray-900">My LOIs</h2>
         </div>
-        {/* <div className="flex items-center gap-2">
-          {onAddNew && (
-            <button
-              onClick={onAddNew}
-              className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md border border-gray-300 shadow-sm bg-white hover:bg-gray-50 transition"
-            >
-              + New LOI
-            </button>
-          )}
+        <div className="flex items-center gap-2">
           {onViewAll && (
             <button
               onClick={onViewAll}
@@ -421,7 +273,7 @@ export const LOITable: React.FC<LOITableProps> = ({
               View All
             </button>
           )}
-        </div> */}
+        </div>
       </div>
 
       {(isLoading || downloadingId) && <LoadingOverlay visible />}
@@ -442,7 +294,7 @@ export const LOITable: React.FC<LOITableProps> = ({
                   Status
                 </th>
                 <th className="py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
-                  upload By
+                  Upload By
                 </th>
                 <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
                   Last Updated
@@ -472,7 +324,6 @@ export const LOITable: React.FC<LOITableProps> = ({
                     <td className="px-0 py-2">
                       <div className="h-4 bg-gray-100 rounded animate-pulse" />
                     </td>
-
                     <td className="px-4 py-4">
                       <div className="h-8 w-24 bg-gray-100 rounded animate-pulse" />
                     </td>
@@ -481,7 +332,7 @@ export const LOITable: React.FC<LOITableProps> = ({
 
               {!showLoading && Array.isArray(lois) && lois.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="text-center text-sm text-gray-500 py-6">
+                  <td colSpan={6} className="text-center text-sm text-gray-500 py-6">
                     No records found
                   </td>
                 </tr>
@@ -511,37 +362,19 @@ export const LOITable: React.FC<LOITableProps> = ({
                       <td className="py-2 text-sm text-gray-700 w-1/2">
                         {row?.updated_at ? formatDate(row.updated_at) : "—"}
                       </td>
-
                       <td className="px-0 py-4">
                         <div className="flex items-center gap-2">
-                          <button
-                            className="h-9 w-9 inline-flex items-center justify-center border-slate-200 hover:bg-slate-50"
-                            aria-haspopup="menu"
-                            aria-expanded={menuState.id === rowId}
-                            onClick={(e) => {
-                              const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect();
-                              setMenuState((cur) =>
-                                cur.id === rowId ? { id: null, x: 0, y: 0 } : { id: rowId!, x: r.left, y: r.bottom }
-                              );
-                            }}
-                          >
-                            <MoreVertical className="w-4 h-4 text-slate-600" />
-                          </button>
-
+                          <RowActionButton
+                            rowId={rowId!}
+                            isMenuOpen={menuState.id === rowId}
+                            onToggleMenu={(e) => toggleMenu(rowId!, e)}
+                          />
                           <RowActionMenu
                             open={menuState.id === rowId}
                             x={menuState.x}
                             y={menuState.y}
-                            onClose={() => setMenuState({ id: null, x: 0, y: 0 })}
-                            onView={() => view(row)}
-                            onDownload={() => handleDownload(row as Letter)}
-                            onSendForSign={() => {
-                              Toast.fire({ icon: "success", title: "Sent for signature (demo)" });
-                            }}
-                            onDelete={() => {
-                              if (!rowId) return;
-                              setDeleteModal({ open: true, id: rowId });
-                            }}
+                            onClose={closeMenu}
+                            actions={getRowActions(row)}
                           />
                         </div>
                       </td>
@@ -569,6 +402,7 @@ export const LOITable: React.FC<LOITableProps> = ({
           message="This will permanently remove the LOI and cannot be undone."
         />
 
+        {/* Mobile */}
         <div className="lg:hidden space-y-3">
           {showLoading &&
             Array.from({ length: 3 }).map((_, i) => (
@@ -605,7 +439,6 @@ export const LOITable: React.FC<LOITableProps> = ({
                       <Eye className="w-4 h-4" />
                       View
                     </button>
-
                     <button
                       onClick={() => handleDownload(row as Letter)}
                       className="flex items-center gap-1 px-3 py-1 border rounded-md text-sm disabled:opacity-60"

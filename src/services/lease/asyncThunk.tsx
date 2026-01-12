@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { leaseBaseService } from "./endpoint";
+import {  leaseBaseService } from "./endpoint";
 import { HttpService } from "../index";
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
@@ -66,6 +66,7 @@ export const getUserLeasesAsync = createAsyncThunk(
       HttpService.setToken(token);
 
       const response = await leaseBaseService.userleasedetails(); // API call
+      console.log(response)
       if (response?.success || response?.status === 200) {
         Toast.fire({ icon: "success", title: response.message as string });
       }
@@ -246,20 +247,25 @@ export const submitLeaseAsync = createAsyncThunk(
   }
 );
 
+// services/lease/asyncThunk.ts
 export const getallUserLeasesAsync = createAsyncThunk(
   "lease/listForClauses",
-  async ({ }: { page?: number; limit?: number } = {}, { rejectWithValue }) => {
+  async (
+    params: { page?: number; limit?: number; q?: string; status?: string; sortBy?: string; sortDir?: "asc" | "desc" } = {},
+    { rejectWithValue }
+  ) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
 
-      const response = await leaseBaseService.getUserLeases();
+      const res: any = await leaseBaseService.getLeases(params);
 
-      if (!response?.success || response?.status === 400) {
-        return rejectWithValue(response?.message ?? "Failed to fetch leases");
+      // res is like: { status, success, message, data: { leases, pagination } }
+      if (!res?.success || res?.status === 400) {
+        return rejectWithValue(res?.message ?? "Failed to fetch leases");
       }
 
-      return response.data; // expect { leases: [...], page, limit, total } or similar
+      return res.data; // <-- IMPORTANT: return { leases, pagination }
     } catch (error: any) {
       return rejectWithValue(error?.response?.data?.message || "Failed to fetch leases");
     }

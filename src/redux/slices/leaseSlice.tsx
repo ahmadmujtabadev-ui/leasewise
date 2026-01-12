@@ -167,23 +167,14 @@ export const leaseSlice = createSlice({
 
       .addCase(getallUserLeasesAsync.pending, (state) => {
         state.isLoading = true;
-        state.leaseError = "";
       })
       .addCase(getallUserLeasesAsync.fulfilled, (state, action) => {
         state.isLoading = false;
-        state.hasFetched = true;
-        const payload = action.payload as any;
-        const my_lease: LeaseItem[] = Array.isArray(payload)
-          ? payload
-          : payload?.leases ?? payload?.my_lease ?? payload?.data ?? [];
-        const meta = payload?.meta ?? {};
-        state.leaseList = { my_lease, meta };
-        Toast.fire({ icon: "success", title: "Lease fetched successfully!" });
+        state.leaseList = action.payload; // <-- { leases, pagination }
       })
-      .addCase(getallUserLeasesAsync.rejected, (state, action) => {
+      .addCase(getallUserLeasesAsync.rejected, (state, action: any) => {
         state.isLoading = false;
-        state.hasFetched = true;
-        state.leaseError = (action.payload as string) ?? "Failed to fetch leases";
+        state.leaseError = action.payload ?? "Failed to fetch leases";
       })
 
       .addCase(getClauseDetailsAsync.pending, (state) => {

@@ -149,7 +149,6 @@ const handleSubmit = async (formValues: FormValues) => {
                   aiBusy={applyingAI}
                 />
 
-
                 <AiAssistantModal
                   open={showAiModal}
                   onClose={() => setShowAiModal(false)}
@@ -169,6 +168,7 @@ const handleSubmit = async (formValues: FormValues) => {
                 </div>
 
                 <FormNavigation
+                  lastNavigation = {true}
                   currentStep={currentStep}
                   totalSteps={steps.length}
                   isStepValid={isValid}

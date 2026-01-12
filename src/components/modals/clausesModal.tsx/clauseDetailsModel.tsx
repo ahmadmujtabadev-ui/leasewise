@@ -307,29 +307,29 @@ export default function ClauseDetailsModel({
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-medium text-gray-900">
-                  Comments ({clause.comments.length})
+                  Comments ({clause?.comments?.length})
                 </h3>
               </div>
 
               <div className="space-y-3">
-                {clause.comments.length === 0 && (
+                {clause?.comments?.length === 0 && (
                   <div className="text-sm text-gray-500">
                     No comments yet.
                   </div>
                 )}
-                {allcomments.map((cm, i) => (
+                {allcomments?.map((cm, i) => (
                   <div
-                    key={`${cm.created_at ?? i}-${i}`}
+                    key={`${cm?.created_at ?? i}-${i}`}
                     className="border border-gray-200 rounded p-3"
                   >
                     <div className="text-sm text-gray-800 whitespace-pre-wrap">
-                      {cm.text}
+                      {cm?.text}
                     </div>
                     <div className="mt-1 text-xs text-gray-500">
-                      {cm.author ? cm.author : "by System"}
-                      {cm.created_at
+                      {cm?.author ? cm?.author : "by System"}
+                      {cm?.created_at
                         ? ` • ${new Date(
-                          cm.created_at
+                          cm?.created_at
                         ).toLocaleString()}`
                         : ""}
                     </div>

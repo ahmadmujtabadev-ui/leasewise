@@ -105,7 +105,7 @@ export default function LetterOfIntentDashboard() {
           </div>
 
           <div className="bg-white rounded-lg shadow-sm mt-8 overflow-hidden">
-            <div className="border-b p-6"><h2 className="text-xl font-semibold text-gray-900">My Draft LOIs</h2></div>
+            <div className="border-b border-gray-200 p-6"><h2 className="text-xl font-semibold text-gray-900">My Draft LOIs</h2></div>
             <div className="hidden md:block overflow-x-auto min-w-[880px]">
               <DraftList
                 items={loiList?.my_loi ?? []}

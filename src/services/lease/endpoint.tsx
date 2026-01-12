@@ -4,11 +4,20 @@ import { HttpService } from "../index";
 type ClauseAction = "manual_edit" | "accept_ai_suggestion" | "approved" | "rejected";
 
 export interface UpdateClausePayload {
-  clause_id: string;  
-  clause_key: string; 
-  details: string;     
+  clause_id: string;
+  clause_key: string;
+  details: string;
   action: ClauseAction;
 }
+
+export type GetLeasesParams = {
+  page?: number;
+  limit?: number;
+  q?: string;
+  status?: string;
+  sortBy?: string;
+  sortDir?: "asc" | "desc";
+};
 
 class LeaseBaseService extends HttpService {
   private readonly prefix: string = "dashboard";
@@ -18,13 +27,13 @@ class LeaseBaseService extends HttpService {
   submitLease = (data: any, option = {}): Promise<any> =>
     this.post(this.prefix + `/upload_lease_tenant`, data, option);
 
-   createLease = (data: any, option = {}): Promise<any> =>
+  createLease = (data: any, option = {}): Promise<any> =>
     this.post(`/leases`, data, option);
 
   userleasedetails = (): Promise<any> =>
     this.get(`termination/lease_of_user_for_termination`, {});
 
-   draftLease = (): Promise<any> =>
+  draftLease = (): Promise<any> =>
     this.get("/leases/draft", {});
 
   terminatelease = (data: any, options = {}): Promise<any> =>
@@ -35,17 +44,30 @@ class LeaseBaseService extends HttpService {
       `clause/read_singple_clause/${encodeURIComponent(leaseId)}/${encodeURIComponent(clauseDocId)}`
     )
   }
-    deleteLease = (id: string): Promise<any> =>
+  deleteLease = (id: string): Promise<any> =>
     this.delete(`/leases/delete_leases/${id}`, {});
 
   getSingleLeaseDetail(leaseId: string): Promise<any> {
     return this.get(`/leases/get_leases/${encodeURIComponent(leaseId)}`);
   }
 
-  getUserLeases(  ): Promise<any> {
-    // const page = params?.page ?? 1;
-    // const limit = params?.limit ?? 5;
-    return this.get(`/leases/get`);
+  getLeases(params: GetLeasesParams = {}): Promise<any> {
+    const qs = new URLSearchParams();
+
+    if (params.page != null) qs.set("page", String(params.page));
+    if (params.limit != null) qs.set("limit", String(params.limit));
+
+    const q = params.q?.trim();
+    if (q) qs.set("q", q);
+
+    const status = params.status?.trim();
+    if (status) qs.set("status", status);
+
+    if (params.sortBy) qs.set("sortBy", params.sortBy);
+    if (params.sortDir) qs.set("sortDir", params.sortDir);
+
+    const query = qs.toString();
+    return this.get(query ? `/leases/get?${query}` : `/leases/get`);
   }
 
   updateClauseDetailOrCurrentVersion(
@@ -58,7 +80,7 @@ class LeaseBaseService extends HttpService {
     );
   };
 
-   updateLandlordClauseDetailOrCurrentVersion(
+  updateLandlordClauseDetailOrCurrentVersion(
     clauseId: string,
     body: UpdateClausePayload
   ): Promise<any> {
@@ -68,7 +90,7 @@ class LeaseBaseService extends HttpService {
     );
   };
 
-    approveLOIclause(
+  approveLOIclause(
     clauseId: string,
     body: UpdateClausePayload
   ): Promise<any> {
@@ -78,7 +100,7 @@ class LeaseBaseService extends HttpService {
     );
   }
 
-    rejectLOIclause(
+  rejectLOIclause(
     clauseId: string,
     body: UpdateClausePayload
   ): Promise<any> {
@@ -114,7 +136,7 @@ class LeaseBaseService extends HttpService {
     });
   }
 
-  
+
 }
 
 export const leaseBaseService = new LeaseBaseService();

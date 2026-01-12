@@ -1,5 +1,4 @@
-import React from "react";
-import { Sparkles, CheckCircle, FileText, LifeBuoy } from "lucide-react";
+import React from "react";import { Sparkles, CheckCircle, FileText} from "lucide-react";
 
 type CardProps = {
   title: string;
@@ -31,7 +30,7 @@ const FeatureCard: React.FC<CardProps> = ({ title, desc, icon, ctaLabel, onCtaCl
 );
 
 /** Sidebar stack used on the LOI start page */
-export const WhyUseLoiSidebar: React.FC<{ onSupport?: () => void }> = ({ onSupport }) => {
+export const WhyUseLoiSidebar: React.FC<{ onSupport?: () => void }> = ({ }) => {
   return (
     <aside className="flex flex-col gap-3">
       <div>
@@ -55,13 +54,13 @@ export const WhyUseLoiSidebar: React.FC<{ onSupport?: () => void }> = ({ onSuppo
         </div>
       </div>
 
-      <FeatureCard
+      {/* <FeatureCard
         title="Need Help?"
         desc="Our support team is here to assist you with any questions about the LOI process."
         icon={<LifeBuoy className="h-5 w-5 text-blue-600" />}
         ctaLabel="Contact Support"
         onCtaClick={onSupport}
-      />
+      /> */}
     </aside>
   );
 };

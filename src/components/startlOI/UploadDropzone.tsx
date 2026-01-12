@@ -18,8 +18,8 @@ export function UploadDropzone({ dragActive, onPick, dragHandlers }: Props) {
   return (
     <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
       <h3 className="mb-3 flex items-center justify-center gap-2 text-sm font-medium text-gray-900">
-        <UploadCloud className="h-4 w-4 text-blue-600" />
-        LOI Document Upload
+        {/* <UploadCloud className="h-4 w-4 text-blue-600" /> */}
+        {/* LOI Document Upload */}
       </h3>
 
       <div
