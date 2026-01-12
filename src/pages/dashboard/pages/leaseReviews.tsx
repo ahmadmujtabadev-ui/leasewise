@@ -104,7 +104,7 @@ export default function LeasesPage() {
               <div>
                 <h1 className="text-base font-medium text-gray-900">Leases</h1>
                 <p className="text-xs text-gray-500">
-                  Review and manage lease agreements from tenantssss.
+                  Review and manage lease agreements from tenants.
                 </p>
               </div>
             </div>

@@ -153,12 +153,13 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
   const [proofOfService, setProofOfService] = useState<File | null>(null);
   const [validationError, setValidationError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [legalNoticeServed, setLegalNoticeServed] = useState<any>("");
+  const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
 
   useEffect(() => {
     if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
   }, [evictionId, dispatch]);
 
-  // ✅ Prefill from currentEviction (includes court venue & tel)
   useEffect(() => {
     if (!currentEviction || didPrefill) return;
 
@@ -197,7 +198,6 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
         "",
       service_address: prev.service_address || ev?.service_address || "",
 
-      // ✅ THESE
       court_venue: prev.court_venue || ev?.court_venue || "",
       court_tel_no: prev.court_tel_no || ev?.court_tel_no || "",
 
@@ -253,7 +253,6 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     []
   );
 
-  // ✅ multi toggle (array)
   const handleDeliveryMethodToggle = useCallback((method: DeliveryMethod) => {
     setFormData((prev) => {
       const exists = prev.delivery_method.includes(method);
@@ -303,6 +302,15 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     [router]
   );
 
+    const handleLegalNoticeChange = useCallback(
+      (answer: any) => {
+        setLegalNoticeServed(answer);
+        setLegalNoticeError(null);
+      },
+      []
+    );
+  
+
   const handleSubmit = useCallback(async () => {
     setValidationError("");
 
@@ -331,18 +339,11 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
       return;
     }
 
-    /**
-     * ✅ IMPORTANT:
-     * Because you are sending a file, your asyncThunk likely builds FormData.
-     * Ensure delivery_method is appended as ARRAY entries:
-     *   delivery_method[] = "Email"
-     *   delivery_method[] = "Certified Mail"
-     */
     const result = await dispatch(
       submitEvictionStep2Async({
         eviction_id: evictionId,
         ...formData,
-        delivery_method: formData.delivery_method, // keep as array
+        delivery_method: formData.delivery_method,
         proof_of_service: proofOfService,
       } as any)
     );
@@ -487,7 +488,6 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
             </div>
           </div>
 
-          {/* ✅ FIXED: MULTI SELECT CHECKBOX -> ARRAY */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-3">
               Delivery Methods <span className="text-red-500">*</span>
@@ -507,6 +507,65 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
               ))}
             </div>
           </div>
+
+               <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div className="text-sm font-medium text-gray-900">
+                Has a legal notice been served?
+              </div>
+              <div className="text-xs text-gray-600 mt-1">
+                Select Yes to continue with eviction intake. Select No to go to Legal Notice.
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3 flex items-center gap-6">
+            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={legalNoticeServed === "yes"}
+                onChange={() => handleLegalNoticeChange(legalNoticeServed === "yes" ? "" : "yes")}
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              Yes
+            </label>
+
+            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={legalNoticeServed === "no"}
+                onChange={() => handleLegalNoticeChange(legalNoticeServed === "no" ? "" : "no")}
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              No
+            </label>
+          </div>
+
+          {/* If NO -> show guidance + redirect hint */}
+          {legalNoticeServed === "no" && (
+            <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+              <div className="text-sm font-medium text-amber-900">
+                Serving a legal notice is usually the first legal step before proceeding to eviction.
+              </div>
+              <div className="text-sm text-amber-800 mt-1">
+                You’ll be redirected to the Legal Notice page when you click Next.
+              </div>
+
+              <button
+                type="button"
+                onClick={() => router.push("/dashboard/pages/legalNotice")}
+                className="mt-3 inline-flex items-center px-3 py-2 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700"
+              >
+                Go to Legal Notice
+              </button>
+            </div>
+          )}
+
+          {legalNoticeError && (
+            <div className="mt-3 text-sm text-red-600">{legalNoticeError}</div>
+          )}
+        </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -562,7 +621,6 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
             </div>
           </div>
 
-          {/* ✅ Court Venue */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Court Venue
@@ -577,7 +635,6 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
             />
           </div>
 
-          {/* ✅ Court Telephone Number */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Court Telephone Number

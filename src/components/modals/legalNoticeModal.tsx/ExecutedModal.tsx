@@ -137,14 +137,12 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
 
   const handleDownloadExecutedPdf = async () => {
     if (!legalData?._id || documentLoading) return;
-    console.log("🎯 Downloading Executed PDF");
     setDownloadType("executed");
     await dispatch(downloadLNTemplateAsync(legalData._id));
   };
 
   const handleDownloadCertificate = async () => {
     if (!legalData?._id || documentLoading) return;
-    console.log("🎯 Downloading Certificate");
     setDownloadType("certificate");
     await dispatch(downloadCertificaTeNLAsync(legalData._id));
   };

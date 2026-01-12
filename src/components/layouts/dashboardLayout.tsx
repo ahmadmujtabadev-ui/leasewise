@@ -17,6 +17,7 @@ import EvictionIcon from "@/icons/law-icon.svg";
 import AssignmentIcon from "@/icons/assignment.svg";
 import AmmendmentIcon from "@/icons/ammendment-icon.svg";
 import LegalIcon from "@/icons/legal.svg";
+import EstoppelIcon from '@/icons/estoppel.svg'
 
 import { userLogout } from "../../redux/slices/userSlice";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
@@ -40,11 +41,11 @@ const NAV_TENANT: NavItem[] = [
   { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon },
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
-  // { name: "E-Stoppel", href: "/dashboard/pages/estoppel", icon: EstoppelIcon },
-  // { name: "Sub-Lease", href: "/dashboard/pages/subLease", icon: StorageIcon },
+  { name: "E-Stoppel", href: "/dashboard/pages/estoppel/estoppelpage", icon: EstoppelIcon },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon },
   { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
+  // { name: "Eviction", href: "/dashboard/pages/eviction", icon: EvictionIcon },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon },
 ];
 
@@ -58,6 +59,7 @@ const NAV_LANDLORD: NavItem[] = [
   { name: "Ammendments", href: "/dashboard/pages/ammendments", icon: AmmendmentIcon },
   { name: "Eviction", href: "/dashboard/pages/eviction", icon: EvictionIcon },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
+  { name: "E-Stoppel", href: "/dashboard/pages/estoppel/estoppelpage", icon: EstoppelIcon },
   { name: "Billing & Plan", href: "/dashboard/pfages/tenantStorage", icon: BillingIcon },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon },
 ];

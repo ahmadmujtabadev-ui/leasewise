@@ -31,6 +31,8 @@ const prod: ConfigType = {
   DEBUG: false,
 };
 
+// Pa$$w0rd!
+
 const stage = process.env.NEXT_PUBLIC_STAGE;
 const validStages = ['local', 'dev', 'stag', 'prod'];
 
