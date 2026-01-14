@@ -35,7 +35,7 @@ function MainPage() {
     };
 
     const terminateLease = () => {
-        router.push('/dashboard/pages/terminateLease');
+        router.push('/dashboard/pages/legalNotice');
     };
 
     const uploadLOI = () => {

@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/router";
-import { FileText, ChevronRight, Search, Layers } from "lucide-react";
+import { FileText, ChevronRight, Layers } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
@@ -17,6 +17,7 @@ export default function LeaseDetailPage() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
+  console.log(setFilterStatus,setSearchQuery)
 
   const id = useMemo(() => {
     const raw = router.query.id;
@@ -172,7 +173,7 @@ export default function LeaseDetailPage() {
                 </p>
               </div>
             </div>
-
+{/* 
             <div className="flex gap-3">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -194,7 +195,7 @@ export default function LeaseDetailPage() {
                 <option value="pending">Pending</option>
                 <option value="rejected">Rejected</option>
               </select>
-            </div>
+            </div> */}
           </div>
 
           {/* VIEW ALL CLAUSES BUTTON */}

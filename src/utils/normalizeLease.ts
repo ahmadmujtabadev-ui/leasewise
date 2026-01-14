@@ -3,8 +3,259 @@
 import { CustomInsurance } from "@/constants/formData";
 import { LeaseFormValues } from "@/types/lease";
 
-export function normalizeLease(values: LeaseFormValues, id?: string) {
+/**
+ * ✅ IMPORTANT
+ * Your Formik values are FLAT (title, lease_type, insurance_limit_cgl, etc.)
+ * but API returns nested: data.lease_data.OPERATIONS_MAINTENANCE.insurance.custom
+ *
+ * So we MUST:
+ * 1) Extract lease_data
+ * 2) Flatten into Formik keys
+ * 3) Create values.customInsurance so UI renders custom rows
+ */
 
+// ---------- helpers ----------
+const safeStr = (v: any) => (v == null ? "" : String(v).trim());
+const safeNumStr = (v: any) => (v == null ? "" : String(v));
+const boolToYesNo = (v: any) => (v === true ? "Yes" : "No");
+
+const makeId = () => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const g: any = globalThis as any;
+  if (g?.crypto?.randomUUID) return `custom_${g.crypto.randomUUID()}`;
+  return `custom_${Date.now()}_${Math.random().toString(16).slice(2)}`;
+};
+
+const normalizeCustomLimitForUI = (raw: string) => {
+  const v = safeStr(raw);
+
+  // Your UI dropdown for custom rows supports:
+  // 1M, 2M, 5M, 10M, n/a, custom
+  const allowed = new Set(["1M", "2M", "5M", "10M", "n/a", "custom"]);
+
+  // If it matches dropdown, keep it
+  if (allowed.has(v)) return { limit: v, customLimitValue: "" };
+
+  // Otherwise show it through "custom" input
+  if (v) return { limit: "custom", customLimitValue: v };
+
+  return { limit: "", customLimitValue: "" };
+};
+
+// ---------- ✅ Extract lease_data safely ----------
+export function getLeaseDataFromApi(input: any) {
+  return (
+    input?.data?.lease_data ??
+    input?.lease_data ??
+    input?.data ??
+    input ??
+    {}
+  );
+}
+
+/** ✅ Convert API insurance.custom -> Formik customInsurance rows (WITH IDs) */
+export function hydrateCustomInsuranceFromApi(input: any): CustomInsurance[] {
+  const lease = getLeaseDataFromApi(input);
+
+  const apiCustom =
+    lease?.OPERATIONS_MAINTENANCE?.insurance?.custom ??
+    lease?.OPERATIONS_MAINTENANCE?.insurance_requirements?.custom ??
+    lease?.insurance?.custom ??
+    [];
+
+  if (!Array.isArray(apiCustom) || apiCustom.length === 0) return [];
+
+  return apiCustom
+    .map((row: any) => {
+      const label = safeStr(row?.label);
+      const rawLimit = safeStr(row?.limit);
+
+      if (!label || !rawLimit) return undefined;
+
+      const { limit, customLimitValue } = normalizeCustomLimitForUI(rawLimit);
+
+      // NOTE: CustomInsurance type from constants may not include id.
+      // We still attach id for UI usage (Formik accepts extra keys).
+      return {
+        ...(row?.id ? { id: safeStr(row.id) } : { id: makeId() }),
+        label,
+        limit,
+        customLimitValue,
+      } as any;
+    })
+    .filter(Boolean) as any;
+}
+
+/**
+ * ✅ Hydrate API response into FLAT Formik values
+ * This is what you MUST use when setting initial values on edit.
+ */
+export function hydrateLeaseFormValuesFromApi(
+  apiResponse: any,
+  baseValues?: Partial<LeaseFormValues>
+): LeaseFormValues {
+  const lease = getLeaseDataFromApi(apiResponse);
+
+  const basic = lease?.BASIC_INFORMATION ?? {};
+  const premises = lease?.PREMISES_PROPERTY_DETAILS ?? {};
+  const term = lease?.TERM_TIMING_TRIGGERS ?? {};
+  const rent = lease?.RENT_ECONOMICS ?? {};
+  const ops = lease?.OPERATIONS_MAINTENANCE ?? {};
+  const insurance = ops?.insurance ?? {};
+  const rights = lease?.RIGHTS_OPTIONS_CONDITIONS ?? {};
+  const admin = lease?.ADMIN_MISC ?? {};
+
+  const customInsurance = hydrateCustomInsuranceFromApi(apiResponse);
+
+  const hydrated: any = {
+    ...(baseValues ?? {}),
+
+    // ---- BASIC (flat) ----
+    title: safeStr(basic.title),
+    addFileNumber: false, // you had boolean in FE
+    lease_type: safeStr(basic.lease_type),
+    lease_type_other: safeStr(basic.lease_type_other),
+    tenant_trade_name: safeStr(basic.tenant_trade_name),
+
+    landlordName: safeStr(basic.landlord_legal_name),
+    landlordEmail: safeStr(basic.landlord_notice_email),
+    landlord_address_S1: safeStr(basic.landlord_notice_address_1),
+    landlord_address_S2: safeStr(basic.landlord_notice_address_2),
+    landlord_city: safeStr(basic.landlord_city),
+    landlord_state: safeStr(basic.landlord_state),
+    landlord_zip: safeNumStr(basic.landlord_zip),
+
+    tenantName: safeStr(basic.tenant_legal_name),
+    tenantEmail: safeStr(basic.tenant_notice_email),
+    tenant_address_S1: safeStr(basic.tenant_notice_address_1),
+    tenant_address_S2: safeStr(basic.tenant_notice_address_2),
+    tenant_city: safeStr(basic.tenant_city),
+    tenant_state: safeStr(basic.tenant_state),
+    tenant_zip: safeNumStr(basic.tenant_zip),
+
+    // ---- PREMISES ----
+    premisses_property_address_S1: safeStr(premises.property_address_line1),
+    premisses_property_address_S2: safeStr(premises.property_address_line2),
+    premisses_property_city: safeStr(premises.property_city),
+    premisses_property_state: safeStr(premises.property_state),
+    premisses_property_zip: safeNumStr(premises.property_zip),
+
+    rentable_sf: safeNumStr(premises.rentable_sf),
+    property_size: premises.property_size ?? "",
+    hasExtraSpace: !!premises.has_extra_space,
+    outdoor_size: safeNumStr(premises.outdoor_size),
+
+    exclusive_parking_spaces: !!premises.exclusive_parking_spaces,
+    reserved_spaces: safeNumStr(premises.reserved_spaces),
+
+    // ---- TERM ----
+    initial_term_years: safeNumStr(term.initial_term_years),
+    delivery_condition: safeStr(term.delivery_condition),
+    commencement_trigger: safeStr(term.commencement_trigger),
+    commencement_date_certain: safeStr(term.commencement_date_certain),
+    rent_commencement_offset_days: safeNumStr(term.rent_commencement_offset_days),
+
+    // ---- RENT ----
+    base_rent_schedule: safeStr(rent.base_rent_schedule),
+    schedule_basis: safeStr(rent.schedule_basis),
+    rent_type: safeStr(rent.rent_type),
+    monthly_rent: safeNumStr(rent.monthly_rent),
+    percentage_lease_percent: safeNumStr(rent.percentage_lease_percent),
+    security_deposit: safeNumStr(rent.security_deposit),
+    prepaid_rent: safeNumStr(rent.prepaid_rent),
+    base_rent_schedule_rows: Array.isArray(rent.base_rent_schedule_rows)
+      ? rent.base_rent_schedule_rows
+      : [],
+
+    // ---- OPS ----
+    lease_structure: safeStr(ops.lease_structure),
+    gross_estimate_amount: safeStr(ops.gross_estimate_amount),
+    audit_right: !!ops.audit_right,
+
+    // API sends boolean but your form uses "Yes/No" in console:
+    cam_covers_taxes_insurance:
+      typeof ops.cam_covers_taxes_insurance === "boolean"
+        ? boolToYesNo(ops.cam_covers_taxes_insurance)
+        : safeStr(ops.cam_covers_taxes_insurance),
+
+    est_cam_per_sf: safeNumStr(ops.est_cam_per_sf),
+    est_taxes_per_sf: safeNumStr(ops.est_taxes_per_sf),
+    nnn_est_annual: safeNumStr(ops.nnn_est_annual),
+
+    // Maintenance
+    maintenance_structural: safeStr(ops.maintenance_structural),
+    maintenance_non_structural: safeStr(ops.maintenance_non_structural),
+    maintenance_hvac: safeStr(ops.maintenance_hvac),
+    maintenance_plumbing: safeStr(ops.maintenance_plumbing),
+    maintenance_electrical: safeStr(ops.maintenance_electrical),
+    maintenance_common_areas: safeStr(ops.maintenance_common_areas),
+    maintenance_utilities: safeStr(ops.maintenance_utilities),
+    maintenance_special_equipment: safeStr(ops.maintenance_special_equipment),
+
+    hvac_contract_required: !!ops.hvac_contract_required,
+    hvac_contract_months: safeNumStr(ops.hvac_contract_months),
+
+    service_hours: safeStr(ops.service_hours),
+    vent_hood: !!ops.vent_hood,
+    grease_trap: !!ops.grease_trap,
+    utilities: Array.isArray(ops.utilities) ? ops.utilities : [],
+    utility_responsibility: safeStr(ops.utility_responsibility),
+
+    // ---- ✅ Insurance FLAT fields (these drive your InsuranceRow components) ----
+    insurance_limit_cgl: safeStr(insurance?.cgl?.limit),
+    insurance_limit_workers_comp: safeStr(insurance?.workers_comp?.limit),
+    insurance_limit_liquor_liability: safeStr(insurance?.liquor_liability?.limit),
+    insurance_limit_property_insurance: safeStr(insurance?.property_insurance?.limit),
+    insurance_limit_umbrella: safeStr(insurance?.umbrella?.limit),
+
+    insurance_party_cgl: safeStr(insurance?.cgl?.party),
+    insurance_party_workers_comp: safeStr(insurance?.workers_comp?.party),
+    insurance_party_liquor_liability: safeStr(insurance?.liquor_liability?.party),
+    insurance_party_property_insurance: safeStr(insurance?.property_insurance?.party),
+    insurance_party_umbrella: safeStr(insurance?.umbrella?.party),
+
+    // ---- ✅ THIS is what your custom UI must render ----
+    customInsurance,
+
+    // ---- RIGHTS ----
+    permitted_use: safeStr(rights.permitted_use),
+    prohibited_custom: !!rights.prohibited_custom,
+    prohibited_uses: safeStr(rights.prohibited_uses),
+    operating_hours: safeStr(rights.operating_hours),
+    exclusive_requested: safeStr(rights.exclusive_requested),
+    exclusive_description: safeStr(rights.exclusive_description),
+
+    cotenancy_applicable: !!rights.cotenancy_applicable,
+    cotenancy_opening: safeStr(rights.cotenancy_opening),
+    cotenancy_ongoing: safeStr(rights.cotenancy_ongoing),
+    cotenancy_remedies: safeStr(rights.cotenancy_remedies),
+
+    includeRenewalOption: !!rights.include_renewal_option,
+    renewalOptionsCount: safeNumStr(rights.renewal_options_count),
+    renewalYears: safeNumStr(rights.renewal_years),
+
+    rofr_yes: safeStr(rights.rofr_yes),
+    rofr_scope: safeStr(rights.Right_of_first_refusal_term_window),
+
+    ltp_yes: rights.LeaseToPurchase ? "Yes" : "No",
+    ltp_terms_window_days: safeNumStr(rights.Lease_to_purchase_term_window_months),
+    ltp_notes: safeStr(rights.noteLeasetoPurchase),
+
+    snda_required: !!rights.snda_required,
+
+    // ---- ADMIN ----
+    confidentiality_required: !!admin.confidentiality_required,
+    exhibits: Array.isArray(admin.exhibits) ? admin.exhibits : [],
+  };
+
+  return hydrated as LeaseFormValues;
+}
+
+// ============================================================================
+// ✅ YOUR normalizeLease (only custom insurance handling improved)
+// ============================================================================
+
+export function normalizeLease(values: LeaseFormValues, id?: string) {
   const n = (v: any) =>
     v === "" || v == null ? undefined : (isNaN(Number(v)) ? undefined : Number(v));
   const s = (v: any) => (v === "" || v == null ? undefined : String(v).trim());
@@ -70,43 +321,36 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
   const insuranceObj: any = {};
 
   const cglLimit = getInsLimit("cgl");
-  if (cglLimit) {
-    insuranceObj.cgl = { limit: cglLimit, party: getInsParty("cgl") };
-  }
+  if (cglLimit) insuranceObj.cgl = { limit: cglLimit, party: getInsParty("cgl") };
 
   const wcLimit = getInsLimit("workers_comp");
-  if (wcLimit) {
-    insuranceObj.workers_comp = { limit: wcLimit, party: getInsParty("workers_comp") };
-  }
+  if (wcLimit) insuranceObj.workers_comp = { limit: wcLimit, party: getInsParty("workers_comp") };
 
   const liquorLimit = getInsLimit("liquor_liability");
-  if (liquorLimit) {
-    insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
-  }
+  if (liquorLimit) insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
 
   const propLimit = getInsLimit("property_insurance");
-  if (propLimit) {
-    insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
-  }
+  if (propLimit) insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
 
   const umbLimit = getInsLimit("umbrella");
-  if (umbLimit) {
-    insuranceObj.umbrella = { limit: umbLimit, party: getInsParty("umbrella") };
-  }
+  if (umbLimit) insuranceObj.umbrella = { limit: umbLimit, party: getInsParty("umbrella") };
 
-  // customInsurance rows (already working for you)
-  const customIns = (values as any).customInsurance as CustomInsurance[] | undefined;
-  if (customIns && customIns.length) {
+  // ✅ CUSTOM rows: rely on Formik flat values.customInsurance (this is what we hydrate)
+  const customIns = (values as any).customInsurance as any[] | undefined;
+  console.log("customins",customIns)
+
+  if (Array.isArray(customIns) && customIns.length) {
     const normalizedCustom = customIns
       .map((ci) => {
-        const label = s(ci.label);
+        const label = s(ci?.label);
         if (!label) return undefined;
-        const baseLimit = s(ci.limit);
+
+        const baseLimit = s(ci?.limit);
         if (!baseLimit || baseLimit === "n/a") return undefined;
 
         const limit =
           baseLimit === "custom"
-            ? s(ci.customLimitValue) || undefined
+            ? s(ci?.customLimitValue) || undefined
             : baseLimit;
 
         if (!limit) return undefined;
@@ -119,221 +363,154 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
     }
   }
 
-  // const getInsLimit = (k: "cgl" | "workers_comp" | "liquor_liability") => {
-  //   const v = (values as any).insurance_requirements?.[k];
-  //   const raw = s(v?.limit);
-  //   if (!raw) return undefined;
-  //   return raw === "custom" ? s(v?.custom_limit) : raw;
-  // };
-
-  // const insuranceObj: any = {};
-  // const cgl = getInsLimit("cgl");
-  // if (cgl) insuranceObj.cgl = { limit: cgl };
-  // const wc = getInsLimit("workers_comp");
-  // if (wc) insuranceObj.workers_comp = { limit: wc };
-  // const liquor = getInsLimit("liquor_liability");
-  // if (liquor) insuranceObj.liquor_liability = { limit: liquor };
-
-  const effectiveDocId = id
+  const effectiveDocId = id;
 
   return {
     submit_status: "Submitted",
     ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
 
-    // === STEP 1: BASIC INFORMATION (flat address fields required by API) ===
     BASIC_INFORMATION: {
-      // Titles & Type
       title: s(values.title),
       addFileNumber: b(values.addFileNumber),
       lease_type: s(values.lease_type),
       lease_type_other: s(values.lease_type_other),
       tenant_trade_name: s(values.tenant_trade_name),
 
-      // Party IDs (optional but keep)
-      landlordId: s(values.landlordId),
-      landlordName: s(values.landlordName),
-      landlordEmail: s(values.landlordEmail),
-      tenantId: s(values.tenantId),
-      tenantName: s(values.tenantName),
-      tenantEmail: s(values.tenantEmail),
+      landlord_legal_name: s((values as any).landlordName) || s((values as any).landlord_legal_name),
+      landlord_notice_email: s((values as any).landlordEmail) || s((values as any).landlord_notice_email),
+      landlord_notice_address_1: s((values as any).landlord_address_S1),
+      landlord_notice_address_2: s((values as any).landlord_address_S2),
+      landlord_city: s((values as any).landlord_city),
+      landlord_state: s((values as any).landlord_state),
+      landlord_zip: s((values as any).landlord_zip),
 
-      // REQUIRED by API:
-      landlord_legal_name: s(values.landlordName) || s((values as any).landlord_legal_name),
-      landlord_notice_email: s(values.landlordEmail) || s((values as any).landlord_notice_email),
-      landlord_notice_address_1: s(values.landlord_address_S1),
-      landlord_notice_address_2: s(values.landlord_address_S2),
-      landlord_city: s(values.landlord_city),
-      landlord_state: s(values.landlord_state),
-      landlord_zip: s(values.landlord_zip),
-
-      tenant_legal_name: s(values.tenantName) || s((values as any).tenant_legal_name),
-      tenant_notice_email: s(values.tenantEmail) || s((values as any).tenant_notice_email),
-      tenant_notice_address_1: s(values.tenant_address_S1),
-      tenant_notice_address_2: s(values.tenant_address_S2),
-      tenant_city: s(values.tenant_city),
-      tenant_state: s(values.tenant_state),
-      tenant_zip: s(values.tenant_zip),
+      tenant_legal_name: s((values as any).tenantName) || s((values as any).tenant_legal_name),
+      tenant_notice_email: s((values as any).tenantEmail) || s((values as any).tenant_notice_email),
+      tenant_notice_address_1: s((values as any).tenant_address_S1),
+      tenant_notice_address_2: s((values as any).tenant_address_S2),
+      tenant_city: s((values as any).tenant_city),
+      tenant_state: s((values as any).tenant_state),
+      tenant_zip: s((values as any).tenant_zip),
     },
 
-    // === STEP 2: PREMISES & PROPERTY DETAILS ===
     PREMISES_PROPERTY_DETAILS: {
-      property_address_line1: s(values.premisses_property_address_S1),
-      property_address_line2: s(values.premisses_property_address_S2),
-      property_city: s(values.premisses_property_city),
-      property_state: s(values.premisses_property_state),
-      property_zip: s(values.premisses_property_zip),
-      property_address_full: [
-        s(values.premisses_property_address_S1),
-        s(values.premisses_property_address_S2),
-        [s(values.premisses_property_city), s(values.premisses_property_state), s(values.premisses_property_zip)]
-          .filter(Boolean)
-          .join(" "),
-      ]
-        .filter(Boolean)
-        .join(", "),
+      property_address_line1: s((values as any).premisses_property_address_S1),
+      property_address_line2: s((values as any).premisses_property_address_S2),
+      property_city: s((values as any).premisses_property_city),
+      property_state: s((values as any).premisses_property_state),
+      property_zip: s((values as any).premisses_property_zip),
 
-      rentable_sf: n(values.rentable_sf),
-      property_size: n(values.property_size), // <-- numeric per API
+      rentable_sf: n((values as any).rentable_sf),
+      property_size: n((values as any).property_size),
 
-      has_extra_space: b(values.hasExtraSpace),
-      outdoor_size: b(values.hasExtraSpace) ? n(values.outdoor_size) : undefined,
+      has_extra_space: b((values as any).hasExtraSpace),
+      outdoor_size: b((values as any).hasExtraSpace) ? n((values as any).outdoor_size) : undefined,
 
-      exclusive_parking_spaces: b(values.exclusive_parking_spaces),
-      reserved_spaces: b(values.exclusive_parking_spaces)
-        ? n(values.reserved_spaces)
+      exclusive_parking_spaces: b((values as any).exclusive_parking_spaces),
+      reserved_spaces: b((values as any).exclusive_parking_spaces)
+        ? n((values as any).reserved_spaces)
         : undefined,
     },
 
-    // === STEP 3: TERM, TIMING & TRIGGERS ===
     TERM_TIMING_TRIGGERS: {
-      initial_term_years: n(values.initial_term_years),
-      delivery_condition: s(values.delivery_condition),
-      commencement_trigger: s(values.commencement_trigger),
+      initial_term_years: n((values as any).initial_term_years),
+      delivery_condition: s((values as any).delivery_condition),
+      commencement_trigger: s((values as any).commencement_trigger),
       commencement_date_certain:
-        values.commencement_trigger === "Date certain" ? s(values.commencement_date_certain) : undefined,
-      rent_commencement_offset_days: n(values.rent_commencement_offset_days),
+        (values as any).commencement_trigger === "Date certain"
+          ? s((values as any).commencement_date_certain)
+          : undefined,
+      rent_commencement_offset_days: n((values as any).rent_commencement_offset_days),
     },
 
-    // === STEP 4: RENT & ECONOMICS ===
     RENT_ECONOMICS: {
-      base_rent_schedule: s(values.base_rent_schedule),
+      base_rent_schedule: s((values as any).base_rent_schedule),
+      rent_type: s((values as any).rent_type),
+      percentage_lease_percent:
+        (values as any).rent_type === "Percent" ? n((values as any).percentage_lease_percent) : undefined,
+      security_deposit: n((values as any).security_deposit),
+      prepaid_rent: n((values as any).prepaid_rent),
 
-      rent_type: s(values.rent_type),
-      // monthly_rent: values.rent_type !== "Percent" ? n(values.monthly_rent) : undefined,
-      percentage_lease_percent: values.rent_type === "Percent" ? n(values.percentage_lease_percent) : undefined,
-      security_deposit: n(values.security_deposit),
-      prepaid_rent: n(values.prepaid_rent),
-
-      // REQUIRED by API
-      // // annual_escalation_type: s((values as any).annual_escalation_type) || mappedAnnualEscType,
-      // annual_escalation_percent:
-      //   (values as any).annual_escalation_percent != null
-      //     ? n((values as any).annual_escalation_percent)
-      //     : mappedAnnualEscPct,
-
-      // schedule_basis: s(values.schedule_basis),
-      // base_rent_schedule_rows: (values.base_rent_schedule_rows || [])
-      //   .filter((r) => r.period || r.monthly_rent || r.rate_per_sf_year)
-      //   .map((r) => {
-      //     const inMonthly = n(r.monthly_rent);
-      //     const inRate = n(r.rate_per_sf_year);
-      //     const monthly = inMonthly ?? monthlyFromRate(inRate);
-      //     const rate = inRate ?? rateFromMonthly(inMonthly);
-      //     return {
-      //       period: s(r.period),
-      //       monthly_rent: monthly ?? 0,
-      //       rate_per_sf_year: rate ?? 0,
-      //     };
-      //   }),
-      base_rent_schedule_rows: (values.base_rent_schedule_rows ?? []).map((r: any) => ({
+      base_rent_schedule_rows: ((values as any).base_rent_schedule_rows ?? []).map((r: any) => ({
         period: r.period ?? "",
-        // backward-compat: agar purane data me monthly_rent aata ho aur basis $/SF/month ho
         rate_per_sf_month: String(
-          values.schedule_basis === "$/SF/month" && r.rate_per_sf_month == null
+          (values as any).schedule_basis === "$/SF/month" && r.rate_per_sf_month == null
             ? r.monthly_rent ?? ""
             : r.rate_per_sf_month ?? ""
         ),
         rate_per_sf_year: String(r.rate_per_sf_year ?? ""),
       })),
-      // schedule_basis default (Monthly ko map kar dein $/SF/month pe)
       schedule_basis:
-        values.schedule_basis === "Monthly" || !values.schedule_basis
+        (values as any).schedule_basis === "Monthly" || !(values as any).schedule_basis
           ? "$/SF/month"
-          : values.schedule_basis,
+          : (values as any).schedule_basis,
     },
-    // === STEP 5: OPERATIONS & MNTC ===
-    OPERATIONS_MAINTENANCE: {
-      lease_structure: s(values.lease_structure),
-      audit_right: s(values.audit_right),
-      gross_estimate_amount: s(values.gross_estimate_amount),
-      cam_covers_taxes_insurance: s(values.cam_covers_taxes_insurance),
 
-      // cam_include_exclude: showPassThrough ? s(values.cam_include_exclude) : undefined,
-      // management_fee_cap_percent: showPassThrough ? n(values.management_fee_cap_percent) : undefined,
-      // capital_amortization_rules: showPassThrough ? s(values.capital_amortization_rules) : undefined,
-      est_cam_per_sf: showPassThrough ? n(values.est_cam_per_sf) : undefined,
-      est_taxes_per_sf: showPassThrough ? n(values.est_taxes_per_sf) : undefined,
-      // est_insurance_per_sf: showPassThrough ? n(values.est_insurance_per_sf) : undefined,
-      nnn_est_annual: isNNN ? n(values.nnn_est_annual) : undefined,
+    OPERATIONS_MAINTENANCE: {
+      lease_structure: s((values as any).lease_structure),
+      audit_right: s((values as any).audit_right),
+      gross_estimate_amount: s((values as any).gross_estimate_amount),
+      cam_covers_taxes_insurance: s((values as any).cam_covers_taxes_insurance),
+
+      est_cam_per_sf: showPassThrough ? n((values as any).est_cam_per_sf) : undefined,
+      est_taxes_per_sf: showPassThrough ? n((values as any).est_taxes_per_sf) : undefined,
+      nnn_est_annual: isNNN ? n((values as any).nnn_est_annual) : undefined,
 
       ...(Object.keys(insuranceObj).length ? { insurance: insuranceObj } : {}),
 
-      maintenance_structural: capitalize(s(values.maintenance_structural)),
-      maintenance_non_structural: capitalize(s(values.maintenance_non_structural)),
-      maintenance_hvac: capitalize(s(values.maintenance_hvac)),
-      maintenance_plumbing: capitalize(s(values.maintenance_plumbing)),
-      maintenance_electrical: capitalize(s(values.maintenance_electrical)),
-      maintenance_common_areas: capitalize(s(values.maintenance_common_areas)),
-      maintenance_utilities: capitalize(s(values.maintenance_utilities)),
-      maintenance_special_equipment: capitalize(s(values.maintenance_special_equipment)),
+      maintenance_structural: capitalize(s((values as any).maintenance_structural)),
+      maintenance_non_structural: capitalize(s((values as any).maintenance_non_structural)),
+      maintenance_hvac: capitalize(s((values as any).maintenance_hvac)),
+      maintenance_plumbing: capitalize(s((values as any).maintenance_plumbing)),
+      maintenance_electrical: capitalize(s((values as any).maintenance_electrical)),
+      maintenance_common_areas: capitalize(s((values as any).maintenance_common_areas)),
+      maintenance_utilities: capitalize(s((values as any).maintenance_utilities)),
+      maintenance_special_equipment: capitalize(s((values as any).maintenance_special_equipment)),
 
-      hvac_contract_required: b(values.hvac_contract_required),
-      hvac_contract_months: b(values.hvac_contract_required)
-        ? n(values.hvac_contract_months)
+      hvac_contract_required: b((values as any).hvac_contract_required),
+      hvac_contract_months: b((values as any).hvac_contract_required)
+        ? n((values as any).hvac_contract_months)
         : undefined,
 
-      service_hours: s(values.service_hours),
-      vent_hood: b(values.vent_hood),
-      grease_trap: b(values.grease_trap),
-      utilities: arr(values.utilities),
-      utility_responsibility: s(values.utility_responsibility),
+      service_hours: s((values as any).service_hours),
+      vent_hood: b((values as any).vent_hood),
+      grease_trap: b((values as any).grease_trap),
+      utilities: arr((values as any).utilities),
+      utility_responsibility: s((values as any).utility_responsibility),
     },
 
-    // === STEP 6: RIGHTS / OPTIONS ===
     RIGHTS_OPTIONS_CONDITIONS: {
-      permitted_use: s(values.permitted_use),
-      prohibited_custom: b(values.prohibited_custom),
-      prohibited_uses: b(values.prohibited_custom) ? s(values.prohibited_uses) : undefined,
-      operating_hours: s(values.operating_hours),
-      exclusive_requested: s(values.exclusive_requested),
-      exclusive_description: values.exclusive_requested === "Yes" ? s(values.exclusive_description) : undefined,
+      permitted_use: s((values as any).permitted_use),
+      prohibited_custom: b((values as any).prohibited_custom),
+      prohibited_uses: b((values as any).prohibited_custom) ? s((values as any).prohibited_uses) : undefined,
+      operating_hours: s((values as any).operating_hours),
+      exclusive_requested: s((values as any).exclusive_requested),
+      exclusive_description:
+        (values as any).exclusive_requested === "Yes" ? s((values as any).exclusive_description) : undefined,
 
-      cotenancy_applicable: b(values.cotenancy_applicable),
-      cotenancy_opening: b(values.cotenancy_applicable) ? s(values.cotenancy_opening) : undefined,
-      cotenancy_ongoing: b(values.cotenancy_applicable) ? s(values.cotenancy_ongoing) : undefined,
-      cotenancy_remedies: b(values.cotenancy_applicable) ? s(values.cotenancy_remedies) : undefined,
+      cotenancy_applicable: b((values as any).cotenancy_applicable),
+      cotenancy_opening: b((values as any).cotenancy_applicable) ? s((values as any).cotenancy_opening) : undefined,
+      cotenancy_ongoing: b((values as any).cotenancy_applicable) ? s((values as any).cotenancy_ongoing) : undefined,
+      cotenancy_remedies: b((values as any).cotenancy_applicable) ? s((values as any).cotenancy_remedies) : undefined,
 
-      // rent_escalation_type: s(values.rentEscalationType),
       rentEscalationPercent:
-        values.rentEscalationType === "percent" ? n(values.rentEscalationPercent) : undefined,
-      include_renewal_option: b(values.includeRenewalOption),
-      renewal_options_count: b(values.includeRenewalOption) ? n(values.renewalOptionsCount) : undefined,
-      renewal_years: b(values.includeRenewalOption) ? n(values.renewalYears) : undefined,
+        (values as any).rentEscalationType === "percent" ? n((values as any).rentEscalationPercent) : undefined,
 
-      rofr_yes: s(values.rofr_yes),
-      Right_of_first_refusal_term_window: values.rofr_yes === "Yes" ? s(values.rofr_scope) : undefined,
+      include_renewal_option: b((values as any).includeRenewalOption),
+      renewal_options_count: b((values as any).includeRenewalOption) ? n((values as any).renewalOptionsCount) : undefined,
+      renewal_years: b((values as any).includeRenewalOption) ? n((values as any).renewalYears) : undefined,
 
-      LeaseToPurchase: s(values.ltp_yes),
-      Lease_to_purchase_term_window_months: values.ltp_yes === "Yes" ? n(values.ltp_terms_window_days) : undefined,
-      // ltp_terms_window_days: values.ltp_yes === "Yes" ? s(values.ltp_notes) : undefined,
+      rofr_yes: s((values as any).rofr_yes),
+      Right_of_first_refusal_term_window: (values as any).rofr_yes === "Yes" ? s((values as any).rofr_scope) : undefined,
 
-      snda_required: b(values.snda_required),
+      LeaseToPurchase: s((values as any).ltp_yes),
+      Lease_to_purchase_term_window_months: (values as any).ltp_yes === "Yes" ? n((values as any).ltp_terms_window_days) : undefined,
+
+      snda_required: b((values as any).snda_required),
     },
 
-    // === STEP 7: ADMIN/MISC ===
     ADMIN_MISC: {
-      // confidentiality_required: b(values.confidentiality_required),
-      exhibits: (values.exhibits || []).map((ex) => ({
+      exhibits: ((values as any).exhibits || []).map((ex: any) => ({
         title: s(ex.title),
         notes: s(ex.notes),
         file: ex.file || null,

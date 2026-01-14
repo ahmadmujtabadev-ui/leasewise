@@ -7,7 +7,6 @@ import LoiIcon from "@/icons/doc-icon.svg";
 import leaseIcon from "@/icons/leases.svg";
 import uploadLeaseIcon from "@/icons/upload-lease-icon.svg";
 import eSignIcon from "@/icons/e-sign.svg";
-import terminateLeaseIcon from "@/icons/terminate-lease.svg";
 import BillingIcon from "@/icons/billing.svg";
 import StorageIcon from "@/icons/storage.svg";
 import SettingIcon from "@/icons/setting.svg";
@@ -44,7 +43,7 @@ const NAV_TENANT: NavItem[] = [
   { name: "E-Stoppel", href: "/dashboard/pages/estoppel/estoppelpage", icon: EstoppelIcon },
   { name: "Sub-leases", href: "/dashboard/pages/subLease", icon: EstoppelIcon },
   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon },
-  { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon },
+  // { name: "Terminate Lease", href: "/dashboard/pages/terminateLease", icon: terminateLeaseIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
   // { name: "Eviction", href: "/dashboard/pages/eviction", icon: EvictionIcon },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon },

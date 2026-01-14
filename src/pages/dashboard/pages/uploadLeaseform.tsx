@@ -22,6 +22,7 @@ import { formatDate } from '@/utils/dateFormatter';
 import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
 import { getDraftLeasesAsync } from '@/services/lease/asyncThunk';
 import { selectLease } from '@/redux/slices/leaseSlice';
+import { LoadingOverlay } from '@/components/loaders/overlayloader';
 
 type UploadFormValues = {
   title: string;
@@ -256,7 +257,7 @@ const UploadLeaseForm: React.FC = () => {
                               setUploadedFile={setUploadedFile}
                               setFieldValue={setFieldValue}
                               check={false}
-                              onClear={clearInput}  
+                              onClear={clearInput}
                             />
                           )}
 
@@ -315,7 +316,7 @@ const UploadLeaseForm: React.FC = () => {
       </div>
 
       <div className="bg-white rounded-lg shadow-sm mt-8 overflow-hidden">
-        <div className="border-b p-6">
+        <div className="border-b border-gray-200 p-6">
           <h2 className="text-xl font-semibold text-gray-900">My Draft Leases</h2>
         </div>
 
@@ -324,7 +325,7 @@ const UploadLeaseForm: React.FC = () => {
             {leaseError || 'Failed to load draft leases'}
           </div>
         ) : loadingDrafts ? (
-          <div className="px-6 py-8 text-center text-sm text-gray-500">Loading drafts…</div>
+          <LoadingOverlay visible />
         ) : (
           <>
             <div className="hidden md:block overflow-x-auto min-w-[880px]">
@@ -411,7 +412,6 @@ const UploadLeaseForm: React.FC = () => {
 
 function DraftLeasesList({
   items,
-  onView,
   onEdit,
 }: {
   items: LeaseDraft[];
@@ -424,7 +424,7 @@ function DraftLeasesList({
     );
 
   return (
-    <div className="divide-y divide-gray-200">
+    <div className="divide-y  divide-gray-200">
       {items.map((lease) => (
         <div
           key={lease.id}
@@ -450,13 +450,13 @@ function DraftLeasesList({
           </div>
 
           <div className="col-span-2 flex items-center space-x-2">
-            <button
+            {/* <button
               className="p-1 hover:bg-gray-100 rounded"
               onClick={() => onView(lease.id)}
               aria-label="View"
             >
               <Eye className="w-4 h-4 text-gray-600" />
-            </button>
+            </button> */}
             <button
               className="p-1 hover:bg-gray-100 rounded"
               onClick={() => onEdit(lease.id)}

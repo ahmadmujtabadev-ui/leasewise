@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { MoreVertical, ViewIcon, DownloadIcon, SignalIcon, DeleteIcon } from "lucide-react";
+import { MoreVertical, ViewIcon, DownloadIcon, DeleteIcon } from "lucide-react";
 import { useRouter } from "next/router";
 import axios from "axios";
 import { formatDate } from "@/utils/dateFormatter";
@@ -117,7 +117,7 @@ const RowActionMenu: React.FC<{
   onDownload: () => void;
   onSendForSign: () => void;
   onDelete: () => void;
-}> = ({ open, x, y, onClose, onView, onDownload, onSendForSign, onDelete }) => {
+}> = ({ open, x, y, onClose, onView, onDownload, onDelete }) => {
   const menuRef = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -174,14 +174,14 @@ const RowActionMenu: React.FC<{
 
       <div className="mx-[6px] h-px bg-slate-100" />
 
-      <button
+      {/* <button
         role="menuitem"
         className="flex w-full items-center gap-[10px] px-[10px] py-[6px] text-[13px] leading-[18px] text-slate-800 hover:bg-slate-50"
         onClick={() => { onSendForSign(); onClose(); }}
       >
         <SignalIcon className="w-[14px] h-[14px]" />
         Send for Sign
-      </button>
+      </button> */}
 
       <div className="mx-[6px] h-px bg-slate-100" />
 
@@ -201,7 +201,7 @@ const RowActionMenu: React.FC<{
 export const LeaseTable: React.FC<LeaseTableProps> = ({
   leases,
   isLoading,
-  // onViewAll,
+  onViewAll,
   // onAddNew,
 }) => {
   const dispatch = useAppDispatch()
@@ -311,15 +311,15 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
       {/* Header */}
       <div className="px-6 py-5 border-gray-100 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900">My Leases</h2>
-        {/* <div className="flex items-center gap-2">
-          {onAddNew && (
+        <div className="flex items-center gap-2">
+          {/* {onAddNew && (
             <button
               onClick={onAddNew}
               className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md border border-gray-300 shadow-sm bg-white hover:bg-gray-50 transition"
             >
               + Upload Lease
             </button>
-          )}
+          )} */}
           {onViewAll && (
             <button
               onClick={onViewAll}
@@ -328,7 +328,7 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
               View All
             </button>
           )}
-        </div> */}
+        </div>
       </div>
 
       {/* Global Loading Overlay - shows when downloading */}

@@ -80,7 +80,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
   const router = useRouter();
 
   useEffect(() => {
-    if (mode === 'create' ||  mode === 'edit') {
+    if (mode === 'create' || mode === 'edit') {
       clearLeaseIdInSession();
       console.log('[LEASE] reset lease_id for new Create session');
     }
@@ -127,11 +127,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
         },
       });
 
-       await axios.post(
+      await axios.post(
         `${API_ENDPOINT}/leases/submit`,
         { ...apiPayload, submit_status: 'Submitted' },
         {
-          timeout: 660000, 
+          timeout: 660000,
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
@@ -186,11 +186,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
         },
       });
 
-       await axios.post(
+      await axios.post(
         `${API_ENDPOINT}/leases/submit`,
         { ...draftPayload, submit_status: 'Draft' },
         {
-          timeout: 180000, 
+          timeout: 180000,
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
@@ -280,6 +280,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
               </div>
 
               <FormNavigation
+                lastNavigation={true}
                 currentStep={currentStep}
                 totalSteps={steps.length}
                 isStepValid={isValid}

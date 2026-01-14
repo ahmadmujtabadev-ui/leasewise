@@ -179,58 +179,58 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   };
 
   const flattenErrors = (errs: any, prefix = ""): string[] => {
-  if (!errs) return [];
-  if (typeof errs === "string") return [prefix ? `${prefix}: ${errs}` : errs];
+    if (!errs) return [];
+    if (typeof errs === "string") return [prefix ? `${prefix}: ${errs}` : errs];
 
-  if (Array.isArray(errs)) {
-    return errs.flatMap((e, i) => flattenErrors(e, `${prefix}[${i}]`));
-  }
-
-  if (typeof errs === "object") {
-    return Object.keys(errs).flatMap((k) => {
-      const nextPrefix = prefix ? `${prefix}.${k}` : k;
-      return flattenErrors(errs[k], nextPrefix);
-    });
-  }
-
-  return [];
-}
-
-  const markAllTouched = (errors: any) => {
-  const touched: any = {};
-
-  const walk = (obj: any, path: string[] = []) => {
-    if (!obj) return;
-    if (typeof obj === "string") {
-      let curr = touched;
-      for (let i = 0; i < path.length; i++) {
-        const key = path[i];
-        curr[key] = curr[key] ?? {};
-        curr = curr[key];
-      }
-      return true;
+    if (Array.isArray(errs)) {
+      return errs.flatMap((e, i) => flattenErrors(e, `${prefix}[${i}]`));
     }
-    if (typeof obj === "object") {
-      Object.keys(obj).forEach((k) => {
-        const val = obj[k];
-        if (typeof val === "string") {
-          let curr = touched;
-          for (let i = 0; i < path.length; i++) {
-            const key = path[i];
-            curr[key] = curr[key] ?? {};
-            curr = curr[key];
-          }
-          curr[k] = true;
-        } else {
-          walk(val, [...path, k]);
-        }
+
+    if (typeof errs === "object") {
+      return Object.keys(errs).flatMap((k) => {
+        const nextPrefix = prefix ? `${prefix}.${k}` : k;
+        return flattenErrors(errs[k], nextPrefix);
       });
     }
-  };
 
-  walk(errors);
-  return touched;
-};
+    return [];
+  }
+
+  const markAllTouched = (errors: any) => {
+    const touched: any = {};
+
+    const walk = (obj: any, path: string[] = []) => {
+      if (!obj) return;
+      if (typeof obj === "string") {
+        let curr = touched;
+        for (let i = 0; i < path.length; i++) {
+          const key = path[i];
+          curr[key] = curr[key] ?? {};
+          curr = curr[key];
+        }
+        return true;
+      }
+      if (typeof obj === "object") {
+        Object.keys(obj).forEach((k) => {
+          const val = obj[k];
+          if (typeof val === "string") {
+            let curr = touched;
+            for (let i = 0; i < path.length; i++) {
+              const key = path[i];
+              curr[key] = curr[key] ?? {};
+              curr = curr[key];
+            }
+            curr[k] = true;
+          } else {
+            walk(val, [...path, k]);
+          }
+        });
+      }
+    };
+
+    walk(errors);
+    return touched;
+  };
 
   const isStepComplete = useCallback((step: number) => {
     return step < currentStep;
@@ -263,7 +263,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     try {
       nextStep();
 
-            console.log("formValues", formValues)
+      console.log("formValues", formValues)
 
       const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
       console.log("base", baseBody)
@@ -416,6 +416,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
                     <div className="mt-4">
                       <FormNavigation
+                        lastNavigation={false}
                         currentStep={currentStep}
                         totalSteps={stepTitles.length}
                         isStepValid={isValid}

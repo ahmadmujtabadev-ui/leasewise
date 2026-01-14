@@ -1,5 +1,6 @@
 import React, { JSX } from "react";
 import { Save, FileText, Edit3, Bot } from "lucide-react";
+import { LoadingOverlay } from "./loaders/overlayloader";
 
 interface FormHeaderProps {
   mode?: "edit" | "create";
@@ -87,7 +88,7 @@ export function FormHeader({
             aria-label="Save draft"
           >
             <Save className="h-4 w-4" />
-            <span>{isLoading ? "Saving..." : "Save Draft"}</span>
+            <span>{isLoading ? <LoadingOverlay visible/> : "Save Draft"}</span>
           </button>
 
           {/* AI Assistant */}
