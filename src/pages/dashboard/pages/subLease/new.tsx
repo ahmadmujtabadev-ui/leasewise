@@ -33,17 +33,14 @@ export default function SubLeaseNewPage() {
 
   const subleaseId = pickQueryId(router.query.id as any);
 
-  // ✅ doc MUST be defined before any effect that uses it
   const doc: SubLeaseEntity | undefined = subleaseId ? (entities[subleaseId] as any) : undefined;
 
   const [booting, setBooting] = useState(false);
 
-  // Load leases for dropdown
   useEffect(() => {
     dispatch(getUserLeasesAsync() as any);
   }, [dispatch]);
 
-  // Fetch sublease when id exists
   useEffect(() => {
     if (!router.isReady) return;
     if (!subleaseId) return;
@@ -58,7 +55,6 @@ export default function SubLeaseNewPage() {
     })();
   }, [router.isReady, subleaseId, dispatch]);
 
-  // Redirect away from /new only if server says it's NOT Details
   useEffect(() => {
     if (!router.isReady) return;
     if (!doc?.id) return;
@@ -118,7 +114,6 @@ export default function SubLeaseNewPage() {
                     }) as any
                   ).unwrap();
 
-                  // ✅ stay on Details page with id in URL
                   router.replace(subLeaseRoutes.new(created.id));
                 }}
                 onSubmit={async (values) => {

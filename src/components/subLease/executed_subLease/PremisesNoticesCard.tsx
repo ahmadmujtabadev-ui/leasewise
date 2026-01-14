@@ -12,6 +12,14 @@ export default function PremisesNoticesCard({
 }) {
   const d = entity.details;
 
+  const floorPlanUrl =
+    (entity as any)?.Floor_plan ||
+    d.floorPlanRef ||
+    (entity as any)?.details?.floorPlanRef ||
+    "";
+
+  const hasFloorPlan = Boolean(String(floorPlanUrl || "").trim());
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="text-sm font-semibold text-slate-900">Premises & Notices</div>
@@ -26,16 +34,19 @@ export default function PremisesNoticesCard({
           </span>
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
-          <span className="text-slate-500">Floor Plan</span>
-          <button
-            className="text-sm font-semibold text-blue-600 hover:underline"
-            onClick={onViewFloorPlan}
-            type="button"
-          >
-            View floor plan
-          </button>
-        </div>
+        {/* ✅ Only show if floor plan exists */}
+        {hasFloorPlan && (
+          <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+            <span className="text-slate-500">Floor Plan</span>
+            <button
+              className="text-sm font-semibold text-blue-600 hover:underline"
+              onClick={onViewFloorPlan}
+              type="button"
+            >
+              View floor plan
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
           <span className="text-slate-500">Notices</span>

@@ -1,8 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import type { SubLeaseEntity } from "@/types/subLease";
 import { money } from "@/constants/subLeaseHelper/format";
+
+function safeDateLabel(iso?: string) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString();
+}
 
 export default function ExecutedSummaryCard({
   entity,
@@ -10,18 +16,40 @@ export default function ExecutedSummaryCard({
   onDownloadCertificate,
 }: {
   entity: SubLeaseEntity;
-  onDownloadPdf: () => void;
-  onDownloadCertificate: () => void;
+  onDownloadPdf: () => void | Promise<void>;
+  onDownloadCertificate: () => void | Promise<void>;
 }) {
   const d = entity.details;
+
+  // ✅ Your API does not return executedAt, so we derive it from signers (tenant signed date)
+  const executedAt = useMemo(() => {
+    const signers = (entity as any)?.signers || {};
+    return (
+      signers?.tenant?.Signature_date ||
+      signers?.subtenant?.Signature_date ||
+      signers?.landlord?.Signature_date ||
+      (entity as any)?.updatedAt ||
+      (entity as any)?.updated_at
+    );
+  }, [entity]);
+
+  // ✅ Deposit comes from leaseData.Deposit in your response
+  const deposit = useMemo(() => {
+    const leaseDeposit = (entity as any)?.leaseData?.Deposit;
+    const securityDeposit = (d as any)?.securityDeposit;
+    return securityDeposit ?? leaseDeposit ?? null;
+  }, [entity, d]);
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <div className="text-sm font-semibold text-slate-900">Executed Sub-lease</div>
-      <div className="mt-1 text-xs text-slate-500">Executed envelope completed on Pending execution</div>
+      <div className="mt-1 text-xs text-slate-500">
+        Executed envelope completed on {safeDateLabel(executedAt)}
+      </div>
 
       <div className="mt-4 grid gap-3 text-sm md:grid-cols-2">
         <Info label="Sub-lease" value={d.subLeaseLegalEntity || "—"} />
+
         <Info
           label="Premises"
           value={`${d.suiteUnit || "—"}${d.squareFootage ? `, ${d.squareFootage} SF` : ""}`}
@@ -29,16 +57,21 @@ export default function ExecutedSummaryCard({
         />
 
         <Info label="Term" value={`${d.subLeaseStart || "—"} → ${d.subLeaseEnd || "—"}`} />
-        <Info label="Sub-rent" value={`${money(d.monthlyRent)} / month`} rightOnDesktop />
 
         <Info
-          label="Deposit"
-          value={(d as any).securityDeposit ? money((d as any).securityDeposit) : "$12,000"}
+          label="Sub-rent"
+          value={d.monthlyRent ? `${money(d.monthlyRent)} / month` : "—"}
+          rightOnDesktop
         />
 
         <Info
-          label="Executed at"
-          value={entity.executed.executedAt ? new Date(entity.executed.executedAt).toLocaleString() : "—"}
+          label="Deposit"
+          value={deposit !== null ? money(String(deposit)) : "—"}
+        />
+
+        <Info
+          label="Status"
+          value={(entity as any)?.status || "—"}
           rightOnDesktop
         />
       </div>

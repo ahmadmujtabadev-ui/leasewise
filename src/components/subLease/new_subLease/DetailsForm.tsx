@@ -146,11 +146,11 @@ export default function DetailsForm({
       additionalInsuredRequired: false,
       floorPlanFile: null,
       miscellaneousItems: [{ item: "Delivery Terms", value: "FOB Destination" }],
-contacts: {
-  tenant: { name: "", email: "", phone: "" },
-  landlord: { name: "", email: "", phone: "" },
-  subTenant: { name: "", email: "", phone: "" },
-},
+      contacts: {
+        tenant: { name: "", email: "", phone: "" },
+        landlord: { name: "", email: "", phone: "" },
+        subTenant: { name: "", email: "", phone: "" },
+      },
 
     }),
     []
@@ -170,7 +170,6 @@ contacts: {
     <div className="rounded-xl border border-slate-200 bg-white p-4">
       <Formik
         key={doc?.id || "new"}
-        // ✅ Only allow reinitialize after we have a doc id (prevents reset while typing)
         enableReinitialize={!!doc?.id}
         validateOnMount
         validationSchema={subLeaseDetailsSchema}
@@ -262,7 +261,6 @@ contacts: {
           const miscErr = fieldError(formik as any, "miscellaneousItems") as any;
 
           const submitDisabled = !subleaseCreated || !canContinue || !formik.isValid || isBusy;
-          // const submitDisabled = false;
 
           return (
             <Form className="space-y-4">
@@ -344,14 +342,6 @@ contacts: {
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  disabled={!canUploadLease || isBusy}
-                  onClick={uploadLease}
-                  className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Upload
-                </button>
 
                 {uploadError ? <div className="mt-2 text-xs font-semibold text-red-600">{uploadError}</div> : null}
 
@@ -361,12 +351,19 @@ contacts: {
                   <div className="mt-2 text-xs text-emerald-600 font-semibold">Sublease created ✓</div>
                 )}
               </div>
+              <button
+                type="button"
+                disabled={!canUploadLease || isBusy}
+                onClick={uploadLease}
+                className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Upload
+              </button>
 
-              {/* Contacts */}
               <div className="space-y-4">
-<ContactRoleSection formik={formik as any} role="tenant" />
-<ContactRoleSection formik={formik as any} role="landlord" />
-<ContactRoleSection formik={formik as any} role="subTenant" />
+                <ContactRoleSection formik={formik as any} role="tenant" />
+                <ContactRoleSection formik={formik as any} role="landlord" />
+                <ContactRoleSection formik={formik as any} role="subTenant" />
 
               </div>
 
@@ -376,7 +373,7 @@ contacts: {
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <TextInput formik={formik as any} name="squareFootage" label="Square footage" placeholder="5200" type="number"/>
+                <TextInput formik={formik as any} name="squareFootage" label="Square footage" placeholder="5200" type="number" />
 
                 {/* Floor plan PDF */}
                 <div>
@@ -458,14 +455,12 @@ contacts: {
                     onClick={() =>
                       formik.setFieldValue("includeStandardInsuranceClause", !formik.values.includeStandardInsuranceClause)
                     }
-                    className={`h-5 w-10 rounded-full p-0.5 transition ${
-                      formik.values.includeStandardInsuranceClause ? "bg-blue-600" : "bg-slate-300"
-                    }`}
+                    className={`h-5 w-10 rounded-full p-0.5 transition ${formik.values.includeStandardInsuranceClause ? "bg-blue-600" : "bg-slate-300"
+                      }`}
                   >
                     <div
-                      className={`h-4 w-4 rounded-full bg-white transition ${
-                        formik.values.includeStandardInsuranceClause ? "translate-x-5" : "translate-x-0"
-                      }`}
+                      className={`h-4 w-4 rounded-full bg-white transition ${formik.values.includeStandardInsuranceClause ? "translate-x-5" : "translate-x-0"
+                        }`}
                     />
                   </button>
                 </div>

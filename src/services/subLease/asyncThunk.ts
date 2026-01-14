@@ -326,6 +326,29 @@ export const deleteSubLeaseAsync = createAsyncThunk<
   }
 });
 
+// ✅ UPDATE CLAUSES (POST update_clauses/:id) -> id only
+export const updateSubLeaseClausesAsync = createAsyncThunk<
+  SubLeaseEntity,
+  { subleaseId: string },
+  { rejectValue: string }
+>("subLease/updateClauses", async ({ subleaseId }, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const res = (await subLeaseBaseService.updateClauses(subleaseId)) as ApiEnvelope<any>;
+
+    if (!res?.success || res?.status !== 200) {
+      return rejectWithValue(res?.message || "Failed to update clauses");
+    }
+
+    const s = pickSubleaseFromEnvelope(res);
+    if (!s?._id) return rejectWithValue("Invalid update_clauses response");
+
+    return mapServerToEntity(s);
+  } catch (e: any) {
+    return rejectWithValue(e?.response?.data?.message || e?.message || "Failed to update clauses");
+  }
+});
 
 
 // ✅ UPLOAD BASE LEASE (ID or FILE)
@@ -565,19 +588,32 @@ export const downloadSubLeaseAsync = createAsyncThunk<
     setAuthToken();
 
     const res = (await subLeaseBaseService.download(subleaseId, isCertificate)) as ApiEnvelope<any>;
+
     if (!res?.success || res?.status !== 200) {
       return rejectWithValue(res?.message || "Failed to download");
     }
 
-    const d = (res as any)?.data || {};
-    const pdfUrl = d?.pdf_url || d?.link?.pdf_url || d?.data?.link?.pdf_url || d?.url;
+    const d = res?.data ?? {};
+
+    // ✅ Your backend returns: data.sublease.template_url
+    const pdfUrl =
+      d?.sublease?.template_url ||
+      d?.template_url || // fallback (if backend ever changes)
+      d?.subleaseId?.template_url || // your old attempt (keep as fallback)
+      null;
+
+    // helpful debug (optional)
+    console.log("downloadSubLeaseAsync data:", d);
+    console.log("pdfUrl resolved:", pdfUrl);
 
     if (!pdfUrl) return rejectWithValue("No PDF URL returned from server");
+
     return String(pdfUrl);
   } catch (e: any) {
     return rejectWithValue(e?.response?.data?.message || e?.message || "Failed to download");
   }
 });
+
 
 
 export const approveSubLeaseAsync = createAsyncThunk<

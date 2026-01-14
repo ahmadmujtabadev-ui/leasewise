@@ -11,7 +11,7 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import * as subLeaseThunks from "@/services/subLease/asyncThunk";
-import { setStatus, setStep } from "@/redux/slices/subLeaseSlice";
+import { patchSubLease, setStatus, setStep } from "@/redux/slices/subLeaseSlice";
 import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
 
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
@@ -62,6 +62,23 @@ export default function SubLeaseSignaturePage() {
   const addSignThunk = (subLeaseThunks as any).addSubLeaseSignAsync;
   const finalizeThunk = (subLeaseThunks as any).finalizeSubLeaseAsync;
   const downloadThunk = (subLeaseThunks as any).downloadSubLeaseAsync;
+
+const downloadPdfFile = async (url: string, filename: string) => {
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error("Failed to fetch PDF");
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(objectUrl);
+};
 
   // Load sublease
   useEffect(() => {
@@ -271,18 +288,19 @@ export default function SubLeaseSignaturePage() {
                 </div>
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <button
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    type="button"
-                    onClick={async () => {
-                      const url = await dispatch(
-                        downloadThunk({ subleaseId: entity.id, isCertificate: false }) as any
-                      ).unwrap();
-                      openPdf(url);
-                    }}
-                  >
-                    Download Sublease
-                  </button>
+<button
+  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+  type="button"
+onClick={async () => {
+  const url = await dispatch(
+    downloadThunk({ subleaseId: entity.id, isCertificate: false }) as any
+  ).unwrap();
+  await downloadPdfFile(url, `${entity.title || "Sublease"}-${entity.id}.pdf`);
+}}
+
+>
+  Download Sublease
+</button>
 
                   <button
                     className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"

@@ -123,131 +123,154 @@ export const subLeaseSlice = createSlice({
     },
   },
 
-extraReducers: (builder) => {
-  const seen = new Set<string>();
+  extraReducers: (builder) => {
+    const seen = new Set<string>();
 
-  const addAsyncCases = <T>(
-    thunk: any,
-    onFulfilled: (state: State, action: PayloadAction<T>) => void
-  ) => {
-    if (!thunk?.pending || !thunk?.fulfilled || !thunk?.rejected) return;
+    // ✅ changed typing of onFulfilled so we can read action.meta.arg
+    const addAsyncCases = <T>(thunk: any, onFulfilled: (state: State, action: any) => void) => {
+      if (!thunk?.pending || !thunk?.fulfilled || !thunk?.rejected) return;
 
-    const key = thunk.pending.type; // e.g. "subLease/approve/pending"
-    if (seen.has(key)) return;
-    seen.add(key);
+      const key = thunk.pending.type; // e.g. "subLease/approve/pending"
+      if (seen.has(key)) return;
+      seen.add(key);
 
-    builder
-      .addCase(thunk.pending, (s) => setPending(s))
-      .addCase(thunk.fulfilled, (s: any, a: any) => onFulfilled(s, a))
-      .addCase(thunk.rejected, (s, a) => setRejected(s, a));
-  };
+      builder
+        .addCase(thunk.pending, (s) => setPending(s))
+        .addCase(thunk.fulfilled, (s: any, a: any) => onFulfilled(s, a))
+        .addCase(thunk.rejected, (s, a) => setRejected(s, a));
+    };
 
-  // GET ALL
-  addAsyncCases<{ subleases: SubLeaseEntity[]; count: number }>(
-    (subLeaseThunks as any).getAllSubLeasesAsync,
-    (s, a) => {
+    // GET ALL
+    addAsyncCases<{ subleases: SubLeaseEntity[]; count: number }>(
+      (subLeaseThunks as any).getAllSubLeasesAsync,
+      (s, a) => {
+        s.isLoading = false;
+        s.error = undefined;
+        s.entities = {};
+        s.ids = [];
+        s.count = a.payload.count;
+        a.payload.subleases.forEach((x: SubLeaseEntity) => upsertOne(s, x));
+      }
+    );
+
+    // GET ONE
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).getSubLeaseApiAsync, (s, a) => {
       s.isLoading = false;
       s.error = undefined;
-      s.entities = {};
-      s.ids = [];
-      s.count = a.payload.count;
-      a.payload.subleases.forEach((x) => upsertOne(s, x));
-    }
-  );
+      upsertOne(s, a.payload);
+    });
 
-  // GET ONE
-  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).getSubLeaseApiAsync, (s, a) => {
-    s.isLoading = false;
-    s.error = undefined;
-    upsertOne(s, a.payload);
-  });
+    // UPLOAD LEASE
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).uploadLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      upsertOne(s, a.payload);
+    });
 
-  // UPLOAD LEASE
-  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).uploadLeaseAsync, (s, a) => {
-    s.isLoading = false;
-    s.error = undefined;
-    upsertOne(s, a.payload);
-  });
+    // UPLOAD CONSENT
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).uploadConsentAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      upsertOne(s, a.payload);
+    });
 
-  // UPLOAD CONSENT
-  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).uploadConsentAsync, (s, a) => {
-    s.isLoading = false;
-    s.error = undefined;
-    upsertOne(s, a.payload);
-  });
+    // SUBMIT
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).submitSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      upsertOne(s, a.payload);
+    });
 
-  // SUBMIT
-  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).submitSubLeaseAsync, (s, a) => {
-    s.isLoading = false;
-    s.error = undefined;
-    upsertOne(s, a.payload);
-  });
+    // UPDATE VARIABLES
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).updateSubLeaseVariablesAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      upsertOne(s, a.payload);
+    });
 
-  // UPDATE VARIABLES
-  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).updateSubLeaseVariablesAsync, (s, a) => {
-    s.isLoading = false;
-    s.error = undefined;
-    upsertOne(s, a.payload);
-  });
+    // ADD COMMENT
+    addAsyncCases<{ ok: true }>((subLeaseThunks as any).addSubLeaseCommentAsync, (s) => {
+      s.isLoading = false;
+      s.error = undefined;
+    });
 
-  // ADD COMMENT
-  addAsyncCases<{ ok: true }>((subLeaseThunks as any).addSubLeaseCommentAsync, (s) => {
-    s.isLoading = false;
-    s.error = undefined;
-  });
+    // ADD SIGN
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).addSubLeaseSignAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      upsertOne(s, a.payload);
+    });
 
-  // ADD SIGN
-  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).addSubLeaseSignAsync, (s, a) => {
-    s.isLoading = false;
-    s.error = undefined;
-    upsertOne(s, a.payload);
-  });
+    // ✅ DELETE (remove from store)
+    addAsyncCases<{ id: string }>((subLeaseThunks as any).deleteSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
 
-  // ✅ DELETE (remove from store)
-  addAsyncCases<{ id: string }>((subLeaseThunks as any).deleteSubLeaseAsync, (s, a) => {
-    s.isLoading = false;
-    s.error = undefined;
+      const id = a.payload?.id;
+      if (!id) return;
 
-    const id = a.payload?.id;
-    if (!id) return;
+      delete s.entities[id];
+      s.ids = s.ids.filter((x) => x !== id);
+      s.count = Math.max(0, (s.count || 0) - 1);
+    });
 
-    delete s.entities[id];
-    s.ids = s.ids.filter((x) => x !== id);
-    s.count = Math.max(0, (s.count || 0) - 1);
-  });
-
- // DOWNLOAD (store doesn't need to change, but stop loader)
-addAsyncCases<string>((subLeaseThunks as any).downloadSubLeaseAsync, (s) => {
+    /**
+     * ✅ DOWNLOAD
+     * - thunk payload: string (pdf url)
+     * - we use action.meta.arg to get { subleaseId, isCertificate }
+     * - store URL on the entity so it persists in redux
+     *
+     * You are saving in component as: patch: { templateUrl: url }
+     * so we also store that same key here.
+     */
+addAsyncCases<string>((subLeaseThunks as any).downloadSubLeaseAsync, (s, a) => {
   s.isLoading = false;
   s.error = undefined;
+
+  const url = a?.payload;
+  const arg = a?.meta?.arg as { subleaseId?: string; isCertificate?: boolean } | undefined;
+
+  const subleaseId = arg?.subleaseId;
+  const isCertificate = !!arg?.isCertificate;
+
+  if (!subleaseId || !url) return;
+
+  // ✅ ensure entity exists
+  const cur = (s.entities[subleaseId] ||= { id: subleaseId } as any);
+
+  if (isCertificate) {
+    (cur as any).certificate_url = String(url);
+    (cur as any).certificateUrl = String(url);
+  } else {
+    // ✅ store both keys so UI can use either snake_case or camelCase
+    (cur as any).template_url = String(url);
+    (cur as any).templateUrl = String(url);
+  }
+
+  cur.updatedAt = nowISO();
+
+  const idx = s.ids.indexOf(subleaseId);
+  if (idx !== -1) s.ids.splice(idx, 1);
+  s.ids.unshift(subleaseId);
 });
 
-// APPROVE (updates entity) ✅ only once
-addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).approveSubLeaseAsync, (s, a) => {
-  s.isLoading = false;
-  s.error = undefined;
-  upsertOne(s, a.payload);
+    // APPROVE (updates entity) ✅ only once
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).approveSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      upsertOne(s, a.payload);
+    });
+
+    // FINALIZE (updates entity)
+    addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).finalizeSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      upsertOne(s, a.payload);
+    });
+  },
 });
 
-// FINALIZE (updates entity)
-addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).finalizeSubLeaseAsync, (s, a) => {
-  s.isLoading = false;
-  s.error = undefined;
-  upsertOne(s, a.payload);
-});
-
-
-},
-
-});
-
-export const {
-  patchSubLease,
-  setStep,
-  setStatus,
-  appendAudit,
-  clearError,
-  resetSubLeaseState,
-} = subLeaseSlice.actions;
+export const { patchSubLease, setStep, setStatus, appendAudit, clearError, resetSubLeaseState } =
+  subLeaseSlice.actions;
 
 export default subLeaseSlice.reducer;

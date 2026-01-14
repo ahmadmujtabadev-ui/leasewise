@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/router";
 
 import { DashboardLayout } from "@/components/layouts";
@@ -19,15 +19,27 @@ import VariablesCard from "@/components/subLease/draft_subLease/VariablesCard";
 
 import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
 
+const PLACEHOLDER_VARS: Record<string, string> = {};
+
 const toStr = (v: any) => (v === null || v === undefined ? "" : String(v));
-const toBool = (v: any) => (v === true || v === "true" || v === 1 || v === "1");
+const toBool = (v: any) =>
+  v === true || v === "true" || v === 1 || v === "1" || String(v).toLowerCase() === "true";
+
+const BOOL_KEYS = new Set(["Include_standard", "Additional_insured_required"]);
+
+function normalizeValue(key: string, v: unknown) {
+  if (v === null || v === undefined) return "";
+  if (BOOL_KEYS.has(key)) {
+    const s = String(v).trim().toLowerCase();
+    return s === "true" ? "true" : "false";
+  }
+  return String(v).trim();
+}
 
 function buildClausesText(items: Record<string, string>) {
   const entries = Object.entries(items || {});
   if (entries.length === 0) return "";
-  return entries
-    .map(([title, body]) => ` ${title}\n\n${body}\n`)
-    .join("\n");
+  return entries.map(([title, body]) => ` ${title}\n\n${body}\n`).join("\n");
 }
 
 type NormalizedComment = {
@@ -35,19 +47,54 @@ type NormalizedComment = {
   text: string;
   at?: string;
   author?: string;
+  verified?: boolean; // keep boolean
 };
 
-function normalizeComments(raw: any): NormalizedComment[] {
+function toBoolStrict(v: unknown): boolean | undefined {
+  if (typeof v === "boolean") return v;
+
+  if (typeof v === "string") {
+    const s = v.trim().toLowerCase();
+    if (s === "true") return true;
+    if (s === "false") return false;
+  }
+
+  if (typeof v === "number") {
+    if (v === 1) return true;
+    if (v === 0) return false;
+  }
+
+  return undefined;
+}
+
+
+const downloadPdfFile = async (url: string, filename: string) => {
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error("Failed to fetch PDF");
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(objectUrl);
+};
+export function normalizeComments(raw: any): NormalizedComment[] {
   const arr = Array.isArray(raw) ? raw : [];
 
   return arr
-    .map((c, idx) => {
-      // comment can be string OR object
+    .map((c, idx): NormalizedComment | null => {
       if (typeof c === "string") {
-        return { id: `${idx}`, text: c };
+        const t = c.trim();
+        if (!t) return null;
+        return { id: `${idx}`, text: t };
       }
 
-      // ✅ match your API fields
       const text =
         c?.comment_text ??
         c?.commentText ??
@@ -72,14 +119,22 @@ function normalizeComments(raw: any): NormalizedComment[] {
         c?.name ??
         "";
 
-      return {
+      // supports both `varified` (typo) and `verified`
+      const verifiedRaw = c?.verified ?? c?.varified;
+      const verified = toBoolStrict(verifiedRaw);
+
+      const normalized: NormalizedComment = {
         id: String(c?._id ?? c?.id ?? idx),
-        text: String(text || ""),
+        text: String(text || "").trim(),
         at: at ? String(at) : undefined,
         author: author ? String(author) : undefined,
+        verified,
       };
+
+      if (!normalized.text) return null;
+      return normalized;
     })
-    .filter((x) => x.text.trim().length > 0)
+    .filter((x): x is NormalizedComment => Boolean(x))
     .sort((a, b) => {
       const ta = a.at ? new Date(a.at).getTime() : 0;
       const tb = b.at ? new Date(b.at).getTime() : 0;
@@ -87,9 +142,10 @@ function normalizeComments(raw: any): NormalizedComment[] {
     });
 }
 
-
-
-// ✅ Variable keys exactly as you asked (and SubTenantName)
+/**
+ * ✅ Variable keys exactly like your card ORDER (+SubTenantName)
+ * This is the "baseline" coming from API entity.
+ */
 function buildVarsFromEntity(entity: any): Record<string, string> {
   const s = entity as any;
   const signers = s?.signers || s?.signature?.signers || s?.details?.signers || {};
@@ -104,56 +160,80 @@ function buildVarsFromEntity(entity: any): Record<string, string> {
     Cam: toStr(s?.Cam ?? s?.details?.camPassThrough ?? ""),
     Profit_share: toStr(s?.Profit_share ?? s?.details?.profitShare ?? ""),
     Permitted_use: toStr(s?.Permitted_use ?? s?.details?.permittedUse ?? ""),
-    Include_standard: toStr(!!(s?.Include_standard ?? s?.details?.includeStandardInsuranceClause ?? false)),
+    Include_standard: normalizeValue(
+      "Include_standard",
+      s?.Include_standard ?? s?.details?.includeStandardInsuranceClause ?? false
+    ),
     Minimum_Liability: toStr(s?.Minimum_Liability ?? s?.details?.minimumLiability ?? ""),
-    Additional_insured_required: toStr(
-      !!(s?.Additional_insured_required ?? s?.details?.additionalInsuredRequired ?? false)
+    Additional_insured_required: normalizeValue(
+      "Additional_insured_required",
+      s?.Additional_insured_required ?? s?.details?.additionalInsuredRequired ?? false
     ),
     SubTenantName: toStr(subtenantName),
   };
 }
 
-function buildUpdateVariablePayload(localVars: Record<string, string>, entity: any) {
-  // Backend expects exact field names + nested signer update
-  const next: Record<string, any> = {
-    Suit: localVars.Suit,
-    Floor: localVars.Floor,
-    Square_footage: localVars.Square_footage,
-    Monthly_rent: localVars.Monthly_rent,
-    Escalation: localVars.Escalation,
-    Cam: localVars.Cam,
-    Profit_share: localVars.Profit_share,
-    Permitted_use: localVars.Permitted_use,
-    Include_standard: toBool(localVars.Include_standard),
-    Minimum_Liability: localVars.Minimum_Liability,
-    Additional_insured_required: toBool(localVars.Additional_insured_required),
-  };
+/**
+ * ✅ Build PATCH payload: only changed keys compared to baselineRef.
+ * Includes signers_json ONLY if SubTenantName changed.
+ */
+function buildChangedVariablesPayload(
+  localVars: Record<string, string>,
+  baselineVars: Record<string, string>,
+  entity: any
+) {
+  const patch: Record<string, any> = {};
 
-  // ✅ Update signers.subtenant.Name via signers_json
-  const curSigners = (entity as any)?.signers || {};
-  const patchedSigners = {
-    ...curSigners,
-    subtenant: {
-      ...(curSigners?.subtenant || {}),
-      Name: localVars.SubTenantName || "",
-    },
-  };
-  next.signers_json = JSON.stringify(patchedSigners);
+  for (const [key, localVal] of Object.entries(localVars)) {
+    const next = normalizeValue(key, localVal);
+    const prev = normalizeValue(key, baselineVars?.[key]);
 
-  return next;
+    if (next !== prev) {
+      if (BOOL_KEYS.has(key)) patch[key] = next === "true";
+      else patch[key] = next;
+    }
+  }
+
+  const subTenantChanged =
+    normalizeValue("SubTenantName", localVars.SubTenantName) !==
+    normalizeValue("SubTenantName", baselineVars.SubTenantName);
+
+  if (subTenantChanged) {
+    const curSigners = (entity as any)?.signers || {};
+    const patchedSigners = {
+      ...curSigners,
+      subtenant: {
+        ...(curSigners?.subtenant || {}),
+        Name: localVars.SubTenantName || "",
+      },
+    };
+    patch.signers_json = JSON.stringify(patchedSigners);
+  }
+
+  return patch;
 }
+
 
 export default function SubLeaseDraftPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { id } = router.query as { id?: string };
+  const { id: rawId } = router.query as { id?: string | string[] };
+
+  const id = Array.isArray(rawId) ? rawId[0] : rawId;
 
   const { entities, isLoading } = useAppSelector((s) => s.subLease);
   const entity = id ? (entities as any)[id] : undefined;
 
   const [booting, setBooting] = useState(true);
   const [localText, setLocalText] = useState("");
-  const [localVars, setLocalVars] = useState<Record<string, string>>({});
+  const [localVars, setLocalVars] = useState<Record<string, string>>(PLACEHOLDER_VARS);
+  const downloadThunk = (subLeaseThunks as any).downloadSubLeaseAsync;
+
+  const [isUpdatingVars, setIsUpdatingVars] = useState(false);
+
+  // baseline for diff (do NOT overwrite while user is typing)
+  const baselineVarsRef = useRef<Record<string, string>>(PLACEHOLDER_VARS);
+  const didInitForIdRef = useRef<string | null>(null);
 
   const getThunk =
     (subLeaseThunks as any).getSubLeaseThunk ||
@@ -176,18 +256,26 @@ export default function SubLeaseDraftPage() {
     })();
   }, [id, dispatch, router, getThunk]);
 
-  // ✅ Hydrate draft text from API clauses + vars from API fields
+  // ✅ Initial hydrate ONCE per id (avoid wiping user's edits when entity refreshes)
   useEffect(() => {
-    if (!entity) return;
-    const clausesItems = (entity as any)?.draft?.clausesItems || (entity as any)?.Clauses?.items || {};
-    const draftText = buildClausesText(clausesItems);
+    if (!entity || !id) return;
 
-    setLocalText(draftText);
-    setLocalVars(buildVarsFromEntity(entity));
-  }, [entity]);
+    if (didInitForIdRef.current !== id) {
+      didInitForIdRef.current = id;
+
+      const clausesItems =
+        (entity as any)?.draft?.clausesItems || (entity as any)?.Clauses?.items || {};
+      const draftText = buildClausesText(clausesItems);
+
+      setLocalText(draftText);
+
+      const initialVars = buildVarsFromEntity(entity);
+      baselineVarsRef.current = initialVars;
+      setLocalVars(initialVars);
+    }
+  }, [entity, id]);
 
   const comments = useMemo(() => {
-    // API shows "Comments": []
     const raw = (entity as any)?.Comments ?? (entity as any)?.comments ?? [];
     return normalizeComments(raw);
   }, [entity]);
@@ -196,6 +284,13 @@ export default function SubLeaseDraftPage() {
     const items = (entity as any)?.draft?.clausesItems || {};
     return Object.keys(items).length;
   }, [entity]);
+
+  const varsPatch = useMemo(() => {
+    if (!entity) return {};
+    return buildChangedVariablesPayload(localVars, baselineVarsRef.current, entity);
+  }, [localVars, entity]);
+
+  const varsDirty = Object.keys(varsPatch).length > 0;
 
   if (!entity) {
     return (
@@ -224,45 +319,52 @@ export default function SubLeaseDraftPage() {
 
             {/* CENTER */}
             <div className="lg:col-span-6">
-<DraftEditorCard
-  updatedAtIso={(entity as any)?.updatedAt || (entity as any)?.updated_at}
-  localText={localText}
-  setLocalText={setLocalText}
-  metaNote={`Loaded from API • ${clausesCount} clauses`}
+              <DraftEditorCard
+                updatedAtIso={(entity as any)?.updatedAt || (entity as any)?.updated_at}
+                localText={localText}
+                setLocalText={setLocalText}
+                metaNote={`Loaded from API • ${clausesCount} clauses`}
+                comments={comments}
+                onAddComment={async (text) => {
+                  const thunk = (subLeaseThunks as any).addSubLeaseCommentAsync;
+                  if (typeof thunk !== "function") return;
 
-  comments={comments}
-onAddComment={async (text) => {
-  const thunk = (subLeaseThunks as any).addSubLeaseCommentAsync;
-  if (typeof thunk !== "function") return;
+                  await dispatch(
+                    thunk({
+                      subleaseId: String(id),
+                      text: text.trim(),
+                    }) as any
+                  ).unwrap();
 
-  await dispatch(
-    thunk({
-      subleaseId: String(id),
-      text: text.trim(),
-    }) as any
+                  if (typeof getThunk === "function") {
+                    await dispatch(getThunk({ id }) as any).unwrap();
+                  }
+                }}
+                onDownload={async () => {
+  const url = await dispatch(
+    downloadThunk({ subleaseId: entity.id, isCertificate: false }) as any
   ).unwrap();
-
-  if (typeof getThunk === "function") {
-    await dispatch(getThunk({ id }) as any).unwrap();
-  }
+  await downloadPdfFile(url, `${entity.title || "Sublease"}-${entity.id}.pdf`);
 }}
 
-  onDownload={async () => {
-    const thunk = (subLeaseThunks as any).downloadSubLeaseAsync;
-    if (typeof thunk !== "function") return;
+                onApprove={async () => {
+                  const thunk = (subLeaseThunks as any).approveSubLeaseAsync;
+                  if (typeof thunk !== "function") return;
 
-    const pdfUrl = await dispatch(thunk({ subleaseId: id }) as any).unwrap();
-    window.open(pdfUrl, "_blank", "noopener,noreferrer");
-  }}
-  onApprove={async () => {
-    const thunk = (subLeaseThunks as any).approveSubLeaseAsync;
-    if (typeof thunk !== "function") return;
+                  await dispatch(thunk({ subleaseId: id }) as any).unwrap();
+                  router.push(subLeaseRoutes.signature(id!));
+                }}
+                onSaveDraft={async () => {
+                  const thunk = (subLeaseThunks as any).updateSubLeaseClausesAsync;
+                  if (typeof thunk !== "function") return;
 
-    await dispatch(thunk({ subleaseId: id }) as any).unwrap();
-    router.push(subLeaseRoutes.signature(id!));
-  }}
-/>
+                  await dispatch(thunk({ subleaseId: String(id) }) as any).unwrap();
 
+                  if (typeof getThunk === "function") {
+                    await dispatch(getThunk({ id }) as any).unwrap();
+                  }
+                }}
+              />
             </div>
 
             {/* RIGHT */}
@@ -270,17 +372,34 @@ onAddComment={async (text) => {
               <VariablesCard
                 localVars={localVars}
                 setLocalVars={setLocalVars}
-                // ✅ Update Variables -> update_variable API
+                isUpdating={isUpdatingVars}
+                canUpdate={varsDirty && !isUpdatingVars}
+                helperText={!varsDirty ? "No changes to update." : undefined}
                 onUpdate={async () => {
                   const thunk = (subLeaseThunks as any).updateSubLeaseVariablesAsync;
                   if (typeof thunk !== "function") return;
 
-                  const payload = buildUpdateVariablePayload(localVars, entity);
-                  await dispatch(thunk({ subleaseId: id, values: payload }) as any).unwrap();
+                  const patch = buildChangedVariablesPayload(localVars, baselineVarsRef.current, entity);
 
-                  // refresh latest entity so UI reflects updated signers/fields/clauses
-                  if (typeof getThunk === "function") {
-                    await dispatch(getThunk({ id }) as any).unwrap();
+                  if (Object.keys(patch).length === 0) return;
+
+                  setIsUpdatingVars(true);
+                  try {
+                    await dispatch(thunk({ subleaseId: id, values: patch }) as any).unwrap();
+
+                    if (typeof getThunk === "function") {
+                      await dispatch(getThunk({ id }) as any).unwrap();
+                    }
+
+                    // ✅ update baseline to current local vars after successful save
+                    baselineVarsRef.current = {
+                      ...baselineVarsRef.current,
+                      ...Object.fromEntries(
+                        Object.entries(localVars).map(([k, v]) => [k, normalizeValue(k, v)])
+                      ),
+                    };
+                  } finally {
+                    setIsUpdatingVars(false);
                   }
                 }}
               />

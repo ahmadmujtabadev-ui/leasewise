@@ -5,6 +5,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Building2, Shield, Upload, X } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { uploadConsentAsync } from "@/services/subLease/asyncThunk";
+import { ConsentPill } from "./ConsentPill";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
@@ -82,7 +83,8 @@ export default function LeaseContextPanel({ doc }: { doc?: any }) {
     setConsentFile(null);
     setAttachmentName("");
   };
-
+  console.log(leaseData)
+  console.log(leaseData.Landlord_consent)
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
       <div className="border-b border-slate-200 p-4">
@@ -94,9 +96,7 @@ export default function LeaseContextPanel({ doc }: { doc?: any }) {
           </div>
         </div>
 
-        <div className={`mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${badge.cls}`}>
-          {badge.text}
-        </div>
+        <ConsentPill value={leaseData?.Landlord_consent} />
 
         {doc ? (
           <div className="mt-3 space-y-2 text-sm">

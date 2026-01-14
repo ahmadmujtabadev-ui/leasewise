@@ -19,6 +19,10 @@ class SubLeaseBaseService extends HttpService {
       headers: { "Content-Type": "multipart/form-data" },
     });
 
+  updateClauses = (id: string) =>
+    this.post(`sublease/update_clauses/${encodeURIComponent(id)}`, {});
+
+
   comment = (id: string, formData: FormData) =>
     this.post(`sublease/comment/${encodeURIComponent(id)}`, formData, {
       headers: { "Content-Type": "multipart/form-data" },

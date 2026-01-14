@@ -10,7 +10,6 @@ export interface FileMeta {
 }
 
 export interface SubLeaseDetailsForm {
-  // Lease context (snapshot - for UI)
   baseLeaseId: string;
   baseLeaseLabel?: string;
 
@@ -23,11 +22,9 @@ export interface SubLeaseDetailsForm {
   subLeaseClause?: string;
   useRestrictions?: string;
 
-  // Consent / parties
   landlordConsentRequired: boolean;
   subLeaseLegalEntity: string;
 
-  // Upload lease (optional)
   uploadedLeaseName?: string;
 
   // Contact

@@ -13,12 +13,53 @@ import { getSubLeaseThunk, upsertSubLeaseThunk } from "@/services/subLease/async
 import { appendAudit, patchSubLease } from "@/redux/slices/subLeaseSlice";
 import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
 import type { SubLeaseEntity } from "@/types/subLease";
+import * as subLeaseThunks from "@/services/subLease/asyncThunk";
 
 import ExecutedSummaryCard from "@/components/subLease/executed_subLease/ExecutedSummaryCard";
 import PremisesNoticesCard from "@/components/subLease/executed_subLease/PremisesNoticesCard";
 import TimelineAuditCard from "@/components/subLease/executed_subLease//TimelineAuditCard";
 import EconomicsRecapCard from "@/components/subLease/executed_subLease/EconomicsRecapCard";
 import SubLeaseHeader from "@/components/subLease/draft_subLease/DraftHeader";
+
+// ✅ Extract URL from thunk response (supports string or nested object)
+function extractPdfUrl(res: any): string | null {
+  if (!res) return null;
+  if (typeof res === "string") return res;
+
+  return (
+    res?.data?.sublease?.template_url ||
+    res?.data?.template_url ||
+    res?.sublease?.template_url ||
+    res?.template_url ||
+    res?.data?.sublease?.certificate_url ||
+    res?.data?.certificate_url ||
+    res?.sublease?.certificate_url ||
+    res?.certificate_url ||
+    null
+  );
+}
+
+// ✅ signature page logic (NO fallback)
+const downloadPdfFile = async (url: string, filename: string) => {
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error("Failed to fetch PDF");
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(objectUrl);
+};
+
+function safeFileName(s: string) {
+  return String(s || "Sublease").replace(/[\\/:*?"<>|]+/g, "-");
+}
 
 export default function SubLeaseExecutedPage() {
   const router = useRouter();
@@ -53,6 +94,37 @@ export default function SubLeaseExecutedPage() {
     await dispatch(upsertSubLeaseThunk({ entity: updated }) as any).unwrap();
   };
 
+  // ✅ Common download handler (save URL + download like signature page)
+  const handleDownload = async (opts: { isCertificate: boolean }) => {
+    if (!entity?.id) return;
+
+    const thunk = (subLeaseThunks as any).downloadSubLeaseAsync;
+    if (typeof thunk !== "function") return;
+
+    const res = await dispatch(
+      thunk({ subleaseId: String(entity.id), isCertificate: opts.isCertificate }) as any
+    ).unwrap();
+
+    const url = extractPdfUrl(res);
+    if (!url) return;
+
+    // ✅ Save URL in redux
+    dispatch(
+      patchSubLease({
+        id: entity.id,
+        patch: opts.isCertificate ? ({ certificateUrl: url } as any) : ({ templateUrl: url } as any),
+      })
+    );
+
+    const title = safeFileName((entity as any)?.title || "Sublease");
+    const filename = opts.isCertificate
+      ? `${title}-certificate-${entity.id}.pdf`
+      : `${title}-${entity.id}.pdf`;
+
+    // ✅ download like signature page
+    await downloadPdfFile(url, filename);
+  };
+
   if (!entity) {
     return (
       <DashboardLayout>
@@ -75,13 +147,21 @@ export default function SubLeaseExecutedPage() {
             <div className="lg:col-span-8 space-y-3">
               <ExecutedSummaryCard
                 entity={entity}
-                onDownloadPdf={() => alert("Later: download executed PDF from API")}
-                onDownloadCertificate={() => alert("Later: download certificate from API")}
+                onDownloadPdf={async () => {
+                  await handleDownload({ isCertificate: false });
+                }}
+                onDownloadCertificate={async () => {
+                  await handleDownload({ isCertificate: true });
+                }}
               />
 
               <PremisesNoticesCard
                 entity={entity}
-                onViewFloorPlan={() => alert("Later: open floor plan")}
+                onViewFloorPlan={() => {
+                  const url = (entity as any)?.Floor_plan || (entity as any)?.details?.floorPlanRef || "";
+                  if (!url) return;
+                  window.open(url, "_blank", "noopener,noreferrer");
+                }}
               />
 
               <EconomicsRecapCard
@@ -95,10 +175,12 @@ export default function SubLeaseExecutedPage() {
 
             {/* RIGHT */}
             <div className="lg:col-span-4">
-              <TimelineAuditCard
-                audit={audit}
-                onBack={() => router.push(subLeaseRoutes.signature(entity.id))}
-              />
+<TimelineAuditCard
+  audit={audit}
+  entity={entity as any}
+  onBack={() => router.push(subLeaseRoutes.signature(entity.id))}
+/>
+
             </div>
           </div>
 

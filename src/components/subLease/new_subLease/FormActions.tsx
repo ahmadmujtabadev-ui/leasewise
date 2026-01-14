@@ -5,9 +5,11 @@ import React from "react";
 export default function FormActions({
   onCancel,
   submitting,
+  helperText,
 }: {
   onCancel: () => void;
   submitting: boolean;
+  helperText: string;
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
