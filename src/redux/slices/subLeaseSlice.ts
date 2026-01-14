@@ -1,13 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-import { createSlice, nanoid, type PayloadAction } from "@reduxjs/toolkit";
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { SubLeaseEntity, SubLeaseStatus, SubLeaseStep } from "@/types/subLease";
-import {
-  getSubLeaseThunk,
-  listSubLeasesThunk,
-  upsertSubLeaseThunk,
-  deleteSubLeaseThunk,
-} from "@/services/subLease/asyncThunk";
+
+// ✅ Import as namespace to prevent "pending of undefined" crashes
+import * as subLeaseThunks from "@/services/subLease/asyncThunk";
 
 type State = {
   isLoading: boolean;
@@ -15,166 +11,243 @@ type State = {
 
   entities: Record<string, SubLeaseEntity>;
   ids: string[];
+  count: number;
 };
 
 const nowISO = () => new Date().toISOString();
-
-const makeEmpty = (): any => {
-  const id = nanoid();
-  const createdAt = nowISO();
-
-  return {
-    id,
-    title: "New Sub-lease",
-    status: "Draft",
-    step: "details",
-    createdAt,
-    updatedAt: createdAt,
-    details: {
-      baseLeaseId: "",
-      landlordConsentRequired: true,
-      subLeaseLegalEntity: "",
-      contactName: "",
-      contactEmail: "",
-      contactPhone: "",
-      suiteUnit: "",
-      floor: "",
-      squareFootage: "",
-      subLeaseStart: "",
-      subLeaseEnd: "",
-      monthlyRent: "",
-      securityDeposit: "",
-      escalation: "",
-      utilitiesAllocation: "",
-      permittedUse: "",
-      includeStandardInsuranceClause: true,
-      additionalInsuredRequired: true,
-    },
-    draft: {
-      templateVersion: 1,
-      draftText: "",
-      variables: {},
-    },
-    signature: {
-      signers: [],
-      remindersEnabled: true,
-      reminderEveryDays: 3,
-      envelopeStatus: "Not sent",
-    },
-    executed: {
-      auditTrail: [],
-    },
-  };
-};
 
 const initialState: State = {
   isLoading: false,
   entities: {},
   ids: [],
+  count: 0,
+  error: undefined,
 };
 
 const upsertOne = (state: State, entity: SubLeaseEntity) => {
+  if (!entity?.id) return;
+
   state.entities[entity.id] = entity;
-  if (!state.ids.includes(entity.id)) state.ids.unshift(entity.id);
+
+  // newest first
+  const idx = state.ids.indexOf(entity.id);
+  if (idx !== -1) state.ids.splice(idx, 1);
+  state.ids.unshift(entity.id);
+};
+
+const setPending = (s: State) => {
+  s.isLoading = true;
+  s.error = undefined;
+};
+
+const setRejected = (s: State, a: any) => {
+  s.isLoading = false;
+  s.error = (a.payload as string) || a.error?.message || "Failed";
 };
 
 export const subLeaseSlice = createSlice({
   name: "subLease",
   initialState,
   reducers: {
-    createLocalSubLease(state) {
-      const entity = makeEmpty();
-      upsertOne(state, entity);
-    },
-
-    patchSubLease(
-      state,
-      action: PayloadAction<{
-        id: string;
-        patch: Partial<SubLeaseEntity>;
-      }>
-    ) {
+    patchSubLease(state, action: PayloadAction<{ id: string; patch: Partial<SubLeaseEntity> }>) {
       const { id, patch } = action.payload;
       const cur = state.entities[id];
       if (!cur) return;
+
       state.entities[id] = { ...cur, ...patch, updatedAt: nowISO() };
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
     },
 
     setStep(state, action: PayloadAction<{ id: string; step: SubLeaseStep }>) {
       const { id, step } = action.payload;
       const cur = state.entities[id];
       if (!cur) return;
+
       cur.step = step;
       cur.updatedAt = nowISO();
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
     },
 
     setStatus(state, action: PayloadAction<{ id: string; status: SubLeaseStatus }>) {
       const { id, status } = action.payload;
       const cur = state.entities[id];
       if (!cur) return;
+
       cur.status = status;
       cur.updatedAt = nowISO();
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
     },
 
-    appendAudit(state, action: PayloadAction<{ id: string; message: string }>) {
-      const cur = state.entities[action.payload.id];
+    // ✅ Fix for your runtime appendAudit issue
+    appendAudit(
+      state,
+      action: PayloadAction<{ id: string; message: string; at?: string; meta?: Record<string, any> }>
+    ) {
+      const { id, message, at, meta } = action.payload;
+      const cur = state.entities[id];
       if (!cur) return;
-      cur.executed.auditTrail.unshift({ at: nowISO(), message: action.payload.message });
+
+      const entry = {
+        id: `${Date.now()}`,
+        at: at || nowISO(),
+        message,
+        ...(meta || {}),
+      };
+
+      (cur as any).executed = (cur as any).executed || {};
+      (cur as any).executed.auditTrail = (cur as any).executed.auditTrail || [];
+      (cur as any).executed.auditTrail.unshift(entry);
+
       cur.updatedAt = nowISO();
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
+    },
+
+    clearError(state) {
+      state.error = undefined;
+    },
+
+    resetSubLeaseState() {
+      return initialState;
     },
   },
-  extraReducers: (builder) => {
+
+extraReducers: (builder) => {
+  const seen = new Set<string>();
+
+  const addAsyncCases = <T>(
+    thunk: any,
+    onFulfilled: (state: State, action: PayloadAction<T>) => void
+  ) => {
+    if (!thunk?.pending || !thunk?.fulfilled || !thunk?.rejected) return;
+
+    const key = thunk.pending.type; // e.g. "subLease/approve/pending"
+    if (seen.has(key)) return;
+    seen.add(key);
+
     builder
-      .addCase(listSubLeasesThunk.pending, (s) => {
-        s.isLoading = true;
-        s.error = undefined;
-      })
-      .addCase(listSubLeasesThunk.fulfilled, (s, a) => {
-        s.isLoading = false;
-        s.entities = {};
-        s.ids = [];
-        a.payload.forEach((x) => upsertOne(s, x));
-      })
-      .addCase(listSubLeasesThunk.rejected, (s, a) => {
-        s.isLoading = false;
-        s.error = a.error.message;
-      })
+      .addCase(thunk.pending, (s) => setPending(s))
+      .addCase(thunk.fulfilled, (s: any, a: any) => onFulfilled(s, a))
+      .addCase(thunk.rejected, (s, a) => setRejected(s, a));
+  };
 
-      .addCase(getSubLeaseThunk.pending, (s) => {
-        s.isLoading = true;
-        s.error = undefined;
-      })
-      .addCase(getSubLeaseThunk.fulfilled, (s, a) => {
-        s.isLoading = false;
-        upsertOne(s, a.payload);
-      })
-      .addCase(getSubLeaseThunk.rejected, (s, a) => {
-        s.isLoading = false;
-        s.error = a.error.message;
-      })
+  // GET ALL
+  addAsyncCases<{ subleases: SubLeaseEntity[]; count: number }>(
+    (subLeaseThunks as any).getAllSubLeasesAsync,
+    (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      s.entities = {};
+      s.ids = [];
+      s.count = a.payload.count;
+      a.payload.subleases.forEach((x) => upsertOne(s, x));
+    }
+  );
 
-      .addCase(upsertSubLeaseThunk.pending, (s) => {
-        s.isLoading = true;
-        s.error = undefined;
-      })
-      .addCase(upsertSubLeaseThunk.fulfilled, (s, a) => {
-        s.isLoading = false;
-        upsertOne(s, a.payload);
-      })
-      .addCase(upsertSubLeaseThunk.rejected, (s, a) => {
-        s.isLoading = false;
-        s.error = a.error.message;
-      })
+  // GET ONE
+  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).getSubLeaseApiAsync, (s, a) => {
+    s.isLoading = false;
+    s.error = undefined;
+    upsertOne(s, a.payload);
+  });
 
-      .addCase(deleteSubLeaseThunk.fulfilled, (s, a) => {
-        const id = a.payload;
-        delete s.entities[id];
-        s.ids = s.ids.filter((x) => x !== id);
-      });
-  },
+  // UPLOAD LEASE
+  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).uploadLeaseAsync, (s, a) => {
+    s.isLoading = false;
+    s.error = undefined;
+    upsertOne(s, a.payload);
+  });
+
+  // UPLOAD CONSENT
+  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).uploadConsentAsync, (s, a) => {
+    s.isLoading = false;
+    s.error = undefined;
+    upsertOne(s, a.payload);
+  });
+
+  // SUBMIT
+  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).submitSubLeaseAsync, (s, a) => {
+    s.isLoading = false;
+    s.error = undefined;
+    upsertOne(s, a.payload);
+  });
+
+  // UPDATE VARIABLES
+  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).updateSubLeaseVariablesAsync, (s, a) => {
+    s.isLoading = false;
+    s.error = undefined;
+    upsertOne(s, a.payload);
+  });
+
+  // ADD COMMENT
+  addAsyncCases<{ ok: true }>((subLeaseThunks as any).addSubLeaseCommentAsync, (s) => {
+    s.isLoading = false;
+    s.error = undefined;
+  });
+
+  // ADD SIGN
+  addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).addSubLeaseSignAsync, (s, a) => {
+    s.isLoading = false;
+    s.error = undefined;
+    upsertOne(s, a.payload);
+  });
+
+  // ✅ DELETE (remove from store)
+  addAsyncCases<{ id: string }>((subLeaseThunks as any).deleteSubLeaseAsync, (s, a) => {
+    s.isLoading = false;
+    s.error = undefined;
+
+    const id = a.payload?.id;
+    if (!id) return;
+
+    delete s.entities[id];
+    s.ids = s.ids.filter((x) => x !== id);
+    s.count = Math.max(0, (s.count || 0) - 1);
+  });
+
+ // DOWNLOAD (store doesn't need to change, but stop loader)
+addAsyncCases<string>((subLeaseThunks as any).downloadSubLeaseAsync, (s) => {
+  s.isLoading = false;
+  s.error = undefined;
 });
 
-export const { createLocalSubLease, patchSubLease, setStep, setStatus, appendAudit } =
-  subLeaseSlice.actions;
+// APPROVE (updates entity) ✅ only once
+addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).approveSubLeaseAsync, (s, a) => {
+  s.isLoading = false;
+  s.error = undefined;
+  upsertOne(s, a.payload);
+});
+
+// FINALIZE (updates entity)
+addAsyncCases<SubLeaseEntity>((subLeaseThunks as any).finalizeSubLeaseAsync, (s, a) => {
+  s.isLoading = false;
+  s.error = undefined;
+  upsertOne(s, a.payload);
+});
+
+
+},
+
+});
+
+export const {
+  patchSubLease,
+  setStep,
+  setStatus,
+  appendAudit,
+  clearError,
+  resetSubLeaseState,
+} = subLeaseSlice.actions;
 
 export default subLeaseSlice.reducer;

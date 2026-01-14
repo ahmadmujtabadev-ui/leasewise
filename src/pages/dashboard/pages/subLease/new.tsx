@@ -1,132 +1,142 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
-import { nanoid } from "@reduxjs/toolkit";
 
 import Stepper from "@/components/subLease/Stepper";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { getSubLeaseThunk, upsertSubLeaseThunk } from "@/services/subLease/asyncThunk";
+
 import { patchSubLease, setStatus, setStep } from "@/redux/slices/subLeaseSlice";
 import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
-import type { SubLeaseEntity, SubLeaseDetailsForm } from "@/types/subLease";
+import type { SubLeaseEntity } from "@/types/subLease";
 
 import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+
 import LeaseContextPanel from "@/components/subLease/new_subLease/LeaseContextPanel";
 import DetailsForm from "@/components/subLease/new_subLease/DetailsForm";
-import { makeEmptyEntity, NEW_DRAFT_ID_KEY } from "@/components/subLease/new_subLease/utils";
 
+import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
+import { getSubLeaseAsync, uploadLeaseAsync, submitSubLeaseAsync } from "@/services/subLease/asyncThunk";
+import { getViewRoute } from "@/components/subLease/subLease_List/utils";
+import { normalizeSubLeaseStatus } from "@/components/subLease/subLeaseStatus";
 
+const pickQueryId = (q: string | string[] | undefined) => (Array.isArray(q) ? q[0] : q) || "";
 
 export default function SubLeaseNewPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+
   const { entities, isLoading } = useAppSelector((s) => s.subLease);
+  const leaseLoading = useAppSelector((s) => (s as any).lease?.isLoading);
 
-  const [draftId, setDraftId] = useState<string>("");
-  const [doc, setDoc] = useState<SubLeaseEntity | null>(null);
-  const [booting, setBooting] = useState(true);
+  const subleaseId = pickQueryId(router.query.id as any);
 
+  // ✅ doc MUST be defined before any effect that uses it
+  const doc: SubLeaseEntity | undefined = subleaseId ? (entities[subleaseId] as any) : undefined;
+
+  const [booting, setBooting] = useState(false);
+
+  // Load leases for dropdown
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const existing = window.localStorage.getItem(NEW_DRAFT_ID_KEY);
-    const id = existing || nanoid();
-    window.localStorage.setItem(NEW_DRAFT_ID_KEY, id);
-    setDraftId(id);
-  }, []);
+    dispatch(getUserLeasesAsync() as any);
+  }, [dispatch]);
 
+  // Fetch sublease when id exists
   useEffect(() => {
-    if (!draftId) return;
+    if (!router.isReady) return;
+    if (!subleaseId) return;
 
     (async () => {
       setBooting(true);
       try {
-        const loaded = await dispatch(getSubLeaseThunk({ id: draftId }) as any).unwrap();
-        setDoc(loaded);
-      } catch {
-        const created = makeEmptyEntity(draftId);
-        const saved = await dispatch(upsertSubLeaseThunk({ entity: created }) as any).unwrap();
-        setDoc(saved);
+        await dispatch(getSubLeaseAsync({ id: subleaseId }) as any).unwrap();
       } finally {
         setBooting(false);
       }
     })();
-  }, [draftId, dispatch]);
+  }, [router.isReady, subleaseId, dispatch]);
 
-  const storeEntity = draftId ? entities[draftId] : undefined;
+  // Redirect away from /new only if server says it's NOT Details
   useEffect(() => {
-    if (storeEntity) setDoc(storeEntity);
-  }, [storeEntity]);
+    if (!router.isReady) return;
+    if (!doc?.id) return;
 
-  const initialValues = useMemo(() => doc?.details, [doc]);
+    const currentIsNew =
+      router.pathname.includes("/subLease/new") || router.asPath.includes("/subLease/new");
+
+    if (!currentIsNew) return;
+
+    const uiStatus = normalizeSubLeaseStatus(doc.status, doc.step);
+
+    if (uiStatus !== "Details") {
+      router.replace(getViewRoute(doc));
+    }
+  }, [router.isReady, doc?.id, doc?.status, (doc as any)?.step]);
+
+  const initialValues = useMemo(() => (doc ? doc.details : undefined), [doc]);
+
+  const consentRequired = !!(doc as any)?.leaseData?.Landlord_consent;
+  const consentOk = !!(doc as any)?.landlordConsent?.Consent_analysis;
+  const canContinue = !!doc && (!consentRequired || consentOk);
 
   return (
     <DashboardLayout>
-      <LoadingOverlay visible={isLoading || booting} />
+      <LoadingOverlay visible={isLoading || leaseLoading || booting} />
 
-      {!doc || !initialValues ? (
-        <div className="p-6">Preparing draft...</div>
-      ) : (
-        <div className="p-2 md:p-6">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h1 className="text-[18px] font-semibold text-slate-900">New Sub-lease</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Collect scope, economics, and consent requirements. AI can draft your first version from the master lease.
-            </p>
+      <div className="p-2 md:p-6">
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <h1 className="text-[18px] font-semibold text-slate-900">{subleaseId ? "Sub-lease Details" : "New Sub-lease"}</h1>
+          <p className="mt-1 text-sm text-slate-500">Select a base lease or upload a PDF, then complete details and consent requirements.</p>
 
-            <Stepper active="details" />
+          <Stepper active="details" />
 
-            {/* responsive layout unchanged: stacks on mobile, 12-col on lg */}
-            <div className="grid gap-4 lg:grid-cols-12">
-              {/* LEFT */}
-              <div className="lg:col-span-3">
-                <LeaseContextPanel
-                  initialValues={initialValues}
-                  onFilesSelected={(files) => {
-                    // files[0] is your uploaded file
-                    console.log(files);
-                  }}
-                />
-              </div>
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="lg:col-span-3">
+              <LeaseContextPanel doc={doc as any} />
+            </div>
 
+            <div className="lg:col-span-9">
+              <DetailsForm
+                doc={doc as any}
+                initialValues={initialValues as any}
+                isBusy={isLoading || booting}
+                subleaseCreated={!!doc}
+                canContinue={canContinue}
+                continueHint={
+                  doc && consentRequired && !consentOk
+                    ? "Upload landlord consent attachment (analysis required) to continue."
+                    : undefined
+                }
+                onCancel={() => router.push(subLeaseRoutes.list())}
+                onUploadLease={async ({ baseLeaseId, leaseFile }) => {
+                  const created = await dispatch(
+                    uploadLeaseAsync({
+                      baseLeaseId: baseLeaseId?.trim() ? baseLeaseId.trim() : undefined,
+                      baseLeaseFile: leaseFile,
+                    }) as any
+                  ).unwrap();
 
-              {/* RIGHT */}
-              <div className="lg:col-span-9">
-                <DetailsForm
-                  doc={doc}
-                  initialValues={initialValues as SubLeaseDetailsForm}
-                  isBusy={isLoading || booting}
-                  onCancel={() => router.push(subLeaseRoutes.list())}
-                  onSubmit={async (values) => {
-                    const updated: SubLeaseEntity = {
-                      ...doc,
-                      title: values.suiteUnit
-                        ? `Sub-lease • ${values.suiteUnit} → ${values.subLeaseLegalEntity || "Sub-tenant"}`
-                        : doc.title,
-                      details: values,
-                      status: "Draft",
-                      step: "draft",
-                      updatedAt: new Date().toISOString(),
-                    };
+                  // ✅ stay on Details page with id in URL
+                  router.replace(subLeaseRoutes.new(created.id));
+                }}
+                onSubmit={async (values) => {
+                  if (!doc?.id) return;
 
-                    dispatch(patchSubLease({ id: updated.id, patch: updated }));
-                    dispatch(setStep({ id: updated.id, step: "draft" }));
-                    dispatch(setStatus({ id: updated.id, status: "Draft" }));
+                  const saved = await dispatch(submitSubLeaseAsync({ subleaseId: doc.id, values }) as any).unwrap();
 
-                    await dispatch(upsertSubLeaseThunk({ entity: updated }) as any).unwrap();
+                  dispatch(patchSubLease({ id: saved.id, patch: saved }));
+                  dispatch(setStep({ id: saved.id, step: "draft" }));
+                  dispatch(setStatus({ id: saved.id, status: "Draft" }));
 
-                    if (typeof window !== "undefined") window.localStorage.removeItem(NEW_DRAFT_ID_KEY);
-                    router.push(subLeaseRoutes.draft(updated.id));
-                  }}
-                />
-              </div>
+                  router.push(subLeaseRoutes.draft(saved.id));
+                }}
+              />
             </div>
           </div>
         </div>
-      )}
+      </div>
     </DashboardLayout>
   );
 }

@@ -1,7 +1,23 @@
 "use client";
 
 import React from "react";
-import { cardTitle, label } from "@/constants/subLeaseHelper/constants";
+
+const ORDER = [
+  "Suit",
+  "Floor",
+  "Square_footage",
+  "Monthly_rent",
+  "Escalation",
+  "Cam",
+  "Profit_share",
+  "Permitted_use",
+  "Include_standard",
+  "Minimum_Liability",
+  "Additional_insured_required",
+  "SubTenantName",
+];
+
+const isBoolKey = (k: string) => k === "Include_standard" || k === "Additional_insured_required";
 
 export default function VariablesCard({
   localVars,
@@ -9,33 +25,36 @@ export default function VariablesCard({
   onUpdate,
 }: {
   localVars: Record<string, string>;
-  setLocalVars: (updater: (prev: Record<string, string>) => Record<string, string>) => void;
+  setLocalVars: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   onUpdate: () => void | Promise<void>;
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className={cardTitle}>Variables</div>
+      <div className="text-sm font-semibold text-slate-900">Variables</div>
 
       <div className="mt-3 space-y-3">
-        {Object.keys(localVars).length === 0 ? (
-          <div className="text-sm text-slate-500">No variables yet.</div>
-        ) : (
-          Object.entries(localVars).map(([k, v]) => (
-            <div key={k}>
-              <div className={label}>{k}</div>
+        {ORDER.map((k) => (
+          <div key={k}>
+            <div className="text-xs font-semibold text-slate-700">{k}</div>
+
+            {isBoolKey(k) ? (
+              <select
+                value={localVars[k] ?? "false"}
+                onChange={(e) => setLocalVars((p) => ({ ...p, [k]: e.target.value }))}
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              >
+                <option value="true">true</option>
+                <option value="false">false</option>
+              </select>
+            ) : (
               <input
-                value={v}
-                onChange={(e) =>
-                  setLocalVars((p) => ({
-                    ...p,
-                    [k]: e.target.value,
-                  }))
-                }
+                value={localVars[k] ?? ""}
+                onChange={(e) => setLocalVars((p) => ({ ...p, [k]: e.target.value }))}
                 className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
-            </div>
-          ))
-        )}
+            )}
+          </div>
+        ))}
       </div>
 
       <button
@@ -45,10 +64,6 @@ export default function VariablesCard({
       >
         Update Variables
       </button>
-
-      <div className="mt-3 text-xs text-slate-500">
-        Later: connect editable variables to a real templating pipeline via API.
-      </div>
     </div>
   );
 }

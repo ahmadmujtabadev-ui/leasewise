@@ -1,17 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export type SubLeaseStatus =
-  | "Draft"
-  | "In Review"
-  | "Waiting on landlord"
-  | "Waiting on counterparty"
-  | "Ready for signature"
-  | "Sent for signature"
-  | "Executed"
-  | "Declined / Voided";
+import { SubLeaseUIStatus, SubLeaseUIStep } from "@/components/subLease/subLeaseStatus";
 
-export type SubLeaseStep = "details" | "draft" | "signature" | "executed";
-
+export type SubLeaseStatus = SubLeaseUIStatus;
+export type SubLeaseStep = SubLeaseUIStep;
 export interface FileMeta {
   name: string;
   size: number; // bytes

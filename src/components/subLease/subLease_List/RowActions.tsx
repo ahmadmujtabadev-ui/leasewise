@@ -2,21 +2,21 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MoreVertical, Eye, Pencil, Trash2 } from "lucide-react";
+import { MoreVertical, Eye, Download, Trash2 } from "lucide-react";
 import type { SubLeaseEntity } from "@/types/subLease";
 
 export default function RowActions({
   row,
   onView,
-  onEdit,
+  onDownload,
   onDelete,
   isOpen,
   setOpenId,
 }: {
   row: SubLeaseEntity;
-  onView: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  onView: () => void | Promise<void>;
+  onDownload: () => void | Promise<void>;
+  onDelete: () => void | Promise<void>;
   isOpen: boolean;
   setOpenId: (id: string | null) => void;
 }) {
@@ -27,47 +27,34 @@ export default function RowActions({
   const computePos = () => {
     const btn = btnRef.current;
     if (!btn) return;
-
     const r = btn.getBoundingClientRect();
     const gap = 8;
-    const menuW = 160; // w-40 = 10rem = 160px
-
-    // right-edge anchored (because of translateX(-100%))
+    const menuW = 180;
     const left = Math.min(window.innerWidth - 8, Math.max(8 + menuW, r.right));
     const top = Math.min(window.innerHeight - 8, r.bottom + gap);
-
     setPos({ top, left });
   };
 
   useEffect(() => {
     if (!isOpen) return;
-
     computePos();
     const onScrollOrResize = () => computePos();
-
     window.addEventListener("resize", onScrollOrResize);
     window.addEventListener("scroll", onScrollOrResize, true);
     return () => {
       window.removeEventListener("resize", onScrollOrResize);
       window.removeEventListener("scroll", onScrollOrResize, true);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
-
     const handler = (e: MouseEvent) => {
       const t = e.target as Node;
-      const btn = btnRef.current;
-      const menu = menuRef.current;
-
-      if (btn?.contains(t)) return;
-      if (menu?.contains(t)) return;
-
+      if (btnRef.current?.contains(t)) return;
+      if (menuRef.current?.contains(t)) return;
       setOpenId(null);
     };
-
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, [isOpen, setOpenId]);
@@ -88,15 +75,10 @@ export default function RowActions({
         ? createPortal(
             <>
               <div className="fixed inset-0 z-[9998]" onClick={() => setOpenId(null)} />
-
               <div
                 ref={menuRef}
-                className="fixed z-[9999] w-40 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg"
-                style={{
-                  top: pos.top,
-                  left: pos.left,
-                  transform: "translateX(-100%)",
-                }}
+                className="fixed z-[9999] w-44 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg"
+                style={{ top: pos.top, left: pos.left, transform: "translateX(-100%)" }}
               >
                 <button
                   type="button"
@@ -113,11 +95,11 @@ export default function RowActions({
                   type="button"
                   onClick={() => {
                     setOpenId(null);
-                    onEdit();
+                    onDownload();
                   }}
                   className="flex w-full items-center gap-2 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
                 >
-                  <Pencil size={16} /> Edit
+                  <Download size={16} /> Download
                 </button>
 
                 <div className="h-px bg-slate-200" />
@@ -134,7 +116,7 @@ export default function RowActions({
                 </button>
               </div>
             </>,
-            document.body,
+            document.body
           )
         : null}
     </div>

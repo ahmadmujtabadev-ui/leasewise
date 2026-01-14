@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Search, Calendar } from "lucide-react";
-import type { SubLeaseStatus } from "@/types/subLease";
+import type { SubLeaseUIStatus } from "@/components/subLease/subLeaseStatus";
 
 export default function SubLeaseFilters({
   q,
@@ -17,25 +17,20 @@ export default function SubLeaseFilters({
 }: {
   q: string;
   setQ: (v: string) => void;
-  status: "All Status" | SubLeaseStatus;
-  setStatus: (v: "All Status" | SubLeaseStatus) => void;
+  status: "All Status" | SubLeaseUIStatus;
+  setStatus: (v: "All Status" | SubLeaseUIStatus) => void;
   from: string;
   setFrom: (v: string) => void;
   to: string;
   setTo: (v: string) => void;
-  statuses: SubLeaseStatus[];
+  statuses: SubLeaseUIStatus[];
 }) {
   return (
     <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
-      {/* Mobile: stack + 2-col grid for small controls | md+: 12-col grid */}
       <div className="flex flex-col gap-3 md:grid md:grid-cols-12 md:items-center">
-        {/* Search */}
         <div className="md:col-span-6">
           <div className="relative">
-            <Search
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              size={16}
-            />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -45,10 +40,8 @@ export default function SubLeaseFilters({
           </div>
         </div>
 
-        {/* Mobile group: Status/From/To in 2 columns */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-6 md:grid-cols-3">
-          {/* Status */}
-          <div className="md:col-span-1">
+          <div>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as any)}
@@ -63,8 +56,7 @@ export default function SubLeaseFilters({
             </select>
           </div>
 
-          {/* From */}
-          <div className="md:col-span-1">
+          <div>
             <div className="relative">
               <input
                 type="date"
@@ -72,15 +64,11 @@ export default function SubLeaseFilters({
                 onChange={(e) => setFrom(e.target.value)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 pr-9 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
-              <Calendar
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={16}
-              />
+              <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             </div>
           </div>
 
-          {/* To */}
-          <div className="md:col-span-1">
+          <div>
             <div className="relative">
               <input
                 type="date"
@@ -88,10 +76,7 @@ export default function SubLeaseFilters({
                 onChange={(e) => setTo(e.target.value)}
                 className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 pr-9 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
-              <Calendar
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
-                size={16}
-              />
+              <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             </div>
           </div>
         </div>
