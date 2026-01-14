@@ -116,7 +116,7 @@ export function MetricsSection() {
     {
       key: "speed",
       label: "Speed",
-      title: "Minutes, not days",
+      title: "Seconds, not days",
       description: "Review leases in a fraction of the time it takes to read manually.",
       icon: Bolt,
     },
@@ -155,7 +155,7 @@ export function MetricsSection() {
             ${inView ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'}
           `}
         >
-          Review leases in minutes{" "}
+          Review leases in seconds{" "}
           <span className="font-serif italic" style={{ color: accent }}>
             not days
           </span>

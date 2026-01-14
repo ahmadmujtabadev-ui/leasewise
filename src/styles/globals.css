@@ -1,1 +1,11 @@
 @import "tailwindcss";
+/* Hide scrollbar but keep scroll */
+/* styles/globals.css */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
