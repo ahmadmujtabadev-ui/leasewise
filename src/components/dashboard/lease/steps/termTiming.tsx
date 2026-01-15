@@ -81,7 +81,7 @@ export const LeaseTermTimingStep: React.FC = () => {
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Select trigger</option>
-              <option value="Upon delivery">Upon delivery</option>
+              <option value="Upon execution">Upon execution</option>
               <option value="Date certain">Date certain</option>
               <option value="Opening date">Opening date</option>
             </Field>

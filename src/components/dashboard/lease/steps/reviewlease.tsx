@@ -9,12 +9,10 @@ import Config from "@/config/index";
 import Toast from "@/components/Toast";
 import { LoadingOverlay } from "../../../loaders/overlayloader";
 
-// ✅ FIX: Import LeaseFormValues instead of FormValues
 import type { LeaseFormValues } from "@/types/lease";
 import { getLeaseIdFromSession, setLeaseIdInSession } from "@/utils/leasesession";
 import { normalizeLease } from "@/utils/normalizeLease";
 
-// ✅ FIX: Update interface to use LeaseFormValues and make leaseId optional
 interface ReviewSubmitStepProps {
   leaseId?: string;  // Made optional since it can be undefined
   values: LeaseFormValues;  // Changed from FormValues

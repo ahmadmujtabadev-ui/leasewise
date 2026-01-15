@@ -17,7 +17,7 @@ const step1Schema = Yup.object({
   lease_type: Yup.string().required("Lease type is required"),
 
   landlordName: Yup.string().required("Landlord name is required"),
-  landlordEmail: Yup.string().email("Invalid email").required("Landlord email is required"),
+  // landlordEmail: Yup.string().email("Invalid email").required("Landlord email is required"),
   landlord_address_S1: Yup.string().required("Landlord address is required"),
   landlord_city: Yup.string().required("Landlord city is required"),
   landlord_state: Yup.string().required("Landlord state is required"),
@@ -26,7 +26,7 @@ const step1Schema = Yup.object({
     .required("Landlord ZIP is required"),
 
   tenantName: Yup.string().required("Tenant name is required"),
-  tenantEmail: Yup.string().email("Invalid email").required("Tenant email is required"),
+  // tenantEmail: Yup.string().email("Invalid email").required("Tenant email is required"),
   tenant_address_S1: Yup.string().required("Tenant address is required"),
   tenant_city: Yup.string().required("Tenant city is required"),
   tenant_state: Yup.string().required("Tenant state is required"),
@@ -103,8 +103,8 @@ const step4Schema = Yup.object({
     otherwise: (s) => s.optional(),
   }),
 
-  security_deposit: positiveNumber().optional(),
-  prepaid_rent: positiveNumber().optional(),
+  // security_deposit: positiveNumber().optional(),
+  // prepaid_rent: positiveNumber().optional(),
   schedule_basis: Yup.string().optional(),
 
   // Operating Expenses / NNN Structure
