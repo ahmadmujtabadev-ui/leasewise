@@ -333,7 +333,7 @@ export default function LeaseListPage() {
                       const submitStatus = getSubmitStatus(row);
                       const edited = getEdited(row);
                       const hasLoi = Boolean(row?.LOI_id);
-                      const updated = row?.updatedAt || row?.last_uppdated_date || row?.createdAt;
+                      // const updated = row?.updatedAt || row?.last_uppdated_date || row?.createdAt;
 
                       const summary = extractClauseSummary(row);
 
