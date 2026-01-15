@@ -256,24 +256,31 @@ export default function SubLeaseDraftPage() {
     })();
   }, [id, dispatch, router, getThunk]);
 
-  // ✅ Initial hydrate ONCE per id (avoid wiping user's edits when entity refreshes)
   useEffect(() => {
     if (!entity || !id) return;
 
     if (didInitForIdRef.current !== id) {
       didInitForIdRef.current = id;
 
-      const clausesItems =
-        (entity as any)?.draft?.clausesItems || (entity as any)?.Clauses?.items || {};
-      const draftText = buildClausesText(clausesItems);
-
-      setLocalText(draftText);
-
       const initialVars = buildVarsFromEntity(entity);
       baselineVarsRef.current = initialVars;
       setLocalVars(initialVars);
+
+      // optional: set initial text here too, but not required
     }
   }, [entity, id]);
+  const clausesItems = useMemo(() => {
+    return (entity as any)?.draft?.clausesItems || (entity as any)?.Clauses?.items || {};
+  }, [entity]);
+
+  const clausesKey = useMemo(() => JSON.stringify(clausesItems || {}), [clausesItems]);
+
+  useEffect(() => {
+    if (!entity || !id) return;
+
+    const nextText = buildClausesText(clausesItems);
+    setLocalText(nextText);
+  }, [id, clausesKey]);
 
   const comments = useMemo(() => {
     const raw = (entity as any)?.Comments ?? (entity as any)?.comments ?? [];
@@ -341,11 +348,11 @@ export default function SubLeaseDraftPage() {
                   }
                 }}
                 onDownload={async () => {
-  const url = await dispatch(
-    downloadThunk({ subleaseId: entity.id, isCertificate: false }) as any
-  ).unwrap();
-  await downloadPdfFile(url, `${entity.title || "Sublease"}-${entity.id}.pdf`);
-}}
+                  const url = await dispatch(
+                    downloadThunk({ subleaseId: entity.id, isCertificate: false }) as any
+                  ).unwrap();
+                  await downloadPdfFile(url, `${entity.title || "Sublease"}-${entity.id}.pdf`);
+                }}
 
                 onApprove={async () => {
                   const thunk = (subLeaseThunks as any).approveSubLeaseAsync;

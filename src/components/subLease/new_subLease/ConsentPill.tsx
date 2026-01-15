@@ -5,7 +5,7 @@ type ConsentPillProps = {
 
 export function ConsentPill({ value, label = "Landlord Consent" }: ConsentPillProps) {
   const isTrue = value === true;
-
+console.log(value)
   return (
     <div
       className={[

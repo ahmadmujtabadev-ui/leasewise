@@ -1,9 +1,8 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+// /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
 import { Formik, Form, type FormikProps } from "formik";
-import { Upload, X } from "lucide-react";
 
 import type { SubLeaseEntity, SubLeaseDetailsForm } from "@/types/subLease";
 import { useAppSelector } from "@/hooks/hooks";
@@ -14,6 +13,7 @@ import FormActions from "./FormActions";
 import { DateInput, TextArea, TextInput, fieldError } from "./fields";
 import { errorClass, inputClass, labelClass } from "./utils";
 import { ContactRoleSection } from "./ContactRoleSection";
+import PdfDropField from "./PdfDropField";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
@@ -144,24 +144,22 @@ export default function DetailsForm({
       includeStandardInsuranceClause: true,
       minimumLiability: "",
       additionalInsuredRequired: false,
-      floorPlanFile: null,
+      floorPlanFile: null as File | null,
       miscellaneousItems: [{ item: "Delivery Terms", value: "FOB Destination" }],
       contacts: {
         tenant: { name: "", email: "", phone: "" },
         landlord: { name: "", email: "", phone: "" },
         subTenant: { name: "", email: "", phone: "" },
       },
-
     }),
     []
   );
 
-  // ✅ IMPORTANT: memoize initial values, otherwise reinitialize can fight typing
   const formInitialValues = useMemo(
     () => ({
       ...defaults,
       ...(initialValues || {}),
-      leaseFile: null, // local-only
+      leaseFile: null as File | null, 
     }),
     [defaults, initialValues]
   );
@@ -197,10 +195,12 @@ export default function DetailsForm({
             }
           };
 
-          const handleFileChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-            const f = e.target.files?.[0] ?? null;
-            e.target.value = "";
+          // ----------------------------
+          // ✅ Lease PDF: picker + DnD
+          // ----------------------------
+          const pickLeasePdf = () => fileRef.current?.click();
 
+          const setLeaseFile = (f: File | null) => {
             setUploadError("");
 
             if (f && !isPdf(f)) {
@@ -210,7 +210,17 @@ export default function DetailsForm({
             }
 
             formik.setFieldValue("leaseFile", f);
-            if (f) formik.setFieldValue("baseLeaseId", "");
+
+            // if user picked/dropped a file, clear baseLeaseId (mutual exclusive)
+            if (f) {
+              formik.setFieldValue("baseLeaseId", "");
+            }
+          };
+
+          const onLeaseFileChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+            const f = e.target.files?.[0] ?? null;
+            e.target.value = ""; // allow same file again
+            setLeaseFile(f);
           };
 
           const removeLeaseFile = () => {
@@ -219,11 +229,13 @@ export default function DetailsForm({
             if (fileRef.current) fileRef.current.value = "";
           };
 
+          // ----------------------------
+          // ✅ Floor plan: picker + DnD
+          // ----------------------------
           const pickFloorPlan = () => floorPlanRef.current?.click();
 
-          const onFloorPlanChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-            const f = e.target.files?.[0] ?? null;
-            e.target.value = "";
+          const setFloorPlanFile = (f: File | null) => {
+            formik.setFieldError("floorPlanFile", "");
 
             if (f && !isPdf(f)) {
               formik.setFieldValue("floorPlanFile", null);
@@ -232,10 +244,18 @@ export default function DetailsForm({
             }
 
             formik.setFieldValue("floorPlanFile", f);
+            formik.setFieldTouched("floorPlanFile", true, true);
+          };
+
+          const onFloorPlanChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
+            const f = e.target.files?.[0] ?? null;
+            e.target.value = "";
+            setFloorPlanFile(f);
           };
 
           const removeFloorPlan = () => {
             formik.setFieldValue("floorPlanFile", null);
+            formik.setFieldError("floorPlanFile", "");
             if (floorPlanRef.current) floorPlanRef.current.value = "";
           };
 
@@ -259,7 +279,6 @@ export default function DetailsForm({
           };
 
           const miscErr = fieldError(formik as any, "miscellaneousItems") as any;
-
           const submitDisabled = !subleaseCreated || !canContinue || !formik.isValid || isBusy;
 
           return (
@@ -306,51 +325,44 @@ export default function DetailsForm({
                 <div className="h-px w-full bg-slate-200" />
               </div>
 
-              {/* Upload lease PDF */}
-              <div className={`rounded-lg border border-slate-200 bg-white p-3 text-center ${filePickDisabled ? "opacity-50 cursor-not-allowed" : ""}`}>
-                <div className="text-xs font-semibold text-slate-600">Upload Lease (PDF)</div>
+              {/* ✅ Upload lease PDF (Drag & Drop) */}
+              <div className={`rounded-lg border border-slate-200 bg-white p-3 ${filePickDisabled ? "opacity-50 cursor-not-allowed" : ""}`}>
+                <div className="text-xs font-semibold text-slate-600 text-center">Upload Lease (PDF)</div>
 
                 <input
                   ref={fileRef}
                   type="file"
                   accept=".pdf,application/pdf"
                   className="hidden"
-                  onChange={handleFileChange}
+                  onChange={onLeaseFileChange}
                   disabled={filePickDisabled}
                 />
 
-                {!hasFile ? (
-                  <button
-                    type="button"
+                <div className="mt-2">
+                  <PdfDropField
+                    label=""
+                    value={formik.values.leaseFile || null}
                     disabled={filePickDisabled}
-                    onClick={() => !filePickDisabled && fileRef.current?.click()}
-                    className="mt-2 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <Upload size={16} />
-                    Choose PDF
-                  </button>
-                ) : (
-                  <div className="mt-2 flex flex-col items-center justify-center gap-2">
-                    <p className="text-sm font-medium text-slate-700 break-all">{formik.values.leaseFile?.name}</p>
-                    <button
-                      type="button"
-                      onClick={removeLeaseFile}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
-                    >
-                      <X size={14} /> Remove File
-                    </button>
-                  </div>
-                )}
-
-
-                {uploadError ? <div className="mt-2 text-xs font-semibold text-red-600">{uploadError}</div> : null}
+                    hint="Drag & drop a PDF here, or click to browse."
+                    error={uploadError || null}
+                    onPickFile={pickLeasePdf}
+                    onRemove={removeLeaseFile}
+                    onDropFile={(file) => {
+                      if (fileRef.current) fileRef.current.value = "";
+                      setLeaseFile(file);
+                    }}
+                  />
+                </div>
 
                 {!subleaseCreated ? (
-                  <div className="mt-2 text-xs text-slate-500">Upload creates the sublease on server and loads lease context.</div>
+                  <div className="mt-2 text-xs text-slate-500 text-center">
+                    Upload creates the sublease on server and loads lease context.
+                  </div>
                 ) : (
-                  <div className="mt-2 text-xs text-emerald-600 font-semibold">Sublease created ✓</div>
+                  <div className="mt-2 text-xs text-emerald-600 font-semibold text-center">Sublease created ✓</div>
                 )}
               </div>
+
               <button
                 type="button"
                 disabled={!canUploadLease || isBusy}
@@ -364,7 +376,6 @@ export default function DetailsForm({
                 <ContactRoleSection formik={formik as any} role="tenant" />
                 <ContactRoleSection formik={formik as any} role="landlord" />
                 <ContactRoleSection formik={formik as any} role="subTenant" />
-
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -373,11 +384,16 @@ export default function DetailsForm({
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <TextInput formik={formik as any} name="squareFootage" label="Square footage" placeholder="5200" type="number" />
+                <TextInput
+                  formik={formik as any}
+                  name="squareFootage"
+                  label="Square footage"
+                  placeholder="5200"
+                  type="number"
+                />
 
-                {/* Floor plan PDF */}
+                {/* Floor plan PDF (Drag & Drop) */}
                 <div>
-                  <div className={labelClass}>Floor plan (PDF)</div>
                   <input
                     ref={floorPlanRef}
                     type="file"
@@ -386,31 +402,19 @@ export default function DetailsForm({
                     onChange={onFloorPlanChange}
                   />
 
-                  {!formik.values.floorPlanFile ? (
-                    <button
-                      type="button"
-                      onClick={pickFloorPlan}
-                      className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    >
-                      <Upload size={16} />
-                      Upload PDF floor plan
-                    </button>
-                  ) : (
-                    <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-                      <span className="min-w-0 break-all text-xs text-slate-700">{formik.values.floorPlanFile.name}</span>
-                      <button
-                        type="button"
-                        onClick={removeFloorPlan}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 hover:text-red-700"
-                      >
-                        <X size={14} /> Remove
-                      </button>
-                    </div>
-                  )}
-
-                  {fieldError(formik as any, "floorPlanFile") ? (
-                    <div className={errorClass}>{fieldError(formik as any, "floorPlanFile")}</div>
-                  ) : null}
+                  <PdfDropField
+                    label="Floor plan (PDF)"
+                    value={formik.values.floorPlanFile || null}
+                    disabled={false}
+                    hint="Drag & drop a PDF here, or click to browse."
+                    error={(fieldError(formik as any, "floorPlanFile") as string) || null}
+                    onPickFile={pickFloorPlan}
+                    onRemove={removeFloorPlan}
+                    onDropFile={(file) => {
+                      if (floorPlanRef.current) floorPlanRef.current.value = "";
+                      setFloorPlanFile(file);
+                    }}
+                  />
                 </div>
               </div>
 
@@ -431,7 +435,13 @@ export default function DetailsForm({
               {/* Economics */}
               <div className="grid gap-4 md:grid-cols-2">
                 <TextInput formik={formik as any} name="monthlyRent" label="Monthly Rent (USD)" placeholder="9750" />
-                <TextInput formik={formik as any} name="escalation" label="Escalation" placeholder="3% annually" type="number" />
+                <TextInput
+                  formik={formik as any}
+                  name="escalation"
+                  label="Escalation"
+                  placeholder="3% annually"
+                  type="number"
+                />
               </div>
 
               <TextArea formik={formik as any} name="camPassThrough" label="CAM / operating pass-through" />
@@ -453,14 +463,19 @@ export default function DetailsForm({
                   <button
                     type="button"
                     onClick={() =>
-                      formik.setFieldValue("includeStandardInsuranceClause", !formik.values.includeStandardInsuranceClause)
+                      formik.setFieldValue(
+                        "includeStandardInsuranceClause",
+                        !formik.values.includeStandardInsuranceClause
+                      )
                     }
-                    className={`h-5 w-10 rounded-full p-0.5 transition ${formik.values.includeStandardInsuranceClause ? "bg-blue-600" : "bg-slate-300"
-                      }`}
+                    className={`h-5 w-10 rounded-full p-0.5 transition ${
+                      formik.values.includeStandardInsuranceClause ? "bg-blue-600" : "bg-slate-300"
+                    }`}
                   >
                     <div
-                      className={`h-4 w-4 rounded-full bg-white transition ${formik.values.includeStandardInsuranceClause ? "translate-x-5" : "translate-x-0"
-                        }`}
+                      className={`h-4 w-4 rounded-full bg-white transition ${
+                        formik.values.includeStandardInsuranceClause ? "translate-x-5" : "translate-x-0"
+                      }`}
                     />
                   </button>
                 </div>
@@ -490,10 +505,10 @@ export default function DetailsForm({
                   !subleaseCreated
                     ? "Upload a base lease/file first."
                     : !canContinue
-                      ? continueHint
-                      : !formik.isValid
-                        ? "Please fix validation errors to continue."
-                        : continueHint
+                    ? continueHint
+                    : !formik.isValid
+                    ? "Please fix validation errors to continue."
+                    : continueHint
                 }
               />
             </Form>

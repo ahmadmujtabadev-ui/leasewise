@@ -75,7 +75,8 @@ export default function SubLeaseNewPage() {
 
   const consentRequired = !!(doc as any)?.leaseData?.Landlord_consent;
   const consentOk = !!(doc as any)?.landlordConsent?.Consent_analysis;
-  const canContinue = !!doc && (!consentRequired || consentOk);
+  console.log("sadsfs",consentOk)
+  const canContinue = !!doc && ( consentOk);
 
   return (
     <DashboardLayout>
@@ -88,48 +89,51 @@ export default function SubLeaseNewPage() {
 
           <Stepper active="details" />
 
-          <div className="grid gap-4 lg:grid-cols-12">
-            <div className="lg:col-span-3">
-              <LeaseContextPanel doc={doc as any} />
-            </div>
+    
+  <div className="grid gap-4 xl:grid-cols-12">
+  <div className="xl:col-span-3">
+    <LeaseContextPanel doc={doc as any} />
+  </div>
 
-            <div className="lg:col-span-9">
-              <DetailsForm
-                doc={doc as any}
-                initialValues={initialValues as any}
-                isBusy={isLoading || booting}
-                subleaseCreated={!!doc}
-                canContinue={canContinue}
-                continueHint={
-                  doc && consentRequired && !consentOk
-                    ? "Upload landlord consent attachment (analysis required) to continue."
-                    : undefined
-                }
-                onCancel={() => router.push(subLeaseRoutes.list())}
-                onUploadLease={async ({ baseLeaseId, leaseFile }) => {
-                  const created = await dispatch(
-                    uploadLeaseAsync({
-                      baseLeaseId: baseLeaseId?.trim() ? baseLeaseId.trim() : undefined,
-                      baseLeaseFile: leaseFile,
-                    }) as any
-                  ).unwrap();
+  <div className="xl:col-span-9">
+    <DetailsForm
+      doc={doc as any}
+      initialValues={initialValues as any}
+      isBusy={isLoading || booting}
+      subleaseCreated={!!doc}
+      canContinue={canContinue}
+      continueHint={
+        doc && consentRequired && !consentOk
+          ? "Upload landlord consent attachment (analysis required) to continue."
+          : undefined
+      }
+      onCancel={() => router.push(subLeaseRoutes.list())}
+      onUploadLease={async ({ baseLeaseId, leaseFile }) => {
+        const created = await dispatch(
+          uploadLeaseAsync({
+            baseLeaseId: baseLeaseId?.trim() ? baseLeaseId.trim() : undefined,
+            baseLeaseFile: leaseFile,
+          }) as any
+        ).unwrap();
 
-                  router.replace(subLeaseRoutes.new(created.id));
-                }}
-                onSubmit={async (values) => {
-                  if (!doc?.id) return;
+        router.replace(subLeaseRoutes.new(created.id));
+      }}
+      onSubmit={async (values) => {
+        if (!doc?.id) return;
 
-                  const saved = await dispatch(submitSubLeaseAsync({ subleaseId: doc.id, values }) as any).unwrap();
+        const saved = await dispatch(
+          submitSubLeaseAsync({ subleaseId: doc.id, values }) as any
+        ).unwrap();
 
-                  dispatch(patchSubLease({ id: saved.id, patch: saved }));
-                  dispatch(setStep({ id: saved.id, step: "draft" }));
-                  dispatch(setStatus({ id: saved.id, status: "Draft" }));
+        dispatch(patchSubLease({ id: saved.id, patch: saved }));
+        dispatch(setStep({ id: saved.id, step: "draft" }));
+        dispatch(setStatus({ id: saved.id, status: "Draft" }));
 
-                  router.push(subLeaseRoutes.draft(saved.id));
-                }}
-              />
-            </div>
-          </div>
+        router.push(subLeaseRoutes.draft(saved.id));
+      }}
+    />
+  </div>
+</div>
         </div>
       </div>
     </DashboardLayout>

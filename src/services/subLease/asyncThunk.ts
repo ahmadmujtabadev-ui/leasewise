@@ -595,11 +595,10 @@ export const downloadSubLeaseAsync = createAsyncThunk<
 
     const d = res?.data ?? {};
 
-    // ✅ Your backend returns: data.sublease.template_url
     const pdfUrl =
       d?.sublease?.template_url ||
-      d?.template_url || // fallback (if backend ever changes)
-      d?.subleaseId?.template_url || // your old attempt (keep as fallback)
+      d?.template_url || 
+      d?.subleaseId?.template_url || 
       null;
 
     // helpful debug (optional)
