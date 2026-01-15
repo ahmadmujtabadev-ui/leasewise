@@ -357,7 +357,7 @@ export default function DetailsForm({
                 onClick={uploadLease}
                 className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Upload
+                Submit Lease to Fetch Data
               </button>
 
               <div className="space-y-4">
