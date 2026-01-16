@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 import React from "react";
 import { Dropzone } from "./Dropzone";
 
@@ -56,24 +55,17 @@ export const BaseLease: React.FC<BaseLeaseProps> = ({
           <span className="h-px flex-1 bg-gray-200" />
         </div>
 
-        <div
-          className={[
-            "transition",
-            baseLeaseSelected ? "pointer-events-none blur-[1px] opacity-60" : "",
-          ].join(" ")}
-        >
-          <Dropzone
-            title="Upload Lease Document"
-            subtitle="Drag and drop your lease documents"
-            helper="or click to browse and select files"
-            accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            multiple={false}
-            disabled={false}
-            fileName={selectedLeaseFileName}
-            onFiles={onLeaseUpload}
-            inputRef={inputRef}
-          />
-        </div>
+        <Dropzone
+          title="Upload Lease Document"
+          subtitle="Drag and drop your lease documents"
+          helper="or click to browse and select files"
+          accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          multiple={false}
+          disabled={baseLeaseSelected} // ✅ disable properly (no pointer-events hacks)
+          fileName={selectedLeaseFileName}
+          onFiles={onLeaseUpload}
+          inputRef={inputRef}
+        />
       </div>
     </section>
   );

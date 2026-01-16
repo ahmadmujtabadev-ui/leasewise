@@ -17,13 +17,14 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   subtitle = "Drag and drop your documents",
   helper = "or click to browse and select files",
   accept,
-  multiple,
-  disabled,
+  multiple = false,
+  disabled = false,
+  fileName,
   onFiles,
   inputRef,
 }) => {
-  const localInputRef = useRef<HTMLInputElement>(null);
-  const ref = inputRef || localInputRef;
+  const localInputRef = useRef<HTMLInputElement | null>(null);
+  const ref = inputRef ?? localInputRef;
   const [isDragging, setIsDragging] = useState(false);
 
   const openPicker = () => {
@@ -31,11 +32,22 @@ export const Dropzone: React.FC<DropzoneProps> = ({
     ref.current?.click();
   };
 
+  const resetInputValue = () => {
+    // ✅ allows selecting the same file again (otherwise onChange may not fire)
+    if (ref.current) ref.current.value = "";
+  };
+
   const handleFiles = (fileList: FileList | null) => {
-    if (!fileList || disabled) return;
+    if (disabled) return;
+    if (!fileList) return;
+
     const files = Array.from(fileList);
     if (!files.length) return;
+
     onFiles(files);
+
+    // ✅ important
+    resetInputValue();
   };
 
   return (
@@ -62,11 +74,18 @@ export const Dropzone: React.FC<DropzoneProps> = ({
 
       <div
         className={[
-          "mt-3 rounded-lg border-2 border-dashed p-6 transition",
-          disabled ? "bg-gray-50 opacity-60" : "bg-white",
+          "mt-3 rounded-lg border-2 border-dashed p-6 transition select-none",
+          disabled ? "bg-gray-50 opacity-60 cursor-not-allowed" : "bg-white cursor-pointer",
           isDragging ? "border-blue-400 bg-blue-50/40" : "border-gray-200",
         ].join(" ")}
         onClick={openPicker}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openPicker();
+          }
+        }}
         onDragEnter={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -93,6 +112,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
         }}
         role="button"
         tabIndex={0}
+        aria-disabled={disabled}
       >
         <div className="flex flex-col items-center text-center">
           <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-blue-50 text-blue-600">
@@ -134,19 +154,24 @@ export const Dropzone: React.FC<DropzoneProps> = ({
           >
             Choose Files
           </button>
-{/* 
+
           {!!fileName && (
             <div className="mt-3 text-[12px] text-gray-600">
               Selected: <span className="font-medium">{fileName}</span>
             </div>
-          )} */}
+          )}
 
           <input
             ref={ref}
             type="file"
             accept={accept}
             multiple={multiple}
+            disabled={disabled}
             className="hidden"
+            onClick={(e) => {
+              // ✅ some browsers keep old selection; this forces change to fire
+              (e.currentTarget as HTMLInputElement).value = "";
+            }}
             onChange={(e) => handleFiles(e.currentTarget.files)}
           />
         </div>
