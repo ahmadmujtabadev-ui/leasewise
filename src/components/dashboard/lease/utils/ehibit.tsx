@@ -1,9 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
 
+import React, { useCallback } from "react";
 import { Field, FieldArray, useFormikContext } from "formik";
 import { ImageIcon, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
-import { useCallback } from "react";
 
 function nextExhibitTitle(currentCount: number) {
   const n = currentCount;
@@ -17,27 +18,49 @@ function nextExhibitTitle(currentCount: number) {
   return `Exhibit ${s} — `;
 }
 
+function revokeIfBlobUrl(url?: string) {
+  if (!url) return;
+  if (url.startsWith("blob:")) {
+    try {
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore
+    }
+  }
+}
+
 export function ExhibitsRepeater() {
-  const { values , setFieldValue} = useFormikContext<any>();
+  const { values, setFieldValue } = useFormikContext<any>();
 
   const handleFileChange = useCallback(
     (idx: number) => (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.currentTarget.files?.[0] || null;
+
+      const prevLocal: string | undefined = values?.exhibits?.[idx]?.localPreviewUrl;
+      revokeIfBlobUrl(prevLocal);
+
       setFieldValue(`exhibits.${idx}.file`, file);
+
       if (file) {
-        const url = URL.createObjectURL(file);
-        setFieldValue(`exhibits.${idx}.previewUrl`, url);
+        const blobUrl = URL.createObjectURL(file);
+        setFieldValue(`exhibits.${idx}.localPreviewUrl`, blobUrl);
+
+        // ✅ server preview_url is NOT a user input; keep empty unless backend provides it
+        setFieldValue(`exhibits.${idx}.preview_url`, "");
       } else {
-        setFieldValue(`exhibits.${idx}.previewUrl`, "");
+        setFieldValue(`exhibits.${idx}.localPreviewUrl`, "");
       }
+
+      e.currentTarget.value = "";
     },
-    [setFieldValue]
+    [setFieldValue, values?.exhibits]
   );
 
   return (
     <div className="border border-gray-300 rounded-lg p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h4 className="font-semibold">Exhibits to Collect / Attach</h4>
+
         <FieldArray
           name="exhibits"
           render={(arrayHelpers) => (
@@ -48,7 +71,8 @@ export function ExhibitsRepeater() {
                   title: nextExhibitTitle(values.exhibits?.length || 0),
                   notes: "",
                   file: null,
-                  previewUrl: "",
+                  preview_url: "",
+                  localPreviewUrl: "",
                 })
               }
               className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-gray-50"
@@ -74,9 +98,13 @@ export function ExhibitsRepeater() {
                       className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                     />
                   </div>
+
                   <button
                     type="button"
-                    onClick={() => arrayHelpers.remove(idx)}
+                    onClick={() => {
+                      revokeIfBlobUrl(ex?.localPreviewUrl);
+                      arrayHelpers.remove(idx);
+                    }}
                     className="shrink-0 mt-6 inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm text-red-600 hover:bg-red-50"
                     aria-label="Remove exhibit"
                     title="Remove exhibit"
@@ -100,6 +128,7 @@ export function ExhibitsRepeater() {
 
                   <div>
                     <label className="block text-sm font-medium mb-2">Attach Image / File</label>
+
                     <div className="flex items-center gap-3">
                       <label className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer hover:bg-gray-50">
                         <ImageIcon className="w-4 h-4" />
@@ -111,18 +140,31 @@ export function ExhibitsRepeater() {
                           onChange={handleFileChange(idx)}
                         />
                       </label>
-                      {ex.file && <span className="text-xs text-gray-600 truncate">{ex.file.name}</span>}
+
+                      {ex.file && (
+                        <span className="text-xs text-gray-600 truncate max-w-[180px]">
+                          {ex.file.name}
+                        </span>
+                      )}
                     </div>
 
-                    {ex.previewUrl && ex.file?.type.startsWith("image/") && (
+                    {/* ✅ local-only image preview */}
+                    {ex.localPreviewUrl && ex.file?.type?.startsWith("image/") && (
                       <div className="mt-3">
                         <Image
-                        width={50}
-                        height={50}
-                          src={ex.previewUrl}
+                          unoptimized
+                          width={220}
+                          height={140}
+                          src={ex.localPreviewUrl}
                           alt="Exhibit preview"
-                          className="object-contain border rounded-md"
+                          className="w-full max-w-[220px] h-auto object-contain border rounded-md"
                         />
+                      </div>
+                    )}
+
+                    {!!ex.preview_url && !ex.localPreviewUrl && (
+                      <div className="mt-3 text-xs text-gray-600 break-all">
+                        Server preview: {ex.preview_url}
                       </div>
                     )}
                   </div>

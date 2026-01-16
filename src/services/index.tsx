@@ -28,7 +28,6 @@ export class HttpService {
   }
 
   private setupInterceptors(): void {
-    // Request interceptor
     this.axiosInstance.interceptors.request.use(
       (config) => {
         const token = ls.get("access_token", { decrypt: true });

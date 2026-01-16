@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { LeaseFormValues } from "@/types/lease";
+// import { LeaseFormValues } from "@/types/lease";
 import { LEASE_INITIAL_VALUES } from "@/types/lease";
 
 const toBool = (v: any) =>
@@ -11,8 +11,10 @@ const toBool = (v: any) =>
 const toDateInput = (s?: string | null) =>
   s ? new Date(s).toISOString().slice(0, 10) : "";
 
-export function mapLeaseApiToForm(api: any): LeaseFormValues {
-  const d = api?.lease_data ?? {};
+export function mapLeaseApiToForm(api: any): any {
+  // ✅ FIX 1: payload can be { lease_data: {...} } OR directly the lease object
+  const d = api?.lease_data ?? api ?? {};
+
   const bi = d.BASIC_INFORMATION ?? {};
   const pp = d.PREMISES_PROPERTY_DETAILS ?? {};
   const tt = d.TERM_TIMING_TRIGGERS ?? {};
@@ -25,8 +27,6 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
   const cgl = insurance.cgl ?? {};
   const workers = insurance.workers_comp ?? {};
   const liquor = insurance.liquor_liability ?? {};
-  // const prop = insurance.property_insurance ?? {};
-  // const umb = insurance.umbrella ?? {};
 
   const apiOutdoorSize = Number(pp.outdoor_size ?? 0);
   const apiHasExtraSpace = (v: any) =>
@@ -36,12 +36,24 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
 
   const getParty = (obj: any) => obj?.label ?? obj?.party ?? "";
 
+  // ✅ FIX 2: Map guarantors into Formik field "guarantors"
+  const rawGuarantors = Array.isArray(bi?.guarantors) ? bi.guarantors : [];
+  const guarantors = rawGuarantors
+    .map((g: any) => ({
+      name: String(g?.name ?? ""),
+      address: String(g?.address ?? ""),
+    }))
+    .filter((g: any) => g.name.trim() || g.address.trim());
+
   return {
     ...LEASE_INITIAL_VALUES,
 
+    // ✅ IMPORTANT: set guarantors here
+    guarantors: guarantors.length ? guarantors : LEASE_INITIAL_VALUES.guarantors ?? [],
+
     // BASIC INFORMATION
     title: bi.title ?? "",
-    addFileNumber: toBool(bi.addFileNumber), // stays boolean in the form
+    addFileNumber: toBool(bi.addFileNumber),
     lease_type: bi.lease_type ?? "",
     lease_type_other: bi.lease_type_other ?? "",
     tenant_trade_name: bi.tenant_trade_name ?? "",
@@ -82,9 +94,7 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
     delivery_condition: tt.delivery_condition ?? "",
     commencement_trigger: tt.commencement_trigger ?? "",
     commencement_date_certain: toDateInput(tt.commencement_date_certain),
-    rent_commencement_offset_days: String(
-      tt.rent_commencement_offset_days ?? ""
-    ),
+    rent_commencement_offset_days: String(tt.rent_commencement_offset_days ?? ""),
 
     // RENT / ECONOMICS
     rent_type: re.rent_type ?? "",
@@ -114,7 +124,6 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
 
     grease_trap: toBool(om.grease_trap),
 
-    // insurance – map back into flat form fields
     insurance_party_cgl: getParty(cgl),
     insurance_limit_cgl: cgl.limit ?? "",
 
@@ -123,12 +132,6 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
 
     insurance_party_liquor_liability: getParty(liquor),
     insurance_limit_liquor_liability: liquor.limit ?? "",
-
-    // insurance_party_property_insurance: getParty(prop),
-    // insurance_limit_property_insurance: prop.limit ?? "",
-
-    // insurance_party_umbrella: getParty(umb),
-    // insurance_limit_umbrella: umb.limit ?? "",
 
     maintenance_structural: om.maintenance_structural ?? "",
     maintenance_non_structural: om.maintenance_non_structural ?? "",
@@ -166,20 +169,19 @@ export function mapLeaseApiToForm(api: any): LeaseFormValues {
     renewalYears: String(rc.renewal_years ?? ""),
 
     rofr_yes: rc.rofr_yes ?? "",
-    rofr_scope: rc.rofr_scope ?? "",
+
+    // NOTE: your payload uses Right_of_first_refusal_term_window
+    rofr_scope: String(rc.Right_of_first_refusal_term_window ?? ""),
 
     ltp_yes: toBool(rc.LeaseToPurchase) ? "Yes" : "No",
-    ltp_terms_window_days: String(
-      rc.Lease_to_purchase_term_window_months ?? ""
-    ),
+    ltp_terms_window_days: String(rc.Lease_to_purchase_term_window_months ?? ""),
     ltp_notes: rc.noteLeasetoPurchase ?? "",
 
     snda_required: toBool(rc.snda_required),
 
     // ADMIN / MISC
     exhibits: am.exhibits ?? [],
-    confidentiality_required: Boolean(
-      am.confidentiality_required ?? toBool(rc.confidentiality_lease_terms)
-    ),
+    confidentiality_required: Boolean(am.confidentiality_required ?? toBool(rc.confidentiality_lease_terms)),
+    exhibit_data_id: am.exhibit_data_id ?? "",
   };
 }

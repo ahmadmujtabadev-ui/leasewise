@@ -3,24 +3,11 @@
 import { CustomInsurance } from "@/constants/formData";
 import { LeaseFormValues } from "@/types/lease";
 
-/**
- * ✅ IMPORTANT
- * Your Formik values are FLAT (title, lease_type, insurance_limit_cgl, etc.)
- * but API returns nested: data.lease_data.OPERATIONS_MAINTENANCE.insurance.custom
- *
- * So we MUST:
- * 1) Extract lease_data
- * 2) Flatten into Formik keys
- * 3) Create values.customInsurance so UI renders custom rows
- */
-
-// ---------- helpers ----------
 const safeStr = (v: any) => (v == null ? "" : String(v).trim());
 const safeNumStr = (v: any) => (v == null ? "" : String(v));
 const boolToYesNo = (v: any) => (v === true ? "Yes" : "No");
 
 const makeId = () => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const g: any = globalThis as any;
   if (g?.crypto?.randomUUID) return `custom_${g.crypto.randomUUID()}`;
   return `custom_${Date.now()}_${Math.random().toString(16).slice(2)}`;
@@ -29,20 +16,15 @@ const makeId = () => {
 const normalizeCustomLimitForUI = (raw: string) => {
   const v = safeStr(raw);
 
-  // Your UI dropdown for custom rows supports:
-  // 1M, 2M, 5M, 10M, n/a, custom
   const allowed = new Set(["1M", "2M", "5M", "10M", "n/a", "custom"]);
 
-  // If it matches dropdown, keep it
   if (allowed.has(v)) return { limit: v, customLimitValue: "" };
 
-  // Otherwise show it through "custom" input
   if (v) return { limit: "custom", customLimitValue: v };
 
   return { limit: "", customLimitValue: "" };
 };
 
-// ---------- ✅ Extract lease_data safely ----------
 export function getLeaseDataFromApi(input: any) {
   return (
     input?.data?.lease_data ??
@@ -53,7 +35,6 @@ export function getLeaseDataFromApi(input: any) {
   );
 }
 
-/** ✅ Convert API insurance.custom -> Formik customInsurance rows (WITH IDs) */
 export function hydrateCustomInsuranceFromApi(input: any): CustomInsurance[] {
   const lease = getLeaseDataFromApi(input);
 
@@ -73,9 +54,6 @@ export function hydrateCustomInsuranceFromApi(input: any): CustomInsurance[] {
       if (!label || !rawLimit) return undefined;
 
       const { limit, customLimitValue } = normalizeCustomLimitForUI(rawLimit);
-
-      // NOTE: CustomInsurance type from constants may not include id.
-      // We still attach id for UI usage (Formik accepts extra keys).
       return {
         ...(row?.id ? { id: safeStr(row.id) } : { id: makeId() }),
         label,
@@ -86,10 +64,6 @@ export function hydrateCustomInsuranceFromApi(input: any): CustomInsurance[] {
     .filter(Boolean) as any;
 }
 
-/**
- * ✅ Hydrate API response into FLAT Formik values
- * This is what you MUST use when setting initial values on edit.
- */
 export function hydrateLeaseFormValuesFromApi(
   apiResponse: any,
   baseValues?: Partial<LeaseFormValues>
@@ -251,7 +225,8 @@ export function hydrateLeaseFormValuesFromApi(
   return hydrated as LeaseFormValues;
 }
 
-export function normalizeLease(values: LeaseFormValues, id?: string) {
+// normalizeLease.ts
+export function normalizeLease(values: any, id?: string) {
   const n = (v: any) =>
     v === "" || v == null ? undefined : (isNaN(Number(v)) ? undefined : Number(v));
   const s = (v: any) => (v === "" || v == null ? undefined : String(v).trim());
@@ -323,17 +298,19 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
   if (wcLimit) insuranceObj.workers_comp = { limit: wcLimit, party: getInsParty("workers_comp") };
 
   const liquorLimit = getInsLimit("liquor_liability");
-  if (liquorLimit) insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
+  if (liquorLimit)
+    insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
 
   const propLimit = getInsLimit("property_insurance");
-  if (propLimit) insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
+  if (propLimit)
+    insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
 
   const umbLimit = getInsLimit("umbrella");
   if (umbLimit) insuranceObj.umbrella = { limit: umbLimit, party: getInsParty("umbrella") };
 
-  // ✅ CUSTOM rows: rely on Formik flat values.customInsurance (this is what we hydrate)
+  // Custom insurance rows
   const customIns = (values as any).customInsurance as any[] | undefined;
-  console.log("customins",customIns)
+  console.log("customins", customIns);
 
   if (Array.isArray(customIns) && customIns.length) {
     const normalizedCustom = customIns
@@ -344,10 +321,7 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
         const baseLimit = s(ci?.limit);
         if (!baseLimit || baseLimit === "n/a") return undefined;
 
-        const limit =
-          baseLimit === "custom"
-            ? s(ci?.customLimitValue) || undefined
-            : baseLimit;
+        const limit = baseLimit === "custom" ? s(ci?.customLimitValue) || undefined : baseLimit;
 
         if (!limit) return undefined;
         return { label, limit };
@@ -358,6 +332,57 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       insuranceObj.custom = normalizedCustom;
     }
   }
+
+  // -------------------- GUARANTORS NORMALIZATION --------------------
+  const rawGuarantors = (values as any).guarantors as Array<{ name?: any; address?: any }> | undefined;
+
+  const normalizedGuarantors =
+    Array.isArray(rawGuarantors) && rawGuarantors.length
+      ? rawGuarantors
+        .map((g) => {
+          const name = s(g?.name);
+          const address = s(g?.address);
+
+          if (!name && !address) return undefined;
+
+          return {
+            name: name || "",
+            address: address || "",
+          };
+        })
+        .filter(Boolean)
+      : undefined;
+  // ------------------------------------------------------------------------
+
+  // ✅ NEW: EXHIBITS NORMALIZATION with ID support
+  const rawExhibits = (values as any).exhibits as Array<{
+    title?: string;
+    notes?: string;
+    file?: File | null;
+    previewUrl?: string;
+    id?: string; // ✅ NEW: ID from upload response
+  }> | undefined;
+
+  const normalizedExhibits =
+    Array.isArray(rawExhibits) && rawExhibits.length
+      ? rawExhibits
+        .map((ex) => {
+          const title = s(ex?.title);
+
+          // Skip if no title
+          if (!title) return undefined;
+
+          return {
+            title,
+            notes: s(ex?.notes) || "",
+            id: s(ex?.id) || "", // ✅ NEW: Include ID from upload
+            preview_url: s(ex?.previewUrl) || "",
+            // Don't include file object in normalized payload
+          };
+        })
+        .filter(Boolean)
+      : undefined;
+  // ------------------------------------------------------------------------
 
   const effectiveDocId = id;
 
@@ -387,6 +412,8 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       tenant_city: s((values as any).tenant_city),
       tenant_state: s((values as any).tenant_state),
       tenant_zip: s((values as any).tenant_zip),
+
+      ...(normalizedGuarantors && normalizedGuarantors.length ? { guarantors: normalizedGuarantors } : {}),
     },
 
     PREMISES_PROPERTY_DETAILS: {
@@ -500,18 +527,16 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
       Right_of_first_refusal_term_window: (values as any).rofr_yes === "Yes" ? s((values as any).rofr_scope) : undefined,
 
       LeaseToPurchase: s((values as any).ltp_yes),
-      Lease_to_purchase_term_window_months: (values as any).ltp_yes === "Yes" ? n((values as any).ltp_terms_window_days) : undefined,
+      Lease_to_purchase_term_window_months:
+        (values as any).ltp_yes === "Yes" ? n((values as any).ltp_terms_window_days) : undefined,
 
       snda_required: b((values as any).snda_required),
     },
 
     ADMIN_MISC: {
-      exhibits: ((values as any).exhibits || []).map((ex: any) => ({
-        title: s(ex.title),
-        notes: s(ex.notes),
-        file: ex.file || null,
-        preview_url: ex.previewUrl || "",
-      })),
+      exhibit_data_id: s((values as any)?.exhibit_data_id) || undefined,
+      confidentiality_required: b((values as any)?.confidentiality_required),
     },
+
   };
 }

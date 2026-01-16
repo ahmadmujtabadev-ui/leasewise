@@ -6,7 +6,7 @@ interface ConfigType {
 }
 
 const local: ConfigType = {
-  API_ENDPOINT: "https://5fea94e2dada.ngrok-free.app",
+  API_ENDPOINT: "https://a389d807f5c8.ngrok-free.app",
   API_TIMEOUT: 10000,
   MAX_RETRIES: 3,
   DEBUG: true
@@ -26,7 +26,7 @@ API_ENDPOINT:  "https://api.fairleases.com",
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://b3a2ed778191.ngrok-free.app" ,  
+  API_ENDPOINT:"https://d137b9c86f50.ngrok-free.app" ,  
   MAX_RETRIES: 1,
   DEBUG: false,
 };

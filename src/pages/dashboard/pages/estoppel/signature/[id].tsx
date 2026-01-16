@@ -12,7 +12,7 @@ import { RootState } from "@/redux/store";
 import { DashboardLayout } from "@/components/layouts";
 import EstoppelStepper from "@/components/dashboard/estoppels/wizard/EstoppelStepper";
 import { useEstoppelStepFromRoute } from "@/hooks/useEstoppalRoute";
-import { SignatureModal } from "@/components/modals/leaseModals.tsx/signatureModel";
+import SignatureModal from "@/components/modals/leaseModals.tsx/signatureModel";
 
 interface SignatureSigner {
   id: string;

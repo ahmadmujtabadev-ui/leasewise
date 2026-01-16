@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import {  leaseBaseService } from "./endpoint";
+import { leaseBaseService, UploadExhibitResponse } from "./endpoint";
 import { HttpService } from "../index";
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
@@ -36,6 +36,34 @@ export type AcceptSuggestionArgs = {
   details: string;
 };
 
+// ✅ NEW: Upload Exhibits Async Thunk
+export const uploadExhibitsAsync = createAsyncThunk<
+  any,
+  FormData,
+  { rejectValue: string }
+>(
+  "lease/uploadExhibits",
+  async (formData, { rejectWithValue }) => {
+    try {
+      const token = `${ls.get("access_token", { decrypt: true })}`;
+      HttpService.setToken(token);
+
+      const response = await leaseBaseService.uploadExhibits(formData);
+
+      if (!response?.success || response?.status === 400) {
+        return rejectWithValue(response?.message ?? "Failed to upload exhibits");
+      }
+
+      Toast.fire({ icon: "success", title: "Exhibits uploaded successfully!" });
+      return response;
+    } catch (error: any) {
+      const errorMsg = error?.response?.data?.message || error?.message || "Failed to upload exhibits";
+      Toast.fire({ icon: "error", title: errorMsg });
+      return rejectWithValue(errorMsg);
+    }
+  }
+);
+
 export const uploadLeaseAsync = createAsyncThunk<UploadLeaseResponse, FormData>(
   '/lease/submitDetails',
   async (formData, { rejectWithValue }) => {
@@ -65,7 +93,7 @@ export const getUserLeasesAsync = createAsyncThunk(
       console.log("async running");
       HttpService.setToken(token);
 
-      const response = await leaseBaseService.userleasedetails(); // API call
+      const response = await leaseBaseService.userleasedetails();
       console.log(response)
       if (response?.success || response?.status === 200) {
         Toast.fire({ icon: "success", title: response.message as string });
@@ -82,7 +110,6 @@ export const getUserLeasesAsync = createAsyncThunk(
   }
 );
 
-// asyncThunk.ts
 export const getDraftLeasesAsync = createAsyncThunk(
   "lease/fetchDrafts",
   async (_, { rejectWithValue }) => {
@@ -108,7 +135,6 @@ export const getDraftLeasesAsync = createAsyncThunk(
 );
 
 export async function uploadLeaseApi(formData: FormData) {
-  // get token first
   const token = ls.get('access_token', { decrypt: true });
 
   const res = await axios.post(
@@ -117,7 +143,6 @@ export async function uploadLeaseApi(formData: FormData) {
     {
       headers: {
         'Content-Type': 'multipart/form-data',
-        // only send header if token exists
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     }
@@ -191,12 +216,10 @@ export const getLeaseDetailsById = createAsyncThunk(
       const response = await leaseBaseService.getSingleLeaseDetail(leaseId);
       console.log("response 140", response);
 
-      // Only reject if it actually failed
       if (response.status !== 200 || !response.success) {
         return rejectWithValue(response.message || "Failed to fetch lease");
       }
 
-      // return the lease object
       return response.data;
     } catch (error: any) {
       return rejectWithValue(error?.response?.data?.message || "Failed to fetch lease");
@@ -228,7 +251,6 @@ export const deleteLeaseAsync = createAsyncThunk<
   }
 });
 
-
 export const submitLeaseAsync = createAsyncThunk(
   "lease/submitLease",
   async (payload: LeaseFormValues, { rejectWithValue }) => {
@@ -247,7 +269,6 @@ export const submitLeaseAsync = createAsyncThunk(
   }
 );
 
-// services/lease/asyncThunk.ts
 export const getallUserLeasesAsync = createAsyncThunk(
   "lease/listForClauses",
   async (
@@ -260,19 +281,17 @@ export const getallUserLeasesAsync = createAsyncThunk(
 
       const res: any = await leaseBaseService.getLeases(params);
 
-      // res is like: { status, success, message, data: { leases, pagination } }
       if (!res?.success || res?.status === 400) {
         return rejectWithValue(res?.message ?? "Failed to fetch leases");
       }
 
-      return res.data; // <-- IMPORTANT: return { leases, pagination }
+      return res.data;
     } catch (error: any) {
       return rejectWithValue(error?.response?.data?.message || "Failed to fetch leases");
     }
   }
 );
 
-/** ---------- Manual Edit (Save current version) ---------- */
 export const updateClauseCurrentVersionAsync = createAsyncThunk(
   "lease/updateClauseCurrentVersion",
   async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
@@ -298,7 +317,6 @@ export const updateClauseCurrentVersionAsync = createAsyncThunk(
   }
 );
 
-/** ---------- Manual Edit (Save current version) ---------- */
 export const updateLandlordClauseCurrentVersionAsync = createAsyncThunk(
   "lease/updateLandlordClauseCurrentVersion",
   async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
@@ -323,8 +341,6 @@ export const updateLandlordClauseCurrentVersionAsync = createAsyncThunk(
     }
   }
 );
-
-
 
 export const approveLoiClauseApi = createAsyncThunk(
   "loi/update",

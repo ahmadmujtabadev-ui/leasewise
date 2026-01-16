@@ -19,6 +19,18 @@ export type GetLeasesParams = {
   sortDir?: "asc" | "desc";
 };
 
+// ✅ NEW: Response type for exhibit upload
+export interface UploadExhibitResponse {
+  success: boolean;
+  status: number;
+  message: string;
+  data: {
+    id: string;
+    preview_url: string;
+    [key: string]: any;
+  };
+}
+
 class LeaseBaseService extends HttpService {
   private readonly prefix: string = "dashboard";
 
@@ -136,9 +148,16 @@ class LeaseBaseService extends HttpService {
     });
   }
 
-
+  // ✅ NEW: Upload exhibits endpoint
+  uploadExhibits = (formData: FormData, options = {}): Promise<UploadExhibitResponse> => {
+    return this.post(`/leases/upload_Exhibits`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      ...options,
+    });
+  };
 }
 
 export const leaseBaseService = new LeaseBaseService();
 export type { ClauseAction };
-

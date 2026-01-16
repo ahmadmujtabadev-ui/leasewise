@@ -15,21 +15,30 @@ import {
   updateLandlordClauseCurrentVersionAsync,
   deleteLeaseAsync,
   getDraftLeasesAsync,
+
+  // ✅ ADD THIS
+  uploadExhibitsAsync,
 } from "@/services/lease/asyncThunk";
 import Toast from "@/components/Toast";
 
 type LeaseItem = {
   lease_id: string | number;
   lease_title: string;
-  id?: string | number; 
+  id?: string | number;
 };
 
 type LeaseList = {
-  my_lease: LeaseItem[]; 
+  my_lease: LeaseItem[];
   meta?: Record<string, any>;
 };
 
 type CurrentLease = Record<string, any>;
+
+// ✅ NEW: Admin misc state
+type AdminMisc = {
+  exhibit_data_id: string; // store id after upload
+  confidentiality_required: boolean;
+};
 
 type LeaseState = {
   isLoading: boolean;
@@ -43,6 +52,9 @@ type LeaseState = {
   metaData: Record<string, any>;
   filters: Record<string, any>;
   loadMore: boolean;
+
+  // ✅ NEW
+  adminMisc: AdminMisc;
 };
 
 const initialState: LeaseState = {
@@ -70,11 +82,28 @@ const initialState: LeaseState = {
     clauses: {},
   },
   leaseList: {
-    my_lease: []  
+    my_lease: [],
   },
   metaData: {},
   filters: {},
   loadMore: false,
+
+  // ✅ NEW DEFAULTS
+  adminMisc: {
+    exhibit_data_id: "",
+    confidentiality_required: false,
+  },
+};
+
+// ✅ helper to safely extract exhibit_data_id from any backend shape
+const extractExhibitDataId = (payload: any): string => {
+  return (
+    payload?.data?.exhibit_data_id ||
+    payload?.exhibit_data_id ||
+    payload?.data?.exhibitDataId ||
+    payload?.exhibitDataId ||
+    ""
+  );
 };
 
 export const leaseSlice = createSlice({
@@ -86,6 +115,18 @@ export const leaseSlice = createSlice({
     },
     setError: (state, action: PayloadAction<string>) => {
       state.leaseError = action.payload;
+    },
+
+    // ✅ NEW reducers for admin misc
+    setExhibitDataId: (state, action: PayloadAction<string>) => {
+      state.adminMisc.exhibit_data_id = action.payload || "";
+    },
+    setConfidentialityRequired: (state, action: PayloadAction<boolean>) => {
+      state.adminMisc.confidentiality_required = !!action.payload;
+    },
+    clearAdminMisc: (state) => {
+      state.adminMisc.exhibit_data_id = "";
+      state.adminMisc.confidentiality_required = false;
     },
   },
   extraReducers: (builder) => {
@@ -118,7 +159,7 @@ export const leaseSlice = createSlice({
         state.deleteSuccess = true;
 
         const id = action.payload?.id;
-        console.log("id", id)
+        console.log("id", id);
         if (id && state.leaseList) {
           state.leaseList.my_lease = state.leaseList.my_lease.filter((r: any) => r.id !== id);
         }
@@ -282,7 +323,8 @@ export const leaseSlice = createSlice({
       .addCase(rejectLoiClauseApi.rejected, (state, action) => {
         Toast.fire({ icon: "error", title: (action.payload as string) ?? "Failed to reject clause" });
       })
-      // leaseSlice extraReducers
+
+      // Draft leases
       .addCase(getDraftLeasesAsync.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";
@@ -290,18 +332,45 @@ export const leaseSlice = createSlice({
       .addCase(getDraftLeasesAsync.fulfilled, (state, action) => {
         state.isLoading = false;
         const payload = action.payload as any;
-        const my_lease: any[] = Array.isArray(payload)
-          ? payload
-          : payload?.my_lease ?? payload?.data ?? [];
+        const my_lease: any[] = Array.isArray(payload) ? payload : payload?.my_lease ?? payload?.data ?? [];
         state.leaseList = { my_lease };
       })
       .addCase(getDraftLeasesAsync.rejected, (state, action) => {
         state.isLoading = false;
         state.leaseError = action.payload as string;
       })
+
+      // ✅ NEW: Upload Exhibits (store exhibit_data_id in slice)
+      .addCase(uploadExhibitsAsync.pending, (state) => {
+        state.isLoading = true;
+        state.leaseError = "";
+      })
+      .addCase(uploadExhibitsAsync.fulfilled, (state, action) => {
+        state.isLoading = false;
+        state.leaseError = "";
+
+        const exhibitId = extractExhibitDataId(action.payload);
+        if (exhibitId) {
+          state.adminMisc.exhibit_data_id = exhibitId;
+        }
+        // Note: confidentiality_required remains controlled by UI/checkbox reducer
+      })
+      .addCase(uploadExhibitsAsync.rejected, (state, action) => {
+        state.isLoading = false;
+        state.leaseError = (action.payload as string) ?? "Failed to upload exhibits";
+      });
   },
 });
 
-export const { setLoading, setError } = leaseSlice.actions;
+export const {
+  setLoading,
+  setError,
+
+  // ✅ export new actions
+  setExhibitDataId,
+  setConfidentialityRequired,
+  clearAdminMisc,
+} = leaseSlice.actions;
+
 export const selectLease = (state: any) => state.lease;
 export default leaseSlice.reducer;

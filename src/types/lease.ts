@@ -9,15 +9,15 @@ export interface ClauseComment {
 export interface Clause {
   id?: string;
   title?: string;
-  name?: string;             // <== used as clause_key with API
+  name?: string;
   category?: string;
-  clause_details?: string;   // original clause text
-  status?: string;           // pending | approved | rejected
-  risk?: string;             // High | Medium | Low
+  clause_details?: string;
+  status?: string;
+  risk?: string;
   ai_confidence_score?: number;
   ai_suggested_clause_details?: string;
   comments?: ClauseComment[];
-  comment?: ClauseComment[]; // some payloads use "comment"
+  comment?: ClauseComment[];
   current_version?: string;
   updated_at?: string | number | Date;
 }
@@ -46,6 +46,10 @@ export interface LeaseData {
     lease_type?: string;
     party_posture?: string;
     title?: string;
+    guarantors?: Array<{
+      name: string;
+      address: string;
+    }>;
   };
   PREMISES_PROPERTY_DETAILS?: {
     property_address_line1?: string;
@@ -87,13 +91,13 @@ export interface LeaseData {
   };
   clauses?: Record<string, Clause> | Clause[];
 }
+
 export interface LeaseFormValues {
   title: string;
   addFileNumber: boolean;
   lease_type: string;
   lease_type_other: string;
-  tenant_trade_name: string,
-
+  tenant_trade_name: string;
 
   landlordId: string;
   landlordName: string;
@@ -113,6 +117,12 @@ export interface LeaseFormValues {
   tenant_city: string;
   tenant_state: string;
   tenant_zip: string;
+
+  // ✅ NEW: Guarantors field
+  guarantors: Array<{
+    name: string;
+    address: string;
+  }>;
 
   premisses_property_address_S1: string;
   premisses_property_address_S2: string;
@@ -140,7 +150,7 @@ export interface LeaseFormValues {
   security_deposit: number | string;
   prepaid_rent: number | string;
   percentage_lease_percent: number | string;
-  base_rent_schedule: string,
+  base_rent_schedule: string;
   schedule_basis: string;
   base_rent_schedule_rows: Array<{
     period: string;
@@ -151,14 +161,10 @@ export interface LeaseFormValues {
   lease_structure: string;
   gross_estimate_amount: number;
 
-  // cam_include_exclude: string;
-  // management_fee_cap_percent: number | string;
-  // capital_amortization_rules: string;
   cam_covers_taxes_insurance: string;
 
   est_cam_per_sf: number | string;
   est_taxes_per_sf: number | string;
-  // est_insurance_per_sf: number | string;
   nnn_est_annual: number | string;
 
   insurance_party_cgl: string;
@@ -168,7 +174,6 @@ export interface LeaseFormValues {
   insurance_party_liquor_liability: string;
   insurance_limit_liquor_liability: string;
 
-  // Maintenance - Radio buttons (mutually exclusive per category)
   maintenance_structural: "landlord" | "tenant" | "";
   maintenance_non_structural: "landlord" | "tenant" | "";
   maintenance_hvac: "landlord" | "tenant" | "";
@@ -179,7 +184,7 @@ export interface LeaseFormValues {
   maintenance_special_equipment: "landlord" | "tenant" | "";
 
   hvac_contract_required: boolean;
-  hvac_contract_months: number | string; // new
+  hvac_contract_months: number | string;
 
   service_hours: string;
   vent_hood: boolean;
@@ -222,7 +227,8 @@ export interface LeaseFormValues {
   confidentiality_required: boolean;
 }
 
-export const LEASE_INITIAL_VALUES: LeaseFormValues = {
+export const LEASE_INITIAL_VALUES: any = {
+  exhibit_data_id:"",
   title: "",
   addFileNumber: false,
   lease_type: "",
@@ -244,6 +250,10 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   tenant_state: "",
   tenant_zip: "",
   lease_type_other: "",
+  
+  // ✅ NEW: Initialize guarantors as empty array
+  guarantors: [],
+  
   premisses_property_address_S1: "",
   premisses_property_address_S2: "",
   premisses_property_city: "",
@@ -273,13 +283,9 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
 
   lease_structure: "",
   gross_estimate_amount: 0,
-  // cam_include_exclude: "",
-  // management_fee_cap_percent: "",
-  // capital_amortization_rules: "",
   cam_covers_taxes_insurance: "",
   est_cam_per_sf: "",
   est_taxes_per_sf: "",
-  // est_insurance_per_sf: "",
   nnn_est_annual: "",
   audit_right: false,
 
@@ -300,7 +306,7 @@ export const LEASE_INITIAL_VALUES: LeaseFormValues = {
   maintenance_special_equipment: "",
 
   hvac_contract_required: false,
-  hvac_contract_months: "", // new
+  hvac_contract_months: "",
   service_hours: "",
   vent_hood: false,
   grease_trap: false,

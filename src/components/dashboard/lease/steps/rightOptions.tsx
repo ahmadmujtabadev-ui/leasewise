@@ -1,13 +1,80 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
 
 // components/dashboard/lease/steps/rightsOptions.tsx
+import React, { useEffect, useMemo, useState } from "react";
 import { ErrorMessage, Field, useFormikContext } from "formik";
 import { Briefcase, Info } from "lucide-react";
-import { useEffect } from "react";
+
+import { useAppDispatch } from "@/hooks/hooks";
+import Toast from "@/components/Toast";
+
+import { uploadExhibitsAsync } from "@/services/lease/asyncThunk";
 import { ExhibitsRepeater } from "../utils/ehibit";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
+
+// ---------- FormData Builder (same keys as Postman) ----------
+type ExhibitItem = {
+  title: string;
+  notes: string;
+  file: File | null;
+  preview_url?: string; // server url, if any
+  localPreviewUrl?: string; // UI only
+};
+
+function indexToLetters(idx: number): string {
+  let n = idx;
+  let s = "";
+  while (true) {
+    s = String.fromCharCode(65 + (n % 26)) + s;
+    if (n < 26) break;
+    n = Math.floor(n / 26) - 1;
+  }
+  return s;
+}
+
+function buildExhibitsFormData(exhibits: ExhibitItem[]): FormData {
+  const fd = new FormData();
+
+  (exhibits ?? []).forEach((ex, idx) => {
+    const letter = indexToLetters(idx);
+
+    fd.append(`Exhibit-${letter}-title`, ex?.title ?? "");
+    fd.append(`Exhibit-${letter}-notes`, ex?.notes ?? "");
+
+    if (ex?.file) {
+      fd.append(`Exhibit-${letter}-binary`, ex.file);
+    }
+
+    // ✅ not user typed, send empty unless you already have a server url
+    fd.append(`Exhibit-${letter}-preview_url`, ex?.preview_url ?? "");
+  });
+
+  return fd;
+}
 
 export const UseHoursExclusivesSection = () => {
+  const dispatch = useAppDispatch();
   const { values, setFieldValue, setFieldTouched } = useFormikContext<any>();
+
+  const [isUploadingExhibits, setIsUploadingExhibits] = useState(false);
+  const [isExhibitsEnabled, setIsExhibitsEnabled] = useState<boolean>(
+    Boolean(values?.exhibits_enabled)
+  );
+
+  const exhibits = useMemo(
+    () => (values?.exhibits ?? []) as ExhibitItem[],
+    [values?.exhibits]
+  );
+
+  const hasAnyFile = useMemo(() => exhibits.some((e) => !!e?.file), [exhibits]);
+
+  useEffect(() => {
+    setFieldValue("exhibits_enabled", isExhibitsEnabled, false);
+    if (!isExhibitsEnabled) {
+      setFieldValue("exhibit_data_id", "", false);
+    }
+  }, [isExhibitsEnabled, setFieldValue]);
 
   // clear dependent fields
   useEffect(() => {
@@ -22,11 +89,88 @@ export const UseHoursExclusivesSection = () => {
     if (!values.prohibited_custom) setFieldValue("prohibited_uses", "");
   }, [values.prohibited_custom, setFieldValue]);
 
-  // toggle-dependent clears
   useEffect(() => {
     if (values.rofr_yes !== "Yes") setFieldValue("rofr_scope", "");
     if (values.ltp_yes !== "Yes") setFieldValue("ltp_terms_window_days", "");
   }, [values.rofr_yes, values.ltp_yes, setFieldValue]);
+
+  const handleToggleExhibits = (checked: boolean) => {
+    setIsExhibitsEnabled(checked);
+
+    if (checked) {
+      Toast.fire({ icon: "success", title: "You enabled exhibits." });
+      if (!Array.isArray(values?.exhibits) || values.exhibits.length === 0) {
+        setFieldValue(
+          "exhibits",
+          [
+            {
+              title: "Exhibit A — ",
+              notes: "",
+              file: null,
+              preview_url: "",
+              localPreviewUrl: "",
+            },
+          ],
+          false
+        );
+      }
+    } else {
+      Toast.fire({ icon: "info", title: "Exhibits disabled." });
+    }
+  };
+
+  const submitExhibits = async () => {
+    if (!isExhibitsEnabled) {
+      Toast.fire({ icon: "info", title: "Please enable exhibits first." });
+      return;
+    }
+
+    // touch exhibit fields (optional)
+    setFieldTouched("exhibits", true, true);
+
+    if (!exhibits.length) {
+      Toast.fire({ icon: "error", title: "Please add at least one exhibit." });
+      return;
+    }
+
+    if (!hasAnyFile) {
+      Toast.fire({ icon: "error", title: "Please attach at least one exhibit file." });
+      return;
+    }
+
+    const fd = buildExhibitsFormData(exhibits);
+
+    try {
+      setIsUploadingExhibits(true);
+
+      const res = await dispatch(uploadExhibitsAsync(fd)).unwrap();
+      console.log(res, "res of exhibits");
+
+      // ✅ FIX: backend id can be in res.data.exhibit_data_id or res.exhibit_data_id
+      const exhibitId =
+        res?.data?.exhibit_data_id ||
+        res?.exhibit_data_id ||
+        res?.data?.id || // keep fallback (some backends use data.id)
+        res?.id ||
+        "";
+
+      console.log("exhibit_data_id", exhibitId);
+
+      if (exhibitId) {
+        setFieldValue("exhibit_data_id", exhibitId);
+        Toast.fire({ icon: "success", title: "Exhibits uploaded and linked ✅" });
+      } else {
+        // upload succeeded but ID missing
+        Toast.fire({ icon: "info", title: "Uploaded, but exhibit id not returned." });
+      }
+    } catch (err: any) {
+      Toast.fire({ icon: "error", title: err?.message || "Failed to upload exhibits" });
+    } finally {
+      setIsUploadingExhibits(false);
+    }
+  };
+
+  const exhibitsSubmitDisabled = !isExhibitsEnabled || isUploadingExhibits;
 
   return (
     <>
@@ -36,14 +180,12 @@ export const UseHoursExclusivesSection = () => {
           Use rights, exclusives, co-tenancy, special rights, and lender items.
         </p>
 
-        {/* Use, Hours & Exclusives */}
         <div className="border border-gray-300 rounded-lg p-6 space-y-6">
           <h4 className="font-semibold flex items-center gap-2">
             <Briefcase className="w-5 h-5 text-emerald-600" />
             Use, Hours & Exclusives
           </h4>
 
-          {/* Permitted Use – REQUIRED */}
           <div>
             <label className="block text-sm font-medium mb-2">
               Permitted Use * <span className="text-xs text-gray-500">(plain language)</span>
@@ -97,7 +239,6 @@ export const UseHoursExclusivesSection = () => {
             />
           </div>
 
-          {/* Exclusive Use (optional) */}
           <div className="space-y-3">
             <label className="block text-sm font-medium">Exclusive Use Protection?</label>
             <div className="flex flex-wrap gap-6">
@@ -173,15 +314,12 @@ export const UseHoursExclusivesSection = () => {
           </div>
         </div>
 
-        {/* Options & Special Rights (put this early; ROFR only + LTP) */}
         <div className="border border-gray-300 rounded-lg p-6 space-y-6">
           <h4 className="font-semibold">Options & Special Rights</h4>
 
-          {/* ROFR only (no ROFO; now shows Term window when Yes) */}
+          {/* ROFR only */}
           <div className="space-y-3">
-            <label className="block text-sm font-medium">
-              Right of First Refusal (ROFR)?
-            </label>
+            <label className="block text-sm font-medium">Right of First Refusal (ROFR)?</label>
 
             <div className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2">
@@ -196,11 +334,9 @@ export const UseHoursExclusivesSection = () => {
 
             {values.rofr_yes === "Yes" && (
               <div>
-                <label className="block text-sm font-medium mb-2">
-                  Term window (Months)
-                </label>
+                <label className="block text-sm font-medium mb-2">Term window (Months)</label>
                 <Field
-                  name="rofr_scope" // keep same field name, mapped already in normalizeLease
+                  name="rofr_scope"
                   type="number"
                   placeholder="e.g., 30"
                   className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -209,14 +345,20 @@ export const UseHoursExclusivesSection = () => {
             )}
           </div>
 
-
-          {/* Lease-to-Purchase (keep; replaces separate Purchase Option) */}
+          {/* Lease-to-Purchase */}
           <div className="space-y-3">
             <label className="block text-sm font-medium">Lease-to-Purchase?</label>
             <div className="flex flex-wrap gap-6">
-              <label className="flex items-center gap-2"><Field type="radio" name="ltp_yes" value="No" /><span>No</span></label>
-              <label className="flex items-center gap-2"><Field type="radio" name="ltp_yes" value="Yes" /><span>Yes</span></label>
+              <label className="flex items-center gap-2">
+                <Field type="radio" name="ltp_yes" value="No" />
+                <span>No</span>
+              </label>
+              <label className="flex items-center gap-2">
+                <Field type="radio" name="ltp_yes" value="Yes" />
+                <span>Yes</span>
+              </label>
             </div>
+
             {values.ltp_yes === "Yes" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
@@ -228,23 +370,11 @@ export const UseHoursExclusivesSection = () => {
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-                {/* <div>
-                  <label className="block text-sm font-medium mb-2">
-                    Term window (Months)
-                  </label>
-                  <Field
-                    type="number"
-                    name="ltp_notes"
-                    placeholder="e.g., 30"
-                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  />
-                </div> */}
-
               </div>
             )}
           </div>
 
-          {/* Renewal options stay (they asked for 5 × 2yrs example) */}
+          {/* Renewal options */}
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <Field
@@ -302,7 +432,7 @@ export const UseHoursExclusivesSection = () => {
           </div>
         </div>
 
-        {/* SNDA Section */}
+        {/* SNDA */}
         <div className="border border-gray-300 rounded-lg p-6 space-y-6">
           <h4 className="font-semibold">SNDA</h4>
 
@@ -316,9 +446,57 @@ export const UseHoursExclusivesSection = () => {
           </label>
         </div>
 
+        <div className="space-y-3 border border-gray-300 rounded-lg p-6">
+          <div className="flex items-center justify-between gap-4">
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={isExhibitsEnabled}
+                onChange={(e) => handleToggleExhibits(e.target.checked)}
+                className="h-5 w-5 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+              />
+              <span className="text-sm font-medium">Enable Exhibits</span>
+            </label>
 
-        {/* Exhibits (attach only; not editable) */}
-        <ExhibitsRepeater />
+            <Field type="hidden" name="exhibits_enabled" />
+            <Field type="hidden" name="exhibit_data_id" />
+
+            <div className="text-xs text-gray-500">
+              {isExhibitsEnabled ? "Enabled" : "Disabled"}
+            </div>
+          </div>
+
+          {!isExhibitsEnabled ? (
+            <div className="mt-3 rounded-md bg-gray-50 p-3 text-sm text-gray-600">
+              Exhibits are disabled. Enable them to attach files.
+            </div>
+          ) : (
+            <div className="mt-4">
+              <ExhibitsRepeater />
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!isExhibitsEnabled) {
+                  Toast.fire({ icon: "info", title: "Enable exhibits first." });
+                  return;
+                }
+                submitExhibits();
+              }}
+              disabled={exhibitsSubmitDisabled}
+              className={[
+                "inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white",
+                exhibitsSubmitDisabled ? "bg-blue-600/60 blur-[0.3px] cursor-not-allowed" : "bg-blue-600",
+              ].join(" ")}
+            >
+              Submit Exhibits
+            </button>
+          </div>
+        </div>
+        {isUploadingExhibits ? <LoadingOverlay visible /> : "Submit Exhibits"}
 
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <div className="flex items-start gap-3">

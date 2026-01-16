@@ -2,8 +2,8 @@
 
 // components/steps/BasicInformationStep.tsx
 import React from 'react';
-import { Field, ErrorMessage, useFormikContext } from 'formik';
-import { Info } from 'lucide-react';
+import { Field, FieldArray, ErrorMessage, useFormikContext } from 'formik';
+import { Info, UserPlus, Trash2 } from 'lucide-react';
 import { LeaseFormValues } from '@/types/lease';
 
 export const US_STATES = [
@@ -13,6 +13,8 @@ export const US_STATES = [
   "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
   "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"
 ];
+
+type Guarantor = { name: string; address: string };
 
 export const BasicInformationStep: React.FC = () => {
   const { values } = useFormikContext<LeaseFormValues>();
@@ -40,7 +42,6 @@ export const BasicInformationStep: React.FC = () => {
           />
           <ErrorMessage name="title" component="div" className="text-red-500 text-sm mt-1" />
         </div>
-
 
         <div>
           <label className="block text-sm font-medium mb-2">Lease Type *</label>
@@ -117,6 +118,122 @@ export const BasicInformationStep: React.FC = () => {
         </div>
       </div>
 
+      {/* -------------------- GUARANTORS SECTION -------------------- */}
+      <div className="border border-gray-300 rounded-lg p-6 space-y-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h4 className="font-semibold flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-blue-500" />
+              Guarantors
+            </h4>
+            <p className="text-sm text-gray-600 mt-1">
+              Add one or more guarantors. Leave empty if not applicable.
+            </p>
+          </div>
+
+          <FieldArray name="guarantors">
+            {({ push }) => (
+              <button
+                type="button"
+                onClick={() => push({ name: "", address: "" })}
+                className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                + Add Guarantor
+              </button>
+            )}
+          </FieldArray>
+        </div>
+
+        <FieldArray name="guarantors">
+          {({ remove, push, form }) => {
+            const guarantors = ((form.values as any)?.guarantors ?? []) as Guarantor[];
+
+            return (
+              <div className="space-y-4">
+                {guarantors.length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-gray-300 p-4 text-sm text-gray-600">
+                    No guarantors added.
+                  </div>
+                ) : (
+                  guarantors.map((_, idx) => (
+                    <div key={idx} className="rounded-lg border border-gray-200 p-4">
+                      <div className="flex items-center justify-between gap-3 mb-3">
+                        <div className="text-sm font-semibold text-gray-800">Guarantor #{idx + 1}</div>
+
+                        <button
+                          type="button"
+                          onClick={() => remove(idx)}
+                          className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-300"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                          Remove
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Name</label>
+                          <Field
+                            name={`guarantors.${idx}.name`}
+                            placeholder="John Doe"
+                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          />
+                          <ErrorMessage
+                            name={`guarantors.${idx}.name`}
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Address</label>
+                          <Field
+                            name={`guarantors.${idx}.address`}
+                            placeholder="1234 Elm Street, Springfield, IL 62701"
+                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          />
+                          <ErrorMessage
+                            name={`guarantors.${idx}.address`}
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                {/* Quick add button at bottom */}
+                {guarantors.length > 0 && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => push({ name: "", address: "" })}
+                      className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      + Add Another
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          }}
+        </FieldArray>
+
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+          <div className="flex items-start gap-3">
+            <Info className="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" />
+            <div>
+              <h4 className="font-medium text-blue-900">Tip</h4>
+              <p className="text-sm text-blue-700 mt-1">
+                If a guarantor is partially filled, it's better to complete both name and address.
+                Empty guarantors will be ignored in the submitted payload.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Landlord Information */}
       <div className="space-y-6 border border-gray-300 rounded-lg p-6">
         <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -144,7 +261,6 @@ export const BasicInformationStep: React.FC = () => {
               placeholder="landlord@example.com"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             />
-            {/* <ErrorMessage name="landlordEmail" component="div" className="text-red-500 text-sm mt-1" /> */}
           </div>
         </div>
 
@@ -230,7 +346,6 @@ export const BasicInformationStep: React.FC = () => {
               placeholder="tenant@example.com"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             />
-            {/* <ErrorMessage name="tenantEmail" component="div" className="text-red-500 text-sm mt-1" /> */}
           </div>
         </div>
 

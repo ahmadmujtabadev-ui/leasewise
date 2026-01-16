@@ -5,8 +5,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 
-import Stepper from "@/components/subLease/Stepper";
-import StatusPill from "@/components/subLease/StatusPill";
 import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
@@ -15,11 +13,53 @@ import { getSubLeaseThunk, upsertSubLeaseThunk } from "@/services/subLease/async
 import { appendAudit, patchSubLease } from "@/redux/slices/subLeaseSlice";
 import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
 import type { SubLeaseEntity } from "@/types/subLease";
+import * as subLeaseThunks from "@/services/subLease/asyncThunk";
 
-const money = (v?: number | string) => {
-  if (v === undefined || v === null || v === "") return "—";
-  return `$${v}`;
+import ExecutedSummaryCard from "@/components/subLease/executed_subLease/ExecutedSummaryCard";
+import PremisesNoticesCard from "@/components/subLease/executed_subLease/PremisesNoticesCard";
+import TimelineAuditCard from "@/components/subLease/executed_subLease//TimelineAuditCard";
+import EconomicsRecapCard from "@/components/subLease/executed_subLease/EconomicsRecapCard";
+import SubLeaseHeader from "@/components/subLease/draft_subLease/DraftHeader";
+
+// ✅ Extract URL from thunk response (supports string or nested object)
+function extractPdfUrl(res: any): string | null {
+  if (!res) return null;
+  if (typeof res === "string") return res;
+
+  return (
+    res?.data?.sublease?.template_url ||
+    res?.data?.template_url ||
+    res?.sublease?.template_url ||
+    res?.template_url ||
+    res?.data?.sublease?.certificate_url ||
+    res?.data?.certificate_url ||
+    res?.sublease?.certificate_url ||
+    res?.certificate_url ||
+    null
+  );
+}
+
+// ✅ signature page logic (NO fallback)
+const downloadPdfFile = async (url: string, filename: string) => {
+  const res = await fetch(url, { mode: "cors" });
+  if (!res.ok) throw new Error("Failed to fetch PDF");
+
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  a.href = objectUrl;
+  a.download = filename.endsWith(".pdf") ? filename : `${filename}.pdf`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(objectUrl);
 };
+
+function safeFileName(s: string) {
+  return String(s || "Sublease").replace(/[\\/:*?"<>|]+/g, "-");
+}
 
 export default function SubLeaseExecutedPage() {
   const router = useRouter();
@@ -54,6 +94,37 @@ export default function SubLeaseExecutedPage() {
     await dispatch(upsertSubLeaseThunk({ entity: updated }) as any).unwrap();
   };
 
+  // ✅ Common download handler (save URL + download like signature page)
+  const handleDownload = async (opts: { isCertificate: boolean }) => {
+    if (!entity?.id) return;
+
+    const thunk = (subLeaseThunks as any).downloadSubLeaseAsync;
+    if (typeof thunk !== "function") return;
+
+    const res = await dispatch(
+      thunk({ subleaseId: String(entity.id), isCertificate: opts.isCertificate }) as any
+    ).unwrap();
+
+    const url = extractPdfUrl(res);
+    if (!url) return;
+
+    // ✅ Save URL in redux
+    dispatch(
+      patchSubLease({
+        id: entity.id,
+        patch: opts.isCertificate ? ({ certificateUrl: url } as any) : ({ templateUrl: url } as any),
+      })
+    );
+
+    const title = safeFileName((entity as any)?.title || "Sublease");
+    const filename = opts.isCertificate
+      ? `${title}-certificate-${entity.id}.pdf`
+      : `${title}-${entity.id}.pdf`;
+
+    // ✅ download like signature page
+    await downloadPdfFile(url, filename);
+  };
+
   if (!entity) {
     return (
       <DashboardLayout>
@@ -67,188 +138,49 @@ export default function SubLeaseExecutedPage() {
     <DashboardLayout>
       <LoadingOverlay visible={isLoading || booting} />
 
-      <div className="p-6">
+      <div className="p-2 md:p-6">
         <div className="rounded-xl border border-slate-200 bg-white">
-          {/* header */}
-          <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <div className="text-sm text-slate-500">{entity.title}</div>
-              <div className="text-xs text-slate-400">
-                Master tenant {entity.details.baseLeaseLabel || "Acme Retail LLC"} • Sub-lease{" "}
-                {entity.details.subLeaseLegalEntity || "—"}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <StatusPill status={entity.status} />
-            </div>
-          </div>
-
-          <Stepper active="executed" />
+          <SubLeaseHeader entity={entity} activeStep="executed" />
 
           <div className="grid gap-4 p-5 lg:grid-cols-12">
             {/* LEFT MAIN */}
             <div className="lg:col-span-8 space-y-3">
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-sm font-semibold text-slate-900">Executed Sub-lease</div>
-                <div className="mt-1 text-xs text-slate-500">
-                  Executed envelope completed on Pending execution
-                </div>
+              <ExecutedSummaryCard
+                entity={entity}
+                onDownloadPdf={async () => {
+                  await handleDownload({ isCertificate: false });
+                }}
+                onDownloadCertificate={async () => {
+                  await handleDownload({ isCertificate: true });
+                }}
+              />
 
-                <div className="mt-4 grid gap-3 text-sm md:grid-cols-2">
-                  <div className="space-y-1">
-                    <div className="text-xs text-slate-500">Sub-lease</div>
-                    <div className="font-medium text-slate-900">{entity.details.subLeaseLegalEntity || "—"}</div>
-                  </div>
-                  <div className="space-y-1 text-right">
-                    <div className="text-xs text-slate-500">Premises</div>
-                    <div className="font-medium text-slate-900">
-                      {entity.details.suiteUnit || "—"}
-                      {entity.details.squareFootage ? `, ${entity.details.squareFootage} SF` : ""}
-                    </div>
-                  </div>
+              <PremisesNoticesCard
+                entity={entity}
+                onViewFloorPlan={() => {
+                  const url = (entity as any)?.Floor_plan || (entity as any)?.details?.floorPlanRef || "";
+                  if (!url) return;
+                  window.open(url, "_blank", "noopener,noreferrer");
+                }}
+              />
 
-                  <div className="space-y-1">
-                    <div className="text-xs text-slate-500">Term</div>
-                    <div className="font-medium text-slate-900">
-                      {entity.details.subLeaseStart || "—"} → {entity.details.subLeaseEnd || "—"}
-                    </div>
-                  </div>
-                  <div className="space-y-1 text-right">
-                    <div className="text-xs text-slate-500">Sub-rent</div>
-                    <div className="font-medium text-slate-900">{money(entity.details.monthlyRent)} / month</div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-xs text-slate-500">Deposit</div>
-                    <div className="font-medium text-slate-900">
-                      {(entity.details as any).securityDeposit
-                        ? money((entity.details as any).securityDeposit)
-                        : "$12,000"}
-                    </div>
-                  </div>
-                  <div className="space-y-1 text-right">
-                    <div className="text-xs text-slate-500">Executed at</div>
-                    <div className="font-medium text-slate-900">
-                      {entity.executed.executedAt ? new Date(entity.executed.executedAt).toLocaleString() : "—"}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-4 grid gap-2 md:grid-cols-2">
-                  <button
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    onClick={() => alert("Later: download executed PDF from API")}
-                  >
-                    Download Executed PDF
-                  </button>
-
-                  <button
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    onClick={() => alert("Later: download certificate from API")}
-                  >
-                    Download Certificate
-                  </button>
-                </div>
-              </div>
-
-              {/* Premises & Notices (block 1) */}
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-sm font-semibold text-slate-900">Premises & Notices</div>
-                <div className="mt-1 text-xs text-slate-500">Confirm scope and updated notice addresses</div>
-
-                <div className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200">
-                  <div className="flex items-center justify-between px-3 py-2 text-sm">
-                    <span className="text-slate-500">Premises</span>
-                    <span className="font-medium text-slate-900">
-                      {entity.details.suiteUnit || "—"}
-                      {entity.details.squareFootage ? `, ${entity.details.squareFootage} SF` : ""}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between px-3 py-2 text-sm">
-                    <span className="text-slate-500">Floor Plan</span>
-                    <button
-                      className="text-sm font-semibold text-blue-600 hover:underline"
-                      onClick={() => alert("Later: open floor plan")}
-                    >
-                      View floor plan
-                    </button>
-                  </div>
-                  <div className="flex items-center justify-between px-3 py-2 text-sm">
-                    <span className="text-slate-500">Notices</span>
-                    <span className="text-sm text-slate-700">
-                      Updated notice addresses included in Exhibit B.
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Premises & Notices (block 2: economics summary like screenshot) */}
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-sm font-semibold text-slate-900">Premises & Notices</div>
-                <div className="mt-1 text-xs text-slate-500">Confirm scope and updated notice addresses</div>
-
-                <div className="mt-3 space-y-1 text-sm text-slate-700">
-                  <div>Sub-rent: {money(entity.details.monthlyRent)} / month</div>
-                  <div>Escalation: {entity.details.escalation || "—"}</div>
-                  <div>CAM & Operating: {entity.details.camPassThrough || "—"}</div>
-                  <div>Utilities: {entity.details.utilitiesAllocation || "—"}</div>
-                  <div>Profit share: {entity.details.profitShare || "—"}</div>
-                  <div>
-                    Deposit:{" "}
-                    {(entity.details as any).securityDeposit
-                      ? `${money((entity.details as any).securityDeposit)} (Separate; held by landlord)`
-                      : "$12,000 (Separate; held by landlord)"}
-                  </div>
-                </div>
-
-                <div className="mt-4">
-                  <button
-                    className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-                    onClick={async () => {
-                      const updated: SubLeaseEntity = {
-                        ...entity,
-                        updatedAt: new Date().toISOString(),
-                      };
-                      await persist(updated, "Executed summary viewed");
-                    }}
-                  >
-                    Log View
-                  </button>
-                </div>
-              </div>
+              <EconomicsRecapCard
+                entity={entity}
+                onLogView={async () => {
+                  const updated: SubLeaseEntity = { ...entity, updatedAt: new Date().toISOString() };
+                  await persist(updated, "Executed summary viewed");
+                }}
+              />
             </div>
 
-            {/* RIGHT: TIMELINE */}
+            {/* RIGHT */}
             <div className="lg:col-span-4">
-              <div className="rounded-xl border border-slate-200 bg-white p-4">
-                <div className="text-sm font-semibold text-slate-900">Timeline & Audit</div>
-                <div className="mt-1 text-xs text-slate-500">Key events for this sub-lease</div>
+<TimelineAuditCard
+  audit={audit}
+  entity={entity as any}
+  onBack={() => router.push(subLeaseRoutes.signature(entity.id))}
+/>
 
-                <div className="mt-3 space-y-2">
-                  {audit.length === 0 ? (
-                    <div className="text-sm text-slate-500">No activity yet.</div>
-                  ) : (
-                    audit.map((a, idx) => (
-                      <div key={idx} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                        <div className="text-[11px] text-slate-500">
-                          {new Date(a.at).toLocaleString()} • You
-                        </div>
-                        <div className="text-sm font-semibold text-slate-900">{a.message}</div>
-                      </div>
-                    ))
-                  )}
-                </div>
-
-                <div className="mt-4 flex items-center gap-2">
-                  <button
-                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                    onClick={() => router.push(subLeaseRoutes.signature(entity.id))}
-                  >
-                    Back
-                  </button>
-                </div>
-              </div>
             </div>
           </div>
 

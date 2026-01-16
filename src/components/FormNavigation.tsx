@@ -3,16 +3,20 @@
 import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LoadingOverlay } from "./loaders/overlayloader";
+import Toast from "@/components/Toast";
 
 interface FormNavigationProps {
-  lastNavigation: boolean,
+  lastNavigation: boolean;
   currentStep: number;
   totalSteps: number;
   isStepValid: boolean;
   isSubmitting?: boolean;
   onPrevStep: () => void;
   onSubmit: () => void;
+  nextDisabled?: boolean;
+  nextDisabledMessage?: string;
 }
+
 export const FormNavigation: React.FC<FormNavigationProps> = ({
   lastNavigation,
   currentStep,
@@ -20,9 +24,27 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
   onPrevStep,
   isSubmitting = false,
   onSubmit,
+  nextDisabled = false,
+  nextDisabledMessage = "Please complete required action before continuing.",
 }) => {
   const isLastStep = currentStep === totalSteps;
+
   const isDisabled = isSubmitting;
+
+  const handleNextClick = () => {
+    if (isSubmitting) return;
+
+    if (nextDisabled) {
+      Toast.fire({
+        icon: "info",
+        title: "Action required",
+        text: nextDisabledMessage,
+      });
+      return;
+    }
+
+    onSubmit();
+  };
 
   return (
     <>
@@ -35,42 +57,47 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
         <div className="text-sm text-gray-600 font-medium">
           Step {currentStep} of {totalSteps}
         </div>
-        {lastNavigation ? <button
-          type="button"
-          onClick={() => {
-            console.log("Back button clicked, current step:", currentStep);
-            onPrevStep();
-          }}
-          disabled={currentStep === 1 || isSubmitting}
-          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${currentStep === 1 || isSubmitting
-            ? "cursor-not-allowed bg-gray-200 text-gray-500"
-            : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-            }`}
-        >
-          <ChevronLeft className="h-4 w-4" />
-          Back
-        </button>
-          : ""}
 
+        {lastNavigation ? (
+          <button
+            type="button"
+            onClick={() => {
+              console.log("Back button clicked, current step:", currentStep);
+              onPrevStep();
+            }}
+            disabled={currentStep === 1 || isSubmitting}
+            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${
+              currentStep === 1 || isSubmitting
+                ? "cursor-not-allowed bg-gray-200 text-gray-500"
+                : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+            }`}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Back
+          </button>
+        ) : (
+          ""
+        )}
 
         <button
           type="button"
-          onClick={onSubmit}
-          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${isDisabled
-            ? "cursor-not-allowed bg-gray-200 text-gray-500"
-            : "bg-blue-600 text-white hover:bg-blue-700"
-            }`}
+          onClick={handleNextClick}
           disabled={isDisabled}
+          aria-disabled={nextDisabled || isDisabled}
+          className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+            isDisabled
+              ? "cursor-not-allowed bg-gray-200 text-gray-500"
+              : nextDisabled
+              ? "bg-blue-600 text-white opacity-60 blur-[0.7px] cursor-not-allowed"
+              : "bg-blue-600 text-white hover:bg-blue-700"
+          }`}
         >
           {isSubmitting ? (
             <>
               <LoadingOverlay visible />
-              {isLastStep ? "Submitting..." : "Saving..."}
             </>
           ) : isLastStep && !lastNavigation ? (
-            <>
-              Exit Assignment
-            </>
+            <>Exit Assignment</>
           ) : (
             <>
               Next

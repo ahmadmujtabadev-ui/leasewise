@@ -10,7 +10,6 @@ import { transformToApiPayload } from '../../../utils/apiTransform';
 import { FormHeader } from '../../../components/FormHeader';
 import { StepperNavigation } from '../../../components/StepperNavigation';
 import { FormNavigation } from '../../../components/FormNavigation';
-import { BasicInformationStep } from '../../../components/dashboard/loi/steps/BasicInformation';
 import { LeaseTermsStep } from '@/components/dashboard/loi/steps/LeaseTermsSteps';
 import { PropertyDetailsStep } from '@/components/dashboard/loi/steps/PropertyDetailsStep';
 import { AdditionalTermsStep } from '@/components/dashboard/loi/steps/AdditionalTermsSteps';
@@ -21,6 +20,7 @@ import AiAssistantModal from '@/components/modals/leaseModals.tsx/aIAssistant';
 import { FormValues } from '@/types/loi';
 import { clearLoiIdInSession, getLoiIdFromSession } from '@/utils/loisesion';
 import { EDIT_INITIAL_VALUES, INITIAL_VALUES, VALIDATION_SCHEMAS } from '@/constants/formData';
+import { BasicInformationStep } from '@/components/dashboard/lease/steps/leasebasicInformation';
 
 interface Props {
   mode?: "edit" | "create";

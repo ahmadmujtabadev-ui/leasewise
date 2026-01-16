@@ -22,11 +22,19 @@ import {
 } from '@/services/auth/partyAsyncThunk';
 import { uploadLeaseApi } from '@/services/lease/asyncThunk';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
+import Toast from '@/components/Toast';
+
+/** ✅ PDF-only helpers */
+const isPdfFile = (file: File) => {
+  const name = (file?.name || '').toLowerCase();
+  const type = (file?.type || '').toLowerCase();
+  return type === 'application/pdf' || name.endsWith('.pdf');
+};
 
 const UploadLeaseSchema = Yup.object().shape({
   leaseTitle: Yup.string().required('Lease title is required'),
-  tenantId: Yup.string().required('Tenant is required'),
-  landlordId: Yup.string().required('Landlord is required'),
+  // tenantId: Yup.string().required('Tenant is required'),
+  // landlordId: Yup.string().required('Landlord is required'),
   files: Yup.mixed().test(
     'fileRequired',
     'At least one file is required',
@@ -36,13 +44,26 @@ const UploadLeaseSchema = Yup.object().shape({
       if (Array.isArray(value)) return value.length > 0;
       return false;
     }
-  ),
-  tenantEmailOverride: Yup.string()
-    .email('Enter a valid email')
-    .nullable(),
-  landlordEmailOverride: Yup.string()
-    .email('Enter a valid email')
-    .nullable(),
+  ).test('pdfOnly', 'Only PDF files are allowed', (value) => {
+    if (!value) return false;
+
+    const list: File[] =
+      value instanceof FileList
+        ? Array.from(value)
+        : Array.isArray(value)
+          ? value
+          : [];
+
+    if (!list.length) return false;
+
+    return list.every((f) => isPdfFile(f));
+  }),
+  // tenantEmailOverride: Yup.string()
+  //   .email('Enter a valid email')
+  //   .nullable(),
+  // landlordEmailOverride: Yup.string()
+  //   .email('Enter a valid email')
+  //   .nullable(),
 });
 
 type NormalizedParty = {
@@ -188,7 +209,7 @@ export default function UploadLeasePage() {
               <div className="mt-3 inline-flex w-full items-center gap-4 rounded-lg bg-blue-50 px-4 py-2 text-[11px] text-blue-800">
                 <div className="inline-flex items-center gap-1.5">
                   <FileText className="h-3.5 w-3.5" />
-                  <span>Supported formats: PDF, DOCX</span>
+                  <span>Supported formats: PDF</span>
                 </div>
 
                 <div className="inline-flex items-center gap-1.5">
@@ -268,8 +289,14 @@ export default function UploadLeasePage() {
               if (!id) {
                 throw new Error('Lease ID missing from upload response');
               }
+              if (res.status === 201) {
+                Toast.fire({ icon: "success", title: (res as any).message });
+                router.push(`/dashboard/pages/lease/view/${id}`);
 
-              router.push(`/dashboard/pages/lease/view/${id}`);
+              } else {
+                Toast.fire({ icon: "error", title: (res as any).message });
+              }
+
             } catch (error: any) {
               const msg =
                 error?.response?.data?.message ||
@@ -290,6 +317,7 @@ export default function UploadLeasePage() {
             isSubmitting,
             isValid,
           }) => {
+            console.log("values", values)
             const leaseInfoInvalid =
               !!errors.leaseTitle || !!errors.tenantId || !!errors.landlordId;
             const documentsInvalid = !!errors.files;
@@ -371,7 +399,7 @@ export default function UploadLeasePage() {
                         {/* Tenant selector */}
                         <div>
                           <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                            Tenant<span className="text-red-500"> *</span>
+                            Tenant
                           </label>
 
                           <button
@@ -429,11 +457,10 @@ export default function UploadLeasePage() {
                                     {filteredTenants.map((tenant) => (
                                       <li
                                         key={tenant.id}
-                                        className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${
-                                          values.tenantId === tenant.id
-                                            ? 'bg-blue-50'
-                                            : 'bg-white hover:bg-gray-50'
-                                        }`}
+                                        className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${values.tenantId === tenant.id
+                                          ? 'bg-blue-50'
+                                          : 'bg-white hover:bg-gray-50'
+                                          }`}
                                         onClick={() => {
                                           setFieldValue(
                                             'tenantId',
@@ -471,7 +498,7 @@ export default function UploadLeasePage() {
                           {/* Tenant email override */}
                           <div className="mt-3">
                             <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                              Tenant Email 
+                              Tenant Email
                             </label>
                             <Field
                               name="tenantEmailOverride"
@@ -497,7 +524,7 @@ export default function UploadLeasePage() {
                         {/* Landlord selector */}
                         <div>
                           <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                            Landlord<span className="text-red-500"> *</span>
+                            Landlord
                           </label>
 
                           <button
@@ -555,11 +582,10 @@ export default function UploadLeasePage() {
                                     {filteredLandlords.map((landlord) => (
                                       <li
                                         key={landlord.id}
-                                        className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${
-                                          values.landlordId === landlord.id
-                                            ? 'bg-blue-50'
-                                            : 'bg-white hover:bg-gray-50'
-                                        }`}
+                                        className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${values.landlordId === landlord.id
+                                          ? 'bg-blue-50'
+                                          : 'bg-white hover:bg-gray-50'
+                                          }`}
                                         onClick={() => {
                                           setFieldValue(
                                             'landlordId',
@@ -597,7 +623,7 @@ export default function UploadLeasePage() {
                           {/* Landlord email override */}
                           <div className="mt-3">
                             <label className="block text-xs font-medium text-gray-700 mb-1.5">
-                              Landlord Email 
+                              Landlord Email
                             </label>
                             <Field
                               name="landlordEmailOverride"
@@ -635,10 +661,9 @@ export default function UploadLeasePage() {
                         {/* Dropzone-style uploader */}
                         <div
                           className={`rounded-xl border border-dashed px-6 py-8 text-center
-                            ${
-                              isDragging
-                                ? 'border-blue-500 bg-blue-50'
-                                : 'border-gray-300 bg-gray-50'
+                            ${isDragging
+                              ? 'border-blue-500 bg-blue-50'
+                              : 'border-gray-300 bg-gray-50'
                             }`}
                           onDrop={handleDrop}
                           onDragOver={handleDragOver}
@@ -664,13 +689,13 @@ export default function UploadLeasePage() {
                                   const files = event.currentTarget.files;
                                   setFieldValue('files', files);
                                 }}
-                                accept=".pdf,.doc,.docx"
+                                accept=".pdf"
                               />
                             </label>
                           </div>
 
                           <p className="mt-3 text-[11px] text-gray-500">
-                            Supported formats: PDF, DOCX. Maximum file size:
+                            Supported formats: PDF. Maximum file size:
                             30MB.
                           </p>
 
@@ -722,18 +747,16 @@ export default function UploadLeasePage() {
                                     !values.enableOcr
                                   )
                                 }
-                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                                  values.enableOcr
-                                    ? 'bg-blue-600'
-                                    : 'bg-gray-300'
-                                }`}
+                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${values.enableOcr
+                                  ? 'bg-blue-600'
+                                  : 'bg-gray-300'
+                                  }`}
                               >
                                 <span
-                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                    values.enableOcr
-                                      ? 'translate-x-4'
-                                      : 'translate-x-1'
-                                  }`}
+                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${values.enableOcr
+                                    ? 'translate-x-4'
+                                    : 'translate-x-1'
+                                    }`}
                                 />
                               </button>
                             </div>
@@ -756,18 +779,16 @@ export default function UploadLeasePage() {
                                     !values.runAiParsing
                                   )
                                 }
-                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                                  values.runAiParsing
-                                    ? 'bg-blue-600'
-                                    : 'bg-gray-300'
-                                }`}
+                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${values.runAiParsing
+                                  ? 'bg-blue-600'
+                                  : 'bg-gray-300'
+                                  }`}
                               >
                                 <span
-                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                    values.runAiParsing
-                                      ? 'translate-x-4'
-                                      : 'translate-x-1'
-                                  }`}
+                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${values.runAiParsing
+                                    ? 'translate-x-4'
+                                    : 'translate-x-1'
+                                    }`}
                                 />
                               </button>
                             </div>
@@ -806,11 +827,10 @@ export default function UploadLeasePage() {
                             Documents
                           </p>
                           <div
-                            className={`flex items-center gap-1.5 ${
-                              documentsInvalid
-                                ? 'text-red-500'
-                                : 'text-emerald-600'
-                            }`}
+                            className={`flex items-center gap-1.5 ${documentsInvalid
+                              ? 'text-red-500'
+                              : 'text-emerald-600'
+                              }`}
                           >
                             {documentsInvalid ? (
                               <AlertCircle className="h-3.5 w-3.5" />
@@ -867,16 +887,14 @@ export default function UploadLeasePage() {
                       </ul>
                     </section>
 
-                    {/* Upload and Continue */}
                     <section className="bg-white border border-gray-200 rounded-xl shadow-sm px-5 py-4 text-xs">
                       <button
                         type="submit"
-                        disabled={!isValid || isSubmitting}
-                        className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-sm transition ${
-                          !isValid || isSubmitting
-                            ? 'bg-blue-300 cursor-not-allowed'
-                            : 'bg-blue-600 hover:bg-blue-700'
-                        }`}
+                        disabled={isSubmitting}
+                        className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-sm transition ${isSubmitting
+                          ? 'bg-blue-300 cursor-not-allowed'
+                          : 'bg-blue-600 hover:bg-blue-700'
+                          }`}
                       >
                         <span>Upload and Continue</span>
                       </button>

@@ -3,31 +3,33 @@
 
 import React, { useEffect, useRef, useState } from "react";
 
-interface Signer {
+export interface Signer {
   name: string;
 }
+
+/**
+ * ✅ Export this so pages can type the onSubmit payload
+ * Note:
+ * - sign_type is "text" or "image"
+ * - draw is converted into "image" (with generated PNG file)
+ */
+export type SignatureModalSubmitPayload = {
+  sign_type: "text" | "image";
+  sign_text?: string;
+  signature_img?: File;
+};
 
 interface SignatureModalProps {
   isOpen: boolean;
   onClose: () => void;
   signer: Signer;
-  onSubmit: (signatureData: {
-    sign_type: string;
-    sign_text?: string;
-    signature_img?: File;
-  }) => Promise<void>;
+  onSubmit: (signatureData: SignatureModalSubmitPayload) => Promise<void>;
 }
 
-export const SignatureModal: React.FC<SignatureModalProps> = ({
-  isOpen,
-  onClose,
-  signer,
-  onSubmit,
-}) => {
+const SignatureModal: React.FC<SignatureModalProps> = ({ isOpen, onClose, signer, onSubmit }) => {
   const [signType, setSignType] = useState<"text" | "draw" | "image">("text");
   const [signText, setSignText] = useState("");
   const [signatureFile, setSignatureFile] = useState<File | null>(null);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // drawing
@@ -36,7 +38,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
   const [isDrawing, setIsDrawing] = useState(false);
   const [hasDrawn, setHasDrawn] = useState(false);
 
-  // Reset on open/close
+  // Reset on open
   useEffect(() => {
     if (!isOpen) return;
 
@@ -153,13 +155,9 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const payload: {
-        sign_type: string;
-        sign_text?: string;
-        signature_img?: File;
-      } = {
-        // keep API compatible: draw becomes image
-        sign_type: signType === "draw" ? "image" : signType,
+      const payload: SignatureModalSubmitPayload = {
+        // draw becomes image
+        sign_type: signType === "text" ? "text" : "image",
       };
 
       if (signType === "text") {
@@ -177,6 +175,7 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
       }
 
       await onSubmit(payload);
+      onClose(); // ✅ close after successful submit
     } catch (err) {
       console.error("Error submitting signature:", err);
     } finally {
@@ -213,7 +212,6 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
 
         {/* Body */}
         <div className="px-6 py-4 space-y-4">
-          {/* Type Switch */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Signature Type</label>
             <div className="flex gap-2">
@@ -256,12 +254,9 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
             </div>
           </div>
 
-          {/* Text */}
           {signType === "text" && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Enter Signature Text
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Enter Signature Text</label>
               <input
                 type="text"
                 value={signText}
@@ -274,12 +269,9 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
             </div>
           )}
 
-          {/* Draw */}
           {signType === "draw" && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Draw Your Signature
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Draw Your Signature</label>
               <div className="border-2 border-gray-300 rounded-lg overflow-hidden">
                 <canvas
                   ref={canvasRef}
@@ -304,12 +296,9 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
             </div>
           )}
 
-          {/* Upload */}
           {signType === "image" && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Upload Signature Image
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Upload Signature Image</label>
 
               <input
                 ref={fileInputRef}
@@ -362,3 +351,5 @@ export const SignatureModal: React.FC<SignatureModalProps> = ({
     </div>
   );
 };
+
+export default SignatureModal;

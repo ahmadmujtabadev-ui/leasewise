@@ -1,24 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-export type SubLeaseStatus =
-  | "Draft"
-  | "In Review"
-  | "Waiting on landlord"
-  | "Waiting on counterparty"
-  | "Ready for signature"
-  | "Sent for signature"
-  | "Executed"
-  | "Declined / Voided";
+import { SubLeaseUIStatus, SubLeaseUIStep } from "@/components/subLease/subLeaseStatus";
 
-export type SubLeaseStep = "details" | "draft" | "signature" | "executed";
-
+export type SubLeaseStatus = SubLeaseUIStatus;
+export type SubLeaseStep = SubLeaseUIStep;
 export interface FileMeta {
   name: string;
   size: number; // bytes
 }
 
 export interface SubLeaseDetailsForm {
-  // Lease context (snapshot - for UI)
   baseLeaseId: string;
   baseLeaseLabel?: string;
 
@@ -31,11 +22,9 @@ export interface SubLeaseDetailsForm {
   subLeaseClause?: string;
   useRestrictions?: string;
 
-  // Consent / parties
   landlordConsentRequired: boolean;
   subLeaseLegalEntity: string;
 
-  // Upload lease (optional)
   uploadedLeaseName?: string;
 
   // Contact
