@@ -108,7 +108,7 @@ export default function SubLeaseListPage() {
             setOpenId={setOpenId}
             onView={(row) => router.push(getViewRoute(row))}
             onDownload={async (row) => {
-              const url = await dispatch(downloadSubLeaseAsync({ subleaseId: row.id }) as any).unwrap();
+              const url = await dispatch(downloadSubLeaseAsync({ subleaseId: row.id, isCertificate:false }) as any).unwrap();
               startBrowserDownload(url);
               setOpenId(null);
             }}

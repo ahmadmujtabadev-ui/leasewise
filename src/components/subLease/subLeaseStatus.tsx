@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export type SubLeaseUIStatus = "Details" | "Draft" | "Signature" | "Execute";
 export type SubLeaseUIStep = "details" | "draft" | "signature" | "executed";
 

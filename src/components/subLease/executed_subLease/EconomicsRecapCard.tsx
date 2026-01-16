@@ -1,3 +1,5 @@
+ /* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import React, { useMemo } from "react";
@@ -6,7 +8,6 @@ import { money } from "@/constants/subLeaseHelper/format";
 
 export default function EconomicsRecapCard({
   entity,
-  onLogView,
 }: {
   entity: SubLeaseEntity;
   onLogView: () => void | Promise<void>;

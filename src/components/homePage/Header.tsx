@@ -41,7 +41,7 @@ export function Header() {
           </div>
 
           {/* ✅ Only: How it works / Features / Pricing */}
-          <nav className="hidden items-center gap-8 text-[14px] font-medium text-[#1C212B] lg:flex">
+          <nav className="hidden  items-center gap-8 text-[22px] font-medium text-[#1C212B] lg:flex">
             <Link href="#how-it-works" className={navLinkClass}>
               How it works
             </Link>

@@ -57,7 +57,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
             alt="Terminate Lease"
             width={24}
             height={24}
-            className="w-7 h-4"
+            className="w-4 h-4"
           />
           <span>Terminate Lease</span>
         </button>

@@ -54,7 +54,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
 
         {/* Terminate Lease */}
         <button
-          className="w-full flex items-center justify-start gap-2 bg-[#3B82F6]  text-white py-2.5 px-4 rounded-lg hover:bg-red-600 transition text-sm font-medium"
+          className="w-full flex items-center justify-start bg-[#3B82F6]  text-white  rounded-lg hover:bg-blue-600 transition text-sm font-medium"
           onClick={onTerminateLease}
         >
           <TermImage

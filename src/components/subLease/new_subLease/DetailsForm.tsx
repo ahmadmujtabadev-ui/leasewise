@@ -1,4 +1,4 @@
-// /* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
@@ -125,6 +125,9 @@ export default function DetailsForm({
 
   const [uploadError, setUploadError] = useState<string>("");
 
+  // ✅ star for required fields (labels)
+  const req = (label: string) => `${label} *`;
+
   const defaults = useMemo(
     () => ({
       baseLeaseId: "",
@@ -142,8 +145,11 @@ export default function DetailsForm({
       profitShare: "",
       permittedUse: "",
       includeStandardInsuranceClause: true,
+
+      // ✅ now optional in schema, keep defaults but no "*" label
       minimumLiability: "",
       additionalInsuredRequired: false,
+
       floorPlanFile: null as File | null,
       miscellaneousItems: [{ item: "Delivery Terms", value: "FOB Destination" }],
       contacts: {
@@ -159,13 +165,13 @@ export default function DetailsForm({
     () => ({
       ...defaults,
       ...(initialValues || {}),
-      leaseFile: null as File | null, 
+      leaseFile: null as File | null,
     }),
     [defaults, initialValues]
   );
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
+    <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
       <Formik
         key={doc?.id || "new"}
         enableReinitialize={!!doc?.id}
@@ -283,6 +289,11 @@ export default function DetailsForm({
 
           return (
             <Form className="space-y-4">
+              {/* Helpful legend */}
+              <div className="text-xs text-slate-500">
+                Fields marked with <span className="font-semibold text-red-600">*</span> are required.
+              </div>
+
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <div className={labelClass}>Base lease</div>
@@ -297,7 +308,8 @@ export default function DetailsForm({
                     <option value="">Select a base lease</option>
                     {leases.map((l) => (
                       <option key={l?._id} value={l?.lease_id}>
-                        {l?.lease_title || "Lease"} — {l?.property_address || l?.propertyAddress || ""}
+                        {l?.lease_title || "Lease"} —{" "}
+                        {l?.property_address || l?.propertyAddress || ""}
                       </option>
                     ))}
                   </select>
@@ -314,7 +326,7 @@ export default function DetailsForm({
                 <TextInput
                   formik={formik as any}
                   name={"subLeaseLegalEntity"}
-                  label="Sub-lease legal entity"
+                  label={req("Sub-lease legal entity")}
                   placeholder="BluePeak Logistics Inc."
                 />
               </div>
@@ -326,7 +338,11 @@ export default function DetailsForm({
               </div>
 
               {/* ✅ Upload lease PDF (Drag & Drop) */}
-              <div className={`rounded-lg border border-slate-200 bg-white p-3 ${filePickDisabled ? "opacity-50 cursor-not-allowed" : ""}`}>
+              <div
+                className={`rounded-lg border border-slate-200 bg-white p-3 ${
+                  filePickDisabled ? "opacity-50 cursor-not-allowed" : ""
+                }`}
+              >
                 <div className="text-xs font-semibold text-slate-600 text-center">Upload Lease (PDF)</div>
 
                 <input
@@ -359,7 +375,9 @@ export default function DetailsForm({
                     Upload creates the sublease on server and loads lease context.
                   </div>
                 ) : (
-                  <div className="mt-2 text-xs text-emerald-600 font-semibold text-center">Sublease created ✓</div>
+                  <div className="mt-2 text-xs text-emerald-600 font-semibold text-center">
+                    Sublease created ✓
+                  </div>
                 )}
               </div>
 
@@ -373,21 +391,32 @@ export default function DetailsForm({
               </button>
 
               <div className="space-y-4">
+                {/* ✅ Ensure ContactRoleSection uses "Name *" for name and no star for email/phone */}
                 <ContactRoleSection formik={formik as any} role="tenant" />
                 <ContactRoleSection formik={formik as any} role="landlord" />
                 <ContactRoleSection formik={formik as any} role="subTenant" />
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <TextInput formik={formik as any} name="suiteUnit" label="Suite / unit" placeholder="Suite 400" />
-                <TextInput formik={formik as any} name="floor" label="Floor (optional)" placeholder="Floor 4" />
+                <TextInput
+                  formik={formik as any}
+                  name="suiteUnit"
+                  label={req("Suite / unit")}
+                  placeholder="Suite 400"
+                />
+                <TextInput
+                  formik={formik as any}
+                  name="floor"
+                  label="Floor (optional)"
+                  placeholder="Floor 4"
+                />
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
                 <TextInput
                   formik={formik as any}
                   name="squareFootage"
-                  label="Square footage"
+                  label={req("Square footage")}
                   placeholder="5200"
                   type="number"
                 />
@@ -423,31 +452,42 @@ export default function DetailsForm({
                 <DateInput
                   formik={formik as any}
                   name="subLeaseStart"
-                  label="Sub-lease start"
+                  label={req("Sub-lease start")}
                   onValueChange={(start) => {
                     const end = formik.values.subLeaseEnd;
                     if (start && end && end < start) formik.setFieldValue("subLeaseEnd", start);
                   }}
                 />
-                <DateInput formik={formik as any} name="subLeaseEnd" label="Sub-lease end" />
+                <DateInput
+                  formik={formik as any}
+                  name="subLeaseEnd"
+                  label={req("Sub-lease end")}
+                />
               </div>
 
               {/* Economics */}
               <div className="grid gap-4 md:grid-cols-2">
-                <TextInput formik={formik as any} name="monthlyRent" label="Monthly Rent (USD)" placeholder="9750" />
+                <TextInput
+                  formik={formik as any}
+                  name="monthlyRent"
+                  label={req("Monthly Rent (USD)")}
+                  placeholder="9750"
+                />
+
+                {/* ✅ Escalation is REQUIRED now */}
                 <TextInput
                   formik={formik as any}
                   name="escalation"
-                  label="Escalation"
-                  placeholder="3% annually"
+                  label={req("Escalation")}
+                  placeholder="3"
                   type="number"
                 />
               </div>
 
-              <TextArea formik={formik as any} name="camPassThrough" label="CAM / operating pass-through" />
-              <TextArea formik={formik as any} name="utilitiesAllocation" label="Utilities allocation" />
+              <TextArea formik={formik as any} name="camPassThrough" label="CAM / operating pass-through *" />
+              <TextArea formik={formik as any} name="utilitiesAllocation" label="Utilities allocation *" />
               <TextArea formik={formik as any} name="profitShare" label="Profit share / overage (optional)" />
-              <TextArea formik={formik as any} name="permittedUse" label="Permitted use" />
+              <TextArea formik={formik as any} name="permittedUse" label="Permitted use *" />
 
               {/* Misc */}
               <MiscItemsEditor
@@ -460,38 +500,29 @@ export default function DetailsForm({
               <div className="rounded-lg border border-slate-200 bg-white p-4">
                 <div className="flex items-center justify-between">
                   <SectionTitle>Include standard insurance clause</SectionTitle>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      formik.setFieldValue(
-                        "includeStandardInsuranceClause",
-                        !formik.values.includeStandardInsuranceClause
-                      )
-                    }
-                    className={`h-5 w-10 rounded-full p-0.5 transition ${
-                      formik.values.includeStandardInsuranceClause ? "bg-blue-600" : "bg-slate-300"
-                    }`}
-                  >
-                    <div
-                      className={`h-4 w-4 rounded-full bg-white transition ${
-                        formik.values.includeStandardInsuranceClause ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
                 </div>
 
                 <div className="mt-3 grid gap-4 md:grid-cols-2">
-                  <TextInput formik={formik as any} name="minimumLiability" label="Minimum liability" />
+                  {/* ✅ minimumLiability OPTIONAL now (no star) */}
+                  <TextInput
+                    formik={formik as any}
+                    name="minimumLiability"
+                    label="Minimum liability (optional)"
+                    placeholder="e.g., $1,000,000"
+                  />
 
+                  {/* ✅ additionalInsuredRequired OPTIONAL now (no star) */}
                   <div className="flex items-center gap-2 pt-6">
                     <input
                       type="checkbox"
                       name="additionalInsuredRequired"
-                      checked={!!formik.values.additionalInsuredRequired}
-                      onChange={(e) => formik.setFieldValue("additionalInsuredRequired", e.target.checked)}
+                      checked={Boolean(formik.values.additionalInsuredRequired)}
+                      onChange={(e) =>
+                        formik.setFieldValue("additionalInsuredRequired", e.target.checked)
+                      }
                       className="h-4 w-4 rounded border-slate-300"
                     />
-                    <span className="text-sm text-slate-700">Additional insured required</span>
+                    <span className="text-sm text-slate-700">Additional insured required (optional)</span>
                   </div>
                 </div>
               </div>

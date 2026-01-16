@@ -131,7 +131,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = 'create', leaseId }) => {
         `${API_ENDPOINT}/leases/submit`,
         { ...apiPayload, submit_status: 'Submitted' },
         {
-          timeout: 660000,
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,

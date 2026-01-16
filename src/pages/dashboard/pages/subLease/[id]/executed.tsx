@@ -143,7 +143,6 @@ export default function SubLeaseExecutedPage() {
           <SubLeaseHeader entity={entity} activeStep="executed" />
 
           <div className="grid gap-4 p-5 lg:grid-cols-12">
-            {/* LEFT MAIN */}
             <div className="lg:col-span-8 space-y-3">
               <ExecutedSummaryCard
                 entity={entity}

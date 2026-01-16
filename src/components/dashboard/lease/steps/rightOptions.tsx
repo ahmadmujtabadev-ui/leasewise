@@ -62,7 +62,6 @@ export const UseHoursExclusivesSection = () => {
             </p>
           </div>
 
-          {/* Prohibited Uses (optional custom list) */}
           <div className="space-y-3">
             <label className="flex items-center gap-3">
               <Field
@@ -89,7 +88,6 @@ export const UseHoursExclusivesSection = () => {
             )}
           </div>
 
-          {/* Operating Hours (optional) */}
           <div>
             <label className="block text-sm font-medium mb-2">Operating Hours (Retail)</label>
             <Field

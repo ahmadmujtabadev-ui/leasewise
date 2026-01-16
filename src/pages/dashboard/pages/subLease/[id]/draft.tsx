@@ -22,8 +22,8 @@ import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
 const PLACEHOLDER_VARS: Record<string, string> = {};
 
 const toStr = (v: any) => (v === null || v === undefined ? "" : String(v));
-const toBool = (v: any) =>
-  v === true || v === "true" || v === 1 || v === "1" || String(v).toLowerCase() === "true";
+// const toBool = (v: any) =>
+//   v === true || v === "true" || v === 1 || v === "1" || String(v).toLowerCase() === "true";
 
 const BOOL_KEYS = new Set(["Include_standard", "Additional_insured_required"]);
 

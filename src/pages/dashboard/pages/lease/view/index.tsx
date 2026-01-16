@@ -95,19 +95,19 @@ function extractClauseSummary(row: any) {
   return { sections, clauses, pending, leaseType };
 }
 
-function getTitle(row: any) {
-  // Old fields
-  const t = row?.lease_title || row?.title;
-  if (t) return String(t);
+// function getTitle(row: any) {
+//   // Old fields
+//   const t = row?.lease_title || row?.title;
+//   if (t) return String(t);
 
-  // New fields: show Lease_type if present
-  const { leaseType } = extractClauseSummary(row);
-  const id = getId(row);
-  const short = id ? String(id).slice(-6) : "";
-  if (leaseType) return `${leaseType} Lease${short ? ` • ${short}` : ""}`;
+//   // New fields: show Lease_type if present
+//   const { leaseType } = extractClauseSummary(row);
+//   const id = getId(row);
+//   const short = id ? String(id).slice(-6) : "";
+//   if (leaseType) return `${leaseType} Lease${short ? ` • ${short}` : ""}`;
 
-  return short ? `Lease • ${short}` : "Lease";
-}
+//   return short ? `Lease • ${short}` : "Lease";
+// }
 
 function getSubmitStatus(row: any) {
   return row?.submit_status || row?.status || "—";
@@ -306,11 +306,11 @@ export default function LeaseListPage() {
                     <th className="px-5 py-3">Clauses</th>
                     <th className="px-5 py-3">Pending</th>
 
-                    <th className="px-5 py-3 cursor-pointer select-none" onClick={() => onHeaderSort("updatedAt")}>
+                    {/* <th className="px-5 py-3 cursor-pointer select-none" onClick={() => onHeaderSort("updatedAt")}>
                       <div className="inline-flex items-center gap-1">
                         Last Updated <SortIcon active={sortBy === "updatedAt"} dir={sortDir} />
                       </div>
-                    </th>
+                    </th> */}
 
                     <th className="px-5 py-3" />
                   </tr>
@@ -328,11 +328,12 @@ export default function LeaseListPage() {
                   {!isLoading &&
                     rows.map((row) => {
                       const id = getId(row);
-                      const title = getTitle(row);
+                      const title = row?.BASIC_INFORMATION.lease_title || row?.BASIC_INFORMATION.title;
+                      console.log(title)
                       const submitStatus = getSubmitStatus(row);
                       const edited = getEdited(row);
                       const hasLoi = Boolean(row?.LOI_id);
-                      const updated = row?.updatedAt || row?.last_uppdated_date || row?.createdAt;
+                      // const updated = row?.updatedAt || row?.last_uppdated_date || row?.createdAt;
 
                       const summary = extractClauseSummary(row);
 
@@ -351,7 +352,7 @@ export default function LeaseListPage() {
                           <td className="px-5 py-4 text-sm text-gray-700">{summary.clauses}</td>
                           <td className="px-5 py-4 text-sm text-gray-700">{summary.pending}</td>
 
-                          <td className="px-5 py-4 text-sm text-gray-600">{safeDate(updated)}</td>
+                          {/* <td className="px-5 py-4 text-sm text-gray-600">{safeDate(updated)}</td> */}
 
                           <td className="px-5 py-4 text-right">
                             <button
@@ -376,8 +377,9 @@ export default function LeaseListPage() {
 
               {!isLoading &&
                 rows.map((row) => {
+                  console.log("row",row)
                   const id = getId(row);
-                  const title = getTitle(row);
+                  const title = row?.BASIC_INFORMATION.lease_title || row?.BASIC_INFORMATION.title
                   const submitStatus = getSubmitStatus(row);
                   const edited = getEdited(row);
                   const hasLoi = Boolean(row?.LOI_id);

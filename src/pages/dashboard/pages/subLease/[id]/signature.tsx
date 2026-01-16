@@ -11,7 +11,7 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import * as subLeaseThunks from "@/services/subLease/asyncThunk";
-import { patchSubLease, setStatus, setStep } from "@/redux/slices/subLeaseSlice";
+import {  setStatus, setStep } from "@/redux/slices/subLeaseSlice";
 import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
 
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
@@ -151,9 +151,9 @@ const downloadPdfFile = async (url: string, filename: string) => {
   const [signModalOpen, setSignModalOpen] = useState(false);
   const [activeSigner, setActiveSigner] = useState<SignerRow | null>(null);
 
-  const openPdf = (url: string) => {
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
+  // const openPdf = (url: string) => {
+  //   window.open(url, "_blank", "noopener,noreferrer");
+  // };
 
   if (!entity) {
     return (

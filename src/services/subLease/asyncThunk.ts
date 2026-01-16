@@ -351,7 +351,6 @@ export const updateSubLeaseClausesAsync = createAsyncThunk<
 });
 
 
-// ✅ UPLOAD BASE LEASE (ID or FILE)
 export const uploadLeaseAsync = createAsyncThunk<
   SubLeaseEntity,
   { baseLeaseId?: string; baseLeaseFile?: File | null },
@@ -383,7 +382,6 @@ export const uploadLeaseAsync = createAsyncThunk<
   }
 });
 
-// ✅ UPLOAD CONSENT
 export const uploadConsentAsync = createAsyncThunk<
   SubLeaseEntity,
   { subleaseId: string; consentFile: File; attachmentName: string },
@@ -412,7 +410,60 @@ export const uploadConsentAsync = createAsyncThunk<
   }
 });
 
-// ✅ SUBMIT DETAILS
+
+
+export const uploadReviewAsync = createAsyncThunk<
+  SubLeaseEntity,
+  { file: File },
+  { rejectValue: string }
+>("subLease/uploadReview", async ({ file }, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const fd = new FormData();
+    fd.append("file", file);
+
+    const res = (await subLeaseBaseService.uploadReview(fd)) as ApiEnvelope<any>;
+
+    // ✅ basic envelope validation
+    if (!res?.success || res?.status !== 200) {
+      return rejectWithValue(res?.message || "Failed to upload lease for review");
+    }
+
+    // ✅ this endpoint shape
+    const subleaseId: string | undefined = res?.data?.sublease_id;
+    const payload: any = res?.data?.data;
+
+    if (!subleaseId || !payload) {
+      return rejectWithValue("Invalid review response");
+    }
+
+    // ✅ normalize server payload into something your mapper understands
+    // some mappers rely on _id, some on id — provide both.
+    const serverSublease = {
+      ...payload,
+      _id: payload?._id ?? subleaseId,
+      id: payload?.id ?? subleaseId,
+    };
+
+    const entity = mapServerToEntity(serverSublease) as any;
+
+    // ✅ guarantee stable id for routing/store
+    if (!entity?.id) entity.id = serverSublease._id;
+
+    return entity as SubLeaseEntity;
+  } catch (e: any) {
+    // ✅ strong error extraction
+    const msg =
+      e?.response?.data?.message ||
+      e?.response?.data?.error ||
+      e?.message ||
+      "Failed to upload lease for review";
+
+    return rejectWithValue(msg);
+  }
+});
+
 export const submitSubLeaseAsync = createAsyncThunk<
   SubLeaseEntity,
   { subleaseId: string; values: any },
@@ -524,7 +575,7 @@ export const upsertSubLeaseThunk = createAsyncThunk<
   SubLeaseEntity,
   { entity: SubLeaseEntity },
   { rejectValue: string }
->("subLease/upsertLocalDraft", async ({ entity }, { rejectWithValue }) => {
+>("subLease/upsertLocalDraft", async ({ entity }, {  }) => {
   try {
     setAuthToken();
 

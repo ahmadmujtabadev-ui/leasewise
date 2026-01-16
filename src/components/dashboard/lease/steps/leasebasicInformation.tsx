@@ -137,14 +137,14 @@ export const BasicInformationStep: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">Landlord Email *</label>
+            <label className="block text-sm font-medium mb-2">Landlord Email </label>
             <Field
               name="landlordEmail"
               type="email"
               placeholder="landlord@example.com"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             />
-            <ErrorMessage name="landlordEmail" component="div" className="text-red-500 text-sm mt-1" />
+            {/* <ErrorMessage name="landlordEmail" component="div" className="text-red-500 text-sm mt-1" /> */}
           </div>
         </div>
 
@@ -223,14 +223,14 @@ export const BasicInformationStep: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">Tenant Email *</label>
+            <label className="block text-sm font-medium mb-2">Tenant Email </label>
             <Field
               name="tenantEmail"
               type="email"
               placeholder="tenant@example.com"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             />
-            <ErrorMessage name="tenantEmail" component="div" className="text-red-500 text-sm mt-1" />
+            {/* <ErrorMessage name="tenantEmail" component="div" className="text-red-500 text-sm mt-1" /> */}
           </div>
         </div>
 

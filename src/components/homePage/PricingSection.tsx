@@ -16,6 +16,7 @@ import {
     Bell,
     Cloud,
 } from "lucide-react";
+import { useRouter } from "next/router";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -219,6 +220,15 @@ function AddonCard({
 export function PricingSection() {
     const [cart, setCart] = useState<CartState>({});
     const [showCart, setShowCart] = useState(false);
+    const router = useRouter();
+
+    const handleCheckout = () => {
+        // optional: close sidebar
+        setShowCart(false);
+
+        // redirect to login
+        router.push("/auth/login");
+    };
 
     // MAIN: 5 cards (2 POPULAR on top, 3 below)
     const tiers: PricingTier[] = useMemo(
@@ -231,7 +241,7 @@ export function PricingSection() {
                 period: "",
                 description: "AI-powered lease analysis and review",
                 features: [
-                    "Unlimited lease reviews",
+                    "Unlimited lease revisions",
                     "Advanced AI analysis",
                     "Issue highlighting",
                     "Risk assessment",
@@ -272,7 +282,6 @@ export function PricingSection() {
                     "Professional templates",
                     "Legal language",
                     "Custom formatting",
-                    "Multiple versions",
                     "Export to PDF",
                 ],
                 cta: "Add to Cart",
@@ -290,7 +299,6 @@ export function PricingSection() {
                 features: [
                     "Assignment documents",
                     "Amendment drafting",
-                    "Legal compliance",
                     "Tenant transfer",
                     "Document review",
                 ],
@@ -309,8 +317,7 @@ export function PricingSection() {
                 features: [
                     "Notice templates",
                     "Guided flow",
-                    "Export-ready documents",
-                    "Compliance checks",
+                    "Ready documents",
                     "Support guidance",
                 ],
                 cta: "Add to Cart",
@@ -518,10 +525,15 @@ export function PricingSection() {
                                         ${calculateTotal().toFixed(2)}
                                     </span>
                                 </div>
-                                <button className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0066FF] to-[#00CFFF] py-4 font-semibold text-white shadow-lg transition-all duration-300 hover:shadow-xl">
+                                <button
+                                    type="button"
+                                    onClick={handleCheckout}
+                                    className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0066FF] to-[#00CFFF] py-4 font-semibold text-white shadow-lg transition-all duration-300 hover:shadow-xl"
+                                >
                                     Proceed to Checkout
                                     <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                                 </button>
+
                             </div>
                         </div>
                     </div>

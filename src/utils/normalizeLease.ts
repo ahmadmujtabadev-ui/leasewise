@@ -251,10 +251,6 @@ export function hydrateLeaseFormValuesFromApi(
   return hydrated as LeaseFormValues;
 }
 
-// ============================================================================
-// ✅ YOUR normalizeLease (only custom insurance handling improved)
-// ============================================================================
-
 export function normalizeLease(values: LeaseFormValues, id?: string) {
   const n = (v: any) =>
     v === "" || v == null ? undefined : (isNaN(Number(v)) ? undefined : Number(v));
@@ -514,7 +510,7 @@ export function normalizeLease(values: LeaseFormValues, id?: string) {
         title: s(ex.title),
         notes: s(ex.notes),
         file: ex.file || null,
-        previewUrl: ex.previewUrl || "",
+        preview_url: ex.previewUrl || "",
       })),
     },
   };

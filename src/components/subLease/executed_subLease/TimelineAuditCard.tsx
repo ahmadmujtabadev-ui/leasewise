@@ -1,3 +1,6 @@
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import React, { useMemo } from "react";
@@ -33,9 +36,6 @@ function fmt(iso?: string | null) {
   return d.toLocaleString();
 }
 
-function yesNo(v: any) {
-  return v ? "Yes" : "No";
-}
 
 const badge = {
   yes: "inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700",
@@ -43,8 +43,6 @@ const badge = {
 };
 
 export default function TimelineAuditCard({
-  audit,
-  onBack,
   entity,
 }: {
   audit: AuditItem[];

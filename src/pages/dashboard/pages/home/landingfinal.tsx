@@ -16,19 +16,12 @@ export default function HomePage() {
 
       <HeroSection />
 
-      {/* ✅ Replaces ContractAnimationSection */}
       <WorkflowVideoSection />
 
       <MetricsSection />
 
-      {/* Features */}
       <WorkflowSection />
-
-      {/* Pricing */}
       <PricingSection />
-
-      {/* ✅ Rebranded CTA (no image) */}
-      {/* <GetStartedSection /> */}
 
       <Footer />
     </div>

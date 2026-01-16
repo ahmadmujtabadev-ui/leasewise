@@ -1,7 +1,6 @@
 export const subLeaseRoutes = {
   list: () => "/dashboard/pages/subLease",
 
-  // ✅ step-1 (Details). If id exists, keep it in query params.
   new: (id?: string) =>
     id ? `/dashboard/pages/subLease/new?id=${encodeURIComponent(id)}` : "/dashboard/pages/subLease/new",
 

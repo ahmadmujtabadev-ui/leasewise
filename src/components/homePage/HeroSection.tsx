@@ -152,7 +152,7 @@ export function HeroSection() {
           </div>
           <div className="flex items-center gap-2">
             <Zap className="h-5 w-5 text-amber-500" />
-            <span>Results in Minutes</span>
+            <span>Results in Seconds</span>
           </div>
         </div>
       </div>

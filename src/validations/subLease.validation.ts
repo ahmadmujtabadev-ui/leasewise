@@ -16,19 +16,25 @@ const isPdfFile = (file: any) => {
   return type === "application/pdf" || name.endsWith(".pdf");
 };
 
-const numOptional = () =>
-  Yup.number()
-    .transform((val, orig) => (orig === "" || orig === null ? undefined : val))
-    .optional();
 
 const numRequired = (msg: string) =>
   Yup.number()
     .transform((val, orig) => (orig === "" || orig === null ? NaN : val))
     .typeError(msg);
 
+// ✅ Email optional (empty string -> undefined), still validates if present
+const optionalEmail = () =>
+  Yup.string()
+    .transform((v) => {
+      const s = String(v ?? "").trim();
+      return s ? s : undefined;
+    })
+    .email("Invalid email")
+    .optional();
+
 const contactSchema = Yup.object({
   name: Yup.string().trim().required("Name is required"),
-  email: Yup.string().trim().email("Invalid email").required("Email is required"),
+  email: optionalEmail(),
   phone: Yup.string().trim().optional(),
 });
 
@@ -43,8 +49,6 @@ const miscRowSchema = Yup.object({
 });
 
 export const subLeaseDetailsSchema = Yup.object({
-  // IMPORTANT: if your flow allows uploading a PDF without selecting a base lease,
-  // do NOT hard-require baseLeaseId here.
   baseLeaseId: Yup.string().trim().optional(),
 
   subLeaseLegalEntity: Yup.string().trim().required("Sub-lease legal entity is required"),
@@ -57,12 +61,8 @@ export const subLeaseDetailsSchema = Yup.object({
   })
     .required()
     .test("unique-emails", "Each contact email must be unique", function (contacts: any) {
-      const emails = [
-        contacts?.tenant?.email,
-        contacts?.landlord?.email,
-        contacts?.subTenant?.email,
-      ]
-        .map((e) => String(e || "").trim().toLowerCase())
+      const emails = [contacts?.tenant?.email, contacts?.landlord?.email, contacts?.subTenant?.email]
+        .map((e) => String(e ?? "").trim().toLowerCase())
         .filter(Boolean);
 
       return new Set(emails).size === emails.length;
@@ -98,41 +98,40 @@ export const subLeaseDetailsSchema = Yup.object({
       if (!subLeaseStart || !end) return true;
       if (!ISO_DATE.test(subLeaseStart) || !ISO_DATE.test(end)) return true;
       return isoToUtcMs(end) >= isoToUtcMs(subLeaseStart);
-    })
-    .test("end-within-base-term", "End date must be within the base lease term", function (end) {
-      const { baseTermStart, baseTermEnd } = this.parent as any;
-      if (!end || !ISO_DATE.test(end)) return true;
-
-      const e = isoToUtcMs(end);
-      const bS = isoToUtcMs(baseTermStart);
-      const bE = isoToUtcMs(baseTermEnd);
-
-      if (!Number.isNaN(bS) && e < bS) return false;
-      if (!Number.isNaN(bE) && e > bE) return false;
-      return true;
     }),
 
   monthlyRent: numRequired("Monthly rent must be a number")
     .required("Monthly rent is required")
     .min(0, "Monthly rent cannot be negative"),
 
-  escalation: numOptional(),
+  // ✅ escalation REQUIRED now
+  escalation: numRequired("Escalation must be a number")
+    .required("Escalation is required")
+    .min(0, "Escalation cannot be negative"),
+
   floor: Yup.string().trim().optional(),
 
-  camPassThrough: Yup.string().trim().optional(),
-  utilitiesAllocation: Yup.string().trim().optional(),
+  camPassThrough: Yup.string().trim().required("CAM / operating pass-through is required"),
+  utilitiesAllocation: Yup.string().trim().required("Utilities allocation is required"),
   profitShare: Yup.string().trim().optional(),
-  permittedUse: Yup.string().trim().optional(),
+  permittedUse: Yup.string().trim().required("Permitted use is required"),
 
   includeStandardInsuranceClause: Yup.boolean().required(),
-  minimumLiability: Yup.string().when("includeStandardInsuranceClause", {
-    is: true,
-    then: (s) => s.trim().required("Minimum liability is required"),
-    otherwise: (s) => s.optional(),
-  }),
-  additionalInsuredRequired: Yup.boolean().required(),
 
-  floorPlanFile: Yup.mixed().nullable().test("pdf-only", "Floor plan must be a PDF", (v) => isPdfFile(v)),
+  // ✅ NOW OPTIONAL (no longer depends on includeStandardInsuranceClause)
+  minimumLiability: Yup.string()
+    .transform((v) => {
+      const s = String(v ?? "").trim();
+      return s ? s : undefined;
+    })
+    .optional(),
+
+  // ✅ NOW OPTIONAL
+  additionalInsuredRequired: Yup.boolean().optional(),
+
+  floorPlanFile: Yup.mixed()
+    .nullable()
+    .test("pdf-only", "Floor plan must be a PDF", (v) => isPdfFile(v)),
 
   miscellaneousItems: Yup.array().of(miscRowSchema).optional(),
 });
