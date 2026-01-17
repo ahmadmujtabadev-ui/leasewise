@@ -27,7 +27,7 @@ export function ContactRoleSection({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <TextInput formik={formik} name={`${base}.name`} label="Contact name" placeholder="Jamie Collins" />
+        <TextInput formik={formik} name={`${base}.name`} label="Contact name *" placeholder="Jamie Collins" />
         <TextInput formik={formik} name={`${base}.email`} label="Contact email" placeholder="jamie@company.com" />
       </div>
 

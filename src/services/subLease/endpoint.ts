@@ -10,6 +10,10 @@ class SubLeaseBaseService extends HttpService {
 
   uploadConsent = (formData: FormData) =>
     this.post(`sublease/upload_consent`, formData, { headers: { "Content-Type": "multipart/form-data" } });
+  uploadReview = (formData: FormData) =>
+    this.post(`sublease/review`, formData, {
+      headers: { "Content-Type": "multipart/form-data" }
+    });
 
   submit = (formData: FormData) =>
     this.post(`sublease/submit`, formData, { headers: { "Content-Type": "multipart/form-data" } });

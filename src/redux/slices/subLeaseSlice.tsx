@@ -1,348 +1,267 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { SubLeaseEntity, SubLeaseStatus, SubLeaseStep } from "@/types/subLease";
 
-import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import {
-  uploadLeaseAsync,
-  submitLeaseAsync,
-  getallUserLeasesAsync,
-  getUserLeasesAsync,
-  getClauseDetailsAsync,
-  updateClauseCurrentVersionAsync,
-  acceptClauseSuggestionAsync,
-  getLeaseDetailsById,
-  approveLoiClauseApi,
-  rejectLoiClauseApi,
-  updateLandlordClauseCurrentVersionAsync,
-  deleteLeaseAsync,
-  getDraftLeasesAsync,
-  uploadExhibitsAsync, // ✅ NEW
-} from "@/services/lease/asyncThunk";
-import Toast from "@/components/Toast";
+// ✅ Import as namespace to prevent "pending of undefined" crashes
+import * as subLeaseThunks from "@/services/subLease/asyncThunk";
 
-type LeaseItem = {
-  lease_id: string | number;
-  lease_title: string;
-  id?: string | number;
-};
-
-type LeaseList = {
-  my_lease: LeaseItem[];
-  meta?: Record<string, any>;
-};
-
-type CurrentLease = Record<string, any>;
-
-type LeaseState = {
+type State = {
   isLoading: boolean;
-  submitSuccess: boolean;
-  hasFetched: boolean;
-  updateSuccess: boolean;
-  deleteSuccess: boolean;
-  leaseError: string;
-  currentLease: CurrentLease;
-  leaseList: LeaseList | null;
-  metaData: Record<string, any>;
-  filters: Record<string, any>;
-  loadMore: boolean;
-  // ✅ NEW: Exhibit upload state
-  exhibitUploadLoading: boolean;
-  exhibitUploadSuccess: boolean;
-  exhibitUploadError: string;
-  uploadedExhibitData: {
-    id: string;
-    preview_url: string;
-  } | null;
+  error?: string;
+
+  entities: Record<string, SubLeaseEntity>;
+  ids: string[];
+  count: number;
 };
 
-const initialState: LeaseState = {
+const nowISO = () => new Date().toISOString();
+
+const initialState: State = {
   isLoading: false,
-  submitSuccess: false,
-  hasFetched: false,
-  updateSuccess: false,
-  deleteSuccess: false,
-  leaseError: "",
-  currentLease: {
-    userId: "",
-    name: "",
-    docType: "application/pdf",
-    url: "",
-    lease_title: "",
-    startDate: null,
-    endDate: null,
-    property_address: "",
-    notes: "",
-    type: "lease",
-    status: "",
-    action: "",
-    risk: "",
-    comments: "",
-    clauses: {},
-  },
-  leaseList: {
-    my_lease: []
-  },
-  metaData: {},
-  filters: {},
-  loadMore: false,
-  // ✅ NEW: Initial exhibit upload state
-  exhibitUploadLoading: false,
-  exhibitUploadSuccess: false,
-  exhibitUploadError: "",
-  uploadedExhibitData: null,
+  entities: {},
+  ids: [],
+  count: 0,
+  error: undefined,
 };
 
-export const leaseSlice = createSlice({
-  name: "lease",
+const upsertOne = (state: State, entity: SubLeaseEntity) => {
+  if (!entity?.id) return;
+
+  state.entities[entity.id] = entity;
+
+  // newest first
+  const idx = state.ids.indexOf(entity.id);
+  if (idx !== -1) state.ids.splice(idx, 1);
+  state.ids.unshift(entity.id);
+};
+
+const setPending = (s: State) => {
+  s.isLoading = true;
+  s.error = undefined;
+};
+
+const setRejected = (s: State, a: any) => {
+  s.isLoading = false;
+  s.error = (a?.payload as string) || a?.error?.message || "Failed";
+};
+
+export const subLeaseSlice = createSlice({
+  name: "subLease",
   initialState,
   reducers: {
-    setLoading: (state, action: PayloadAction<boolean>) => {
-      state.isLoading = action.payload;
+    patchSubLease(state, action: PayloadAction<{ id: string; patch: Partial<SubLeaseEntity> }>) {
+      const { id, patch } = action.payload;
+      const cur = state.entities[id];
+      if (!cur) return;
+
+      state.entities[id] = { ...cur, ...patch, updatedAt: nowISO() };
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
     },
-    setError: (state, action: PayloadAction<string>) => {
-      state.leaseError = action.payload;
+
+    setStep(state, action: PayloadAction<{ id: string; step: SubLeaseStep }>) {
+      const { id, step } = action.payload;
+      const cur = state.entities[id];
+      if (!cur) return;
+
+      cur.step = step;
+      cur.updatedAt = nowISO();
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
     },
-    // ✅ NEW: Reset exhibit upload state
-    resetExhibitUpload: (state) => {
-      state.exhibitUploadLoading = false;
-      state.exhibitUploadSuccess = false;
-      state.exhibitUploadError = "";
-      state.uploadedExhibitData = null;
+
+    setStatus(state, action: PayloadAction<{ id: string; status: SubLeaseStatus }>) {
+      const { id, status } = action.payload;
+      const cur = state.entities[id];
+      if (!cur) return;
+
+      cur.status = status;
+      cur.updatedAt = nowISO();
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
+    },
+
+    // ✅ Fix for your runtime appendAudit issue
+    appendAudit(
+      state,
+      action: PayloadAction<{ id: string; message: string; at?: string; meta?: Record<string, any> }>,
+    ) {
+      const { id, message, at, meta } = action.payload;
+      const cur = state.entities[id];
+      if (!cur) return;
+
+      const entry = {
+        id: `${Date.now()}`,
+        at: at || nowISO(),
+        message,
+        ...(meta || {}),
+      };
+
+      (cur as any).executed = (cur as any).executed || {};
+      (cur as any).executed.auditTrail = (cur as any).executed.auditTrail || [];
+      (cur as any).executed.auditTrail.unshift(entry);
+
+      cur.updatedAt = nowISO();
+
+      const idx = state.ids.indexOf(id);
+      if (idx !== -1) state.ids.splice(idx, 1);
+      state.ids.unshift(id);
+    },
+
+    clearError(state) {
+      state.error = undefined;
+    },
+
+    resetSubLeaseState() {
+      return initialState;
     },
   },
+
   extraReducers: (builder) => {
-    builder
-      // ✅ NEW: Upload Exhibits Cases
-      .addCase(uploadExhibitsAsync.pending, (state) => {
-        state.exhibitUploadLoading = true;
-        state.exhibitUploadSuccess = false;
-        state.exhibitUploadError = "";
-      })
-      .addCase(uploadExhibitsAsync.fulfilled, (state, action) => {
-        state.exhibitUploadLoading = false;
-        state.exhibitUploadSuccess = true;
-        state.uploadedExhibitData = {
-          id: action.payload.data.id,
-          preview_url: action.payload.data.preview_url,
-        };
-      })
-      .addCase(uploadExhibitsAsync.rejected, (state, action) => {
-        state.exhibitUploadLoading = false;
-        state.exhibitUploadSuccess = false;
-        state.exhibitUploadError = action.payload ?? "Failed to upload exhibits";
-      })
+    const seen = new Set<string>();
 
-      // Submit Lease (JSON)
-      .addCase(submitLeaseAsync.pending, (state) => {
-        state.isLoading = true;
-        state.submitSuccess = false;
-        state.leaseError = "";
-      })
-      .addCase(submitLeaseAsync.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.submitSuccess = true;
-        state.currentLease = (action.payload as any) ?? state.currentLease;
-        Toast.fire({ icon: "success", title: "Lease submitted successfully!" });
-      })
-      .addCase(submitLeaseAsync.rejected, (state, action) => {
-        state.isLoading = false;
-        state.submitSuccess = false;
-        state.leaseError = (action.payload as string) ?? "Lease submission failed";
-        Toast.fire({ icon: "error", title: state.leaseError });
-      })
+    /**
+     * ✅ TSX-safe (no generics needed):
+     * - This file is .tsx, so avoid `<T>` generics that can look like JSX.
+     */
+    const addAsyncCases = (thunk: any, onFulfilled: (state: State, action: any) => void) => {
+      if (!thunk?.pending || !thunk?.fulfilled || !thunk?.rejected) return;
 
-      .addCase(deleteLeaseAsync.pending, (state) => {
-        state.isLoading = true;
-        state.leaseError = "";
-      })
-      .addCase(deleteLeaseAsync.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.deleteSuccess = true;
+      const key = thunk.pending.type;
+      if (seen.has(key)) return;
+      seen.add(key);
 
-        const id = action.payload?.id;
-        console.log("id", id)
-        if (id && state.leaseList) {
-          state.leaseList.my_lease = state.leaseList.my_lease.filter((r: any) => r.id !== id);
-        }
-        Toast.fire({ icon: "success", title: "Lease deleted" });
-      })
-      .addCase(deleteLeaseAsync.rejected, (state, action) => {
-        state.isLoading = false;
-        state.leaseError = action.payload as string;
-        Toast.fire({ icon: "error", title: action.payload as string });
-      })
+      builder
+        .addCase(thunk.pending, (s) => setPending(s))
+        .addCase(thunk.fulfilled, (s: any, a: any) => onFulfilled(s, a))
+        .addCase(thunk.rejected, (s, a) => setRejected(s, a));
+    };
 
-      // Upload Lease (multipart)
-      .addCase(uploadLeaseAsync.pending, (state) => {
-        state.isLoading = true;
-        state.leaseError = "";
-      })
-      .addCase(uploadLeaseAsync.fulfilled, (state) => {
-        state.isLoading = false;
-        state.submitSuccess = true;
-        Toast.fire({ icon: "success", title: "Lease uploaded successfully!" });
-      })
-      .addCase(uploadLeaseAsync.rejected, (state, action) => {
-        state.isLoading = false;
-        state.leaseError = (action?.payload as string) ?? "Upload failed";
-        Toast.fire({ icon: "error", title: state.leaseError });
-      })
+    // GET ALL
+    addAsyncCases((subLeaseThunks as any).getAllSubLeasesAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      s.entities = {};
+      s.ids = [];
+      s.count = a.payload?.count ?? 0;
 
-      .addCase(getUserLeasesAsync.pending, (state) => {
-        state.isLoading = true;
-        state.leaseError = "";
-      })
-      .addCase(getUserLeasesAsync.fulfilled, (state, action) => {
-        state.isLoading = false;
-        const payload = action.payload as any;
-        const my_lease: LeaseItem[] = Array.isArray(payload)
-          ? payload
-          : payload?.leases ?? payload?.my_lease ?? payload?.data ?? [];
-        const meta = payload?.meta ?? {};
-        state.leaseList = { my_lease, meta };
-        state.metaData = meta;
-      })
-      .addCase(getUserLeasesAsync.rejected, (state, action) => {
-        state.isLoading = false;
-        state.leaseError = (action.payload as string) ?? "Failed to fetch leases";
-      })
+      (a.payload?.subleases ?? []).forEach((x: SubLeaseEntity) => upsertOne(s, x));
+    });
 
-      .addCase(getallUserLeasesAsync.pending, (state) => {
-        state.isLoading = true;
-      })
-      .addCase(getallUserLeasesAsync.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.leaseList = action.payload;
-      })
-      .addCase(getallUserLeasesAsync.rejected, (state, action: any) => {
-        state.isLoading = false;
-        state.leaseError = action.payload ?? "Failed to fetch leases";
-      })
+    // GET ONE
+    addAsyncCases((subLeaseThunks as any).getSubLeaseApiAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
 
-      .addCase(getClauseDetailsAsync.pending, (state) => {
-        state.isLoading = true;
-        state.leaseError = "";
-      })
-      .addCase(getClauseDetailsAsync.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.currentLease = action.payload as CurrentLease;
-      })
-      .addCase(getClauseDetailsAsync.rejected, (state, action) => {
-        state.isLoading = false;
-        state.leaseError = (action.payload as string) ?? "Failed to fetch clause details";
-      })
+    // UPLOAD LEASE
+    addAsyncCases((subLeaseThunks as any).uploadLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
 
-      .addCase(getLeaseDetailsById.pending, (state) => {
-        state.isLoading = true;
-        state.leaseError = "";
-      })
-      .addCase(getLeaseDetailsById.fulfilled, (state, action) => {
-        state.isLoading = false;
-        state.leaseError = "";
-        state.currentLease = action.payload as CurrentLease;
-        Toast.fire({ icon: "success", title: "Lease Clause Fetched Successfully!" });
-      })
-      .addCase(getLeaseDetailsById.rejected, (state, action) => {
-        state.isLoading = false;
-        state.leaseError = (action.payload as string) ?? "Failed to fetch lease";
-      })
+    // UPLOAD CONSENT
+    addAsyncCases((subLeaseThunks as any).uploadConsentAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
 
-      .addCase(updateClauseCurrentVersionAsync.fulfilled, (state, action) => {
-        const { clause_key, details } = action.payload as { clause_key: string; details: string };
-        const history = state.currentLease?.data?.history;
-        if (history?.[clause_key]) {
-          history[clause_key] = {
-            ...history[clause_key],
-            current_version: details,
-            status: "pending",
-          };
-        }
-      })
-      .addCase(updateClauseCurrentVersionAsync.rejected, (state, action) => {
-        Toast.fire({ icon: "error", title: (action.payload as string) ?? "Failed to save clause" });
-      })
+    // SUBMIT
+    addAsyncCases((subLeaseThunks as any).submitSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
 
-      .addCase(updateLandlordClauseCurrentVersionAsync.fulfilled, (state, action) => {
-        const { clause_key, details } = action.payload as { clause_key: string; details: string };
-        const history = state.currentLease?.data?.history;
-        if (history?.[clause_key]) {
-          history[clause_key] = {
-            ...history[clause_key],
-            current_version: details,
-            status: "pending",
-          };
-        }
-      })
-      .addCase(updateLandlordClauseCurrentVersionAsync.rejected, (state, action) => {
-        Toast.fire({ icon: "error", title: (action.payload as string) ?? "Failed to save clause" });
-      })
+    // UPDATE VARIABLES
+    addAsyncCases((subLeaseThunks as any).updateSubLeaseVariablesAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
 
-      .addCase(acceptClauseSuggestionAsync.fulfilled, (state, action) => {
-        const { clause_key, details } = action.payload as any;
-        const history = (state.currentLease as any)?.data?.history;
-        if (history && history[clause_key]) {
-          history[clause_key] = {
-            ...history[clause_key],
-            current_version: details,
-            status: "approved",
-          };
-        }
-        Toast.fire({ icon: "success", title: "AI suggestion accepted successfully!" });
-      })
-      .addCase(acceptClauseSuggestionAsync.rejected, (state, action) => {
-        Toast.fire({ icon: "error", title: (action.payload as string) ?? "Failed to accept suggestion" });
-      })
+    // ADD COMMENT
+    addAsyncCases((subLeaseThunks as any).addSubLeaseCommentAsync, (s) => {
+      s.isLoading = false;
+      s.error = undefined;
+    });
 
-      .addCase(approveLoiClauseApi.fulfilled, (state, action) => {
-        const { clause_key, details } = action.payload as any;
-        const history = (state.currentLease as any)?.data?.history;
-        if (history && history[clause_key]) {
-          history[clause_key] = {
-            ...history[clause_key],
-            current_version: details,
-            status: "approved",
-          };
-        }
-        Toast.fire({ icon: "success", title: "Clause approved" });
-      })
-      .addCase(approveLoiClauseApi.rejected, (state, action) => {
-        Toast.fire({ icon: "error", title: (action.payload as string) ?? "Failed to approve clause" });
-      })
+    // ADD SIGN
+    addAsyncCases((subLeaseThunks as any).addSubLeaseSignAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
 
-      .addCase(rejectLoiClauseApi.fulfilled, (state, action) => {
-        const { clause_key, details } = action.payload as any;
-        const history = (state.currentLease as any)?.data?.history;
-        if (history && history[clause_key]) {
-          history[clause_key] = {
-            ...history[clause_key],
-            current_version: details,
-            status: "rejected",
-          };
-        }
-        Toast.fire({ icon: "success", title: "Clause rejected" });
-      })
-      .addCase(rejectLoiClauseApi.rejected, (state, action) => {
-        Toast.fire({ icon: "error", title: (action.payload as string) ?? "Failed to reject clause" });
-      })
+    // ✅ DELETE (remove from store)
+    addAsyncCases((subLeaseThunks as any).deleteSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
 
-      .addCase(getDraftLeasesAsync.pending, (state) => {
-        state.isLoading = true;
-        state.leaseError = "";
-      })
-      .addCase(getDraftLeasesAsync.fulfilled, (state, action) => {
-        state.isLoading = false;
-        const payload = action.payload as any;
-        const my_lease: any[] = Array.isArray(payload)
-          ? payload
-          : payload?.my_lease ?? payload?.data ?? [];
-        state.leaseList = { my_lease };
-      })
-      .addCase(getDraftLeasesAsync.rejected, (state, action) => {
-        state.isLoading = false;
-        state.leaseError = action.payload as string;
-      });
+      const id = a?.payload?.id;
+      if (!id) return;
+
+      delete s.entities[id];
+      s.ids = s.ids.filter((x) => x !== id);
+      s.count = Math.max(0, (s.count || 0) - 1);
+    });
+
+    // ✅ DOWNLOAD (payload: string url)
+    addAsyncCases((subLeaseThunks as any).downloadSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+
+      const url = a?.payload;
+      const arg = a?.meta?.arg as { subleaseId?: string; isCertificate?: boolean } | undefined;
+
+      const subleaseId = arg?.subleaseId;
+      const isCertificate = !!arg?.isCertificate;
+
+      if (!subleaseId || !url) return;
+
+      const cur = (s.entities[subleaseId] ||= { id: subleaseId } as any);
+
+      if (isCertificate) {
+        (cur as any).certificate_url = String(url);
+        (cur as any).certificateUrl = String(url);
+      } else {
+        (cur as any).template_url = String(url);
+        (cur as any).templateUrl = String(url);
+      }
+
+      cur.updatedAt = nowISO();
+
+      const idx = s.ids.indexOf(subleaseId);
+      if (idx !== -1) s.ids.splice(idx, 1);
+      s.ids.unshift(subleaseId);
+    });
+
+    // APPROVE
+    addAsyncCases((subLeaseThunks as any).approveSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
+
+    // FINALIZE
+    addAsyncCases((subLeaseThunks as any).finalizeSubLeaseAsync, (s, a) => {
+      s.isLoading = false;
+      s.error = undefined;
+      if (a?.payload) upsertOne(s, a.payload);
+    });
   },
 });
 
-export const { setLoading, setError, resetExhibitUpload } = leaseSlice.actions;
-export const selectLease = (state: any) => state.lease;
-export default leaseSlice.reducer;
+export const { patchSubLease, setStep, setStatus, appendAudit, clearError, resetSubLeaseState } =
+  subLeaseSlice.actions;
+
+export default subLeaseSlice.reducer;
