@@ -226,7 +226,7 @@ export const BasicInformationStep: React.FC = () => {
             <div>
               <h4 className="font-medium text-blue-900">Tip</h4>
               <p className="text-sm text-blue-700 mt-1">
-                If a guarantor is partially filled, it's better to complete both name and address.
+                If a guarantor is partially filled, it s better to complete both name and address.
                 Empty guarantors will be ignored in the submitted payload.
               </p>
             </div>

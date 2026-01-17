@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 /* ---------------- Types ---------------- */
 export interface ClauseComment {
   author?: string;

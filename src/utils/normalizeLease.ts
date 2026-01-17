@@ -354,34 +354,34 @@ export function normalizeLease(values: any, id?: string) {
       : undefined;
   // ------------------------------------------------------------------------
 
-  // ✅ NEW: EXHIBITS NORMALIZATION with ID support
-  const rawExhibits = (values as any).exhibits as Array<{
-    title?: string;
-    notes?: string;
-    file?: File | null;
-    previewUrl?: string;
-    id?: string; // ✅ NEW: ID from upload response
-  }> | undefined;
+  // // ✅ NEW: EXHIBITS NORMALIZATION with ID support
+  // const rawExhibits = (values as any).exhibits as Array<{
+  //   title?: string;
+  //   notes?: string;
+  //   file?: File | null;
+  //   previewUrl?: string;
+  //   id?: string; // ✅ NEW: ID from upload response
+  // }> | undefined;
 
-  const normalizedExhibits =
-    Array.isArray(rawExhibits) && rawExhibits.length
-      ? rawExhibits
-        .map((ex) => {
-          const title = s(ex?.title);
+  // const normalizedExhibits =
+  //   Array.isArray(rawExhibits) && rawExhibits.length
+  //     ? rawExhibits
+  //       .map((ex) => {
+  //         const title = s(ex?.title);
 
-          // Skip if no title
-          if (!title) return undefined;
+  //         // Skip if no title
+  //         if (!title) return undefined;
 
-          return {
-            title,
-            notes: s(ex?.notes) || "",
-            id: s(ex?.id) || "", // ✅ NEW: Include ID from upload
-            preview_url: s(ex?.previewUrl) || "",
-            // Don't include file object in normalized payload
-          };
-        })
-        .filter(Boolean)
-      : undefined;
+  //         return {
+  //           title,
+  //           notes: s(ex?.notes) || "",
+  //           id: s(ex?.id) || "", // ✅ NEW: Include ID from upload
+  //           preview_url: s(ex?.previewUrl) || "",
+  //           // Don't include file object in normalized payload
+  //         };
+  //       })
+  //       .filter(Boolean)
+  //     : undefined;
   // ------------------------------------------------------------------------
 
   const effectiveDocId = id;

@@ -315,7 +315,6 @@ export default function UploadLeasePage() {
             setFieldValue,
             errors,
             isSubmitting,
-            isValid,
           }) => {
             console.log("values", values)
             const leaseInfoInvalid =
