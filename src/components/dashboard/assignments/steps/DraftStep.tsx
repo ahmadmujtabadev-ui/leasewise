@@ -38,7 +38,6 @@ export const DraftStep = () => {
     return generateDraftFromClauses();
   }, [values.clauses, values.draftText]);
 
-  // Save user details to API
   const handleSaveUserDetails = async () => {
     setIsSaving(true);
     try {
