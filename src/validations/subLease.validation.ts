@@ -16,13 +16,12 @@ const isPdfFile = (file: any) => {
   return type === "application/pdf" || name.endsWith(".pdf");
 };
 
-
 const numRequired = (msg: string) =>
   Yup.number()
     .transform((val, orig) => (orig === "" || orig === null ? NaN : val))
     .typeError(msg);
 
-// ✅ Email optional (empty string -> undefined), still validates if present
+// Email optional (empty string -> undefined), still validates if present
 const optionalEmail = () =>
   Yup.string()
     .transform((v) => {
@@ -34,7 +33,7 @@ const optionalEmail = () =>
 
 const contactSchema = Yup.object({
   name: Yup.string().trim().required("Name is required"),
-  email: optionalEmail(),
+  email: optionalEmail(), // ✅ optional, no uniqueness enforced
   phone: Yup.string().trim().optional(),
 });
 
@@ -51,22 +50,17 @@ const miscRowSchema = Yup.object({
 export const subLeaseDetailsSchema = Yup.object({
   baseLeaseId: Yup.string().trim().optional(),
 
-  subLeaseLegalEntity: Yup.string().trim().required("Sub-lease legal entity is required"),
+  subLeaseLegalEntity: Yup.string()
+    .trim()
+    .required("Sub-lease legal entity is required"),
   landlordConsentRequired: Yup.boolean().required(),
 
+  // ✅ removed unique email validation entirely
   contacts: Yup.object({
     tenant: contactSchema.required(),
     landlord: contactSchema.required(),
     subTenant: contactSchema.required(),
-  })
-    .required()
-    .test("unique-emails", "Each contact email must be unique", function (contacts: any) {
-      const emails = [contacts?.tenant?.email, contacts?.landlord?.email, contacts?.subTenant?.email]
-        .map((e) => String(e ?? "").trim().toLowerCase())
-        .filter(Boolean);
-
-      return new Set(emails).size === emails.length;
-    }),
+  }).required(),
 
   suiteUnit: Yup.string().trim().required("Suite / unit is required"),
 
@@ -77,18 +71,22 @@ export const subLeaseDetailsSchema = Yup.object({
   subLeaseStart: Yup.string()
     .required("Sub-lease start is required")
     .matches(ISO_DATE, "Start date must be in YYYY-MM-DD format")
-    .test("start-within-base-term", "Start date must be within the base lease term", function (start) {
-      const { baseTermStart, baseTermEnd } = this.parent as any;
-      if (!start || !ISO_DATE.test(start)) return true;
+    .test(
+      "start-within-base-term",
+      "Start date must be within the base lease term",
+      function (start) {
+        const { baseTermStart, baseTermEnd } = this.parent as any;
+        if (!start || !ISO_DATE.test(start)) return true;
 
-      const s = isoToUtcMs(start);
-      const bS = isoToUtcMs(baseTermStart);
-      const bE = isoToUtcMs(baseTermEnd);
+        const s = isoToUtcMs(start);
+        const bS = isoToUtcMs(baseTermStart);
+        const bE = isoToUtcMs(baseTermEnd);
 
-      if (!Number.isNaN(bS) && s < bS) return false;
-      if (!Number.isNaN(bE) && s > bE) return false;
-      return true;
-    }),
+        if (!Number.isNaN(bS) && s < bS) return false;
+        if (!Number.isNaN(bE) && s > bE) return false;
+        return true;
+      }
+    ),
 
   subLeaseEnd: Yup.string()
     .required("Sub-lease end is required")
@@ -104,7 +102,6 @@ export const subLeaseDetailsSchema = Yup.object({
     .required("Monthly rent is required")
     .min(0, "Monthly rent cannot be negative"),
 
-  // ✅ escalation REQUIRED now
   escalation: numRequired("Escalation must be a number")
     .required("Escalation is required")
     .min(0, "Escalation cannot be negative"),
@@ -118,7 +115,6 @@ export const subLeaseDetailsSchema = Yup.object({
 
   includeStandardInsuranceClause: Yup.boolean().required(),
 
-  // ✅ NOW OPTIONAL (no longer depends on includeStandardInsuranceClause)
   minimumLiability: Yup.string()
     .transform((v) => {
       const s = String(v ?? "").trim();
@@ -126,7 +122,6 @@ export const subLeaseDetailsSchema = Yup.object({
     })
     .optional(),
 
-  // ✅ NOW OPTIONAL
   additionalInsuredRequired: Yup.boolean().optional(),
 
   floorPlanFile: Yup.mixed()
