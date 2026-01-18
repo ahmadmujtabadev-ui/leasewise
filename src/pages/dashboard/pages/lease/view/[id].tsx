@@ -14,7 +14,7 @@ export default function LeaseDetailPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentLease } = useAppSelector(selectLease);
-
+  console.log(currentLease)
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   console.log(setFilterStatus,setSearchQuery)

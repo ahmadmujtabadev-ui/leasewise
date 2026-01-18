@@ -275,6 +275,7 @@ export default function UploadLeasePage() {
               }
 
               const res = await uploadLeaseApi(formData);
+              console.log("res", res)
 
               const lease =
                 res?.data?.lease ?? res?.data?.data ?? res?.data ?? null;
@@ -289,8 +290,8 @@ export default function UploadLeasePage() {
               if (!id) {
                 throw new Error('Lease ID missing from upload response');
               }
-              if (res.status === 201) {
-                Toast.fire({ icon: "success", title: (res as any).message });
+              if (lease || res.status === 201) {
+                Toast.fire({ icon: "success", title: (lease || res as any).message });
                 router.push(`/dashboard/pages/lease/view/${id}`);
 
               } else {
@@ -924,8 +925,7 @@ export default function UploadLeasePage() {
                       <div className="space-y-0.5 text-[11px] text-gray-700">
                         <p>
                           <span className="font-medium">Contact Support</span>
-                        </p>
-                        <p>(123) 456 789</p>
+                        </p>  
                       </div>
                     </section>
                   </div>
