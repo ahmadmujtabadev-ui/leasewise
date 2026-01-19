@@ -8,14 +8,23 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
 
+type SendTarget = "landlord" | "tenant";
+
 interface ClausesListProps {
   clauses: any[];
   section: string;
   onClauseClick: (clause: any) => void;
+
   onApproveClause?: (clause: any) => void;
   onEditClause?: (clause: any) => void;
   onCommentClause?: (clause: any) => void;
-  onsubmit?: (clause: any) => void;
+
+  // existing (keep if used elsewhere)
+  onsubmit?: (clause?: any) => void;
+
+  // ✅ NEW: open email modal from parent
+  onSendClick?: (args: { target: SendTarget; role?: string }) => void;
+
   isLoading?: boolean;
 }
 
@@ -49,12 +58,13 @@ export const ClausesList: React.FC<ClausesListProps> = ({
   onEditClause,
   onCommentClause,
   onsubmit,
+  onSendClick,
   isLoading = false,
 }) => {
-  console.log("clause", clauses)
-  // filters like the old ClauseTable
-  const dispatch = useAppDispatch()
-  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+  const dispatch = useAppDispatch();
+  const loggedInUser = useAppSelector(
+    (s: RootState) => s.dashboard.loggedInUser
+  ) as LoggedInUser | null;
 
   const [statusFilter, setStatusFilter] = useState("All Status");
   const [riskFilter, setRiskFilter] = useState("All Risk Levels");
@@ -77,16 +87,13 @@ export const ClausesList: React.FC<ClausesListProps> = ({
         const category = (c.category || c.section || section || "Other").toLowerCase();
 
         const okStatus =
-          statusFilter === "All Status" ||
-          status === statusFilter.toLowerCase();
+          statusFilter === "All Status" || status === statusFilter.toLowerCase();
 
         const okRisk =
-          riskFilter === "All Risk Levels" ||
-          risk === riskFilter.toLowerCase();
+          riskFilter === "All Risk Levels" || risk === riskFilter.toLowerCase();
 
         const okCategory =
-          categoryFilter === "All Categories" ||
-          category === categoryFilter.toLowerCase();
+          categoryFilter === "All Categories" || category === categoryFilter.toLowerCase();
 
         return okStatus && okRisk && okCategory;
       }),
@@ -95,7 +102,25 @@ export const ClausesList: React.FC<ClausesListProps> = ({
 
   useEffect(() => {
     dispatch(getLoggedInUserAsync());
-  }, [dispatch, loggedInUser?.role]);
+    // 🔻 don't include loggedInUser?.role in deps otherwise it can refetch repeatedly
+  }, [dispatch]);
+
+  const sendBtnLabel =
+    loggedInUser?.role === "landlord" ? "Send To Tenant" : "Send To Landlord";
+
+  const sendTarget: SendTarget =
+    loggedInUser?.role === "landlord" ? "tenant" : "landlord";
+
+  const handleSendClick = () => {
+    // ✅ If parent provided modal opener, use that
+    if (onSendClick) {
+      onSendClick({ target: sendTarget, role: loggedInUser?.role });
+      return;
+    }
+
+    // fallback to previous behavior if you still wired it
+    onsubmit?.();
+  };
 
   return (
     <>
@@ -166,28 +191,16 @@ export const ClausesList: React.FC<ClausesListProps> = ({
               {filtered.map((clause) => {
                 const key = clauseKey(clause);
                 const name =
-                  clause.name ||
-                  clause.title ||
-                  clause.bullet_title ||
-                  "Untitled clause";
+                  clause.name || clause.title || clause.bullet_title || "Untitled clause";
 
-                const subline =
-                  clause.category ||
-                  clause.section ||
-                  clause.section_key ||
-                  section;
+                const subline = clause.category || clause.section || clause.section_key || section;
 
                 const lastEdited =
-                  clause.updated_at ||
-                  clause.last_edited ||
-                  clause.created_at ||
-                  "";
+                  clause.updated_at || clause.last_edited || clause.created_at || "";
 
                 const commentsCount =
                   clause.commentsUnresolved ??
-                  (Array.isArray(clause.comments)
-                    ? clause.comments.length
-                    : 0);
+                  (Array.isArray(clause.comments) ? clause.comments.length : 0);
 
                 return (
                   <tr
@@ -197,15 +210,11 @@ export const ClausesList: React.FC<ClausesListProps> = ({
                   >
                     <td className="px-4 py-3 align-top">
                       <div className="font-medium text-gray-900">{name}</div>
-                      {subline && (
-                        <div className="text-xs text-gray-500">{subline}</div>
-                      )}
+                      {subline && <div className="text-xs text-gray-500">{subline}</div>}
                     </td>
 
                     <td className="px-4 py-3 align-top">
-                      <Pill tone={statusTone(clause.status)}>
-                        {statusLabel(clause.status)}
-                      </Pill>
+                      <Pill tone={statusTone(clause.status)}>{statusLabel(clause.status)}</Pill>
                     </td>
 
                     <td className="px-4 py-3 align-top">
@@ -213,33 +222,22 @@ export const ClausesList: React.FC<ClausesListProps> = ({
                         {String(clause.risk || "").toLowerCase() === "high" && (
                           <AlertTriangle className="w-4 h-4 text-red-600" />
                         )}
-                        <Pill tone={riskTone(clause.risk)}>
-                          {clause.risk || "Low"}
-                        </Pill>
+                        <Pill tone={riskTone(clause.risk)}>{clause.risk || "Low"}</Pill>
                       </div>
                     </td>
 
                     <td className="px-4 py-3 align-top text-xs text-gray-600">
-                      {lastEdited
-                        ? new Date(lastEdited).toLocaleString()
-                        : "—"}
+                      {lastEdited ? new Date(lastEdited).toLocaleString() : "—"}
                     </td>
 
                     <td className="px-4 py-3 align-top">
                       <div className="inline-flex items-center gap-1 text-xs text-gray-700">
                         <MessageSquare className="w-3.5 h-3.5" />
-                        <span>
-                          {commentsCount > 0
-                            ? `${commentsCount} unresolved`
-                            : "0"}
-                        </span>
+                        <span>{commentsCount > 0 ? `${commentsCount} unresolved` : "0"}</span>
                       </div>
                     </td>
 
-                    <td
-                      className="px-4 py-3 align-top"
-                      onClick={(e) => e.stopPropagation()}
-                    >
+                    <td className="px-4 py-3 align-top" onClick={(e) => e.stopPropagation()}>
                       <div className="flex flex-wrap gap-2">
                         <button
                           type="button"
@@ -272,10 +270,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
 
               {filtered.length === 0 && (
                 <tr>
-                  <td
-                    className="px-4 py-6 text-center text-xs text-gray-500"
-                    colSpan={6}
-                  >
+                  <td className="px-4 py-6 text-center text-xs text-gray-500" colSpan={6}>
                     No clauses match the selected filters.
                   </td>
                 </tr>
@@ -283,19 +278,18 @@ export const ClausesList: React.FC<ClausesListProps> = ({
             </tbody>
           </table>
         </div>
-
       </div>
 
+      {/* ✅ send button opens modal via onSendClick */}
       <div className="mt-4 flex justify-end">
         <button
           type="button"
-          onClick={onsubmit}
-          // disabled={isSubmittingLoi}
+          onClick={handleSendClick}
+          disabled={isLoading}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium
-               bg-[#2D8EEF] text-white 
-               disabled:opacity-60 shadow-sm"
+               bg-[#2D8EEF] text-white disabled:opacity-60 shadow-sm"
         >
-          {loggedInUser?.role === "landlord" ? "Send To Tenant" : " Send To Landlord"}
+          {sendBtnLabel}
         </button>
       </div>
     </>

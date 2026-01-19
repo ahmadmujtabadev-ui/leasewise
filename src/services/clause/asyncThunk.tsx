@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { clauseBaseService, AddBulletCommentPayload, ChangeBulletTextPayload, ApproveRejectPayload } from "./endpoints";
+import { clauseBaseService, AddBulletCommentPayload, ChangeBulletTextPayload, ApproveRejectPayload, AddLeaseSignInput, SendToLandlordPayload } from "./endpoints";
 import { HttpService } from "../index";
 import ls from "localstorage-slim";
 
@@ -9,6 +9,12 @@ const setToken = () => {
   const token = `${ls.get("access_token", { decrypt: true })}`;
   HttpService.setToken(token);
 };
+
+const getErrMsg = (err: any) =>
+  err?.response?.data?.message ||
+  err?.response?.data?.detail ||
+  err?.message ||
+  "Request failed";
 
 // Add comment to a bullet
 export const addBulletCommentAsync = createAsyncThunk<
@@ -56,5 +62,60 @@ export const approveRejectBulletAsync = createAsyncThunk<
     return rejectWithValue(res?.message || "Failed to update status");
   } catch (e: any) {
     return rejectWithValue(e?.response?.data?.message || "Failed to update status");
+  }
+});
+
+export const addLeaseSignAsync = createAsyncThunk<
+  any,
+  { leaseId: string } & AddLeaseSignInput,
+  { rejectValue: string }
+>("clause/addLeaseSign", async (payload, { rejectWithValue }) => {
+  try {
+    const { leaseId, sign_type, sign_text, signature_img } = payload;
+
+    // Basic validation (client-side)
+    if (!leaseId) return rejectWithValue("Lease ID is required");
+
+    if (sign_type === "image" && !signature_img) {
+      return rejectWithValue("Signature image is required");
+    }
+    if (sign_type === "text" && !String(sign_text ?? "").trim()) {
+      return rejectWithValue("Signature text is required");
+    }
+
+    const fd = new FormData();
+    fd.append("sign_type", sign_type);
+
+    if (sign_type === "image" && signature_img) {
+      fd.append("signature_img", signature_img);
+    }
+
+    if (sign_type === "text" && sign_text) {
+      fd.append("sign_text", sign_text);
+    }
+
+    const res = await clauseBaseService.addLeaseSign(leaseId, fd);
+    return res;
+  } catch (err: any) {
+    return rejectWithValue(getErrMsg(err));
+  }
+});
+
+export const sendToLandlordAsync = createAsyncThunk<
+  any,
+  SendToLandlordPayload,
+  { rejectValue: string }
+>("leaseEmail/sendToLandlord", async (payload, { rejectWithValue }) => {
+  try {
+    const email = String(payload.email ?? "").trim();
+    const lease_id = String(payload.lease_id ?? "").trim();
+
+    if (!email) return rejectWithValue("Email is required");
+    if (!lease_id) return rejectWithValue("Lease ID is required");
+
+    const res = await clauseBaseService.sendToLandlord({ email, lease_id });
+    return res;
+  } catch (err: any) {
+    return rejectWithValue(getErrMsg(err));
   }
 });

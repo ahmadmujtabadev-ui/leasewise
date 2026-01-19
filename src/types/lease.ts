@@ -253,7 +253,6 @@ export const LEASE_INITIAL_VALUES: any = {
   tenant_zip: "",
   lease_type_other: "",
   
-  // ✅ NEW: Initialize guarantors as empty array
   guarantors: [],
   
   premisses_property_address_S1: "",

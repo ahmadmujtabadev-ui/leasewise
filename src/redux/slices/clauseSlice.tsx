@@ -1,6 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createSlice } from "@reduxjs/toolkit";
-import { addBulletCommentAsync, changeBulletTextAsync, approveRejectBulletAsync } from "@/services/clause/asyncThunk";
+import {
+  addBulletCommentAsync,
+  changeBulletTextAsync,
+  approveRejectBulletAsync,
+  sendToLandlordAsync,
+} from "@/services/clause/asyncThunk";
+
+import { addLeaseSignAsync } from "@/services/clause/asyncThunk";
 import Toast from "@/components/Toast";
 
 const patchBullet = (
@@ -8,11 +15,17 @@ const patchBullet = (
   key: { section: string; bullet_number: string | number },
   updater: (b: any) => void
 ) => {
-  const secIdx = state.clauseList.findIndex((s: any) => s.section?.toLowerCase() === key.section.toLowerCase());
+  const secIdx = state.clauseList.findIndex(
+    (s: any) => s.section?.toLowerCase() === key.section.toLowerCase()
+  );
   if (secIdx < 0) return;
+
   const section = state.clauseList[secIdx];
-  const bIdx = section.bullets?.findIndex?.((b: any) => `${b.bullet_number}` === `${key.bullet_number}`);
+  const bIdx = section.bullets?.findIndex?.(
+    (b: any) => `${b.bullet_number}` === `${key.bullet_number}`
+  );
   if (bIdx < 0) return;
+
   updater(section.bullets[bIdx]);
 };
 
@@ -22,18 +35,62 @@ export const clauseSlice = createSlice({
     isLoading: false,
     clauseError: "",
     clauseList: [] as any[],
+    isSending: false,
+    error: undefined,
+    lastResponse: null,
+
+    // ✅ optional: store latest signature response if you want
+    lastSignResponse: null as any,
   },
   reducers: {
-    setClauseLoading: (state, action) => { state.isLoading = action.payload; },
-    setClauseError: (state, action) => { state.clauseError = action.payload; },
-    resetClauseState: (state) => { state.isLoading = false; state.clauseError = ""; },
+    setClauseLoading: (state, action) => {
+      state.isLoading = action.payload;
+    },
+    setClauseError: (state, action) => {
+      state.clauseError = action.payload;
+    },
+    resetClauseState: (state) => {
+      state.isLoading = false;
+      state.clauseError = "";
+      state.lastSignResponse = null;
+    },
   },
   extraReducers: (builder) => {
     builder
+      // ----------------------------
+      // ✅ Add Sign
+      // ----------------------------
+      .addCase(addLeaseSignAsync.pending, (state) => {
+        state.isLoading = true;
+        state.clauseError = "";
+      })
+      .addCase(addLeaseSignAsync.fulfilled, (state, { payload }) => {
+        state.isLoading = false;
+        state.lastSignResponse = payload ?? null;
+
+        Toast.fire({ icon: "success", title: "Signature added" });
+      })
+      .addCase(addLeaseSignAsync.rejected, (state, { payload }) => {
+        state.isLoading = false;
+        state.clauseError = (payload as string) || "Failed to add signature";
+
+        Toast.fire({
+          icon: "error",
+          title: (payload as string) || "Failed to add signature",
+        });
+      })
+
+      // ----------------------------
+      // Existing: Add Comment
+      // ----------------------------
       .addCase(addBulletCommentAsync.fulfilled, (state, { payload }) => {
         patchBullet(state, payload, (b) => {
           b.comments = Array.isArray(b.comments) ? b.comments : [];
-          b.comments.push({ text: payload.text, author: "You", created_at: new Date().toISOString() });
+          b.comments.push({
+            text: payload.text,
+            author: "You",
+            created_at: new Date().toISOString(),
+          });
           b.commentsUnresolved = (b.commentsUnresolved ?? 0) + 1;
         });
         Toast.fire({ icon: "success", title: "Comment added" });
@@ -43,8 +100,13 @@ export const clauseSlice = createSlice({
         Toast.fire({ icon: "error", title: payload as string });
       })
 
+      // ----------------------------
+      // Existing: Change Text
+      // ----------------------------
       .addCase(changeBulletTextAsync.fulfilled, (state, { payload }) => {
-        patchBullet(state, payload, (b) => { b.text = payload.text; });
+        patchBullet(state, payload, (b) => {
+          b.text = payload.text;
+        });
         Toast.fire({ icon: "success", title: "Clause text updated" });
       })
       .addCase(changeBulletTextAsync.rejected, (state, { payload }) => {
@@ -52,17 +114,43 @@ export const clauseSlice = createSlice({
         Toast.fire({ icon: "error", title: payload as string });
       })
 
+      // ----------------------------
+      // Existing: Approve/Reject
+      // ----------------------------
       .addCase(approveRejectBulletAsync.fulfilled, (state, { payload }) => {
-        patchBullet(state, payload, (b) => { b.status = payload.action; });
-        Toast.fire({ icon: "success", title: payload.action === "approved" ? "Approved" : "Rejected" });
+        patchBullet(state, payload, (b) => {
+          b.status = payload.action;
+        });
+        Toast.fire({
+          icon: "success",
+          title: payload.action === "approved" ? "Approved" : "Rejected",
+        });
       })
       .addCase(approveRejectBulletAsync.rejected, (state, { payload }) => {
         state.clauseError = payload as string;
         Toast.fire({ icon: "error", title: payload as string });
+      })
+
+      .addCase(sendToLandlordAsync.pending, (state) => {
+        state.isSending = true;
+        state.error = undefined;
+      })
+      .addCase(sendToLandlordAsync.fulfilled, (state, { payload }) => {
+        state.isSending = false;
+        state.lastResponse = payload ?? null;
+
+        Toast.fire({ icon: "success", title: "Email sent successfully" });
+      })
+      .addCase(sendToLandlordAsync.rejected, (state) => {
+        state.isSending = false;
+
+        Toast.fire({ icon: "error", title: state.error });
       });
   },
 });
 
-export const { setClauseLoading, setClauseError, resetClauseState } = clauseSlice.actions;
+export const { setClauseLoading, setClauseError, resetClauseState } =
+  clauseSlice.actions;
+
 export const selectClause = (state: any) => state.clause;
 export default clauseSlice.reducer;

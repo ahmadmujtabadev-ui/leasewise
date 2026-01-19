@@ -17,7 +17,7 @@ export default function LeaseDetailPage() {
   console.log(currentLease)
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
-  console.log(setFilterStatus,setSearchQuery)
+  console.log(setFilterStatus, setSearchQuery)
 
   const id = useMemo(() => {
     const raw = router.query.id;
@@ -77,9 +77,8 @@ export default function LeaseDetailPage() {
       title: basic?.title || "Untitled Lease",
       leaseType: basic?.lease_type || "N/A",
       propertyAddress:
-        `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${
-          prem?.property_state || ""
-        } ${prem?.property_zip || ""}`.trim() || "—",
+        `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${prem?.property_state || ""
+          } ${prem?.property_zip || ""}`.trim() || "—",
       landlordName:
         tpl?.header?.landlord_name || basic?.landlord_legal_name || "N/A",
       tenantName:
@@ -108,9 +107,8 @@ export default function LeaseDetailPage() {
         if (!q) return true;
 
         const haystack =
-          `${c.title ?? ""} ${c.details ?? ""} ${c.category ?? ""} ${
-            c.risk_level ?? ""
-          } ${c.id ?? ""}`.toLowerCase();
+          `${c.title ?? ""} ${c.details ?? ""} ${c.category ?? ""} ${c.risk_level ?? ""
+            } ${c.id ?? ""}`.toLowerCase();
         return haystack.includes(q);
       });
 
@@ -173,7 +171,7 @@ export default function LeaseDetailPage() {
                 </p>
               </div>
             </div>
-{/* 
+            {/* 
             <div className="flex gap-3">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -266,7 +264,7 @@ export default function LeaseDetailPage() {
                 </table>
               </div>
             ) : (
-             <LoadingOverlay visible/>
+              <LoadingOverlay visible />
             )}
           </div>
         </div>

@@ -226,11 +226,334 @@ export function hydrateLeaseFormValuesFromApi(
 }
 
 // normalizeLease.ts
+// export function normalizeLease(values: any, id?: string) {
+//   const n = (v: any) =>
+//     v === "" || v == null ? undefined : (isNaN(Number(v)) ? undefined : Number(v));
+//   const s = (v: any) => (v === "" || v == null ? undefined : String(v).trim());
+//   const b = (v: any) => v === true || v === "true" || v === "Yes";
+//   const arr = (v: any) =>
+//     Array.isArray(v) ? v.filter((x) => x !== "" && x != null) : undefined;
+
+//   const capitalize = (str: string | undefined) =>
+//     !str ? undefined : str.charAt(0).toUpperCase() + str.slice(1);
+
+//   const isModGross = values.lease_structure === "Modified Gross";
+//   const isNNN = values.lease_structure === "Triple Net";
+//   const showPassThrough = isModGross || isNNN;
+
+//   type InsuranceKey =
+//     | "cgl"
+//     | "workers_comp"
+//     | "liquor_liability"
+//     | "property_insurance"
+//     | "umbrella";
+
+//   const insuranceLimitField: Record<InsuranceKey, string> = {
+//     cgl: "insurance_limit_cgl",
+//     workers_comp: "insurance_limit_workers_comp",
+//     liquor_liability: "insurance_limit_liquor_liability",
+//     property_insurance: "insurance_limit_property_insurance",
+//     umbrella: "insurance_limit_umbrella",
+//   };
+
+//   const insuranceCustomField: Record<InsuranceKey, string> = {
+//     cgl: "insurance_custom_limit_cgl",
+//     workers_comp: "insurance_custom_limit_workers_comp",
+//     liquor_liability: "insurance_custom_limit_liquor_liability",
+//     property_insurance: "insurance_custom_limit_property_insurance",
+//     umbrella: "insurance_custom_limit_umbrella",
+//   };
+
+//   const insurancePartyField: Record<InsuranceKey, string> = {
+//     cgl: "insurance_party_cgl",
+//     workers_comp: "insurance_party_workers_comp",
+//     liquor_liability: "insurance_party_liquor_liability",
+//     property_insurance: "insurance_party_property_insurance",
+//     umbrella: "insurance_party_umbrella",
+//   };
+
+//   const getInsLimit = (k: InsuranceKey) => {
+//     const base = s((values as any)[insuranceLimitField[k]]);
+//     if (!base || base === "n/a") return undefined;
+
+//     if (base === "custom") {
+//       const customVal = s((values as any)[insuranceCustomField[k]]);
+//       return customVal || undefined;
+//     }
+
+//     return base;
+//   };
+
+//   const getInsParty = (k: InsuranceKey) => {
+//     const raw = s((values as any)[insurancePartyField[k]]);
+//     return raw || undefined;
+//   };
+
+//   const insuranceObj: any = {};
+
+//   const cglLimit = getInsLimit("cgl");
+//   if (cglLimit) insuranceObj.cgl = { limit: cglLimit, party: getInsParty("cgl") };
+
+//   const wcLimit = getInsLimit("workers_comp");
+//   if (wcLimit) insuranceObj.workers_comp = { limit: wcLimit, party: getInsParty("workers_comp") };
+
+//   const liquorLimit = getInsLimit("liquor_liability");
+//   if (liquorLimit)
+//     insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
+
+//   const propLimit = getInsLimit("property_insurance");
+//   if (propLimit)
+//     insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
+
+//   const umbLimit = getInsLimit("umbrella");
+//   if (umbLimit) insuranceObj.umbrella = { limit: umbLimit, party: getInsParty("umbrella") };
+
+//   // Custom insurance rows
+//   const customIns = (values as any).customInsurance as any[] | undefined;
+//   console.log("customins", customIns);
+
+//   if (Array.isArray(customIns) && customIns.length) {
+//     const normalizedCustom = customIns
+//       .map((ci) => {
+//         const label = s(ci?.label);
+//         if (!label) return undefined;
+
+//         const baseLimit = s(ci?.limit);
+//         if (!baseLimit || baseLimit === "n/a") return undefined;
+
+//         const limit = baseLimit === "custom" ? s(ci?.customLimitValue) || undefined : baseLimit;
+
+//         if (!limit) return undefined;
+//         return { label, limit };
+//       })
+//       .filter(Boolean);
+
+//     if (normalizedCustom.length) {
+//       insuranceObj.custom = normalizedCustom;
+//     }
+//   }
+
+//   // -------------------- GUARANTORS NORMALIZATION --------------------
+//   const rawGuarantors = (values as any).guarantors as Array<{ name?: any; address?: any }> | undefined;
+
+//   const normalizedGuarantors =
+//     Array.isArray(rawGuarantors) && rawGuarantors.length
+//       ? rawGuarantors
+//         .map((g) => {
+//           const name = s(g?.name);
+//           const address = s(g?.address);
+
+//           if (!name && !address) return undefined;
+
+//           return {
+//             name: name || "",
+//             address: address || "",
+//           };
+//         })
+//         .filter(Boolean)
+//       : undefined;
+//   // ------------------------------------------------------------------------
+
+//   // // ✅ NEW: EXHIBITS NORMALIZATION with ID support
+//   // const rawExhibits = (values as any).exhibits as Array<{
+//   //   title?: string;
+//   //   notes?: string;
+//   //   file?: File | null;
+//   //   previewUrl?: string;
+//   //   id?: string; // ✅ NEW: ID from upload response
+//   // }> | undefined;
+
+//   // const normalizedExhibits =
+//   //   Array.isArray(rawExhibits) && rawExhibits.length
+//   //     ? rawExhibits
+//   //       .map((ex) => {
+//   //         const title = s(ex?.title);
+
+//   //         // Skip if no title
+//   //         if (!title) return undefined;
+
+//   //         return {
+//   //           title,
+//   //           notes: s(ex?.notes) || "",
+//   //           id: s(ex?.id) || "", // ✅ NEW: Include ID from upload
+//   //           preview_url: s(ex?.previewUrl) || "",
+//   //           // Don't include file object in normalized payload
+//   //         };
+//   //       })
+//   //       .filter(Boolean)
+//   //     : undefined;
+//   // ------------------------------------------------------------------------
+
+//   const effectiveDocId = id;
+
+//   return {
+//     submit_status: "Submitted",
+//     ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
+
+//     BASIC_INFORMATION: {
+//       title: s(values.title),
+//       addFileNumber: b(values.addFileNumber),
+//       lease_type: s(values.lease_type),
+//       lease_type_other: s(values.lease_type_other),
+//       tenant_trade_name: s(values.tenant_trade_name),
+
+//       landlord_legal_name: s((values as any).landlordName) || s((values as any).landlord_legal_name),
+//       landlord_notice_email: s((values as any).landlordEmail) || s((values as any).landlord_notice_email),
+//       landlord_notice_address_1: s((values as any).landlord_address_S1),
+//       landlord_notice_address_2: s((values as any).landlord_address_S2),
+//       landlord_city: s((values as any).landlord_city),
+//       landlord_state: s((values as any).landlord_state),
+//       landlord_zip: s((values as any).landlord_zip),
+
+//       tenant_legal_name: s((values as any).tenantName) || s((values as any).tenant_legal_name),
+//       tenant_notice_email: s((values as any).tenantEmail) || s((values as any).tenant_notice_email),
+//       tenant_notice_address_1: s((values as any).tenant_address_S1),
+//       tenant_notice_address_2: s((values as any).tenant_address_S2),
+//       tenant_city: s((values as any).tenant_city),
+//       tenant_state: s((values as any).tenant_state),
+//       tenant_zip: s((values as any).tenant_zip),
+
+//       ...(normalizedGuarantors && normalizedGuarantors.length ? { guarantors: normalizedGuarantors } : {}),
+//     },
+
+//     PREMISES_PROPERTY_DETAILS: {
+//       property_address_line1: s((values as any).premisses_property_address_S1),
+//       property_address_line2: s((values as any).premisses_property_address_S2),
+//       property_city: s((values as any).premisses_property_city),
+//       property_state: s((values as any).premisses_property_state),
+//       property_zip: s((values as any).premisses_property_zip),
+
+//       rentable_sf: n((values as any).rentable_sf),
+//       property_size: n((values as any).property_size),
+
+//       has_extra_space: b((values as any).hasExtraSpace),
+//       outdoor_size: b((values as any).hasExtraSpace) ? n((values as any).outdoor_size) : undefined,
+
+//       exclusive_parking_spaces: b((values as any).exclusive_parking_spaces),
+//       reserved_spaces: b((values as any).exclusive_parking_spaces)
+//         ? n((values as any).reserved_spaces)
+//         : undefined,
+//     },
+
+//     TERM_TIMING_TRIGGERS: {
+//       initial_term_years: n((values as any).initial_term_years),
+//       delivery_condition: s((values as any).delivery_condition),
+//       commencement_trigger: s((values as any).commencement_trigger),
+//       commencement_date_certain:
+//         (values as any).commencement_trigger === "Date certain"
+//           ? s((values as any).commencement_date_certain)
+//           : undefined,
+//       rent_commencement_offset_days: n((values as any).rent_commencement_offset_days),
+//     },
+
+//     RENT_ECONOMICS: {
+//       base_rent_schedule: s((values as any).base_rent_schedule),
+//       rent_type: s((values as any).rent_type),
+//       percentage_lease_percent:
+//         (values as any).rent_type === "Percent" ? n((values as any).percentage_lease_percent) : undefined,
+//       security_deposit: n((values as any).security_deposit),
+//       prepaid_rent: n((values as any).prepaid_rent),
+
+//       base_rent_schedule_rows: ((values as any).base_rent_schedule_rows ?? []).map((r: any) => ({
+//         period: r.period ?? "",
+//         rate_per_sf_month: String(
+//           (values as any).schedule_basis === "$/SF/month" && r.rate_per_sf_month == null
+//             ? r.monthly_rent ?? ""
+//             : r.rate_per_sf_month ?? ""
+//         ),
+//         rate_per_sf_year: String(r.rate_per_sf_year ?? ""),
+//       })),
+//       schedule_basis:
+//         (values as any).schedule_basis === "Monthly" || !(values as any).schedule_basis
+//           ? "$/SF/month"
+//           : (values as any).schedule_basis,
+//     },
+
+//     OPERATIONS_MAINTENANCE: {
+//       lease_structure: s((values as any).lease_structure),
+//       audit_right: s((values as any).audit_right),
+//       gross_estimate_amount: s((values as any).gross_estimate_amount),
+//       cam_covers_taxes_insurance: s((values as any).cam_covers_taxes_insurance),
+
+//       est_cam_per_sf: showPassThrough ? n((values as any).est_cam_per_sf) : undefined,
+//       est_taxes_per_sf: showPassThrough ? n((values as any).est_taxes_per_sf) : undefined,
+//       nnn_est_annual: isNNN ? n((values as any).nnn_est_annual) : undefined,
+
+//       ...(Object.keys(insuranceObj).length ? { insurance: insuranceObj } : {}),
+
+//       maintenance_structural: capitalize(s((values as any).maintenance_structural)),
+//       maintenance_non_structural: capitalize(s((values as any).maintenance_non_structural)),
+//       maintenance_hvac: capitalize(s((values as any).maintenance_hvac)),
+//       maintenance_plumbing: capitalize(s((values as any).maintenance_plumbing)),
+//       maintenance_electrical: capitalize(s((values as any).maintenance_electrical)),
+//       maintenance_common_areas: capitalize(s((values as any).maintenance_common_areas)),
+//       maintenance_utilities: capitalize(s((values as any).maintenance_utilities)),
+//       maintenance_special_equipment: capitalize(s((values as any).maintenance_special_equipment)),
+
+//       hvac_contract_required: b((values as any).hvac_contract_required),
+//       hvac_contract_months: b((values as any).hvac_contract_required)
+//         ? n((values as any).hvac_contract_months)
+//         : undefined,
+
+//       service_hours: s((values as any).service_hours),
+//       vent_hood: b((values as any).vent_hood),
+//       grease_trap: b((values as any).grease_trap),
+//       utilities: arr((values as any).utilities),
+//       utility_responsibility: s((values as any).utility_responsibility),
+//     },
+
+//     RIGHTS_OPTIONS_CONDITIONS: {
+//       permitted_use: s((values as any).permitted_use),
+//       prohibited_custom: b((values as any).prohibited_custom),
+//       prohibited_uses: b((values as any).prohibited_custom) ? s((values as any).prohibited_uses) : undefined,
+//       operating_hours: s((values as any).operating_hours),
+//       exclusive_requested: s((values as any).exclusive_requested),
+//       exclusive_description:
+//         (values as any).exclusive_requested === "Yes" ? s((values as any).exclusive_description) : undefined,
+
+//       cotenancy_applicable: b((values as any).cotenancy_applicable),
+//       cotenancy_opening: b((values as any).cotenancy_applicable) ? s((values as any).cotenancy_opening) : undefined,
+//       cotenancy_ongoing: b((values as any).cotenancy_applicable) ? s((values as any).cotenancy_ongoing) : undefined,
+//       cotenancy_remedies: b((values as any).cotenancy_applicable) ? s((values as any).cotenancy_remedies) : undefined,
+
+//       rentEscalationPercent:
+//         (values as any).rentEscalationType === "percent" ? n((values as any).rentEscalationPercent) : undefined,
+
+//       include_renewal_option: b((values as any).includeRenewalOption),
+//       renewal_options_count: b((values as any).includeRenewalOption) ? n((values as any).renewalOptionsCount) : undefined,
+//       renewal_years: b((values as any).includeRenewalOption) ? n((values as any).renewalYears) : undefined,
+
+//       rofr_yes: s((values as any).rofr_yes),
+//       Right_of_first_refusal_term_window: (values as any).rofr_yes === "Yes" ? s((values as any).rofr_scope) : undefined,
+
+//       LeaseToPurchase: s((values as any).ltp_yes),
+//       Lease_to_purchase_term_window_months:
+//         (values as any).ltp_yes === "Yes" ? n((values as any).ltp_terms_window_days) : undefined,
+
+//       snda_required: b((values as any).snda_required),
+//     },
+
+//     ADMIN_MISC: {
+//       exhibit_data_id: s((values as any)?.exhibit_data_id) || undefined,
+//       confidentiality_required: b((values as any)?.confidentiality_required),
+//     },
+
+//   };
+// }
+
+
+// normalizeLease.ts
 export function normalizeLease(values: any, id?: string) {
   const n = (v: any) =>
-    v === "" || v == null ? undefined : (isNaN(Number(v)) ? undefined : Number(v));
-  const s = (v: any) => (v === "" || v == null ? undefined : String(v).trim());
+    v === "" || v == null ? undefined : isNaN(Number(v)) ? undefined : Number(v);
+
+  const s = (v: any) => {
+    const str = v === "" || v == null ? undefined : String(v).trim();
+    return str ? str : undefined;
+  };
+
   const b = (v: any) => v === true || v === "true" || v === "Yes";
+
   const arr = (v: any) =>
     Array.isArray(v) ? v.filter((x) => x !== "" && x != null) : undefined;
 
@@ -275,22 +598,13 @@ export function normalizeLease(values: any, id?: string) {
   const getInsLimit = (k: InsuranceKey) => {
     const base = s((values as any)[insuranceLimitField[k]]);
     if (!base || base === "n/a") return undefined;
-
-    if (base === "custom") {
-      const customVal = s((values as any)[insuranceCustomField[k]]);
-      return customVal || undefined;
-    }
-
+    if (base === "custom") return s((values as any)[insuranceCustomField[k]]) || undefined;
     return base;
   };
 
-  const getInsParty = (k: InsuranceKey) => {
-    const raw = s((values as any)[insurancePartyField[k]]);
-    return raw || undefined;
-  };
+  const getInsParty = (k: InsuranceKey) => s((values as any)[insurancePartyField[k]]) || undefined;
 
   const insuranceObj: any = {};
-
   const cglLimit = getInsLimit("cgl");
   if (cglLimit) insuranceObj.cgl = { limit: cglLimit, party: getInsParty("cgl") };
 
@@ -298,20 +612,16 @@ export function normalizeLease(values: any, id?: string) {
   if (wcLimit) insuranceObj.workers_comp = { limit: wcLimit, party: getInsParty("workers_comp") };
 
   const liquorLimit = getInsLimit("liquor_liability");
-  if (liquorLimit)
-    insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
+  if (liquorLimit) insuranceObj.liquor_liability = { limit: liquorLimit, party: getInsParty("liquor_liability") };
 
   const propLimit = getInsLimit("property_insurance");
-  if (propLimit)
-    insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
+  if (propLimit) insuranceObj.property_insurance = { limit: propLimit, party: getInsParty("property_insurance") };
 
   const umbLimit = getInsLimit("umbrella");
   if (umbLimit) insuranceObj.umbrella = { limit: umbLimit, party: getInsParty("umbrella") };
 
   // Custom insurance rows
   const customIns = (values as any).customInsurance as any[] | undefined;
-  console.log("customins", customIns);
-
   if (Array.isArray(customIns) && customIns.length) {
     const normalizedCustom = customIns
       .map((ci) => {
@@ -322,67 +632,69 @@ export function normalizeLease(values: any, id?: string) {
         if (!baseLimit || baseLimit === "n/a") return undefined;
 
         const limit = baseLimit === "custom" ? s(ci?.customLimitValue) || undefined : baseLimit;
-
         if (!limit) return undefined;
+
         return { label, limit };
       })
       .filter(Boolean);
 
-    if (normalizedCustom.length) {
-      insuranceObj.custom = normalizedCustom;
-    }
+    if (normalizedCustom.length) insuranceObj.custom = normalizedCustom;
   }
 
-  // -------------------- GUARANTORS NORMALIZATION --------------------
-  const rawGuarantors = (values as any).guarantors as Array<{ name?: any; address?: any }> | undefined;
+  // -------------------- GUARANTORS NORMALIZATION (ENHANCED) --------------------
+  const rawGuarantors = (values as any).guarantors as Array<{
+    name?: any;
+    address?: any;
+    ssn?: any;
+    email?: any;
+    phone?: any;
+    driver_license_number?: any;
+    individual_name?: any;
+    continuing_guaranty?: any;
+  }> | undefined;
 
   const normalizedGuarantors =
     Array.isArray(rawGuarantors) && rawGuarantors.length
       ? rawGuarantors
-        .map((g) => {
-          const name = s(g?.name);
-          const address = s(g?.address);
+          .map((g) => {
+            const name = s(g?.name);
+            const address = s(g?.address);
+            const ssn = s(g?.ssn);
+            const email = s(g?.email);
+            const phone = s(g?.phone);
+            const driver_license_number = s(g?.driver_license_number);
+            const individual_name = s(g?.individual_name);
+            const continuing_guaranty = b(g?.continuing_guaranty);
 
-          if (!name && !address) return undefined;
+            // Ignore fully empty row
+            if (
+              !name &&
+              !address &&
+              !ssn &&
+              !email &&
+              !phone &&
+              !driver_license_number &&
+              !individual_name &&
+              !continuing_guaranty
+            ) {
+              return undefined;
+            }
 
-          return {
-            name: name || "",
-            address: address || "",
-          };
-        })
-        .filter(Boolean)
+            // Return only fields that exist (clean payload)
+            return {
+              ...(name ? { name } : {}),
+              ...(address ? { address } : {}),
+              ...(ssn ? { ssn } : {}),
+              ...(email ? { email } : {}),
+              ...(phone ? { phone } : {}),
+              ...(driver_license_number ? { driver_license_number } : {}),
+              ...(individual_name ? { individual_name } : {}),
+              ...(continuing_guaranty ? { continuing_guaranty } : {}),
+            };
+          })
+          .filter(Boolean)
       : undefined;
-  // ------------------------------------------------------------------------
-
-  // // ✅ NEW: EXHIBITS NORMALIZATION with ID support
-  // const rawExhibits = (values as any).exhibits as Array<{
-  //   title?: string;
-  //   notes?: string;
-  //   file?: File | null;
-  //   previewUrl?: string;
-  //   id?: string; // ✅ NEW: ID from upload response
-  // }> | undefined;
-
-  // const normalizedExhibits =
-  //   Array.isArray(rawExhibits) && rawExhibits.length
-  //     ? rawExhibits
-  //       .map((ex) => {
-  //         const title = s(ex?.title);
-
-  //         // Skip if no title
-  //         if (!title) return undefined;
-
-  //         return {
-  //           title,
-  //           notes: s(ex?.notes) || "",
-  //           id: s(ex?.id) || "", // ✅ NEW: Include ID from upload
-  //           preview_url: s(ex?.previewUrl) || "",
-  //           // Don't include file object in normalized payload
-  //         };
-  //       })
-  //       .filter(Boolean)
-  //     : undefined;
-  // ------------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
 
   const effectiveDocId = id;
 
@@ -537,6 +849,5 @@ export function normalizeLease(values: any, id?: string) {
       exhibit_data_id: s((values as any)?.exhibit_data_id) || undefined,
       confidentiality_required: b((values as any)?.confidentiality_required),
     },
-
   };
 }

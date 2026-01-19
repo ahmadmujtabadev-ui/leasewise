@@ -1,20 +1,43 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // components/steps/BasicInformationStep.tsx
-import React from 'react';
-import { Field, FieldArray, ErrorMessage, useFormikContext } from 'formik';
-import { Info, UserPlus, Trash2 } from 'lucide-react';
-import { LeaseFormValues } from '@/types/lease';
+import React from "react";
+import { Field, FieldArray, ErrorMessage, useFormikContext } from "formik";
+import { Info, UserPlus, Trash2 } from "lucide-react";
+import type { LeaseFormValues } from "@/types/lease";
 
 export const US_STATES = [
-  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
-  "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
-  "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
-  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
-  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY"
+  "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA",
+  "HI","ID","IL","IN","IA","KS","KY","LA","ME","MD",
+  "MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ",
+  "NM","NY","NC","ND","OH","OK","OR","PA","RI","SC",
+  "SD","TN","TX","UT","VT","VA","WA","WV","WI","WY",
 ];
 
-type Guarantor = { name: string; address: string };
+export type Guarantor = {
+  name: string;
+  address: string;
+  ssn: string;
+  email: string;
+  phone: string;
+  driver_license_number: string;
+  individual_name: string;
+  continuing_guaranty: boolean;
+};
+
+const emptyGuarantor = (): Guarantor => ({
+  name: "",
+  address: "",
+  ssn: "",
+  email: "",
+  phone: "",
+  driver_license_number: "",
+  individual_name: "",
+  continuing_guaranty: false,
+});
+
+const inputClass =
+  "w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent";
 
 export const BasicInformationStep: React.FC = () => {
   const { values } = useFormikContext<LeaseFormValues>();
@@ -27,29 +50,26 @@ export const BasicInformationStep: React.FC = () => {
       {/* Lease Details */}
       <div className="space-y-6 border border-gray-300 rounded-lg p-6">
         <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-          <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm">1</div>
+          <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm">
+            1
+          </div>
           Lease Details
         </h3>
 
-        {/* Lease Title */}
         <div>
           <label className="block text-sm font-medium mb-2">Lease Title *</label>
           <Field
             name="title"
             type="text"
             placeholder="e.g., Office Lease – 5233 Sugar Creek Center Blvd, Suite 150"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className={inputClass}
           />
           <ErrorMessage name="title" component="div" className="text-red-500 text-sm mt-1" />
         </div>
 
         <div>
           <label className="block text-sm font-medium mb-2">Lease Type *</label>
-          <Field
-            as="select"
-            name="lease_type"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          >
+          <Field as="select" name="lease_type" className={inputClass}>
             <option value="">Select</option>
             <option value="Office">Office</option>
             <option value="Retail">Retail</option>
@@ -62,50 +82,33 @@ export const BasicInformationStep: React.FC = () => {
             <option value="Shopping Center">Shopping Center</option>
             <option value="Other">Other</option>
           </Field>
-          <ErrorMessage
-            name="lease_type"
-            component="div"
-            className="text-red-500 text-sm mt-1"
-          />
+          <ErrorMessage name="lease_type" component="div" className="text-red-500 text-sm mt-1" />
 
           {values.lease_type === "Other" && (
             <div className="mt-3">
-              <label className="block text-sm font-medium mb-2">
-                Other Lease Type *
-              </label>
+              <label className="block text-sm font-medium mb-2">Other Lease Type *</label>
               <Field
                 type="text"
                 name="lease_type_other"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                className={inputClass}
                 placeholder="Enter other lease type"
               />
-              <ErrorMessage
-                name="lease_type_other"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
+              <ErrorMessage name="lease_type_other" component="div" className="text-red-500 text-sm mt-1" />
             </div>
           )}
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-2">
-            Trade Name
-          </label>
+          <label className="block text-sm font-medium mb-2">Trade Name</label>
           <Field
             name="tenant_trade_name"
             type="text"
             placeholder="e.g., Sugar Creek Dental Care"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
           />
-          <ErrorMessage
-            name="tenant_trade_name"
-            component="div"
-            className="text-red-500 text-sm mt-1"
-          />
+          <ErrorMessage name="tenant_trade_name" component="div" className="text-red-500 text-sm mt-1" />
         </div>
 
-        {/* Optional: automatic file number */}
         <div>
           <label className="flex items-center gap-2">
             <Field
@@ -118,7 +121,7 @@ export const BasicInformationStep: React.FC = () => {
         </div>
       </div>
 
-      {/* -------------------- GUARANTORS SECTION -------------------- */}
+      {/* -------------------- GUARANTORS SECTION (ENHANCED) -------------------- */}
       <div className="border border-gray-300 rounded-lg p-6 space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -135,7 +138,7 @@ export const BasicInformationStep: React.FC = () => {
             {({ push }) => (
               <button
                 type="button"
-                onClick={() => push({ name: "", address: "" })}
+                onClick={() => push(emptyGuarantor())}
                 className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 + Add Guarantor
@@ -158,7 +161,9 @@ export const BasicInformationStep: React.FC = () => {
                   guarantors.map((_, idx) => (
                     <div key={idx} className="rounded-lg border border-gray-200 p-4">
                       <div className="flex items-center justify-between gap-3 mb-3">
-                        <div className="text-sm font-semibold text-gray-800">Guarantor #{idx + 1}</div>
+                        <div className="text-sm font-semibold text-gray-800">
+                          Guarantor #{idx + 1}
+                        </div>
 
                         <button
                           type="button"
@@ -170,13 +175,14 @@ export const BasicInformationStep: React.FC = () => {
                         </button>
                       </div>
 
+                      {/* Row 1 */}
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div>
                           <label className="block text-sm font-medium mb-2">Name</label>
                           <Field
                             name={`guarantors.${idx}.name`}
-                            placeholder="John Doe"
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                            placeholder="Jane Smith"
+                            className={inputClass}
                           />
                           <ErrorMessage
                             name={`guarantors.${idx}.name`}
@@ -189,8 +195,8 @@ export const BasicInformationStep: React.FC = () => {
                           <label className="block text-sm font-medium mb-2">Address</label>
                           <Field
                             name={`guarantors.${idx}.address`}
-                            placeholder="1234 Elm Street, Springfield, IL 62701"
-                            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                            placeholder="5678 Oak Avenue, Chicago, IL 60601"
+                            className={inputClass}
                           />
                           <ErrorMessage
                             name={`guarantors.${idx}.address`}
@@ -199,16 +205,110 @@ export const BasicInformationStep: React.FC = () => {
                           />
                         </div>
                       </div>
+
+                      {/* Row 2 */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Email</label>
+                          <Field
+                            name={`guarantors.${idx}.email`}
+                            type="email"
+                            placeholder="abc@gmail.com"
+                            className={inputClass}
+                          />
+                          <ErrorMessage
+                            name={`guarantors.${idx}.email`}
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Phone</label>
+                          <Field
+                            name={`guarantors.${idx}.phone`}
+                            placeholder="(555) 123-4567"
+                            className={inputClass}
+                          />
+                          <ErrorMessage
+                            name={`guarantors.${idx}.phone`}
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Row 3 */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2">
+                            SSN <span className="text-xs text-gray-500">(last 4 recommended)</span>
+                          </label>
+                          <Field
+                            name={`guarantors.${idx}.ssn`}
+                            type="password"
+                            autoComplete="off"
+                            placeholder="••••"
+                            className={inputClass}
+                          />
+                          <ErrorMessage
+                            name={`guarantors.${idx}.ssn`}
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Driver License Number</label>
+                          <Field
+                            name={`guarantors.${idx}.driver_license_number`}
+                            placeholder="D1234567"
+                            className={inputClass}
+                          />
+                          <ErrorMessage
+                            name={`guarantors.${idx}.driver_license_number`}
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Row 4 */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+                        <div>
+                          <label className="block text-sm font-medium mb-2">Individual Name</label>
+                          <Field
+                            name={`guarantors.${idx}.individual_name`}
+                            placeholder="i am"
+                            className={inputClass}
+                          />
+                          <ErrorMessage
+                            name={`guarantors.${idx}.individual_name`}
+                            component="div"
+                            className="text-red-500 text-sm mt-1"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-3 pt-2 lg:pt-8">
+                          <Field
+                            type="checkbox"
+                            name={`guarantors.${idx}.continuing_guaranty`}
+                            className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                          />
+                          <label className="text-sm font-medium text-gray-700">
+                            Continuing Guaranty
+                          </label>
+                        </div>
+                      </div>
                     </div>
                   ))
                 )}
 
-                {/* Quick add button at bottom */}
                 {guarantors.length > 0 && (
                   <div className="flex justify-end">
                     <button
                       type="button"
-                      onClick={() => push({ name: "", address: "" })}
+                      onClick={() => push(emptyGuarantor())}
                       className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-800 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
                     >
                       + Add Another
@@ -226,8 +326,8 @@ export const BasicInformationStep: React.FC = () => {
             <div>
               <h4 className="font-medium text-blue-900">Tip</h4>
               <p className="text-sm text-blue-700 mt-1">
-                If a guarantor is partially filled, it s better to complete both name and address.
-                Empty guarantors will be ignored in the submitted payload.
+                Empty guarantors will be ignored. If you start filling a guarantor, it’s best to include at least
+                <span className="font-semibold"> Name + Address</span>.
               </p>
             </div>
           </div>
@@ -244,23 +344,13 @@ export const BasicInformationStep: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div>
             <label className="block text-sm font-medium mb-2">Landlord Name *</label>
-            <Field
-              name="landlordName"
-              type="text"
-              placeholder="Enter landlord name"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <Field name="landlordName" type="text" placeholder="Enter landlord name" className={inputClass} />
             <ErrorMessage name="landlordName" component="div" className="text-red-500 text-sm mt-1" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">Landlord Email </label>
-            <Field
-              name="landlordEmail"
-              type="email"
-              placeholder="landlord@example.com"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <label className="block text-sm font-medium mb-2">Landlord Email</label>
+            <Field name="landlordEmail" type="email" placeholder="landlord@example.com" className={inputClass} />
           </div>
         </div>
 
@@ -270,7 +360,7 @@ export const BasicInformationStep: React.FC = () => {
             name="landlord_address_S1"
             type="text"
             placeholder="Street Address Line 1"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 mb-3"
+            className={`${inputClass} mb-3`}
           />
           <ErrorMessage name="landlord_address_S1" component="div" className="text-red-500 text-sm mb-3" />
 
@@ -278,27 +368,18 @@ export const BasicInformationStep: React.FC = () => {
             name="landlord_address_S2"
             type="text"
             placeholder="Street Address Line 2 (optional)"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
           />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <Field
-              name="landlord_city"
-              type="text"
-              placeholder="City"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <Field name="landlord_city" type="text" placeholder="City" className={inputClass} />
             <ErrorMessage name="landlord_city" component="div" className="text-red-500 text-sm mt-1" />
           </div>
 
           <div>
-            <Field
-              as="select"
-              name="landlord_state"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
+            <Field as="select" name="landlord_state" className={inputClass}>
               <option value="">State</option>
               {US_STATES.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -308,12 +389,7 @@ export const BasicInformationStep: React.FC = () => {
           </div>
 
           <div>
-            <Field
-              name="landlord_zip"
-              type="text"
-              placeholder="ZIP"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <Field name="landlord_zip" type="text" placeholder="ZIP" className={inputClass} />
             <ErrorMessage name="landlord_zip" component="div" className="text-red-500 text-sm mt-1" />
           </div>
         </div>
@@ -329,23 +405,13 @@ export const BasicInformationStep: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div>
             <label className="block text-sm font-medium mb-2">Tenant Name *</label>
-            <Field
-              name="tenantName"
-              type="text"
-              placeholder="Enter tenant name"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <Field name="tenantName" type="text" placeholder="Enter tenant name" className={inputClass} />
             <ErrorMessage name="tenantName" component="div" className="text-red-500 text-sm mt-1" />
           </div>
 
           <div>
-            <label className="block text-sm font-medium mb-2">Tenant Email </label>
-            <Field
-              name="tenantEmail"
-              type="email"
-              placeholder="tenant@example.com"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <label className="block text-sm font-medium mb-2">Tenant Email</label>
+            <Field name="tenantEmail" type="email" placeholder="tenant@example.com" className={inputClass} />
           </div>
         </div>
 
@@ -355,7 +421,7 @@ export const BasicInformationStep: React.FC = () => {
             name="tenant_address_S1"
             type="text"
             placeholder="Street Address Line 1"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 mb-3"
+            className={`${inputClass} mb-3`}
           />
           <ErrorMessage name="tenant_address_S1" component="div" className="text-red-500 text-sm mb-3" />
 
@@ -363,27 +429,18 @@ export const BasicInformationStep: React.FC = () => {
             name="tenant_address_S2"
             type="text"
             placeholder="Street Address Line 2 (optional)"
-            className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            className={inputClass}
           />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div>
-            <Field
-              name="tenant_city"
-              type="text"
-              placeholder="City"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <Field name="tenant_city" type="text" placeholder="City" className={inputClass} />
             <ErrorMessage name="tenant_city" component="div" className="text-red-500 text-sm mt-1" />
           </div>
 
           <div>
-            <Field
-              as="select"
-              name="tenant_state"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
+            <Field as="select" name="tenant_state" className={inputClass}>
               <option value="">State</option>
               {US_STATES.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -393,12 +450,7 @@ export const BasicInformationStep: React.FC = () => {
           </div>
 
           <div>
-            <Field
-              name="tenant_zip"
-              type="text"
-              placeholder="ZIP"
-              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
+            <Field name="tenant_zip" type="text" placeholder="ZIP" className={inputClass} />
             <ErrorMessage name="tenant_zip" component="div" className="text-red-500 text-sm mt-1" />
           </div>
         </div>

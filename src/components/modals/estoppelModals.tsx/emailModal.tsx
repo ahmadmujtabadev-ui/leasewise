@@ -7,6 +7,7 @@ interface EmailModalProps {
     onClose: () => void;
     onSubmit: (email: string, message: string) => void;
     loading?: boolean;
+    onContinue?:() => void;
     estoppelId: string;
 }
 

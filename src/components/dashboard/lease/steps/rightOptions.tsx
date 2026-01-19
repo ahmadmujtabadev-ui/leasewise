@@ -89,10 +89,26 @@ export const UseHoursExclusivesSection = () => {
     if (!values.prohibited_custom) setFieldValue("prohibited_uses", "");
   }, [values.prohibited_custom, setFieldValue]);
 
+  // ✅ UPDATED: ROFR + LTP dependent cleanup
   useEffect(() => {
-    if (values.rofr_yes !== "Yes") setFieldValue("rofr_scope", "");
+    // ROFR cleanup
+    if (values.rofr_yes !== "Yes") {
+      setFieldValue("rofr_whole_duration", "Yes"); // default safe
+      setFieldValue("rofr_scope", "");
+    } else {
+      // If whole duration is Yes => no window needed
+      if (values.rofr_whole_duration === "Yes") {
+        setFieldValue("rofr_scope", "");
+      }
+      // If empty (first time) set default
+      if (!values.rofr_whole_duration) {
+        setFieldValue("rofr_whole_duration", "Yes");
+      }
+    }
+
+    // LTP cleanup
     if (values.ltp_yes !== "Yes") setFieldValue("ltp_terms_window_days", "");
-  }, [values.rofr_yes, values.ltp_yes, setFieldValue]);
+  }, [values.rofr_yes, values.rofr_whole_duration, values.ltp_yes, setFieldValue]);
 
   const handleToggleExhibits = (checked: boolean) => {
     setIsExhibitsEnabled(checked);
@@ -146,11 +162,10 @@ export const UseHoursExclusivesSection = () => {
       const res = await dispatch(uploadExhibitsAsync(fd)).unwrap();
       console.log(res, "res of exhibits");
 
-      // ✅ FIX: backend id can be in res.data.exhibit_data_id or res.exhibit_data_id
       const exhibitId =
         res?.data?.exhibit_data_id ||
         res?.exhibit_data_id ||
-        res?.data?.id || // keep fallback (some backends use data.id)
+        res?.data?.id ||
         res?.id ||
         "";
 
@@ -160,7 +175,6 @@ export const UseHoursExclusivesSection = () => {
         setFieldValue("exhibit_data_id", exhibitId);
         Toast.fire({ icon: "success", title: "Exhibits uploaded and linked ✅" });
       } else {
-        // upload succeeded but ID missing
         Toast.fire({ icon: "info", title: "Uploaded, but exhibit id not returned." });
       }
     } catch (err: any) {
@@ -266,7 +280,6 @@ export const UseHoursExclusivesSection = () => {
             )}
           </div>
 
-          {/* Co-tenancy (optional) */}
           <div className="space-y-4">
             <label className="flex items-center gap-3">
               <Field
@@ -323,29 +336,86 @@ export const UseHoursExclusivesSection = () => {
 
             <div className="flex flex-wrap gap-6">
               <label className="flex items-center gap-2">
-                <Field type="radio" name="rofr_yes" value="No" />
+                <Field
+                  type="radio"
+                  name="rofr_yes"
+                  value="No"
+                  onChange={() => {
+                    setFieldValue("rofr_yes", "No");
+                    setFieldValue("rofr_whole_duration", "Yes");
+                    setFieldValue("rofr_scope", "");
+                  }}
+                />
                 <span>No</span>
               </label>
               <label className="flex items-center gap-2">
-                <Field type="radio" name="rofr_yes" value="Yes" />
+                <Field
+                  type="radio"
+                  name="rofr_yes"
+                  value="Yes"
+                  onChange={() => {
+                    setFieldValue("rofr_yes", "Yes");
+                    if (!values.rofr_whole_duration) setFieldValue("rofr_whole_duration", "Yes");
+                  }}
+                />
                 <span>Yes</span>
               </label>
             </div>
 
+            {/* ✅ NEW: whole duration question + conditional term input */}
             {values.rofr_yes === "Yes" && (
-              <div>
-                <label className="block text-sm font-medium mb-2">Term window (Months)</label>
-                <Field
-                  name="rofr_scope"
-                  type="number"
-                  placeholder="e.g., 30"
-                  className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                />
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="block text-sm font-medium">
+                    Term window should be whole duration?
+                  </label>
+
+                  <div className="flex flex-wrap gap-6">
+                    <label className="flex items-center gap-2">
+                      <Field
+                        type="radio"
+                        name="rofr_whole_duration"
+                        value="Yes"
+                        onChange={() => {
+                          setFieldValue("rofr_whole_duration", "Yes");
+                          setFieldValue("rofr_scope", ""); // clear if whole duration
+                        }}
+                      />
+                      <span>Yes</span>
+                    </label>
+
+                    <label className="flex items-center gap-2">
+                      <Field
+                        type="radio"
+                        name="rofr_whole_duration"
+                        value="No"
+                        onChange={() => {
+                          setFieldValue("rofr_whole_duration", "No");
+                        }}
+                      />
+                      <span>No</span>
+                    </label>
+                  </div>
+                </div>
+
+                {values.rofr_whole_duration === "No" && (
+                  <div>
+                    <label className="block text-sm font-medium mb-2">Term window (Months)</label>
+                    <Field
+                      name="rofr_scope"
+                      type="number"
+                      min={1}
+                      step={1}
+                      placeholder="e.g., 30"
+                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    />
+                    <ErrorMessage name="rofr_scope" component="div" className="text-red-500 text-sm mt-1" />
+                  </div>
+                )}
               </div>
             )}
           </div>
 
-          {/* Lease-to-Purchase */}
           <div className="space-y-3">
             <label className="block text-sm font-medium">Lease-to-Purchase?</label>
             <div className="flex flex-wrap gap-6">
@@ -461,9 +531,7 @@ export const UseHoursExclusivesSection = () => {
             <Field type="hidden" name="exhibits_enabled" />
             <Field type="hidden" name="exhibit_data_id" />
 
-            <div className="text-xs text-gray-500">
-              {isExhibitsEnabled ? "Enabled" : "Disabled"}
-            </div>
+            <div className="text-xs text-gray-500">{isExhibitsEnabled ? "Enabled" : "Disabled"}</div>
           </div>
 
           {!isExhibitsEnabled ? (
@@ -489,14 +557,18 @@ export const UseHoursExclusivesSection = () => {
               disabled={exhibitsSubmitDisabled}
               className={[
                 "inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-white",
-                exhibitsSubmitDisabled ? "bg-blue-600/60 blur-[0.3px] cursor-not-allowed" : "bg-blue-600",
+                exhibitsSubmitDisabled
+                  ? "bg-blue-600/60 blur-[0.3px] cursor-not-allowed"
+                  : "bg-blue-600",
               ].join(" ")}
             >
-              Submit Exhibits
+              {isUploadingExhibits ? "Uploading..." : "Submit Exhibits"}
             </button>
           </div>
         </div>
-        {isUploadingExhibits ? <LoadingOverlay visible /> : "Submit Exhibits"}
+
+        {/* ✅ Overlay loader while uploading exhibits */}
+        {isUploadingExhibits ? <LoadingOverlay visible /> : null}
 
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <div className="flex items-start gap-3">
@@ -505,7 +577,8 @@ export const UseHoursExclusivesSection = () => {
               <h4 className="font-medium text-blue-900">Heads-up</h4>
               <p className="text-sm text-blue-700 mt-1">
                 Many downstream defaults (cure days, late fees, signage specifics, etc.) will be auto-inserted by
-                your clause engine based on posture (LL-favored vs Tenant-favored) and template selection, so they’re intentionally omitted here.
+                your clause engine based on posture (LL-favored vs Tenant-favored) and template selection, so
+                they’re intentionally omitted here.
               </p>
             </div>
           </div>
