@@ -28,7 +28,12 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     };
 
     setUploadedFile(fileData);
+
+    // ✅ keep your type (2 args)
     setFieldValue("document", file);
+
+    // ✅ IMPORTANT: reset input so selecting same file triggers onChange
+    if (inputRef.current) inputRef.current.value = "";
   };
 
   const handleDrag = (e: React.DragEvent<HTMLDivElement>): void => {
@@ -53,6 +58,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
   };
 
   const openFilePicker = () => {
+    // ✅ IMPORTANT: reset BEFORE click too (some browsers)
+    if (inputRef.current) inputRef.current.value = "";
     inputRef.current?.click();
   };
 
@@ -62,6 +69,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         ref={inputRef}
         type="file"
         accept=".pdf,.doc,.docx"
+        onClick={() => {
+          // ✅ ensures same-file selection fires change
+          if (inputRef.current) inputRef.current.value = "";
+        }}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
           const file = e.target.files?.[0];
           if (file) handleFileUpload(file);
@@ -75,10 +86,11 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
         onDrop={handleDrop}
-        className={`mt-1 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center text-sm transition-all sm:px-10 sm:py-12 ${dragActive
+        className={`mt-1 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center text-sm transition-all sm:px-10 sm:py-12 ${
+          dragActive
             ? "border-blue-500 bg-blue-50"
             : "border-slate-200 bg-slate-50/70 hover:border-blue-300 hover:bg-slate-50"
-          }`}
+        }`}
       >
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-sm">
           <Image alt="upload" src="/file.png" height={60} width={60} />
@@ -93,16 +105,24 @@ export const FileUpload: React.FC<FileUploadProps> = ({
 
         <button
           type="button"
-          onClick={!isLOISelected ? openFilePicker : undefined}
+          // ✅ stop bubbling so it doesn't double-trigger with parent click
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!isLOISelected) openFilePicker();
+          }}
           disabled={isLOISelected}
           className={`rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-sm 
               hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 
               focus:ring-offset-1
-              ${isLOISelected ? 'opacity-50 cursor-not-allowed hover:bg-blue-600' : ''}`}
+              ${
+                isLOISelected
+                  ? "opacity-50 cursor-not-allowed hover:bg-blue-600"
+                  : ""
+              }`}
         >
           Choose Files
         </button>
-
 
         <div className="mt-4 space-y-1 text-xs text-slate-500 sm:text-sm">
           <p>
