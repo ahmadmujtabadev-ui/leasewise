@@ -30,7 +30,7 @@ export type ClauseHistoryEntry = {
 };
 
 type Props = {
-  loading?: boolean,
+  loading?: boolean;
   onClose: () => void;
   clause: any;
   history?: ClauseHistoryEntry;
@@ -40,9 +40,80 @@ type Props = {
 
   onSaveCurrentVersion?: (text: string) => Promise<boolean | void>;
   onAddComment?:
-  | ((text: string) => Promise<ClauseHistoryComment | undefined>)
-  | ((text: string) => ClauseHistoryComment | undefined);
+    | ((text: string) => Promise<ClauseHistoryComment | undefined>)
+    | ((text: string) => ClauseHistoryComment | undefined);
 };
+
+function normalizeStatus(s?: string) {
+  const v = String(s ?? "").trim().toLowerCase();
+  if (!v) return "pending";
+  if (v.includes("approve")) return "approved";
+  if (v.includes("reject")) return "rejected";
+  if (v.includes("pending")) return "pending";
+  return v;
+}
+
+function normalizeRisk(s?: string) {
+  const v = String(s ?? "").trim().toLowerCase();
+  if (!v) return "low";
+  if (v.includes("high")) return "high";
+  if (v.includes("med")) return "medium";
+  if (v.includes("low")) return "low";
+  return v;
+}
+
+function StatusBadge({ value }: { value: string }) {
+  const v = normalizeStatus(value);
+
+  const cls =
+    v === "approved"
+      ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
+      : v === "rejected"
+      ? "bg-rose-50 text-rose-700 ring-rose-200"
+      : "bg-slate-50 text-slate-700 ring-slate-200";
+
+  const label = v === "approved" ? "Approved" : v === "rejected" ? "Rejected" : "Pending";
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          v === "approved" ? "bg-emerald-500" : v === "rejected" ? "bg-rose-500" : "bg-slate-400"
+        }`}
+      />
+      {label}
+    </span>
+  );
+}
+
+function RiskBadge({ value }: { value: string }) {
+  const v = normalizeRisk(value);
+
+  const cls =
+    v === "high"
+      ? "bg-rose-50 text-rose-700 ring-rose-200"
+      : v === "medium"
+      ? "bg-amber-50 text-amber-800 ring-amber-200"
+      : "bg-emerald-50 text-emerald-700 ring-emerald-200";
+
+  const label = v === "high" ? "High risk" : v === "medium" ? "Medium risk" : "Low risk";
+
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}>
+      {label}
+    </span>
+  );
+}
+
+function InfoBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-200">
+      {children}
+    </span>
+  );
+}
 
 export default function ClauseDetailsModel({
   loading,
@@ -67,10 +138,10 @@ export default function ClauseDetailsModel({
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const displayStatus =
-    history?.status ?? clause.status ?? "Pending";
-  const displayRisk =
-    history?.risk ?? clause.risk ?? "Low";
+  const displayStatus = history?.status ?? clause.status ?? "Pending";
+  const displayRisk = history?.risk ?? clause.risk ?? "Low";
+
+  const riskLine = String(history?.risk_line ?? clause?.risk_line ?? "").trim();
 
   const originalText =
     history?.clause_details ??
@@ -99,13 +170,14 @@ export default function ClauseDetailsModel({
       ? `${Math.round(history.ai_confidence_score * 100)}%`
       : undefined;
 
+  // ✅ FIX: dependency should include clause/comments, not history only
   const allcomments = useMemo<ClauseHistoryComment[]>(
-    () => (Array.isArray(clause?.comments) ? clause!.comments : []),
-    [history]
+    () => (Array.isArray(clause?.comments) ? clause.comments : []),
+    [clause?.comments]
   );
 
-  const [currentText, setCurrentText] =
-    useState<string>(initialCurrent);
+  const [currentText, setCurrentText] = useState<string>(initialCurrent);
+
   useEffect(() => {
     setCurrentText(initialCurrent);
     setIsEditing(false);
@@ -126,7 +198,7 @@ export default function ClauseDetailsModel({
     try {
       await onAddComment(text);
       setCommentText("");
-      onClose()
+      onClose();
     } finally {
       setSubmitting(false);
     }
@@ -139,14 +211,12 @@ export default function ClauseDetailsModel({
       await onSaveCurrentVersion(currentText);
       initialCurrentRef.current = currentText;
       setIsEditing(false);
-      // onClose()
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleApprove = async () => {
-    // if edited but not saved, save first
     if (onSaveCurrentVersion && hasUnsaved) {
       setIsSaving(true);
       try {
@@ -183,118 +253,96 @@ export default function ClauseDetailsModel({
     }
   };
 
-  const title =
-    clause.name ??
-    clause.title ??
-    clause.id ??
-    "Clause";
+  const title = clause.name ?? clause.title ?? clause.id ?? "Clause";
 
   return (
     <>
-      {loading ? <LoadingOverlay /> : ""}
-      <div
-        className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"
-        onClick={onClose}
-      />
+      {loading ? <LoadingOverlay /> : null}
+
+      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
 
       <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4">
         <div
-          className="bg-white rounded-lg shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden"
+          className="bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden border border-gray-200"
           onClick={(e) => e.stopPropagation()}
         >
-          <div className="flex items-center justify-between p-4 border-b border-gray-200">
-            <div>
-              <h2 className="text-lg font-semibold">
-                {title}
-              </h2>
-              <div className="flex items-center gap-2 mt-1 text-xs">
-                <span className="capitalize text-gray-700">
-                  {String(displayStatus)}
-                </span>
-                <span className="text-gray-400">•</span>
-                <span className="px-2 py-0.5 rounded bg-gray-100 text-gray-800">
-                  {String(displayRisk)}
-                </span>
-                {aiScore && (
-                  <>
-                    <span className="text-gray-400">•</span>
-                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700">
-                      AI confidence {aiScore}
-                    </span>
-                  </>
-                )}
+          {/* Header */}
+          <div className="flex items-start justify-between p-5 border-b border-gray-200">
+            <div className="min-w-0">
+              <h2 className="text-[18px] font-semibold text-gray-900 truncate">{title}</h2>
+
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <StatusBadge value={String(displayStatus)} />
+                <RiskBadge value={String(displayRisk)} />
+
+                {aiScore ? <InfoBadge>AI confidence {aiScore}</InfoBadge> : null}
+
+                {riskLine ? (
+                  <span className="text-[12px] text-gray-600">
+                    <span className="text-gray-400 mx-1">•</span>
+                    {riskLine}
+                  </span>
+                ) : null}
               </div>
             </div>
 
             <button
               onClick={onClose}
-              className="p-2 text-gray-400 hover:text-gray-600"
+              className="ml-3 p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
               type="button"
+              aria-label="Close"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
+          {/* Body */}
           <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)] space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-gray-50 p-4 rounded-lg border border-gray-100">
-                <h3 className="font-medium text-gray-900 mb-2">
-                  Original Clause
-                </h3>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap">
-                  {originalText || "—"}
-                </p>
+              <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
+                <h3 className="font-medium text-gray-900 mb-2">Original Clause</h3>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap">{originalText || "—"}</p>
               </div>
 
-              <div className="bg-blue-50 p-4 rounded-lg border border-blue-100">
-                <h3 className="font-medium text-gray-900 mb-2">
-                  AI Suggested
-                </h3>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap">
-                  {aiSuggested || "—"}
-                </p>
+              <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                <h3 className="font-medium text-gray-900 mb-2">AI Suggested</h3>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap">{aiSuggested || "—"}</p>
               </div>
 
-              <div className="bg-green-50 p-4 rounded-lg border border-green-100">
+              <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-medium text-gray-900">
-                    Current Version
-                  </h3>
+                  <h3 className="font-medium text-gray-900">Current Version</h3>
 
-                  {onSaveCurrentVersion && (
+                  {onSaveCurrentVersion ? (
                     <button
                       type="button"
                       onClick={() => setIsEditing((v) => !v)}
-                      className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded border border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+                      className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-600 text-emerald-700 hover:bg-emerald-100/50"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       {isEditing ? "Cancel" : "Edit"}
                     </button>
-                  )}
+                  ) : null}
                 </div>
 
                 {!isEditing ? (
-                  <p className="text-sm text-gray-700 whitespace-pre-wrap">
-                    {currentText || "—"}
-                  </p>
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{currentText || "—"}</p>
                 ) : (
                   <>
                     <textarea
                       value={currentText}
                       onChange={(e) => setCurrentText(e.target.value)}
                       rows={8}
-                      className="w-full p-3 border border-emerald-300 rounded-md resize-y focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+                      className="w-full p-3 border border-emerald-200 rounded-xl resize-y focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                       placeholder="Edit the current version..."
                     />
                     <div className="mt-2 flex items-center justify-end gap-2">
-                      <span className="text-xs text-gray-400">
-                        {currentText.length} chars
-                      </span>
+                      <span className="text-xs text-gray-500">{currentText.length} chars</span>
                       <button
                         type="button"
                         onClick={handleSaveCurrent}
                         disabled={isSaving || !hasUnsaved}
-                        className="px-3 py-1.5 text-xs rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
+                        className="px-3 py-2 text-xs rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
                       >
                         {isSaving ? "Saving…" : "Save"}
                       </button>
@@ -304,53 +352,43 @@ export default function ClauseDetailsModel({
               </div>
             </div>
 
+            {/* Comments */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium text-gray-900">
-                  Comments ({clause?.comments?.length})
-                </h3>
+                <h3 className="font-medium text-gray-900">Comments ({allcomments.length})</h3>
               </div>
 
               <div className="space-y-3">
-                {clause?.comments?.length === 0 && (
-                  <div className="text-sm text-gray-500">
-                    No comments yet.
-                  </div>
+                {allcomments.length === 0 ? (
+                  <div className="text-sm text-gray-500">No comments yet.</div>
+                ) : (
+                  allcomments.map((cm, i) => (
+                    <div key={`${cm?.created_at ?? i}-${i}`} className="border border-gray-200 rounded-xl p-3">
+                      <div className="text-sm text-gray-800 whitespace-pre-wrap">{cm?.text}</div>
+                      <div className="mt-1 text-xs text-gray-500">
+                        {cm?.author ? cm.author : "by System"}
+                        {cm?.created_at ? ` • ${new Date(cm.created_at).toLocaleString()}` : ""}
+                      </div>
+                    </div>
+                  ))
                 )}
-                {allcomments?.map((cm, i) => (
-                  <div
-                    key={`${cm?.created_at ?? i}-${i}`}
-                    className="border border-gray-200 rounded p-3"
-                  >
-                    <div className="text-sm text-gray-800 whitespace-pre-wrap">
-                      {cm?.text}
-                    </div>
-                    <div className="mt-1 text-xs text-gray-500">
-                      {cm?.author ? cm?.author : "by System"}
-                      {cm?.created_at
-                        ? ` • ${new Date(
-                          cm?.created_at
-                        ).toLocaleString()}`
-                        : ""}
-                    </div>
-                  </div>
-                ))}
               </div>
 
-              {onAddComment && (
+              {onAddComment ? (
                 <div className="mt-4">
                   <textarea
                     value={commentText}
                     onChange={(e) => setCommentText(e.target.value)}
                     placeholder="Add a comment…"
                     rows={3}
-                    className="w-full p-3 border border-gray-300 rounded-md resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full p-3 border border-gray-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
-                  <div className="flex justify-between mt-2 gap-3">
+
+                  <div className="flex flex-wrap justify-between mt-2 gap-3">
                     <button
                       onClick={handleSubmitComment}
                       disabled={submitting || !commentText.trim()}
-                      className="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 disabled:opacity-60"
+                      className="bg-blue-600 text-white px-4 py-2.5 rounded-xl hover:bg-blue-700 disabled:opacity-60"
                       type="button"
                     >
                       {submitting ? "Adding…" : "Add Comment"}
@@ -360,7 +398,7 @@ export default function ClauseDetailsModel({
                       type="button"
                       onClick={handleAcceptAISuggestion}
                       disabled={!canAcceptAi || isSaving || isAccepting}
-                      className="inline-flex items-center gap-1 text-xs px-3 py-2 rounded border border-emerald-600 text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                      className="inline-flex items-center gap-1 text-xs px-3 py-2.5 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
                       title={
                         !canAcceptAi
                           ? "No AI suggestion to accept (or already applied)"
@@ -372,12 +410,13 @@ export default function ClauseDetailsModel({
                     </button>
                   </div>
                 </div>
-              )}
+              ) : null}
             </div>
 
-            <div className="flex justify-end mt-2 space-x-3">
+            {/* Actions */}
+            <div className="flex justify-end mt-2 gap-3">
               <button
-                className="flex items-center px-4 py-2 border border-red-500 text-red-600 rounded-md hover:bg-red-50 text-sm"
+                className="flex items-center px-4 py-2.5 border border-rose-300 text-rose-700 rounded-xl hover:bg-rose-50 text-sm"
                 onClick={onReject}
                 type="button"
               >
@@ -386,7 +425,7 @@ export default function ClauseDetailsModel({
               </button>
 
               <button
-                className="flex items-center px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 text-sm disabled:opacity-60"
+                className="flex items-center px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 text-sm disabled:opacity-60"
                 onClick={handleApprove}
                 type="button"
                 disabled={isSaving}

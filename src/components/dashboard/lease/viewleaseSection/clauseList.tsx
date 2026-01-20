@@ -102,7 +102,6 @@ export const ClausesList: React.FC<ClausesListProps> = ({
 
   useEffect(() => {
     dispatch(getLoggedInUserAsync());
-    // 🔻 don't include loggedInUser?.role in deps otherwise it can refetch repeatedly
   }, [dispatch]);
 
   const sendBtnLabel =
@@ -112,13 +111,10 @@ export const ClausesList: React.FC<ClausesListProps> = ({
     loggedInUser?.role === "landlord" ? "tenant" : "landlord";
 
   const handleSendClick = () => {
-    // ✅ If parent provided modal opener, use that
     if (onSendClick) {
       onSendClick({ target: sendTarget, role: loggedInUser?.role });
       return;
     }
-
-    // fallback to previous behavior if you still wired it
     onsubmit?.();
   };
 
@@ -280,7 +276,6 @@ export const ClausesList: React.FC<ClausesListProps> = ({
         </div>
       </div>
 
-      {/* ✅ send button opens modal via onSendClick */}
       <div className="mt-4 flex justify-end">
         <button
           type="button"

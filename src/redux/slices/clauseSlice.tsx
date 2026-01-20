@@ -5,6 +5,7 @@ import {
   changeBulletTextAsync,
   approveRejectBulletAsync,
   sendToLandlordAsync,
+  addNewClauseAsync,
 } from "@/services/clause/asyncThunk";
 
 import { addLeaseSignAsync } from "@/services/clause/asyncThunk";
@@ -27,6 +28,14 @@ const patchBullet = (
   if (bIdx < 0) return;
 
   updater(section.bullets[bIdx]);
+};
+
+const nextBulletNumber = (bullets: any[]) => {
+  const nums = (bullets ?? [])
+    .map((b) => Number(b?.bullet_number))
+    .filter((n) => Number.isFinite(n));
+  const max = nums.length ? Math.max(...nums) : 0;
+  return max + 1;
 };
 
 export const clauseSlice = createSlice({
@@ -145,7 +154,61 @@ export const clauseSlice = createSlice({
         state.isSending = false;
 
         Toast.fire({ icon: "error", title: state.error });
-      });
+      })
+
+      .addCase(addNewClauseAsync.pending, (state) => {
+        state.isLoading = true;
+        state.clauseError = "";
+      })
+      .addCase(addNewClauseAsync.fulfilled, (state, { payload }) => {
+        state.isLoading = false;
+
+        const { section, clause_key, text } = payload.payload;
+
+        // find section
+        let secIdx = state.clauseList.findIndex(
+          (s: any) => String(s?.section ?? "").toLowerCase() === section.toLowerCase()
+        );
+
+        // create section if missing
+        if (secIdx < 0) {
+          state.clauseList.push({ section, bullets: [] });
+          secIdx = state.clauseList.length - 1;
+        }
+
+        const sec = state.clauseList[secIdx];
+        sec.bullets = Array.isArray(sec.bullets) ? sec.bullets : [];
+
+        // if backend returned a clause object, prefer it
+        const serverClause =
+          payload.server?.data?.clause ||
+          payload.server?.data?.bullet ||
+          payload.server?.data?.data ||
+          null;
+
+        if (serverClause && typeof serverClause === "object") {
+          sec.bullets.push(serverClause);
+        } else {
+          // optimistic fallback (because your API returns data: {} in screenshot)
+          sec.bullets.push({
+            bullet_number: nextBulletNumber(sec.bullets),
+            clause_key,
+            text,
+            status: "pending",
+            comments: [],
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          });
+        }
+
+        Toast.fire({ icon: "success", title: "Clause added successfully" });
+      })
+      .addCase(addNewClauseAsync.rejected, (state, { payload }) => {
+        state.isLoading = false;
+        state.clauseError = (payload as string) || "Failed to add clause";
+        Toast.fire({ icon: "error", title: (payload as string) || "Failed to add clause" });
+      })
+
   },
 });
 

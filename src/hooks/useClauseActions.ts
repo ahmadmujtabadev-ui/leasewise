@@ -1,180 +1,10 @@
-// /* eslint-disable @typescript-eslint/no-explicit-any */
-
-// // hooks/useClauseActions.ts
-// import { useState, useCallback } from "react";
-// import { useAppDispatch } from "@/hooks/hooks";
-// import {
-//   approveRejectBulletAsync,
-//   addBulletCommentAsync,
-//   changeBulletTextAsync,
-// } from "@/services/clause/asyncThunk";
-// import { bulletKeyFromClause, getLeaseId } from "@/components/dashboard/lease/utils/viewleaseSectionHelpers/clauseHelpers";
-// import { clauseKey } from "@/pages/dashboard/pages/lease/[id]/section/[sectionType]";
-
-// export const useClauseActions = (currentLease: any, onClauseUpdate?: (updatedClause: any) => void) => {
-//   const dispatch = useAppDispatch();
-//   const [selectedClause, setSelectedClause] = useState<any>(null);
-//   const [isEditing, setIsEditing] = useState(false);
-//   const [editedText, setEditedText] = useState("");
-//   const [loading, setLoading] = useState(false);
-//   const [commentText, setCommentText] = useState("");
-
-//   const updateClauseState = useCallback((updatedClause: any) => {
-//     const keyed = { ...updatedClause, id: clauseKey(updatedClause) };
-//     setSelectedClause(keyed);
-//     onClauseUpdate?.(keyed);
-//   }, [onClauseUpdate]);
-
-//   const handleClauseClick = useCallback((clause: any) => {
-//     setSelectedClause(clause);
-//     setEditedText( clause.current_version || clause.clause_details );
-//     setIsEditing(false);
-//   }, []);
-
-//   const handleAccept = async () => {
-//     if (!selectedClause || !currentLease) return;
-//     setLoading(true);
-
-//     try {
-//       const { section, bullet_number } = bulletKeyFromClause(selectedClause);
-//       await dispatch(
-//         approveRejectBulletAsync({
-//           leaseId: getLeaseId(currentLease),
-//           section,
-//           bullet_number,
-//           action: "approved",
-//         })
-//       ).unwrap();
-
-//       const updatedClause = { ...selectedClause, status: "approved" };
-//       updateClauseState(updatedClause);
-//     } catch (error) {
-//       console.error("Failed to approve clause:", error);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const handleReject = async () => {
-//     if (!selectedClause || !currentLease) return;
-//     setLoading(true);
-
-//     try {
-//       const { section, bullet_number } = bulletKeyFromClause(selectedClause);
-//       await dispatch(
-//         approveRejectBulletAsync({
-//           leaseId: getLeaseId(currentLease),
-//           section,
-//           bullet_number,
-//           action: "rejected",
-//         })
-//       ).unwrap();
-
-//       const updatedClause = { ...selectedClause, status: "rejected" };
-//       updateClauseState(updatedClause);
-//     } catch (error) {
-//       console.error("Failed to reject clause:", error);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const handleSaveEdit = async (text:string) => {
-//     if (!selectedClause || !currentLease) return;
-//     setLoading(true);
-
-//     try {
-//       const { section, bullet_number } = bulletKeyFromClause(selectedClause);
-//       await dispatch(
-//         changeBulletTextAsync({
-//           leaseId: getLeaseId(currentLease),
-//           section,
-//           bullet_number,
-//           text: text,
-//         })
-//       ).unwrap();
-
-//       const updatedClause = {
-//         ...selectedClause,
-//         // clause_details: text,
-//         current_version: text,
-//         // title: text,
-//       };
-
-//       updateClauseState(updatedClause);
-//       setIsEditing(false);
-//     } catch (error) {
-//       console.error("Failed to save edit:", error);
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//  const handleAddComment = async (text: string) => {
-//   const trimmed = text.trim();
-//   if (!selectedClause || !currentLease || !trimmed) return;
-
-//   setLoading(true);
-
-//   try {
-//     const { section, bullet_number } = bulletKeyFromClause(selectedClause);
-
-//     await dispatch(
-//       addBulletCommentAsync({
-//         leaseId: getLeaseId(currentLease),
-//         section,
-//         bullet_number,
-//         text: trimmed,
-//       })
-//     ).unwrap();
-
-//     const newComment = {
-//       text: trimmed,
-//       author: "You",
-//       created_at: new Date().toISOString(),
-//     };
-
-//     const updatedClause = {
-//       ...selectedClause,
-//       comments: [...(selectedClause.comments || []), newComment],
-//     };
-
-//     updateClauseState(updatedClause);
-//   } catch (error){
-//     console.error("Failed to add comment:", error);
-//   } finally {
-//     setLoading(false);
-//   }
-// };
-
-//   return {
-//     selectedClause,
-//     isEditing,
-//     editedText,
-//     loading,
-//     commentText,
-//     setSelectedClause,
-//     setIsEditing,
-//     setEditedText,
-//     setCommentText,
-//     handleClauseClick,
-//     handleAccept,
-//     handleReject,
-//     handleSaveEdit,
-//     handleAddComment,
-//   };
-// };
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
-// hooks/useClauseActions.ts
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { useAppDispatch } from "@/hooks/hooks";
 import {
   approveRejectBulletAsync,
   addBulletCommentAsync,
   changeBulletTextAsync,
-  addLeaseSignAsync, // ✅ add
+  addLeaseSignAsync,
 } from "@/services/clause/asyncThunk";
 import {
   bulletKeyFromClause,
@@ -191,10 +21,14 @@ export const useClauseActions = (
   const dispatch = useAppDispatch();
 
   const [selectedClause, setSelectedClause] = useState<any>(null);
+  const selectedClauseRef = useRef<any>(null);
+
+  useEffect(() => {
+    selectedClauseRef.current = selectedClause;
+  }, [selectedClause]);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editedText, setEditedText] = useState("");
-
   const [loading, setLoading] = useState(false);
   const [commentText, setCommentText] = useState("");
 
@@ -202,155 +36,188 @@ export const useClauseActions = (
   const [signText, setSignText] = useState("");
   const [signFile, setSignFile] = useState<File | null>(null);
 
+  // ✅ prevents double click spam on same action call
+  const actionLockRef = useRef(false);
+
+  const handleClauseClick = useCallback((clause: any) => {
+    setSelectedClause(clause);
+    setEditedText(clause.current_version || clause.clause_details || "");
+    setIsEditing(false);
+  }, []);
+
+  /**
+   * ✅ Update list always, but update selectedClause ONLY IF
+   * the clause being updated is currently selected (same key).
+   * This prevents "clause1 finishes late and overwrites clause2 selection".
+   */
   const updateClauseState = useCallback(
     (updatedClause: any) => {
       const keyed = { ...updatedClause, id: clauseKey(updatedClause) };
-      setSelectedClause(keyed);
+
+      // update list row UI
       onClauseUpdate?.(keyed);
+
+      // update modal selection only if it's the same clause currently selected
+      const currentSelected = selectedClauseRef.current;
+      if (currentSelected && clauseKey(currentSelected) === clauseKey(keyed)) {
+        setSelectedClause(keyed);
+      }
     },
     [onClauseUpdate]
   );
 
-  const handleClauseClick = useCallback((clause: any) => {
-    setSelectedClause(clause);
-    setEditedText(clause.current_version || clause.clause_details);
-    setIsEditing(false);
-  }, []);
+  const handleAccept = useCallback(
+    async (clause?: any) => {
+      const target = clause ?? selectedClauseRef.current;
+      if (!target || !currentLease) return;
+      if (actionLockRef.current) return;
 
-  const handleAccept = async () => {
-    if (!selectedClause || !currentLease) return;
-    setLoading(true);
+      actionLockRef.current = true;
+      setLoading(true);
 
-    try {
-      const { section, bullet_number } = bulletKeyFromClause(selectedClause);
+      try {
+        const { section, bullet_number } = bulletKeyFromClause(target);
 
-      await dispatch(
-        approveRejectBulletAsync({
-          leaseId: getLeaseId(currentLease),
-          section,
-          bullet_number,
-          action: "approved",
-        })
-      ).unwrap();
+        await dispatch(
+          approveRejectBulletAsync({
+            leaseId: getLeaseId(currentLease),
+            section,
+            bullet_number,
+            action: "approved",
+          })
+        ).unwrap();
 
-      const updatedClause = { ...selectedClause, status: "approved" };
-      updateClauseState(updatedClause);
-    } catch (error) {
-      console.error("Failed to approve clause:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+        updateClauseState({ ...target, status: "approved" });
+      } catch (error) {
+        console.error("Failed to approve clause:", error);
+      } finally {
+        setLoading(false);
+        actionLockRef.current = false;
+      }
+    },
+    [dispatch, currentLease, updateClauseState]
+  );
 
-  const handleReject = async () => {
-    if (!selectedClause || !currentLease) return;
-    setLoading(true);
+  const handleReject = useCallback(
+    async (clause?: any) => {
+      const target = clause ?? selectedClauseRef.current;
+      if (!target || !currentLease) return;
+      if (actionLockRef.current) return;
 
-    try {
-      const { section, bullet_number } = bulletKeyFromClause(selectedClause);
+      actionLockRef.current = true;
+      setLoading(true);
 
-      await dispatch(
-        approveRejectBulletAsync({
-          leaseId: getLeaseId(currentLease),
-          section,
-          bullet_number,
-          action: "rejected",
-        })
-      ).unwrap();
+      try {
+        const { section, bullet_number } = bulletKeyFromClause(target);
 
-      const updatedClause = { ...selectedClause, status: "rejected" };
-      updateClauseState(updatedClause);
-    } catch (error) {
-      console.error("Failed to reject clause:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+        await dispatch(
+          approveRejectBulletAsync({
+            leaseId: getLeaseId(currentLease),
+            section,
+            bullet_number,
+            action: "rejected",
+          })
+        ).unwrap();
 
-  const handleSaveEdit = async (text: string) => {
-    if (!selectedClause || !currentLease) return;
-    setLoading(true);
+        updateClauseState({ ...target, status: "rejected" });
+      } catch (error) {
+        console.error("Failed to reject clause:", error);
+      } finally {
+        setLoading(false);
+        actionLockRef.current = false;
+      }
+    },
+    [dispatch, currentLease, updateClauseState]
+  );
 
-    try {
-      const { section, bullet_number } = bulletKeyFromClause(selectedClause);
+  const handleSaveEdit = useCallback(
+    async (text: string) => {
+      const target = selectedClauseRef.current;
+      if (!target || !currentLease) return;
+      if (actionLockRef.current) return;
 
-      await dispatch(
-        changeBulletTextAsync({
-          leaseId: getLeaseId(currentLease),
-          section,
-          bullet_number,
-          text,
-        })
-      ).unwrap();
+      actionLockRef.current = true;
+      setLoading(true);
 
-      const updatedClause = {
-        ...selectedClause,
-        current_version: text,
-      };
+      try {
+        const { section, bullet_number } = bulletKeyFromClause(target);
 
-      updateClauseState(updatedClause);
-      setIsEditing(false);
-    } catch (error) {
-      console.error("Failed to save edit:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+        await dispatch(
+          changeBulletTextAsync({
+            leaseId: getLeaseId(currentLease),
+            section,
+            bullet_number,
+            text,
+          })
+        ).unwrap();
 
-  const handleAddComment = async (text: string) => {
-    const trimmed = text.trim();
-    if (!selectedClause || !currentLease || !trimmed) return;
+        updateClauseState({ ...target, current_version: text });
+        setIsEditing(false);
+      } catch (error) {
+        console.error("Failed to save edit:", error);
+      } finally {
+        setLoading(false);
+        actionLockRef.current = false;
+      }
+    },
+    [dispatch, currentLease, updateClauseState]
+  );
 
-    setLoading(true);
+  const handleAddComment = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      const target = selectedClauseRef.current;
+      if (!target || !currentLease || !trimmed) return;
+      if (actionLockRef.current) return;
 
-    try {
-      const { section, bullet_number } = bulletKeyFromClause(selectedClause);
+      actionLockRef.current = true;
+      setLoading(true);
 
-      await dispatch(
-        addBulletCommentAsync({
-          leaseId: getLeaseId(currentLease),
-          section,
-          bullet_number,
+      try {
+        const { section, bullet_number } = bulletKeyFromClause(target);
+
+        await dispatch(
+          addBulletCommentAsync({
+            leaseId: getLeaseId(currentLease),
+            section,
+            bullet_number,
+            text: trimmed,
+          })
+        ).unwrap();
+
+        const newComment = {
           text: trimmed,
-        })
-      ).unwrap();
+          author: "You",
+          created_at: new Date().toISOString(),
+        };
 
-      const newComment = {
-        text: trimmed,
-        author: "You",
-        created_at: new Date().toISOString(),
-      };
+        updateClauseState({
+          ...target,
+          comments: [...(target.comments || []), newComment],
+        });
+      } catch (error) {
+        console.error("Failed to add comment:", error);
+      } finally {
+        setLoading(false);
+        actionLockRef.current = false;
+      }
+    },
+    [dispatch, currentLease, updateClauseState]
+  );
 
-      const updatedClause = {
-        ...selectedClause,
-        comments: [...(selectedClause.comments || []), newComment],
-      };
-
-      updateClauseState(updatedClause);
-    } catch (error) {
-      console.error("Failed to add comment:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleAddSign = async () => {
+  const handleAddSign = useCallback(async () => {
     if (!currentLease) return;
 
     const leaseId = getLeaseId(currentLease);
     if (!leaseId) return;
 
-    if (signType === "image" && !signFile) {
-      console.error("Signature image is required");
-      return;
-    }
-    if (signType === "text" && !signText.trim()) {
-      console.error("Signature text is required");
-      return;
-    }
+    if (signType === "image" && !signFile) return;
+    if (signType === "text" && !signText.trim()) return;
+
+    if (actionLockRef.current) return;
+    actionLockRef.current = true;
 
     setLoading(true);
-
     try {
       await dispatch(
         addLeaseSignAsync({
@@ -368,11 +235,11 @@ export const useClauseActions = (
       console.error("Failed to add signature:", error);
     } finally {
       setLoading(false);
+      actionLockRef.current = false;
     }
-  };
+  }, [dispatch, currentLease, signType, signText, signFile]);
 
   return {
-    // existing
     selectedClause,
     isEditing,
     editedText,

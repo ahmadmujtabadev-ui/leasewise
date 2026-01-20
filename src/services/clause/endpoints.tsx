@@ -2,7 +2,6 @@
 import { HttpService } from "../index";
 
 export type BulletKey = { section: string; bullet_number: string | number };
-
 export type AddBulletCommentPayload = BulletKey & { text: string };
 export type ChangeBulletTextPayload = BulletKey & { text: string };
 export type ApproveRejectPayload = BulletKey & { action: "approved" | "rejected" };
@@ -15,6 +14,12 @@ export type AddLeaseSignInput = {
   sign_type: "image" | "text";
   sign_text?: string;
   signature_img?: File;
+};
+
+export type AddNewClausePayload = {
+  section: string;
+  clause_key: string;
+  text: string;
 };
 
 class ClauseBaseService extends HttpService {
@@ -38,6 +43,10 @@ class ClauseBaseService extends HttpService {
 
   sendToLandlord(payload: SendToLandlordPayload): Promise<any> {
     return this.post(`leases/send_to_landlord`, payload);
+  }
+
+  addNewClause(leaseId: string, payload: AddNewClausePayload): Promise<any> {
+    return this.post(`leases/add_new_clause/${leaseId}`, payload);
   }
 
 }

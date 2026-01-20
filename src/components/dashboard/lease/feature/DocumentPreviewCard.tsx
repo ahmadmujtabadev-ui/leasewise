@@ -10,7 +10,7 @@ export const DocumentPreviewCard = ({ onPreview }: { onPreview: () => void }) =>
         className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 transition-colors"
       >
     <Eye className="w-4 h-4" />
-        review Updated Document
+        Preview Updated Document
       </button>
       <p className="text-xs text-gray-500 mt-2">See how your changes will look in the final lease document</p>
     </Card>

@@ -168,7 +168,7 @@ export const LeaseProcessingOverlay: React.FC<Props> = ({
       <div className="absolute inset-0 bg-black/30 backdrop-blur-[1px]" />
 
       {/* Card */}
-      <div className="relative w-[92%] max-w-md rounded-2xl bg-white shadow-xl border border-gray-200 p-6">
+      <div className="relative w-[92%] max-w-md rounded-2xl bg-gray-200 shadow-xl border border-gray-200 p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 className="text-base font-semibold text-gray-900">{title}</h3>
@@ -176,9 +176,9 @@ export const LeaseProcessingOverlay: React.FC<Props> = ({
           </div>
 
           {/* elapsed */}
-          <div className="text-xs text-gray-500 mt-1 whitespace-nowrap">
+          {/* <div className="text-xs text-gray-500 mt-1 whitespace-nowrap"> */}
             {status === "loading" ? formatElapsed(elapsedMs) : ""}
-          </div>
+          {/* </div> */}
         </div>
 
         <div className="mt-6 flex flex-col items-center">
@@ -210,9 +210,7 @@ export const LeaseProcessingOverlay: React.FC<Props> = ({
               </svg>
             </div>
           ) : (
-            <div className="h-12 w-12 rounded-full border-2 border-gray-200 flex items-center justify-center">
-              <div className="h-7 w-7 rounded-full border-2 border-gray-300 border-t-gray-900 animate-spin" />
-            </div>
+              <div className="h-15 w-15 rounded-full border-2 border-gray-300 border-t-gray-900 animate-spin" />
           )}
 
           {/* Message */}
@@ -220,12 +218,7 @@ export const LeaseProcessingOverlay: React.FC<Props> = ({
             {message}
           </div>
 
-          {/* Optional secondary line */}
-          {status === "loading" && (
-            <div className="mt-2 text-xs text-gray-500 text-center">
-              Steps update every minute (clauses generation ~3 min).
-            </div>
-          )}
+         
         </div>
       </div>
     </div>

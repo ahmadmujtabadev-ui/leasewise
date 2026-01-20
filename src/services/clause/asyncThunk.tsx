@@ -1,10 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { clauseBaseService, AddBulletCommentPayload, ChangeBulletTextPayload, ApproveRejectPayload, AddLeaseSignInput, SendToLandlordPayload } from "./endpoints";
+import { clauseBaseService, AddBulletCommentPayload, ChangeBulletTextPayload, ApproveRejectPayload, AddLeaseSignInput, SendToLandlordPayload, AddNewClausePayload } from "./endpoints";
 import { HttpService } from "../index";
 import ls from "localstorage-slim";
 
-// Small helper
 const setToken = () => {
   const token = `${ls.get("access_token", { decrypt: true })}`;
   HttpService.setToken(token);
@@ -16,7 +15,6 @@ const getErrMsg = (err: any) =>
   err?.message ||
   "Request failed";
 
-// Add comment to a bullet
 export const addBulletCommentAsync = createAsyncThunk<
   AddBulletCommentPayload,
   { leaseId: string } & AddBulletCommentPayload,
@@ -33,7 +31,6 @@ export const addBulletCommentAsync = createAsyncThunk<
   }
 });
 
-// Change bullet text
 export const changeBulletTextAsync = createAsyncThunk<
   ChangeBulletTextPayload,
   { leaseId: string } & ChangeBulletTextPayload,
@@ -115,6 +112,35 @@ export const sendToLandlordAsync = createAsyncThunk<
 
     const res = await clauseBaseService.sendToLandlord({ email, lease_id });
     return res;
+  } catch (err: any) {
+    return rejectWithValue(getErrMsg(err));
+  }
+});
+
+export const addNewClauseAsync = createAsyncThunk<
+  { leaseId: string; payload: AddNewClausePayload; server?: any },
+  { leaseId: string } & AddNewClausePayload,
+  { rejectValue: string }
+>("clause/addNewClause", async ({ leaseId, ...payload }, { rejectWithValue }) => {
+  try {
+    setToken();
+
+    const section = String(payload.section ?? "").trim();
+    const clause_key = String(payload.clause_key ?? "").trim();
+    const text = String(payload.text ?? "").trim();
+
+    if (!leaseId) return rejectWithValue("Lease ID is required");
+    if (!section) return rejectWithValue("Section is required");
+    if (!clause_key) return rejectWithValue("Clause key is required");
+    if (!text) return rejectWithValue("Clause text is required");
+
+    const res = await clauseBaseService.addNewClause(leaseId, { section, clause_key, text });
+
+    if (res?.status === 200 || res?.success) {
+      return { leaseId, payload: { section, clause_key, text }, server: res };
+    }
+
+    return rejectWithValue(res?.message || "Failed to add clause");
   } catch (err: any) {
     return rejectWithValue(getErrMsg(err));
   }
