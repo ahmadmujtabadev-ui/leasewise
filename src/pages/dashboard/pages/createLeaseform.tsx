@@ -288,7 +288,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
 
   return (
     <DashboardLayout>
-      {/* ✅ Overlay loader with staged messages */}
       <LeaseProcessingOverlay
         open={overlayOpen}
         status={overlayStatus}

@@ -426,7 +426,6 @@ export default function SectionClausesPage() {
                 onApproveClause={(clause) => {
                   handleAccept(clause);
                 }}
-
                 onEditClause={(clause) => openDetailsModalForClause(clause)}
                 onCommentClause={(clause) => openDetailsModalForClause(clause)}
                 onsubmit={handleSubmitLOI}

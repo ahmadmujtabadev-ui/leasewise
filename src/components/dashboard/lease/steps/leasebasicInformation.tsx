@@ -7,11 +7,11 @@ import { Info, UserPlus, Trash2 } from "lucide-react";
 import type { LeaseFormValues } from "@/types/lease";
 
 export const US_STATES = [
-  "AL","AK","AZ","AR","CA","CO","CT","DE","FL","GA",
-  "HI","ID","IL","IN","IA","KS","KY","LA","ME","MD",
-  "MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ",
-  "NM","NY","NC","ND","OH","OK","OR","PA","RI","SC",
-  "SD","TN","TX","UT","VT","VA","WA","WV","WI","WY",
+  "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA",
+  "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
+  "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ",
+  "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC",
+  "SD", "TN", "TX", "UT", "VT", "VA", "WA", "WV", "WI", "WY",
 ];
 
 export type Guarantor = {
@@ -244,19 +244,23 @@ export const BasicInformationStep: React.FC = () => {
                           <label className="block text-sm font-medium mb-2">
                             SSN <span className="text-xs text-gray-500">(last 4 recommended)</span>
                           </label>
+
                           <Field
                             name={`guarantors.${idx}.ssn`}
-                            type="password"
+                            type="text"
+                            inputMode="numeric"
                             autoComplete="off"
-                            placeholder="••••"
                             className={inputClass}
+                            placeholder="Enter last 4 digits"
                           />
+
                           <ErrorMessage
                             name={`guarantors.${idx}.ssn`}
                             component="div"
                             className="text-red-500 text-sm mt-1"
                           />
                         </div>
+
 
                         <div>
                           <label className="block text-sm font-medium mb-2">Driver License Number</label>

@@ -654,46 +654,48 @@ export function normalizeLease(values: any, id?: string) {
   }> | undefined;
 
   const normalizedGuarantors =
-    Array.isArray(rawGuarantors) && rawGuarantors.length
-      ? rawGuarantors
-          .map((g) => {
-            const name = s(g?.name);
-            const address = s(g?.address);
-            const ssn = s(g?.ssn);
-            const email = s(g?.email);
-            const phone = s(g?.phone);
-            const driver_license_number = s(g?.driver_license_number);
-            const individual_name = s(g?.individual_name);
-            const continuing_guaranty = b(g?.continuing_guaranty);
+  Array.isArray(rawGuarantors) && rawGuarantors.length
+    ? rawGuarantors
+        .map((g) => {
+          const name = s(g?.name);
+          const address = s(g?.address);
+          const ssn = s(g?.ssn);
+          const email = s(g?.email);
+          const phone = s(g?.phone);
+          const driver_license_number = s(g?.driver_license_number);
+          const individual_name = s(g?.individual_name);
+          const continuing_guaranty = b(g?.continuing_guaranty);
 
-            // Ignore fully empty row
-            if (
-              !name &&
-              !address &&
-              !ssn &&
-              !email &&
-              !phone &&
-              !driver_license_number &&
-              !individual_name &&
-              !continuing_guaranty
-            ) {
-              return undefined;
-            }
+          // Ignore fully empty row
+          if (
+            !name &&
+            !address &&
+            !ssn &&
+            !email &&
+            !phone &&
+            !driver_license_number &&
+            !individual_name &&
+            !continuing_guaranty
+          ) {
+            return undefined;
+          }
 
-            // Return only fields that exist (clean payload)
-            return {
-              ...(name ? { name } : {}),
-              ...(address ? { address } : {}),
-              ...(ssn ? { ssn } : {}),
-              ...(email ? { email } : {}),
-              ...(phone ? { phone } : {}),
-              ...(driver_license_number ? { driver_license_number } : {}),
-              ...(individual_name ? { individual_name } : {}),
-              ...(continuing_guaranty ? { continuing_guaranty } : {}),
-            };
-          })
-          .filter(Boolean)
-      : undefined;
+          // ✅ Return only fields that exist (clean payload) with REQUIRED casing
+          return {
+            ...(name ? { name } : {}),
+            ...(address ? { address } : {}),
+            ...(ssn ? { SSN: ssn } : {}),
+            ...(email ? { Email: email } : {}),
+            ...(phone ? { Phone: phone } : {}),
+            ...(driver_license_number
+              ? { Driver_license_number: driver_license_number }
+              : {}),
+            ...(individual_name ? { Individual_Name: individual_name } : {}),
+            ...(continuing_guaranty ? { Continuing_Guaranty: continuing_guaranty } : {}),
+          };
+        })
+        .filter(Boolean)
+    : undefined;
   // ---------------------------------------------------------------------------
 
   const effectiveDocId = id;

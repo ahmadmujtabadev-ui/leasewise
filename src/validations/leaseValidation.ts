@@ -231,11 +231,11 @@ const step6Schema = Yup.object({
   }),
 
   rofr_yes: Yup.string(),
-  rofr_scope: Yup.string().when("rofr_yes", {
-    is: "Yes",
-    then: (s) => s.required("ROFR scope is required"),
-    otherwise: (s) => s.optional(),
-  }),
+  // rofr_scope: Yup.string().when("rofr_yes", {
+  //   is: "Yes",
+  //   then: (s) => s.required("ROFR scope is required"),
+  //   otherwise: (s) => s.optional(),
+  // }),
 
   ltp_yes: Yup.string(),
   ltp_terms_window_days: wholeNumber().when("ltp_yes", {
