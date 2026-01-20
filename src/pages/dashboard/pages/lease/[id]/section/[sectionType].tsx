@@ -54,6 +54,7 @@ export default function SectionClausesPage() {
   const [detailsHistory, setDetailsHistory] = useState<ClauseHistoryEntry | undefined>();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [recipient, setRecipient] = useState<any>({ email: "", recipientId: null });
+  console.log(recipient)
   const [signatureOpen, setSignatureOpen] = useState(false);
 
   const submittingLoi = useRef(false);
