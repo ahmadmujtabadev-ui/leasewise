@@ -120,7 +120,7 @@ function OrderSummary({
         type="button"
         disabled={disabled || loading}
         onClick={onCheckout}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#2D8EEF] px-4 py-3 text-sm font-semibold text-white hover:bg-[#257ddf] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         Proceed to Stripe Checkout

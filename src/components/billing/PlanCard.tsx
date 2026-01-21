@@ -46,7 +46,7 @@ export const PlanCard: React.FC<{
       <button
         type="button"
         onClick={onAdd}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-slate-800"
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#2D8EEF] px-4 py-3 text-sm font-semibold text-white hover:bg-[#257ddf]"
       >
         <Plus className="h-4 w-4" />
         Add to Cart

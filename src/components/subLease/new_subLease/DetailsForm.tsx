@@ -14,6 +14,7 @@ import { DateInput, TextArea, TextInput, fieldError } from "./fields";
 import { errorClass, inputClass, labelClass } from "./utils";
 import { ContactRoleSection } from "./ContactRoleSection";
 import PdfDropField from "./PdfDropField";
+import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
@@ -124,7 +125,7 @@ export default function DetailsForm({
   const leases: any[] = leaseList?.my_lease ?? [];
 
   const [uploadError, setUploadError] = useState<string>("");
-
+const { confirm, ConfirmModal } = useConfirmDeduction();
   // ✅ star for required fields (labels)
   const req = (label: string) => `${label} *`;
 
@@ -172,6 +173,7 @@ export default function DetailsForm({
 
   return (
     <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
+     { ConfirmModal}
       <Formik
         key={doc?.id || "new"}
         enableReinitialize={!!doc?.id}
@@ -541,6 +543,34 @@ export default function DetailsForm({
                     ? "Please fix validation errors to continue."
                     : continueHint
                 }
+                 onContinue={async () => {
+                // block if disabled
+                if (submitDisabled) return;
+
+                const ok = await confirm({
+                  title: "Confirm before continuing",
+                  description: (
+                    <>
+                      Please double-check your sub-lease details. Continuing will{" "}
+                      <span className="font-semibold">deduct credits</span> and{" "}
+                      <span className="font-semibold">cannot be undone</span>.
+                    </>
+                  ),
+                  bullets: [
+                    "Charges happen immediately when you continue.",
+                    "Make sure the dates, rent, and parties are correct.",
+                    "This action cannot be reversed.",
+                  ],
+                  variant: "danger",
+                  // requireTypeText: "CONFIRM", // enable if you want extra safety
+                  confirmText: "I agree, continue",
+                });
+
+                if (!ok) return;
+
+                // ✅ now submit for real
+                await formik.submitForm();
+              }}
               />
             </Form>
           );

@@ -28,7 +28,7 @@ export const BillingTabs: React.FC<{
                 onClick={() => onChange(t.key)}
                 className={[
                   "w-full rounded-full px-4 py-2 text-sm font-semibold transition",
-                  active ? "bg-white text-slate-900 shadow" : "text-gray-600 hover:text-slate-900",
+                  active ? "bg-[#2D8EEF] text-white shadow" : "text-gray-600 hover:text-slate-900",
                 ].join(" ")}
               >
                 {t.label}
