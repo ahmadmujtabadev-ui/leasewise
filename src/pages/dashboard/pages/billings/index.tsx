@@ -1,16 +1,14 @@
-// src/pages/dashboard/pages/billing/index.tsx
 "use client";
 
 import React, { useEffect, useState } from "react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch } from "@/hooks/hooks";
 import { hydrateCart } from "@/redux/slices/billingCartSlice";
-import { hydrateBilling } from "@/redux/slices/billingSubscriptionSlice";
-import { BillingTabs } from "@/components/billing/Tabs";
-import { TabKey } from "@/components/billing/Tabs";
+import { BillingTabs, type TabKey } from "@/components/billing/Tabs";
 import { PlansTab } from "@/components/billing/PlansTab";
 import { ActivePlanTab } from "@/components/billing/ActivePlanTab";
 import { HistoryTab } from "@/components/billing/HistoryTab";
+import { fetchPurchasesAsync, fetchPurchasedPlansAsync } from "@/services/billing/asyncThunk";
 
 export default function BillingPage() {
   const dispatch = useAppDispatch();
@@ -18,7 +16,8 @@ export default function BillingPage() {
 
   useEffect(() => {
     dispatch(hydrateCart());
-    dispatch(hydrateBilling());
+    dispatch(fetchPurchasesAsync());
+    dispatch(fetchPurchasedPlansAsync());
   }, [dispatch]);
 
   return (

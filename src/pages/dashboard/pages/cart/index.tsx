@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { Minus, Plus, Trash2, ShoppingCart, Loader2 } from "lucide-react";
 
 import { DashboardLayout } from "@/components/layouts";
@@ -14,6 +13,7 @@ import {
   clearCart,
 } from "@/redux/slices/billingCartSlice";
 import { getProductById } from "@/constants/pricingCatalog";
+import { createCheckoutSessionAsync } from "@/services/billing/asyncThunk";
 
 type Line = {
   productId: string;
@@ -143,7 +143,6 @@ function OrderSummary({
 }
 
 export default function CartPage() {
-  const router = useRouter();
   const dispatch = useAppDispatch();
   const [loadingCheckout, setLoadingCheckout] = useState(false);
 
@@ -174,34 +173,34 @@ export default function CartPage() {
   const count = useMemo(() => lines.reduce((sum, x) => sum + x.qty, 0), [lines]);
 
   const startStripeCheckout = async () => {
-    if (lines.length === 0) return;
+  if (cartItems.length === 0) return;
 
-    setLoadingCheckout(true);
-    try {
-      // ✅ backend will re-price & validate products (do NOT trust client totals)
-      const res = await fetch("/api/stripe/checkout-session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          cartItems, // [{productId, qty}]
-          successUrl: `${window.location.origin}/billing?success=1`,
-          cancelUrl: `${window.location.origin}/dashboard/pages/cart`,
-        }),
-      });
+  setLoadingCheckout(true);
+  try {
+    const successUrl = `${window.location.origin}/dashboard/pages/billings/success`;
+    const cancelUrl = `${window.location.origin}/dashboard/pages/billings/cancel`;
 
-      const data = (await res.json()) as { url?: string; error?: string };
+    const res = await dispatch(
+      createCheckoutSessionAsync({ cartItems, successUrl, cancelUrl })
+    ).unwrap();
 
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || "Unable to create Stripe session");
-      }
-
-      window.location.href = data.url; // redirect to Stripe Checkout
-    } catch (e: any) {
-      alert(e?.message || "Checkout failed");
-    } finally {
-      setLoadingCheckout(false);
+    // ✅ redirect to Stripe Checkout
+    window.location.href = res.session_url;
+  } catch (e: unknown) {
+    if (
+      e &&
+      typeof e === 'object' &&
+      'message' in e &&
+      typeof (e as { message: unknown }).message === 'string'
+    ) {
+      alert((e as { message: string }).message);
+    } else {
+      alert("Checkout failed");
     }
-  };
+  } finally {
+    setLoadingCheckout(false);
+  }
+};
 
   return (
     <DashboardLayout>

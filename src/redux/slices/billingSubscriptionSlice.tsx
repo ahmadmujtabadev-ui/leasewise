@@ -1,42 +1,110 @@
-// src/redux/slices/billingSubscriptionSlice.ts
-import { loadActivePlan, loadHistory, saveActivePlan, saveHistory } from "@/components/billing/storage";
-import { ActivePlan, Order } from "@/types/billing";
-import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { createSlice } from "@reduxjs/toolkit";
+import type { Purchase, PurchasedPlanSummaryItem, PurchasedPlansSummary } from "@/types/billing";
+import * as billingThunks from "@/services/billing/asyncThunk";
+
+type LoadingState = {
+  purchases: boolean;
+  purchasedPlans: boolean;
+};
 
 type State = {
-  activePlan: ActivePlan | null;
-  history: Order[];
-  hydrated: boolean;
+  loading: LoadingState;
+  error?: string;
+
+  purchases: Purchase[];
+  purchasesTotal: number;
+
+  purchasedPlans: PurchasedPlanSummaryItem[];
+  summary: PurchasedPlansSummary | null;
+
+  /** ✅ for feature gating: first active item where kind==="plan" */
+  activePlan: PurchasedPlanSummaryItem | null;
+
+  /** request ids (avoid old response overriding new state) */
+  req: {
+    purchases?: string;
+    purchasedPlans?: string;
+  };
 };
 
 const initialState: State = {
+  loading: { purchases: false, purchasedPlans: false },
+  error: undefined,
+
+  purchases: [],
+  purchasesTotal: 0,
+
+  purchasedPlans: [],
+  summary: null,
   activePlan: null,
-  history: [],
-  hydrated: false,
+
+  req: {},
+};
+
+const pickActivePlan = (items: PurchasedPlanSummaryItem[]) => {
+  const active = items.filter((x) => x.status === "active");
+  return active.find((x) => x.kind === "plan") || null;
 };
 
 export const billingSubscriptionSlice = createSlice({
   name: "billingSubscription",
   initialState,
   reducers: {
-    hydrateBilling(state) {
-      if (state.hydrated) return;
-      state.activePlan = loadActivePlan();
-      state.history = loadHistory();
-      state.hydrated = true;
+    clearBillingError(state) {
+      state.error = undefined;
     },
+    resetBillingState() {
+      return initialState;
+    },
+  },
+  extraReducers: (builder) => {
+    // ---------------- Purchases ----------------
+    builder.addCase(billingThunks.fetchPurchasesAsync.pending, (s, a) => {
+      s.loading.purchases = true;
+      s.error = undefined;
+      s.req.purchases = a.meta.requestId;
+    });
 
-    addOrder(state, action: PayloadAction<Order>) {
-      state.history = [action.payload, ...state.history];
-      saveHistory(state.history);
-    },
+    builder.addCase(billingThunks.fetchPurchasesAsync.fulfilled, (s, a) => {
+      if (s.req.purchases && s.req.purchases !== a.meta.requestId) return; // ignore stale
+      s.loading.purchases = false;
+      s.error = undefined;
 
-    setActivePlan(state, action: PayloadAction<ActivePlan | null>) {
-      state.activePlan = action.payload;
-      saveActivePlan(state.activePlan);
-    },
+      s.purchases = a.payload?.purchases || [];
+      s.purchasesTotal = a.payload?.total || 0;
+    });
+
+    builder.addCase(billingThunks.fetchPurchasesAsync.rejected, (s, a) => {
+      if (s.req.purchases && s.req.purchases !== a.meta.requestId) return;
+      s.loading.purchases = false;
+      s.error = (a?.payload as string) || a?.error?.message || "Failed to load purchases";
+    });
+
+    // ---------------- Purchased plans summary ----------------
+    builder.addCase(billingThunks.fetchPurchasedPlansAsync.pending, (s, a) => {
+      s.loading.purchasedPlans = true;
+      s.error = undefined;
+      s.req.purchasedPlans = a.meta.requestId;
+    });
+
+    builder.addCase(billingThunks.fetchPurchasedPlansAsync.fulfilled, (s, a) => {
+      if (s.req.purchasedPlans && s.req.purchasedPlans !== a.meta.requestId) return;
+      s.loading.purchasedPlans = false;
+      s.error = undefined;
+
+      s.purchasedPlans = a.payload?.purchased_plans || [];
+      s.summary = a.payload?.summary || null;
+      s.activePlan = pickActivePlan(s.purchasedPlans);
+    });
+
+    builder.addCase(billingThunks.fetchPurchasedPlansAsync.rejected, (s, a) => {
+      if (s.req.purchasedPlans && s.req.purchasedPlans !== a.meta.requestId) return;
+      s.loading.purchasedPlans = false;
+      s.error = (a?.payload as string) || a?.error?.message || "Failed to load entitlements";
+    });
   },
 });
 
-export const { hydrateBilling, addOrder, setActivePlan } = billingSubscriptionSlice.actions;
+export const { clearBillingError, resetBillingState } = billingSubscriptionSlice.actions;
 export default billingSubscriptionSlice.reducer;
