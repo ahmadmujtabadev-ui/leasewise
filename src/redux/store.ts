@@ -12,7 +12,8 @@ import legalReducer from "./slices/legalNoticeSlice";
 import evictionReducer from "./slices/evictionSlice";
 import estoppelReducer from "./slices/estoppel";
 import subLeaseReducer from "./slices/subLeaseSlice";
-
+import billingCartReducer from "@/redux/slices/billingCartSlice";
+import billingSubscriptionReducer from "@/redux/slices/billingSubscriptionSlice";
 // ✅ add this middleware
 import { subLeaseToastListener } from "./middleware/subLeaseToastListener";
 
@@ -30,6 +31,8 @@ export const store = configureStore({
     eviction: evictionReducer,
     estoppel: estoppelReducer,
     subLease: subLeaseReducer,
+    billingCart: billingCartReducer,
+    billingSubscription: billingSubscriptionReducer
   },
 
   middleware: (getDefaultMiddleware) =>
