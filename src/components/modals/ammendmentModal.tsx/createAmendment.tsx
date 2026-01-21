@@ -37,43 +37,27 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
   };
 
   const logStepBlock = (label: string, fields: string[], errors: any, values: any) => {
-    // eslint-disable-next-line no-console
     console.group(`[Amendment] BLOCKED: ${label}`);
-    // eslint-disable-next-line no-console
     console.log("Step fields:", fields);
-    // eslint-disable-next-line no-console
     console.log("Values snapshot:", fields.reduce((a: any, k) => ((a[k] = values?.[k]), a), {}));
-    // eslint-disable-next-line no-console
     console.log("Errors for step fields:", pickStepErrors(errors, fields));
-    // eslint-disable-next-line no-console
     console.groupEnd();
   };
-
 
   const isOther = values.amendment_reason === "Other";
   const otherOk = !isOther || !!values.other_reason?.trim();
 
-  // Button gating (UI only)
   const canProceed = useMemo(() => {
     if (modal.step === 0) return !!values.baseLeaseId || !!modal.leaseFile;
     if (modal.step === 1) return isValid && otherOk;
     return isValid;
   }, [modal.step, values.baseLeaseId, modal.leaseFile, isValid, otherOk]);
 
-  /**
-   * STRICT next:
-   * - touch required fields for current step (so errors show)
-   * - validateForm
-   * - block if errors in current step fields
-   * - submit (onSubmit will advance step)
-   */
   const handleNextStrict = useCallback(async () => {
-    // STEP 0 touched
     if (modal.step === 0) {
       await formik.setTouched({ baseLeaseId: true } as any, true);
     }
 
-    // STEP 1 touched (include assignment fields only if checkbox enabled)
     if (modal.step === 1) {
       const step1Fields = [
         "amendment_reason",
@@ -96,7 +80,6 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
           : []),
       ];
 
-      // touch them so errors appear
       const touch: any = {};
       step1Fields.forEach((k) => (touch[k] = true));
       touch.assignmentIncluded = true;
@@ -104,7 +87,6 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
 
       const errors = await validateForm();
 
-      // Manual "Other" safeguard
       if (values.amendment_reason === "Other" && !values.other_reason?.trim()) {
         logStepBlock("Other reason missing", step1Fields, errors, values);
         return;
@@ -123,15 +105,12 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
     }
 
 
-    // STEP 2 touched (optional step)
     if (modal.step === 2) {
       await formik.setTouched({} as any, true);
     }
 
-    // Validate current form with validate() from Formik props
     const errors = await validateForm();
 
-    // Manual rule not in schema: Step 0 needs baseLeaseId OR leaseFile
     if (modal.step === 0) {
       const ok = Boolean(values.baseLeaseId) || Boolean(modal.leaseFile);
       if (!ok) return;
@@ -140,7 +119,6 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
     }
 
     if (modal.step === 1) {
-      // Manual safety for "Other"
       if (values.amendment_reason === "Other" && !values.other_reason?.trim()) return;
 
       const step1Fields = [
@@ -257,7 +235,6 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
     values: AmendmentFormValues,
     helpers: FormikHelpers<AmendmentFormValues>
   ) => {
-    // Step navigation only (submission handled at step 2)
     if (modal.step === 0) {
       if (!values.baseLeaseId && !modal.leaseFile) return;
       modal.setStep(1);
@@ -265,7 +242,6 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
     }
 
     if (modal.step === 1) {
-      // Strict safety: "Other" requires other_reason
       if (values.amendment_reason === "Other" && !values.other_reason?.trim()) return;
       modal.setStep(2);
       return;
@@ -291,7 +267,6 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
         validateOnBlur={true}
         validateOnChange={false}
         validate={async (values) => {
-          // 1) Validate with schema for current step
           const schema = getSchemaForStep(modal.step);
 
           try {
@@ -300,7 +275,6 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
             return yupToFormikErrors(err);
           }
 
-          // 2) Custom Step-0 rule (leaseFile is outside Formik)
           if (modal.step === 0) {
             const ok = Boolean(values.baseLeaseId) || Boolean(modal.leaseFile);
             if (!ok) {

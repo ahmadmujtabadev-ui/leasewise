@@ -4,6 +4,7 @@ import React from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { LoadingOverlay } from "./loaders/overlayloader";
 import Toast from "@/components/Toast";
+import { useConfirmDeduction } from "@/hooks/useDectionModal";
 
 interface FormNavigationProps {
   lastNavigation: boolean;
@@ -27,11 +28,11 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
   nextDisabled = false,
   nextDisabledMessage = "Please complete required action before continuing.",
 }) => {
+  const { confirm, ConfirmModal } = useConfirmDeduction();
   const isLastStep = currentStep === totalSteps;
-
   const isDisabled = isSubmitting;
 
-  const handleNextClick = () => {
+  const handleNextClick = async () => {
     if (isSubmitting) return;
 
     if (nextDisabled) {
@@ -43,11 +44,32 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
       return;
     }
 
+    // Show modal when currentStep is 1
+    if (currentStep === 1) {
+      const confirmed = await confirm({
+        title: "Confirm Action",
+        description: "Are you sure you want to proceed to the next step?",
+        bullets: [
+          "This action will move you forward in the form",
+          "Make sure all required information is entered",
+        ],
+        checkboxLabel: "I understand and want to continue",
+        cancelText: "Cancel",
+        confirmText: "Proceed",
+        variant: "primary",
+      });
+
+      if (!confirmed) {
+        return; // User cancelled, don't proceed
+      }
+    }
+
     onSubmit();
   };
 
   return (
     <>
+      {ConfirmModal}
       <LoadingOverlay visible={isSubmitting} size="default" fullscreen={true} />
 
       <div
