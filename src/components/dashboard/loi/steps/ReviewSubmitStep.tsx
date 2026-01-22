@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+"use client";
+
 // components/steps/ReviewSubmitStep.tsx
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import { CheckCircle2, Download as DownloadIcon, ChevronRight } from "lucide-react";
 import ls from "localstorage-slim";
 import axios from "axios";
@@ -10,11 +12,12 @@ import { exportLoiToDocx } from "@/utils/exportDocx";
 import { transformToApiPayload } from "@/utils/apiTransform";
 import Config from "@/config/index";
 import Toast from "@/components/Toast";
-import { LoadingOverlay } from "../../../loaders/overlayloader";
 
 import type { FormValues, LOIApiPayload } from "@/types/loi";
 import { LoiServerData } from "@/services/dashboard/asyncThunk";
 import { getLoiIdFromSession, setLoiIdInSession } from "@/utils/loisesion";
+import { LeaseProcessingOverlay } from "../../lease/loaders/LeaseProcesssingOverlay";
+
 
 interface ReviewSubmitStepProps {
   values: FormValues;
@@ -31,20 +34,15 @@ const Row = ({ label, value }: { label: string; value?: React.ReactNode }) => (
   </div>
 );
 
-// ---- helpers --------------------------------------------------------------
-
-
 // Accept {success?, status?, message?, data?} OR raw LOI object
 function normalizeLoiResponse(response: unknown): LoiServerData {
-  // 1) Axios response?
   const ax = response as { data?: unknown } | undefined;
   const payload = ax?.data ?? response;
 
-  // 2) Server payload either { data: LoiServerData } OR LoiServerData
   const maybe = payload as { data?: LoiServerData } | LoiServerData;
 
   const loi =
-    (maybe && typeof maybe === "object" && "data" in (maybe as any))
+    maybe && typeof maybe === "object" && "data" in (maybe as any)
       ? (maybe as any).data
       : maybe;
 
@@ -55,17 +53,20 @@ function normalizeLoiResponse(response: unknown): LoiServerData {
 }
 
 export const ReviewSubmitStep: React.FC<ReviewSubmitStepProps> = ({ values }) => {
-  const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
-  const downloadingRef = useRef(false);
-
   const [savedLoiId, setSavedLoiId] = useState<string | null>(null);
 
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayStatus, setOverlayStatus] = useState<any>("idle");
+  const [overlayMsg, setOverlayMsg] = useState<string | undefined>(undefined);
+
+  const downloadingRef = useRef(false);
   const isMountedRef = useRef(true);
+
   useEffect(() => {
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
+  return () => {
+    isMountedRef.current = false;
+  };
+}, []);
 
   useEffect(() => {
     const existing = getLoiIdFromSession();
@@ -75,16 +76,28 @@ export const ReviewSubmitStep: React.FC<ReviewSubmitStepProps> = ({ values }) =>
     }
   }, []);
 
+  const isDownloadingLoi = useMemo(() => overlayOpen && overlayStatus === "loading", [overlayOpen, overlayStatus]);
+
+const closeOverlaySafe = () => {
+  setOverlayOpen(false);
+  setOverlayStatus("idle");
+  setOverlayMsg(undefined);
+};
+
   const handleDownload = async () => {
     if (downloadingRef.current) return;
+
     downloadingRef.current = true;
-    setIsDownloadingLoi(true);
+    setOverlayOpen(true);
+    setOverlayStatus("loading");
+    setOverlayMsg(undefined);
 
     try {
       const token = ls.get("access_token", { decrypt: true });
       if (!token) throw new Error("Authentication token not found");
-      const isDownload = true
-      const clientPayload: LOIApiPayload = transformToApiPayload(values , savedLoiId ?? undefined , isDownload);
+
+      const isDownload = true;
+      const clientPayload: LOIApiPayload = transformToApiPayload(values, savedLoiId ?? undefined, isDownload);
 
       const response = await axios.post(
         `${Config.API_ENDPOINT}/dashboard/download_template_data`,
@@ -100,14 +113,29 @@ export const ReviewSubmitStep: React.FC<ReviewSubmitStepProps> = ({ values }) =>
         setSavedLoiId(newLoiId);
       }
 
+      // export
       let isTemp;
       await exportLoiToDocx(realData, undefined, isTemp === false);
+
       Toast.fire({ icon: "success", title: "LOI exported successfully" });
-    } catch (err) {
-      console.log(err)
+
+      // ✅ success UI state (overlay will show "finalizing lease")
+      setOverlayStatus("success");
+    } catch (err: any) {
+      console.log(err);
+
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Download failed. Please try again.";
+
+      Toast.fire({ icon: "error", title: msg });
+
+      // ✅ error UI state
+      setOverlayMsg(msg);
+      setOverlayStatus("error");
     } finally {
       downloadingRef.current = false;
-      setIsDownloadingLoi(false);
     }
   };
 
@@ -118,7 +146,17 @@ export const ReviewSubmitStep: React.FC<ReviewSubmitStepProps> = ({ values }) =>
         Review all the information below and submit your Letter of Intent.
       </p>
 
-      <LoadingOverlay visible={isDownloadingLoi} size="default" fullscreen />
+      {/* ✅ Animated staged overlay for download */}
+      <LeaseProcessingOverlay
+        open={overlayOpen}
+        status={overlayStatus}
+        title="Downloading LOI"
+        overrideMessage={overlayStatus === "error" ? overlayMsg : undefined}
+        hint="Generating your LOI document. Please don't close this window."
+        successHoldMs={900}
+        errorHoldMs={1400}
+        onAutoClose={closeOverlaySafe}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
@@ -167,7 +205,7 @@ export const ReviewSubmitStep: React.FC<ReviewSubmitStepProps> = ({ values }) =>
                 <h4 className="font-semibold text-green-900">Ready to Submit</h4>
                 <p className="text-sm text-green-800 mt-1">
                   Your LOI is complete and ready to be submitted. You can
-                  download a PDF copy or send it directly to the landlord.
+                  download a copy or send it directly to the landlord.
                 </p>
 
                 <div className="w-full mt-3 flex items-center gap-2">

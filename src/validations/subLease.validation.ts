@@ -110,7 +110,12 @@ export const subLeaseDetailsSchema = Yup.object({
 
   camPassThrough: Yup.string().trim().required("CAM / operating pass-through is required"),
   utilitiesAllocation: Yup.string().trim().required("Utilities allocation is required"),
-  profitShare: Yup.string().trim().optional(),
+  profitShare: Yup.number()
+    .transform((val, orig) => (orig === "" || orig == null ? undefined : val))
+    .nullable()
+    .notRequired()
+    .typeError("Profit share must be a number"),
+
   permittedUse: Yup.string().trim().required("Permitted use is required"),
 
   includeStandardInsuranceClause: Yup.boolean().required(),

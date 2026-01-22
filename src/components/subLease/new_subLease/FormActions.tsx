@@ -4,14 +4,18 @@ import React from "react";
 
 export default function FormActions({
   onCancel,
+  onContinue,
   submitting,
   disabled,
   helperText,
+  continueLabel = "Continue to Draft",
 }: {
   onCancel: () => void;
+  onContinue: () => void; // ✅ caller decides what "continue" does
   submitting: boolean;
   disabled?: boolean;
   helperText?: string;
+  continueLabel?: string;
 }) {
   const isDisabled = Boolean(submitting || disabled);
 
@@ -31,11 +35,12 @@ export default function FormActions({
         </button>
 
         <button
-          type="submit"
+          type="button"
           disabled={isDisabled}
+          onClick={onContinue}
           className="w-full rounded-lg bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed sm:w-auto"
         >
-          Continue to Draft
+          {continueLabel}
         </button>
       </div>
     </div>

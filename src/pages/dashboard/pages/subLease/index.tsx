@@ -3,7 +3,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
-import { Plus } from "lucide-react";
+import { Plus, ChevronRight } from "lucide-react";
 
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getAllSubLeasesAsync, downloadSubLeaseAsync, deleteSubLeaseAsync } from "@/services/subLease/asyncThunk";
@@ -15,7 +15,7 @@ import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import SubLeaseTable from "@/components/subLease/subLease_List/SubLeaseTable";
 import SubLeaseFilters from "@/components/subLease/subLease_List/SubLeaseFilters";
-import { dateEndMs, dateStartMs, getViewRoute } from "@/components/subLease/subLease_List/utils";
+import { getViewRoute } from "@/components/subLease/subLease_List/utils";
 import type { SubLeaseUIStatus } from "@/components/subLease/subLeaseStatus";
 
 const startBrowserDownload = (url: string) => {
@@ -32,37 +32,61 @@ const startBrowserDownload = (url: string) => {
 export default function SubLeaseListPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { ids, entities, isLoading } = useAppSelector((s) => s.subLease);
+
+  const { ids, entities, isLoading, pagination } = useAppSelector((s) => s.subLease);
 
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"All Status" | SubLeaseUIStatus>("All Status");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
   const [openId, setOpenId] = useState<string | null>(null);
 
+  // ✅ fetch server-side with filters + pagination
   useEffect(() => {
-    dispatch(getAllSubLeasesAsync() as any);
-  }, [dispatch]);
+    const apiStatus = status === "All Status" ? undefined : status; // backend expects same string
+    dispatch(
+      getAllSubLeasesAsync({
+        status: apiStatus,
+        start_date: from || undefined,
+        end_date: to || undefined,
+        page,
+        page_size: pageSize,
+      }) as any,
+    );
+  }, [dispatch, status, from, to, page, pageSize]);
 
+  // ✅ keep q as client-side search (within current page results)
   const rows = useMemo(() => {
     const all = ids.map((id) => entities[id]).filter(Boolean) as SubLeaseEntity[];
 
+    const qq = q.trim().toLowerCase();
+    if (!qq) return all;
+
     return all.filter((x) => {
-      const matchesQ =
-        !q ||
-        x.title.toLowerCase().includes(q.toLowerCase()) ||
-        (x.details?.propertyAddress ?? "").toLowerCase().includes(q.toLowerCase()) ||
-        (x.requester?.name ?? "").toLowerCase().includes(q.toLowerCase());
-
-      const matchesStatus = status === "All Status" ? true : x.status === status;
-
-      const updatedMs = x.updatedAt ? new Date(x.updatedAt).getTime() : 0;
-      const matchesFrom = from ? updatedMs >= dateStartMs(from) : true;
-      const matchesTo = to ? updatedMs <= dateEndMs(to) : true;
-
-      return matchesQ && matchesStatus && matchesFrom && matchesTo;
+      return (
+        x.title.toLowerCase().includes(qq) ||
+        (x.details?.propertyAddress ?? "").toLowerCase().includes(qq) ||
+        (x.requester?.name ?? "").toLowerCase().includes(qq) ||
+        (x.requester?.email ?? "").toLowerCase().includes(qq)
+      );
     });
-  }, [ids, entities, q, status, from, to]);
+  }, [ids, entities, q]);
+
+  // pagination ui helpers
+  const canPrev = !!pagination?.has_previous && page > 1;
+  const canNext = !!pagination?.has_next;
+
+  const totalItems = pagination?.total_items ?? 0;
+  const currentPage = pagination?.current_page ?? page;
+  const totalPages = pagination?.total_pages ?? 1;
+  const size = pagination?.page_size ?? pageSize;
+
+  const showingFrom = totalItems ? (currentPage - 1) * size + 1 : 0;
+  const showingTo = totalItems ? Math.min(currentPage * size, totalItems) : 0;
 
   return (
     <DashboardLayout>
@@ -93,12 +117,26 @@ export default function SubLeaseListPage() {
             q={q}
             setQ={setQ}
             status={status}
-            setStatus={setStatus}
+            setStatus={(v) => {
+              setStatus(v);
+              setPage(1); // ✅ reset page when filter changes
+            }}
             from={from}
-            setFrom={setFrom}
+            setFrom={(v) => {
+              setFrom(v);
+              setPage(1);
+            }}
             to={to}
-            setTo={setTo}
+            setTo={(v) => {
+              setTo(v);
+              setPage(1);
+            }}
             statuses={SUBLEASE_STATUSES}
+            pageSize={pageSize}
+            setPageSize={(v) => {
+              setPageSize(v);
+              setPage(1);
+            }}
           />
 
           <SubLeaseTable
@@ -108,7 +146,7 @@ export default function SubLeaseListPage() {
             setOpenId={setOpenId}
             onView={(row) => router.push(getViewRoute(row))}
             onDownload={async (row) => {
-              const url = await dispatch(downloadSubLeaseAsync({ subleaseId: row.id, isCertificate:false }) as any).unwrap();
+              const url = await dispatch(downloadSubLeaseAsync({ subleaseId: row.id, isCertificate: false }) as any).unwrap();
               startBrowserDownload(url);
               setOpenId(null);
             }}
@@ -119,12 +157,59 @@ export default function SubLeaseListPage() {
               try {
                 await dispatch(deleteSubLeaseAsync({ id: row.id }) as any).unwrap();
                 setOpenId(null);
+
+                // ✅ if last item deleted from page, go back a page safely
+                if (rows.length === 1 && page > 1) setPage((p) => p - 1);
               } catch (e) {
                 console.error("DELETE FAILED:", e);
               }
             }}
-
           />
+
+          {/* ✅ Pagination bar */}
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 bg-white px-4 py-3">
+            <div className="text-sm text-slate-600">
+              {totalItems ? (
+                <>
+                  Showing <span className="font-semibold text-slate-900">{showingFrom}–{showingTo}</span> of{" "}
+                  <span className="font-semibold text-slate-900">{totalItems}</span>
+                </>
+              ) : (
+                <span>No results</span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 justify-end">
+              <button
+                disabled={!canPrev || isLoading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Previous page"
+              >
+                <ChevronRight className="h-4 w-4 rotate-180" />
+              </button>
+
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 whitespace-nowrap">
+                Page {currentPage} / {totalPages}
+              </div>
+
+              <button
+                disabled={!canNext || isLoading}
+                onClick={() => setPage((p) => p + 1)}
+                className="rounded-lg border border-slate-200 p-2 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                aria-label="Next page"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* optional small hint when q is used */}
+          {q.trim() ? (
+            <div className="mt-2 text-xs text-slate-500">
+              Search is applied on the current page results.
+            </div>
+          ) : null}
         </div>
       </div>
     </DashboardLayout>

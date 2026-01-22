@@ -15,7 +15,7 @@ type Props = {
   open: boolean;
   status: LoaderStatus;
   title?: string;
-  /**
+  /**P
    * If provided, this message overrides stage-based message
    * (useful for error text or custom messages)
    */

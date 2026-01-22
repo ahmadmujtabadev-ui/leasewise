@@ -5,6 +5,15 @@ import type { SubLeaseEntity, SubLeaseStatus, SubLeaseStep } from "@/types/subLe
 // ✅ Import as namespace to prevent "pending of undefined" crashes
 import * as subLeaseThunks from "@/services/subLease/asyncThunk";
 
+type Pagination = {
+  current_page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  has_next: boolean;
+  has_previous: boolean;
+};
+
 type State = {
   isLoading: boolean;
   error?: string;
@@ -12,9 +21,10 @@ type State = {
   entities: Record<string, SubLeaseEntity>;
   ids: string[];
   count: number;
-};
 
-const nowISO = () => new Date().toISOString();
+  // ✅ NEW
+  pagination?: Pagination;
+};
 
 const initialState: State = {
   isLoading: false,
@@ -22,7 +32,12 @@ const initialState: State = {
   ids: [],
   count: 0,
   error: undefined,
+  pagination: undefined,
 };
+
+
+const nowISO = () => new Date().toISOString();
+
 
 const upsertOne = (state: State, entity: SubLeaseEntity) => {
   if (!entity?.id) return;
@@ -144,15 +159,21 @@ export const subLeaseSlice = createSlice({
     };
 
     // GET ALL
-    addAsyncCases((subLeaseThunks as any).getAllSubLeasesAsync, (s, a) => {
-      s.isLoading = false;
-      s.error = undefined;
-      s.entities = {};
-      s.ids = [];
-      s.count = a.payload?.count ?? 0;
+// GET ALL
+addAsyncCases((subLeaseThunks as any).getAllSubLeasesAsync, (s, a) => {
+  s.isLoading = false;
+  s.error = undefined;
 
-      (a.payload?.subleases ?? []).forEach((x: SubLeaseEntity) => upsertOne(s, x));
-    });
+  // ✅ store pagination from server
+  s.pagination = a.payload?.pagination;
+
+  s.entities = {};
+  s.ids = [];
+  s.count = a.payload?.count ?? 0;
+
+  (a.payload?.subleases ?? []).forEach((x: SubLeaseEntity) => upsertOne(s, x));
+});
+
 
     // GET ONE
     addAsyncCases((subLeaseThunks as any).getSubLeaseApiAsync, (s, a) => {

@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 "use client";
 
 import React from "react";
@@ -16,16 +15,26 @@ export default function SubLeaseFilters({
   to,
   setTo,
   statuses,
+
+  pageSize,
+  setPageSize,
 }: {
   q: string;
   setQ: (v: string) => void;
+
   status: "All Status" | SubLeaseUIStatus;
   setStatus: (v: "All Status" | SubLeaseUIStatus) => void;
+
   from: string;
   setFrom: (v: string) => void;
+
   to: string;
   setTo: (v: string) => void;
+
   statuses: SubLeaseUIStatus[];
+
+  pageSize: number;
+  setPageSize: (v: number) => void;
 }) {
   return (
     <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
@@ -36,13 +45,13 @@ export default function SubLeaseFilters({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search title, property, or sub..."
+              placeholder="Search title, property, or requester..."
               className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-6 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:col-span-6 md:grid-cols-4">
           <div>
             <select
               value={status}
@@ -81,6 +90,21 @@ export default function SubLeaseFilters({
               <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
             </div>
           </div>
+
+          {/* ✅ optional page size */}
+          <div>
+            <select
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            >
+              {[10, 20, 50].map((n) => (
+                <option key={n} value={n}>
+                  {n} / page
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="flex justify-end md:col-span-12">
@@ -91,6 +115,7 @@ export default function SubLeaseFilters({
               setStatus("All Status");
               setFrom("");
               setTo("");
+              setPageSize(10);
             }}
             className="text-sm font-medium text-slate-600 hover:underline"
           >

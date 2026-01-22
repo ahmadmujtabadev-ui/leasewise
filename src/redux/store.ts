@@ -12,8 +12,13 @@ import legalReducer from "./slices/legalNoticeSlice";
 import evictionReducer from "./slices/evictionSlice";
 import estoppelReducer from "./slices/estoppel";
 import subLeaseReducer from "./slices/subLeaseSlice";
+import billingCartReducer from "@/redux/slices/billingCartSlice";
+import billingSubscriptionReducer from "@/redux/slices/billingSubscriptionSlice";
 
-// ✅ add this middleware
+// ✅ ADD THIS IMPORT
+import docStorageReducer from "./slices/docStorageSlice";
+
+// ✅ middleware
 import { subLeaseToastListener } from "./middleware/subLeaseToastListener";
 
 export const store = configureStore({
@@ -30,11 +35,15 @@ export const store = configureStore({
     eviction: evictionReducer,
     estoppel: estoppelReducer,
     subLease: subLeaseReducer,
+    billingCart: billingCartReducer,
+    billingSubscription: billingSubscriptionReducer,
+
+    // ✅ FIX: wire the reducer
+    docStorage: docStorageReducer,
   },
 
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware({
-      // ✅ you pass File/FormData in thunks, so this avoids warnings/errors
       serializableCheck: false,
     }).prepend(subLeaseToastListener.middleware),
 });

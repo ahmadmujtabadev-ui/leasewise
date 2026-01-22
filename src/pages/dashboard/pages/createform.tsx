@@ -63,7 +63,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
   const [overlayTitle, setOverlayTitle] = useState<string>("Submitting LOI");
   const [overlayMsg, setOverlayMsg] = useState<string | undefined>(undefined);
 
-  // store what to do after overlay auto-closes on success/error
   const afterAutoCloseRef = useRef<(() => void) | undefined>(undefined);
 
   const openOverlay = (title: string, message?: string) => {
@@ -75,7 +74,7 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
 
   const succeedOverlay = (after?: () => void) => {
     afterAutoCloseRef.current = after;
-    setOverlayMsg(undefined); // let overlay show "finalizing lease"
+    setOverlayMsg(undefined); 
     setOverlayStatus("success");
   };
 
@@ -153,7 +152,7 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
       console.error("Failed to submit LOI:", error);
       failOverlay(error?.message || "Failed to submit LOI");
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
   };
 

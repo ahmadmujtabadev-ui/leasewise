@@ -256,15 +256,73 @@ const appendFormDataSmart = (fd: FormData, key: string, value: any) => {
   fd.append(key, String(value));
 };
 
-// ✅ GET ALL
+// ✅ GET ALL (server filters + pagination)
+export type SubLeaseListQuery = {
+  status?: string; // backend expects e.g. "Signature"
+  start_date?: string; // YYYY-MM-DD
+  end_date?: string;   // YYYY-MM-DD
+  page?: number;
+  page_size?: number;
+};
+
+type ApiPagination = {
+  current_page: number;
+  page_size: number;
+  total_items: number;
+  total_pages: number;
+  has_next: boolean;
+  has_previous: boolean;
+};
+
+const pickPaginationFromEnvelope = (res: any, fallbackCount: number, page: number, page_size: number): ApiPagination => {
+  const env = res as ApiEnvelope<any>;
+  const p = env?.data?.pagination;
+
+  if (p && typeof p === "object") {
+    return {
+      current_page: Number(p.current_page ?? page) || page,
+      page_size: Number(p.page_size ?? page_size) || page_size,
+      total_items: Number(p.total_items ?? fallbackCount) || fallbackCount,
+      total_pages: Number(p.total_pages ?? Math.ceil((Number(p.total_items ?? fallbackCount) || fallbackCount) / page_size)) || 1,
+      has_next: !!p.has_next,
+      has_previous: !!p.has_previous,
+    };
+  }
+
+  // fallback if backend didn’t send pagination
+  const total_items = fallbackCount;
+  const total_pages = Math.max(1, Math.ceil(total_items / page_size));
+  return {
+    current_page: page,
+    page_size,
+    total_items,
+    total_pages,
+    has_next: page < total_pages,
+    has_previous: page > 1,
+  };
+};
+
 export const getAllSubLeasesAsync = createAsyncThunk<
-  { subleases: SubLeaseEntity[]; count: number },
-  void,
+  { subleases: SubLeaseEntity[]; count: number; pagination: ApiPagination; query: Required<Pick<SubLeaseListQuery, "page" | "page_size">> & SubLeaseListQuery },
+  SubLeaseListQuery | undefined,
   { rejectValue: string }
->("subLease/getAll", async (_, { rejectWithValue }) => {
+>("subLease/getAll", async (queryArg, { rejectWithValue }) => {
   try {
     setAuthToken();
-    const res = (await subLeaseBaseService.getAll()) as ApiEnvelope<any>;
+
+    const page = Number(queryArg?.page ?? 1) || 1;
+    const page_size = Number(queryArg?.page_size ?? 10) || 10;
+
+    const params: Record<string, any> = {
+      page,
+      page_size,
+    };
+
+    if (queryArg?.status) params.status = queryArg.status;
+    if (queryArg?.start_date) params.start_date = queryArg.start_date;
+    if (queryArg?.end_date) params.end_date = queryArg.end_date;
+
+    const res = (await subLeaseBaseService.getAll(params)) as ApiEnvelope<any>;
 
     if (!res?.success || res?.status !== 200) {
       return rejectWithValue(res?.message || "Failed to fetch subleases");
@@ -272,12 +330,19 @@ export const getAllSubLeasesAsync = createAsyncThunk<
 
     const list = pickListFromEnvelope(res);
     const count = pickCountFromEnvelope(res, list.length);
+    const pagination = pickPaginationFromEnvelope(res, count, page, page_size);
 
-    return { subleases: list.map(mapServerToEntity), count };
+    return {
+      subleases: list.map(mapServerToEntity),
+      count,
+      pagination,
+      query: { page, page_size, ...queryArg },
+    };
   } catch (e: any) {
     return rejectWithValue(e?.response?.data?.message || e?.message || "Failed to fetch subleases");
   }
 });
+
 
 // ✅ GET ONE
 export const getSubLeaseAsync = createAsyncThunk<
