@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { Search, ChevronDown, FileText, Download, ChevronRight } from "lucide-react";
+import { Search, ChevronDown, FileText, Download, ChevronRight, X } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 
@@ -19,7 +19,7 @@ type FolderItem = {
   count: number;
 };
 
-function fmtDate(iso: string) {
+function fmtDateTime(iso: string) {
   if (!iso) return "—";
   try {
     return new Date(iso).toLocaleString();
@@ -30,7 +30,8 @@ function fmtDate(iso: string) {
 
 function statusBadgeClass(status: string) {
   const s = (status || "").toLowerCase();
-  if (s.includes("submit") || s.includes("signed") || s.includes("complete")) return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (s.includes("submit") || s.includes("signed") || s.includes("complete"))
+    return "bg-emerald-50 text-emerald-700 border-emerald-200";
   if (s.includes("draft")) return "bg-amber-50 text-amber-700 border-amber-200";
   if (s.includes("expire")) return "bg-rose-50 text-rose-700 border-rose-200";
   if (s.includes("receive")) return "bg-sky-50 text-sky-700 border-sky-200";
@@ -47,13 +48,7 @@ function Skeleton({ className = "" }: { className?: string }) {
   return <div className={`animate-pulse rounded-md bg-gray-200 ${className}`} />;
 }
 
-function EmptyState({
-  title,
-  description,
-}: {
-  title: string;
-  description?: string;
-}) {
+function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
     <div className="p-10 text-center">
       <FileText className="mx-auto mb-4 h-12 w-12 text-gray-300" />
@@ -70,13 +65,25 @@ export default function DocumentStorage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeDocType, setActiveDocType] = useState<DocType>("all");
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  // ✅ single date filter - API expects YYYY-MM-DD
+  const [selectedDate, setSelectedDate] = useState<string>("");
+
   const [page, setPage] = useState(1);
 
   // fetch
   useEffect(() => {
-    dispatch(fetchDocStorageAsync({ page, page_size: pageSize }));
-  }, [dispatch, page, pageSize]);
+    dispatch(
+      fetchDocStorageAsync({
+        page,
+        page_size: pageSize,
+        // ✅ only include if selected (avoid sending empty string)
+        ...(selectedDate ? { date: selectedDate } : {}),
+      }),
+    );
+  }, [dispatch, page, pageSize, selectedDate]);
 
+  // folders from API summary counts
   const folders: FolderItem[] = useMemo(() => {
     const summary = data?.summary;
     return [
@@ -92,6 +99,7 @@ export default function DocumentStorage() {
     ];
   }, [data?.summary]);
 
+  // "all" is best-effort (API returns buckets)
   const resolvedType: Exclude<DocType, "all"> = useMemo(() => {
     if (activeDocType !== "all") return activeDocType;
 
@@ -105,7 +113,6 @@ export default function DocumentStorage() {
       "assignments",
       "evictions",
     ];
-
     for (const t of candidates) {
       const bucket = data?.documents?.[t];
       if (bucket?.documents?.length) return t;
@@ -116,6 +123,7 @@ export default function DocumentStorage() {
   const rows: UiDocRow[] = useMemo(() => selectBucketDocs(data, resolvedType), [data, resolvedType]);
   const pagination = useMemo(() => selectBucketPagination(data, resolvedType), [data, resolvedType]);
 
+  // client-side search
   const filteredRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
     if (!q) return rows;
@@ -139,28 +147,17 @@ export default function DocumentStorage() {
   const canPrev = !!pagination?.has_previous && page > 1;
   const canNext = !!pagination?.has_next;
 
-  // Better empty/not-found logic
   const totalDocs = data?.summary?.total_documents ?? 0;
   const bucketCount = pagination?.total_items ?? rows.length;
+
   const isFirstLoad = !data && isLoading;
 
-  const showNoData =
-    !isLoading &&
-    !error &&
-    totalDocs === 0; // nothing in system
+  // states
+  const showNoData = !isLoading && !error && totalDocs === 0;
 
-  const showNotFound =
-    !isLoading &&
-    !error &&
-    totalDocs > 0 &&
-    bucketCount > 0 && // bucket has data
-    filteredRows.length === 0; // search made it 0
+  const showBucketEmpty = !isLoading && !error && totalDocs > 0 && bucketCount === 0;
 
-  const showBucketEmpty =
-    !isLoading &&
-    !error &&
-    totalDocs > 0 &&
-    bucketCount === 0; // selected bucket empty
+  const showNotFound = !isLoading && !error && totalDocs > 0 && bucketCount > 0 && filteredRows.length === 0;
 
   return (
     <DashboardLayout>
@@ -198,7 +195,6 @@ export default function DocumentStorage() {
                   ) : (
                     folders.map((folder) => {
                       const isSelected = activeDocType === folder.key;
-
                       return (
                         <div key={folder.key} className="mb-1">
                           <button
@@ -241,6 +237,7 @@ export default function DocumentStorage() {
               <div className="mb-4 rounded-lg border border-gray-200 bg-white shadow-sm sm:mb-6">
                 <div className="p-2 sm:p-4">
                   <div className="space-y-4">
+                    {/* Search */}
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                       <input
@@ -253,6 +250,7 @@ export default function DocumentStorage() {
                       />
                     </div>
 
+                    {/* Mobile toggle */}
                     <div className="sm:hidden">
                       <button
                         onClick={() => setShowMobileFilters((v) => !v)}
@@ -264,9 +262,10 @@ export default function DocumentStorage() {
                       </button>
                     </div>
 
-                    {/* doc_type filter */}
+                    {/* Filters */}
                     <div className={`${showMobileFilters ? "block" : "hidden sm:block"}`}>
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                        {/* Doc type */}
                         <div className="w-full sm:w-[260px]">
                           <label className="mb-1 block text-xs font-semibold text-gray-600">Document type</label>
 
@@ -290,14 +289,57 @@ export default function DocumentStorage() {
                           )}
                         </div>
 
+                        {/* ✅ Single Date filter */}
+                        <div className="w-full sm:w-[240px]">
+                          <label className="mb-1 block text-xs font-semibold text-gray-600">Date</label>
+
+                          {isFirstLoad ? (
+                            <Skeleton className="h-10 w-full" />
+                          ) : (
+                            <div className="relative">
+                              <input
+                                type="date"
+                                className="w-full rounded-md border border-gray-300 px-2 py-2 pr-9 text-sm focus:border-[rgba(45,142,239,1)] focus:ring-2 focus:ring-[rgba(45,142,239,0.25)]"
+                                value={selectedDate}
+                                onChange={(e) => {
+                                  setSelectedDate(e.target.value);
+                                  setPage(1);
+                                }}
+                              />
+                              {selectedDate ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedDate("");
+                                    setPage(1);
+                                  }}
+                                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-500 hover:bg-gray-100"
+                                  aria-label="Clear date filter"
+                                >
+                                  <X className="h-4 w-4" />
+                                </button>
+                              ) : null}
+                            </div>
+                          )}
+                        </div>
+
                         <div className="flex-1" />
 
+                        {/* Refresh */}
                         {isFirstLoad ? (
                           <Skeleton className="h-10 w-28" />
                         ) : (
                           <button
                             type="button"
-                            onClick={() => dispatch(fetchDocStorageAsync({ page: 1, page_size: pageSize }))}
+                            onClick={() =>
+                              dispatch(
+                                fetchDocStorageAsync({
+                                  page: 1,
+                                  page_size: pageSize,
+                                  ...(selectedDate ? { date: selectedDate } : {}),
+                                }),
+                              )
+                            }
                             className="inline-flex items-center justify-center rounded-md px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
                             style={{ backgroundColor: PRIMARY }}
                             disabled={isLoading}
@@ -308,9 +350,16 @@ export default function DocumentStorage() {
                       </div>
 
                       {!isFirstLoad ? (
-                        <div className="mt-3 text-xs text-gray-500">
-                          Showing bucket: <span className="font-semibold text-gray-800">{resolvedType}</span>
-                          {activeDocType === "all" ? <span className="ml-2">(“All” uses best available bucket)</span> : null}
+                        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                          <span>
+                            Showing bucket: <span className="font-semibold text-gray-800">{resolvedType}</span>
+                          </span>
+                          {activeDocType === "all" ? <span>(“All” uses best available bucket)</span> : null}
+                          {selectedDate ? (
+                            <span className="rounded-full bg-gray-100 px-2 py-1 text-gray-700">
+                              Date: <span className="font-semibold">{selectedDate}</span>
+                            </span>
+                          ) : null}
                         </div>
                       ) : (
                         <div className="mt-3">
@@ -322,7 +371,7 @@ export default function DocumentStorage() {
                 </div>
               </div>
 
-              {/* Documents table */}
+              {/* Documents */}
               <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
                 <div className="border-b border-gray-200 px-3 py-3 sm:px-7 sm:py-4">
                   <div className="flex items-center justify-between">
@@ -345,7 +394,7 @@ export default function DocumentStorage() {
                   </div>
                 </div>
 
-                {/* Desktop/tablet table */}
+                {/* Desktop/tablet */}
                 <div className="hidden md:block">
                   <div className="overflow-x-auto">
                     <table className="min-w-full">
@@ -414,10 +463,7 @@ export default function DocumentStorage() {
                         ) : showNotFound ? (
                           <tr>
                             <td colSpan={5}>
-                              <EmptyState
-                                title="No results found"
-                                description="Try a different keyword, or clear the search to see all documents."
-                              />
+                              <EmptyState title="No results found" description="Try a different keyword, or clear the search." />
                             </td>
                           </tr>
                         ) : (
@@ -447,7 +493,7 @@ export default function DocumentStorage() {
                                 </span>
                               </td>
 
-                              <td className="px-4 py-4 text-sm text-gray-700">{fmtDate(doc.updatedAt)}</td>
+                              <td className="px-4 py-4 text-sm text-gray-700">{fmtDateTime(doc.updatedAt)}</td>
 
                               <td className="px-4 py-4 text-right">
                                 {doc.downloadUrl ? (
@@ -472,10 +518,10 @@ export default function DocumentStorage() {
                   </div>
                 </div>
 
-                {/* Mobile cards */}
+                {/* Mobile */}
                 <div className="divide-y divide-gray-200 md:hidden">
                   {isFirstLoad || isLoading ? (
-                    <div className="p-3 sm:p-4 space-y-3">
+                    <div className="space-y-3 p-3 sm:p-4">
                       {Array.from({ length: 6 }).map((_, i) => (
                         <div key={i} className="rounded-lg border border-gray-200 p-3">
                           <div className="flex items-start gap-3">
@@ -516,7 +562,7 @@ export default function DocumentStorage() {
                                 {doc.status || "—"}
                               </span>
                             </div>
-                            <div className="mt-2 text-xs text-gray-600">Updated: {fmtDate(doc.updatedAt)}</div>
+                            <div className="mt-2 text-xs text-gray-600">Updated: {fmtDateTime(doc.updatedAt)}</div>
 
                             <div className="mt-3">
                               {doc.downloadUrl ? (
@@ -582,7 +628,6 @@ export default function DocumentStorage() {
                 </div>
               ) : null}
 
-              {/* Subtle loading text (optional) */}
               {isLoading && !isFirstLoad ? <div className="mt-3 text-xs text-gray-500">Loading…</div> : null}
             </div>
           </div>

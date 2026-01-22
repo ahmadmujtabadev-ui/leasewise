@@ -12,14 +12,13 @@ const setAuthToken = () => {
 
 export const fetchDocStorageAsync = createAsyncThunk<
   DocStorageData,
-  { page?: number; page_size?: number },
+  { page?: number; page_size?: number;date?: string },
   { rejectValue: string }
->("docStorage/fetch", async ({ page = 1, page_size = 10 }, { rejectWithValue }) => {
+>("docStorage/fetch", async ({ page = 1, page_size = 10,date }, { rejectWithValue }) => {
   try {
     setAuthToken();
 
-    const res = (await docStorageService.getStorage({ page, page_size })) as DocStorageResponse;
-
+    const res = (await docStorageService.getStorage({ page, page_size,date })) as DocStorageResponse;
     if (!res?.success || res?.status !== 200) {
       return rejectWithValue(res?.message || "Failed to fetch document storage");
     }
