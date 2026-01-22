@@ -488,7 +488,14 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
 
               <TextArea formik={formik as any} name="camPassThrough" label="CAM / operating pass-through *" />
               <TextArea formik={formik as any} name="utilitiesAllocation" label="Utilities allocation *" />
-              <TextArea formik={formik as any} name="profitShare" label="Profit share / overage (optional)" />
+              <TextInput
+                formik={formik as any}
+                name="profitShare"
+                label="Profit share / overage (optional)"
+                placeholder="e.g. 10 or 10.5"
+                type="number"
+              />
+
               <TextArea formik={formik as any} name="permittedUse" label="Permitted use *" />
 
               {/* Misc */}
