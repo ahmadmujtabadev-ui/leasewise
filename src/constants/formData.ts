@@ -246,9 +246,9 @@ export const VALIDATION_SCHEMAS = {
       .required("ZIP is required"),
 
     landlordName: Yup.string().trim().required("Landlord Name is required"),
-    landlordEmail: Yup.string().trim().email("Invalid email").required("Landlord Email is required"),
+    // landlordEmail: Yup.string().trim().email("Invalid email").required("Landlord Email is required"),
     tenantName: Yup.string().trim().required("Tenant Name is required"),
-    tenantEmail: Yup.string().trim().email("Invalid email").required("Tenant Email is required"),
+    // tenantEmail: Yup.string().trim().email("Invalid email").required("Tenant Email is required"),
 
     landlord_address_S1: Yup.string().trim().required("Landlord street is required"),
     landlord_address_S2: Yup.string().trim().nullable(),

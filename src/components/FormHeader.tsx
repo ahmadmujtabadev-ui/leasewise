@@ -3,6 +3,7 @@ import { Save, FileText, Edit3, Bot } from "lucide-react";
 import { LoadingOverlay } from "./loaders/overlayloader";
 
 interface FormHeaderProps {
+  currentmodule: string,
   mode?: "edit" | "create";
   onSaveDraft: () => void;
   isLoading?: boolean;
@@ -13,6 +14,7 @@ interface FormHeaderProps {
 }
 
 export function FormHeader({
+  currentmodule = "loi",
   mode = "create",
   onSaveDraft,
   isLoading = false,
@@ -21,8 +23,9 @@ export function FormHeader({
   onOpenAi,
   aiBusy = false,
 }: FormHeaderProps): JSX.Element {
+  const title = currentmodule === "loi" ? "LOI" : "Lease"
   const getTitle = (): string =>
-    mode === "edit" ? "Update Draft lease" : "Create New Lease";
+    mode === "edit" ? `Update Draft ${title}` : `Create New ${title}`;
 
   const getSubtitle = (): string =>
     mode === "edit"
@@ -80,15 +83,14 @@ export function FormHeader({
             type="button"
             onClick={onSaveDraft}
             disabled={isLoading}
-            className={`inline-flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-sm font-medium transition-colors w-full sm:w-auto ${
-              isLoading
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-            }`}
+            className={`inline-flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-sm font-medium transition-colors w-full sm:w-auto ${isLoading
+              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+              : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+              }`}
             aria-label="Save draft"
           >
             <Save className="h-4 w-4" />
-            <span>{isLoading ? <LoadingOverlay visible/> : "Save Draft"}</span>
+            <span>{isLoading ? <LoadingOverlay visible /> : "Save Draft"}</span>
           </button>
 
           {/* AI Assistant */}
@@ -96,11 +98,10 @@ export function FormHeader({
             type="button"
             onClick={aiDisabled ? undefined : onOpenAi}
             disabled={aiDisabled}
-            className={`inline-flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-sm font-medium transition-colors w-full sm:w-auto ${
-              aiDisabled
-                ? "bg-gray-100 text-gray-400 cursor-not-allowed"
-                : "bg-blue-600 text-white hover:bg-blue-700"
-            }`}
+            className={`inline-flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-2 rounded-lg text-sm font-medium transition-colors w-full sm:w-auto ${aiDisabled
+              ? "bg-gray-100 text-gray-400 cursor-not-allowed"
+              : "bg-blue-600 text-white hover:bg-blue-700"
+              }`}
             title={aiEnabled ? "Open AI Assistant" : "Available on Final Review step"}
             aria-label="Open AI Assistant"
           >

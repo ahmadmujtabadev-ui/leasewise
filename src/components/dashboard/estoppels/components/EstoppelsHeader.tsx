@@ -26,7 +26,7 @@ export default function EstoppelsHeader() {
         <button
           type="button"
           onClick={() => router.push("/dashboard/pages/estoppel/add/addestoppelform")}
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-[#2D8EEF] px-4 text-sm font-medium text-white hover:bg-blue-700"
         >
           <Plus size={18} />
           New Estoppel

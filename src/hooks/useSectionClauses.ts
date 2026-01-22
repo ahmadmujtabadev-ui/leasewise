@@ -5,7 +5,7 @@ import { NextRouter } from "next/router";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
 import { parseClausesData } from "@/components/dashboard/lease/utils/viewleaseSectionHelpers/clauseParser";
 
-export const ALL_CLAUSES_SECTION = "";
+export const ALL_CLAUSES_SECTION = "all";
 
 export const useSectionClauses = (
   router: NextRouter,

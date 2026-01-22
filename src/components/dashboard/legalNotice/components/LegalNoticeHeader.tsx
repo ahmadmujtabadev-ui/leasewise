@@ -23,7 +23,7 @@ export const LegalNoticeHeader: React.FC<LegalNoticeHeaderProps> = ({
         </div>
         <button
           onClick={onCreateClick}
-          className="px-4 sm:px-6 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center justify-center gap-2 whitespace-nowrap"
+          className="px-4 sm:px-6 py-2 bg-[#2D8EEF] text-white rounded-lg text-sm font-medium hover:bg-blue-700 flex items-center justify-center gap-2 whitespace-nowrap"
         >
           <Plus size={16} />
           <span className="hidden sm:inline">Generate New Notice</span>

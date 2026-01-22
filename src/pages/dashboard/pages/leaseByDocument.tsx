@@ -392,9 +392,8 @@ export default function UploadLeasePage() {
                                   {filteredTenants.map((tenant) => (
                                     <li
                                       key={tenant.id}
-                                      className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${
-                                        values.tenantId === tenant.id ? "bg-blue-50" : "bg-white hover:bg-gray-50"
-                                      }`}
+                                      className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${values.tenantId === tenant.id ? "bg-blue-50" : "bg-white hover:bg-gray-50"
+                                        }`}
                                       onClick={() => setFieldValue("tenantId", tenant.id)}
                                     >
                                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-xs font-medium text-gray-700">
@@ -468,9 +467,8 @@ export default function UploadLeasePage() {
                                   {filteredLandlords.map((landlord) => (
                                     <li
                                       key={landlord.id}
-                                      className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${
-                                        values.landlordId === landlord.id ? "bg-blue-50" : "bg-white hover:bg-gray-50"
-                                      }`}
+                                      className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${values.landlordId === landlord.id ? "bg-blue-50" : "bg-white hover:bg-gray-50"
+                                        }`}
                                       onClick={() => setFieldValue("landlordId", landlord.id)}
                                     >
                                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-xs font-medium text-gray-700">
@@ -518,9 +516,8 @@ export default function UploadLeasePage() {
 
                       <div className="px-6 pb-6 pt-4 space-y-4">
                         <div
-                          className={`rounded-xl border border-dashed px-6 py-8 text-center ${
-                            isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
-                          }`}
+                          className={`rounded-xl border border-dashed px-6 py-8 text-center ${isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
+                            }`}
                           onDrop={handleDrop}
                           onDragOver={handleDragOver}
                           onDragLeave={handleDragLeave}
@@ -532,7 +529,14 @@ export default function UploadLeasePage() {
                           <p className="mt-1 text-xs text-gray-500">or click to browse and select files</p>
 
                           <div className="mt-4">
-                            <label className="inline-flex cursor-pointer items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 shadow-sm hover:bg-gray-50">
+                            <label
+                              className={[
+                                "inline-flex cursor-pointer items-center rounded-lg px-4 py-2 text-xs font-medium",
+                                "bg-[#2D8EEF] text-white shadow-sm",
+                                "hover:bg-[#257FE0] transition-colors",
+                                "focus-within:ring-2 focus-within:ring-[#2D8EEF] focus-within:ring-offset-1",
+                              ].join(" ")}
+                            >
                               <span>Choose Files</span>
                               <input
                                 type="file"
@@ -574,14 +578,12 @@ export default function UploadLeasePage() {
                               <button
                                 type="button"
                                 onClick={() => setFieldValue("enableOcr", !values.enableOcr)}
-                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                                  values.enableOcr ? "bg-blue-600" : "bg-gray-300"
-                                }`}
+                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${values.enableOcr ? "bg-blue-600" : "bg-gray-300"
+                                  }`}
                               >
                                 <span
-                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                    values.enableOcr ? "translate-x-4" : "translate-x-1"
-                                  }`}
+                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${values.enableOcr ? "translate-x-4" : "translate-x-1"
+                                    }`}
                                 />
                               </button>
                             </div>
@@ -594,14 +596,12 @@ export default function UploadLeasePage() {
                               <button
                                 type="button"
                                 onClick={() => setFieldValue("runAiParsing", !values.runAiParsing)}
-                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
-                                  values.runAiParsing ? "bg-blue-600" : "bg-gray-300"
-                                }`}
+                                className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${values.runAiParsing ? "bg-blue-600" : "bg-gray-300"
+                                  }`}
                               >
                                 <span
-                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
-                                    values.runAiParsing ? "translate-x-4" : "translate-x-1"
-                                  }`}
+                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${values.runAiParsing ? "translate-x-4" : "translate-x-1"
+                                    }`}
                                 />
                               </button>
                             </div>
@@ -676,9 +676,8 @@ export default function UploadLeasePage() {
                       <button
                         type="submit"
                         disabled={isSubmitting}
-                        className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-sm transition ${
-                          isSubmitting ? "bg-blue-300 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
-                        }`}
+                        className={`flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-sm transition ${isSubmitting ? "bg-blue-300 cursor-not-allowed" : "bg-blue-600 hover:bg-blue-700"
+                          }`}
                       >
                         <span>{isSubmitting ? "Uploading..." : "Upload and Continue"}</span>
                       </button>

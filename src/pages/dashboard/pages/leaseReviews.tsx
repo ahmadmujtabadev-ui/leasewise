@@ -113,7 +113,7 @@ export default function LeasesPage() {
           <button
             type="button"
             onClick={() => router.push('/dashboard/pages/leaseByDocument')}
-            className="inline-flex items-center gap-2 px-4 h-10 rounded-lg bg-blue-600 text-white text-sm font-medium shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
+            className="inline-flex items-center gap-2 px-4 h-10 rounded-lg bg-[#2D8EEF] text-white text-sm font-medium shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1"
           >
             <Upload className="h-4 w-4" />
             <span>Upload Lease</span>

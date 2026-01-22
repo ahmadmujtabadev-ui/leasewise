@@ -24,7 +24,7 @@ export const QuickActions: React.FC<QuickActionsProps> = ({
       <div className="space-y-5">
         {/* Start New LOI */}
         <button
-          className="w-full flex items-center justify-start gap-2 bg-[#3B82F6] text-white py-2.5 px-4 rounded-lg hover:bg-blue-700 transition text-sm font-medium"
+          className="w-full flex items-center justify-start gap-2 bg-[#2D8EEF] text-white py-2.5 px-4 rounded-lg hover:bg-blue-700 transition text-sm font-medium"
           onClick={onStartNewLOI}
         >
           <DocImage

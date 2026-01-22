@@ -140,7 +140,7 @@ const AssignmentsIndexPage: React.FC = () => {
                 const mode = "new";
                 router.push(`/dashboard/pages/assignmentform?mode=${mode}`);
               }}
-              className="h-10 px-3 rounded-md bg-blue-600 text-white text-[14px] hover:bg-blue-700"
+              className="h-10 px-3 rounded-md bg-[#2D8EEF] text-white text-[14px] hover:bg-blue-700"
             >
               <span className="mr-1">+</span> New Assignment
             </button>

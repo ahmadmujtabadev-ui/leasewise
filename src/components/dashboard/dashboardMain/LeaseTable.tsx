@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useRef, useState } from "react";
 import { MoreVertical, ViewIcon, DownloadIcon, DeleteIcon } from "lucide-react";
 import { useRouter } from "next/router";
 import axios from "axios";
@@ -23,15 +24,21 @@ type Lease = {
   _id?: string;
   lease_title?: string;
   title?: string;
+
+  // ✅ original status from API
+  submit_status?: string;
+
   property_address?: string;
   propertyAddress?: string;
-  relatedUser?:string;
-    status?: string;
+  relatedUser?: string;
+  status?: string;
+
   clauses?: Record<string, ClauseBlock>;
   updatedAt?: string;
   lastUpdate?: string;
   startDate?: string;
   endDate?: string;
+
   BASIC_INFORMATION?: { title?: string };
   PREMISES_PROPERTY_DETAILS?: { property_address_line2?: string };
 };
@@ -45,7 +52,6 @@ interface LeaseTableProps {
   onClearError?: () => void;
   onDelete?: (id: string) => void;
   onSendForSign?: (id: string) => void;
-
 }
 
 const getRowId = (row: Lease) => row._id || row.id;
@@ -53,53 +59,29 @@ const getRowId = (row: Lease) => row._id || row.id;
 /* ---------- utils ---------- */
 const norm = (s?: string) => (s || "").trim().toLowerCase();
 
-const getStatusPill = (status?: string) => {
-  const s = norm(status);
-  const base = "inline-flex px-3 py-1 text-xs font-medium rounded-full";
-  if (s === "signed") return `${base} bg-green-100 text-green-800`;
-  if (s === "expiring") return `${base} bg-orange-100 text-orange-800`;
-  if (s === "in review") return `${base} bg-yellow-100 text-yellow-800`;
-  if (s === "terminated") return `${base} bg-red-100 text-red-800`;
-  return `${base} bg-gray-100 text-gray-800`;
+const formatOriginalStatus = (raw?: string) => {
+  const s = (raw ?? "").trim();
+  if (!s) return "—";
+  return s
+    .split(/\s+/)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(" ");
 };
 
-const statusLabel = (s?: string) => {
-  const key = norm(s);
-  const map: Record<string, string> = {
-    signed: "Signed",
-    expiring: "Expiring",
-    "in review": "In Review",
-    terminated: "Terminated",
-  };
-  return map[key] ?? (key ? key.charAt(0).toUpperCase() + key.slice(1) : "—");
-};
+const getOriginalStatusPill = (raw?: string) => {
+  const s = norm(raw);
+  const base = "inline-flex px-3 py-1 text-xs font-medium rounded-full border";
 
-const willExpireWithin = (end?: string, days = 30) => {
-  if (!end) return false;
-  const endMs = new Date(end).getTime();
-  if (Number.isNaN(endMs)) return false;
-  const now = Date.now();
-  const diffDays = (endMs - now) / (1000 * 60 * 60 * 24);
-  return diffDays >= 0 && diffDays <= days;
-};
+  // ✅ tweak these to exactly match backend values if needed
+  if (s === "submitted") return `${base} bg-blue-50 text-blue-700 border-blue-200`;
+  if (s.includes("signature") || s.includes("sign"))
+    return `${base} bg-purple-50 text-purple-700 border-purple-200`;
+  if (s.includes("draft")) return `${base} bg-gray-50 text-gray-700 border-gray-200`;
+  if (s.includes("review")) return `${base} bg-amber-50 text-amber-800 border-amber-200`;
+  if (s.includes("terminated") || s.includes("rejected"))
+    return `${base} bg-red-50 text-red-700 border-red-200`;
 
-const deriveLeaseStatus = (row: Lease): string => {
-  const top = norm(row.status);
-  const allowed = new Set(["signed", "expiring", "in review", "terminated"]);
-  if (top === "terminated") return "terminated";
-  if (willExpireWithin(row.endDate)) return "expiring";
-  if (allowed.has(top)) return top;
-
-  const blocks = row?.clauses ? Object.values(row.clauses) : [];
-  if (blocks.length) {
-    const statuses = blocks.map((b) => norm(b.status)).filter(Boolean);
-    if (statuses.length) {
-      if (statuses.some((s) => ["terminated", "rejected", "declined"].includes(s))) return "terminated";
-      if (statuses.every((s) => s === "approved")) return "signed";
-      if (statuses.some((s) => ["in review", "in progress", "pending", "draft"].includes(s))) return "in review";
-    }
-  }
-  return "in review";
+  return `${base} bg-slate-50 text-slate-700 border-slate-200`;
 };
 
 const truncateWords = (text: string | undefined, limit: number) => {
@@ -122,14 +104,17 @@ const RowActionMenu: React.FC<{
 
   React.useEffect(() => {
     if (!open) return;
+
     const onDocClick = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) onClose();
     };
     const onEsc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+
     window.addEventListener("mousedown", onDocClick);
     window.addEventListener("keydown", onEsc);
     window.addEventListener("scroll", onClose, { passive: true });
     window.addEventListener("resize", onClose);
+
     return () => {
       window.removeEventListener("mousedown", onDocClick);
       window.removeEventListener("keydown", onEsc);
@@ -148,14 +133,15 @@ const RowActionMenu: React.FC<{
       role="menu"
       aria-label="Actions"
     >
-      <div className="px-[10px] py-[6px] text-[11px] font-semibold text-slate-500">
-        Actions
-      </div>
+      <div className="px-[10px] py-[6px] text-[11px] font-semibold text-slate-500">Actions</div>
 
       <button
         role="menuitem"
         className="flex w-full items-center gap-[10px] px-[10px] py-[6px] text-[13px] leading-[18px] text-slate-800 hover:bg-slate-50"
-        onClick={() => { onView(); onClose(); }}
+        onClick={() => {
+          onView();
+          onClose();
+        }}
       >
         <ViewIcon className="w-[14px] h-[14px]" />
         View
@@ -166,7 +152,10 @@ const RowActionMenu: React.FC<{
       <button
         role="menuitem"
         className="flex w-full items-center gap-[10px] px-[10px] py-[6px] text-[13px] leading-[18px] text-slate-800 hover:bg-slate-50"
-        onClick={() => { onDownload(); onClose(); }}
+        onClick={() => {
+          onDownload();
+          onClose();
+        }}
       >
         <DownloadIcon className="w-[14px] h-[14px]" />
         Download
@@ -174,21 +163,15 @@ const RowActionMenu: React.FC<{
 
       <div className="mx-[6px] h-px bg-slate-100" />
 
-      {/* <button
-        role="menuitem"
-        className="flex w-full items-center gap-[10px] px-[10px] py-[6px] text-[13px] leading-[18px] text-slate-800 hover:bg-slate-50"
-        onClick={() => { onSendForSign(); onClose(); }}
-      >
-        <SignalIcon className="w-[14px] h-[14px]" />
-        Send for Sign
-      </button> */}
-
       <div className="mx-[6px] h-px bg-slate-100" />
 
       <button
         role="menuitem"
         className="flex w-full items-center gap-[10px] px-[10px] py-[6px] text-[13px] leading-[18px] text-rose-600 hover:bg-rose-50"
-        onClick={() => { onDelete(); onClose(); }}
+        onClick={() => {
+          onDelete();
+          onClose();
+        }}
       >
         <DeleteIcon className="w-[14px] h-[14px]" />
         Delete
@@ -198,34 +181,46 @@ const RowActionMenu: React.FC<{
 };
 
 /* ---------- main ---------- */
-export const LeaseTable: React.FC<LeaseTableProps> = ({
-  leases,
-  isLoading,
-  onViewAll,
-  // onAddNew,
-}) => {
-  const dispatch = useAppDispatch()
+export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onViewAll }) => {
+  const dispatch = useAppDispatch();
   const router = useRouter();
-  // const [openId, setOpenId] = React.useState<string | null>(null);
-  // console.log(setOpenId)
+
   const [menuState, setMenuState] = useState<{ id: string | null; x: number; y: number }>({
-    id: null, x: 0, y: 0
+    id: null,
+    x: 0,
+    y: 0,
   });
+
   const [deleteModal, setDeleteModal] = React.useState<{ open: boolean; id: string | null }>({
     open: false,
     id: null,
   });
+
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const downloadingRef = useRef(false);
 
-  const view = React.useCallback((row: Lease) => {
-    const id = getRowId(row);
-    if (!id) {
-      console.warn("Lease id missing for row:", row);
-      return;
-    }
-    router.push(`/dashboard/pages/lease/view/${encodeURIComponent(id)}`);
-  }, [router]);
+  const view = React.useCallback(
+    (row: Lease) => {
+      const id = getRowId(row);
+      if (!id) {
+        console.warn("Lease id missing for row:", row);
+        return;
+      }
+
+      // ✅ redirect based on original submit_status
+      const st = norm(row.submit_status);
+
+      // If "signature" -> signature page
+      if (st.includes("signature") || st.includes("sign")) {
+        router.push(`/dashboard/pages/lease/signature/${encodeURIComponent(id)}`);
+        return;
+      }
+
+      // default: view page (Submitted, Draft etc)
+      router.push(`/dashboard/pages/lease/view/${encodeURIComponent(id)}`);
+    },
+    [router]
+  );
 
   const handleDownload = async (row: Lease) => {
     const id = getRowId(row);
@@ -244,8 +239,8 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
         {
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`
-          }
+            Authorization: `Bearer ${token}`,
+          },
         }
       );
 
@@ -253,12 +248,8 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
         data?: {
           success?: boolean;
           message?: string;
-          data?: {
-            link?: {
-              pdf_url?: string
-            }
-          }
-        }
+          data?: { link?: { pdf_url?: string } };
+        };
       };
 
       if (maybe?.data?.success === false) {
@@ -266,23 +257,17 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
       }
 
       const pdfUrl = maybe?.data?.data?.link?.pdf_url;
+      if (!pdfUrl) throw new Error("PDF URL not found in response");
 
-      if (!pdfUrl) {
-        throw new Error("PDF URL not found in response");
-      }
-
-      // Auto-download the PDF
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = pdfUrl;
-      link.target = '_blank';
+      link.target = "_blank";
       link.download = `Lease_${id}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
 
-      const msg = maybe?.data?.message || "Lease downloaded successfully";
-      Toast.fire({ icon: "success", title: msg });
-
+      Toast.fire({ icon: "success", title: maybe?.data?.message || "Lease downloaded successfully" });
     } catch (err: unknown) {
       console.error("Download lease error:", err);
       const errorMsg = err instanceof Error ? err.message : "Failed to download lease";
@@ -295,16 +280,12 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
 
   const showLoading = isLoading || leases == null;
 
-  const getTitle = (row: Lease) =>
-    row.BASIC_INFORMATION?.title || row.lease_title || row.title;
+  const getTitle = (row: Lease) => row.BASIC_INFORMATION?.title || row.lease_title || row.title;
 
   const getAddress = (row: Lease) =>
-    row.PREMISES_PROPERTY_DETAILS?.property_address_line2 ||
-    row.property_address ||
-    row.propertyAddress;
+    row.PREMISES_PROPERTY_DETAILS?.property_address_line2 || row.property_address || row.propertyAddress;
 
-  const getUpdated = (row: Lease) =>
-    row.updated_at || row.updatedAt || row.lastUpdate;
+  const getUpdated = (row: Lease) => row.updated_at || row.updatedAt || row.lastUpdate;
 
   return (
     <div className="bg-white rounded-xl border border-[#E5E7EB]">
@@ -312,14 +293,6 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
       <div className="px-6 py-5 border-gray-100 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-gray-900">My Leases</h2>
         <div className="flex items-center gap-2">
-          {/* {onAddNew && (
-            <button
-              onClick={onAddNew}
-              className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md border border-gray-300 shadow-sm bg-white hover:bg-gray-50 transition"
-            >
-              + Upload Lease
-            </button>
-          )} */}
           {onViewAll && (
             <button
               onClick={onViewAll}
@@ -365,11 +338,24 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
               {showLoading &&
                 Array.from({ length: 3 }).map((_, i) => (
                   <tr key={`sk-${i}`}>
-                    <td className="px-5 py-4"><div className="h-4 bg-gray-100 rounded animate-pulse" /></td>
-                    <td className="px-2 py-4"><div className="h-4 bg-gray-100 rounded animate-pulse" /></td>
-                    <td className="px-2 py-4"><div className="h-4 bg-gray-100 rounded animate-pulse" /></td>
-                    <td className="px-4 py-4"><div className="h-4 w-24 bg-gray-100 rounded animate-pulse" /></td>
-                    <td className="px-4 py-4"><div className="h-8 w-20 bg-gray-100 rounded animate-pulse" /></td>
+                    <td className="px-5 py-4">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
+                    </td>
+                    <td className="px-2 py-4">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
+                    </td>
+                    <td className="px-2 py-4">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="h-4 w-24 bg-gray-100 rounded animate-pulse" />
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="h-8 w-20 bg-gray-100 rounded animate-pulse" />
+                    </td>
+                    <td className="px-4 py-4">
+                      <div className="h-8 w-20 bg-gray-100 rounded animate-pulse" />
+                    </td>
                   </tr>
                 ))}
 
@@ -386,29 +372,32 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
                   const id = row._id || row.id || `${getTitle(row)}-${getAddress(row)}`;
                   const title = getTitle(row);
                   const addr = getAddress(row);
-                  const derived = deriveLeaseStatus(row);
                   const updated = getUpdated(row);
-                  // const isOpen = openId === id;
                   const rowId = row._id || row.id;
+
+                  const originalStatus = row.submit_status;
 
                   return (
                     <tr key={id} className="hover:bg-gray-50 transition-colors">
                       <td className="px-5 py-4 text-sm font-medium text-gray-900" title={title || "N/A"}>
                         {truncateWords(title, 3)}
                       </td>
+
                       <td className="px-2 py-4 text-sm text-gray-500" title={addr}>
                         {truncateWords(addr, 3)}
                       </td>
+
+                      {/* ✅ ORIGINAL STATUS */}
                       <td className="px-2 py-4">
-                        <span className={getStatusPill(derived)}>{statusLabel(derived)}</span>
+                        <span className={getOriginalStatusPill(originalStatus)}>
+                          {formatOriginalStatus(originalStatus)}
+                        </span>
                       </td>
-                        <td className="px-2 py-4 text-sm text-gray-700">
-                        {truncateWords(row?.relatedUser, 3)}
-                      </td>
-              
-                      <td className="py-4 text-sm text-gray-700 w-1/2">
-                        {updated ? formatDate(updated) : "—"}
-                      </td>
+
+                      <td className="px-2 py-4 text-sm text-gray-700">{truncateWords(row?.relatedUser, 3)}</td>
+
+                      <td className="py-4 text-sm text-gray-700 w-1/2">{updated ? formatDate(updated) : "—"}</td>
+
                       <td className="px-4 py-4">
                         <div className="flex items-center gap-2">
                           <button
@@ -418,7 +407,9 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
                             onClick={(e) => {
                               const r = (e.currentTarget as HTMLButtonElement).getBoundingClientRect();
                               setMenuState((cur) =>
-                                cur.id === rowId ? { id: null, x: 0, y: 0 } : { id: rowId!, x: r.left, y: r.bottom }
+                                cur.id === rowId
+                                  ? { id: null, x: 0, y: 0 }
+                                  : { id: rowId!, x: r.left, y: r.bottom }
                               );
                             }}
                           >
@@ -435,7 +426,6 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({
                             onSendForSign={() => {
                               Toast.fire({ icon: "success", title: "Sent for signature (demo)" });
                             }}
-
                             onDelete={() => {
                               if (!rowId) return;
                               setDeleteModal({ open: true, id: rowId });

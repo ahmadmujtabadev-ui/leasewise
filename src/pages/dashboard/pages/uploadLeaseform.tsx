@@ -279,12 +279,18 @@ const UploadLeaseForm: React.FC = () => {
                               type="button"
                               onClick={!disableDraft ? goCreate : undefined}
                               disabled={disableDraft}
-                              className={`flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg transition-all duration-200 shadow-md hover:shadow-lg
-                        ${disableDraft ? 'opacity-50 cursor-not-allowed hover:from-blue-600 hover:to-blue-700' : ''}`}
+                              className={[
+                                "flex items-center gap-2 px-4 py-2",
+                                "bg-[#2D8EEF] hover:bg-[#257FE0]",
+                                "text-white font-medium rounded-lg",
+                                "transition-all duration-200 shadow-md hover:shadow-lg",
+                                disableDraft ? "opacity-50 cursor-not-allowed hover:bg-[#2D8EEF]" : "",
+                              ].join(" ")}
                             >
                               <Plus className="w-4 h-4" />
                               Draft Lease
                             </button>
+
 
                             <p className="text-xs text-gray-500 mt-3 max-w-xs">
                               Use the guided form to create a new lease without uploading any documents.

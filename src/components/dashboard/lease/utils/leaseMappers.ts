@@ -42,6 +42,12 @@ export function mapLeaseApiToForm(api: any): any {
     .map((g: any) => ({
       name: String(g?.name ?? ""),
       address: String(g?.address ?? ""),
+      ssn: String(g?.SSN),
+      email: String(g?.Email),
+      phone: String(g?.Phone),
+      driver_license_number: String(g?.Driver_license_number),
+      indiviual_name: String(g?.Individual_Name),
+      continuing_Guaranty:String(g?.Continuing_Guaranty)
     }))
     .filter((g: any) => g.name.trim() || g.address.trim());
 
@@ -114,8 +120,8 @@ export function mapLeaseApiToForm(api: any): any {
       om.cam_covers_taxes_insurance === true
         ? "Yes"
         : om.cam_covers_taxes_insurance === false
-        ? "No"
-        : "",
+          ? "No"
+          : "",
 
     est_cam_per_sf: String(om.est_cam_per_sf ?? ""),
     est_taxes_per_sf: String(om.est_taxes_per_sf ?? ""),

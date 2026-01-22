@@ -7,7 +7,7 @@ import { ArrowLeft, Edit3, Download } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
 
-import { getLOIDetailsById } from "@/services/loi/asyncThunk";
+import { getLOIDetailsById, llCommentClauseAsync } from "@/services/loi/asyncThunk";
 import {
   approveLoiClauseApi,
   rejectLoiClauseApi,
@@ -22,6 +22,7 @@ import Config from "@/config/index";
 import ClauseDetailsModel from "@/components/modals/clausesModal.tsx/clauseDetailsModel";
 
 
+// ---------- local types ----------
 type ClauseHistoryComment = { text: string; author?: string; created_at?: string };
 type ClauseHistoryEntry = {
   status?: string;
@@ -49,6 +50,7 @@ type ClausesBlock = {
   updated_at?: string;
 };
 
+// Overview types from your payload sample
 type PartyInfo = {
   landlord_name?: string;
   landlord_email?: string;
@@ -133,6 +135,7 @@ type ShapedLoi = {
   rawClausesMap?: Record<string, ClauseHistoryEntry>;
   clauseDocId?: string;
 
+  // overview extras
   property_address_S1?: string;
   property_address_S2?: string;
   property_city?: string;
@@ -145,6 +148,7 @@ type ShapedLoi = {
   additionalDetails?: AdditionalDetails;
 };
 
+// server DTO
 type LoiDTO = {
   id?: string | number;
   _id?: string;
@@ -172,7 +176,6 @@ type LoiDTO = {
 export type LoiServerData = Record<string, unknown>;
 
 type RiskLevel = "Low" | "Medium" | "High";
-
 const toRisk = (raw?: string): RiskLevel => {
   const s = (raw || "").trim().toLowerCase();
   if (s === "low") return "Low";
@@ -180,7 +183,6 @@ const toRisk = (raw?: string): RiskLevel => {
   if (s === "high") return "High";
   return "Medium";
 };
-
 type ExtendedClause = {
   // ...
   status:
@@ -194,6 +196,7 @@ type ExtendedClause = {
 };
 
 type UiStatus = Exclude<ExtendedClause["status"], "Rejected">;
+// type UiStatus = "AI Suggested" | "Edited" | "Approved" | "Needs Review" | "Pending" | "Suggested";
 
 export const toUiStatus = (raw?: string): UiStatus => {
   const s = (raw ?? "")
@@ -223,6 +226,7 @@ export const toUiStatus = (raw?: string): UiStatus => {
       return "Pending";
   }
 };
+// ---------- helpers ----------
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 
@@ -341,6 +345,7 @@ export default function SingleLoiPage() {
   const [docid, setdocid] = useState<string | undefined>(undefined);
 
   const clauseDocId = loi?.clauseDocId;
+  console.log("clauseDocID",clauseDocId)
 
   useEffect(() => {
     const id = Array.isArray(queryId) ? queryId[0] : queryId;
@@ -381,6 +386,10 @@ const downloadingRef = useRef(false);
       const msg = maybe?.data?.message;
       if (msg) Toast.fire({ icon: "success", title: msg });
 
+      // const data = normalizeLoiResponse(resp);
+      // const isTemp = resp.data?.data?.temp === true;
+      // console.log("isTem", isTemp)
+      // await exportLoiToDocx(data, undefined, isTemp);
       if (isMountedRef.current) Toast.fire({ icon: "success", title: "LOI exported successfully" });
     } catch (err: unknown) {
       Toast.fire({ icon: "warning", title: errorMessage(err) });
@@ -482,11 +491,11 @@ const downloadingRef = useRef(false);
   };
 
   const addComment = async (clauseName: string, text: string) => {
-    console.log(clauseName, text)
-    if (!clauseDocId) {
+    if (!docid) {
       Toast.fire({ icon: "warning", title: "Missing clauseDocId" });
       return;
     }
+    await dispatch(llCommentClauseAsync({ loiId: docid, clause_key: clauseName,  text })).unwrap();
     await refreshLoi();
     Toast.fire({ icon: "success", title: "Comment added" });
   };
@@ -983,6 +992,7 @@ const downloadingRef = useRef(false);
         )}
       </div>
 
+      {/* Details modal */}
       {detailsOpen && detailsClause && (
         <ClauseDetailsModel
           onClose={() => setDetailsOpen(false)}
@@ -990,13 +1000,14 @@ const downloadingRef = useRef(false);
             id: detailsClause.id,
             name: detailsClause.name,
             title: detailsClause.title,
-            status: toUiStatus(detailsClause.status),
+            status: toUiStatus(detailsClause.status),  // <- returns UiStatus (no "Rejected")
             risk: toRisk(detailsClause.risk),
             originalText: detailsClause.originalText,
             aiSuggestion: detailsClause.aiSuggestion,
             currentVersion: detailsClause.currentVersion,
             lastEdited: undefined,
             editor: undefined,
+            
           }}
           history={detailsHistory}
           onApprove={async () => {

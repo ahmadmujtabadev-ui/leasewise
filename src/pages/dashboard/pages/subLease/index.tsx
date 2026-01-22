@@ -81,7 +81,7 @@ export default function SubLeaseListPage() {
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <button
                 onClick={() => router.push(subLeaseRoutes.new())}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2D8EEF] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
               >
                 <Plus size={16} />
                 New Sub-Lease

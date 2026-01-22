@@ -31,8 +31,6 @@ import { API_ENDPOINT } from "@/config";
 import { FormHeader } from "@/components/FormHeader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 
-// ✅ NEW: Overlay loader
-
 interface Props {
   mode?: "edit" | "create";
   leaseId?: string;
@@ -321,6 +319,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
             return (
               <Form>
                 <FormHeader
+                  currentmodule="lease"
                   mode={mode}
                   onSaveDraft={() => saveAsDraft(values)}
                   isLoading={saving}
@@ -342,6 +341,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                 </div>
 
                 <FormNavigation
+                  currentmodule= "lease"
                   lastNavigation={true}
                   currentStep={currentStep}
                   totalSteps={steps.length}

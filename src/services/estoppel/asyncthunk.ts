@@ -96,8 +96,7 @@ export const getEstoppelsAsync = createAsyncThunk<
 
 
     if (response?.status === 400) {
-      Toast.fire({ icon: "error", title: response.message });
-
+     Toast.fire({ icon: "error", title: response.message });
     }
 
     const payload: any = response.data;

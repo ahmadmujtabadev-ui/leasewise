@@ -146,14 +146,15 @@ export const Dropzone: React.FC<DropzoneProps> = ({
             }}
             disabled={disabled}
             className={[
-              "mt-4 inline-flex h-9 items-center justify-center rounded-md border px-4 text-[13px] font-medium",
+              "mt-4 inline-flex h-9 items-center justify-center rounded-md px-4 text-[13px] font-medium",
               disabled
-                ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400"
-                : "border-gray-200 bg-white text-gray-800 hover:bg-gray-50",
+                ? "cursor-not-allowed border border-gray-200 bg-gray-100 text-gray-400"
+                : "border border-[#2D8EEF] bg-[#2D8EEF] text-white hover:bg-[#257FE0] hover:border-[#257FE0] shadow-sm hover:shadow-md transition-all duration-200",
             ].join(" ")}
           >
             Choose Files
           </button>
+
 
           {!!fileName && (
             <div className="mt-3 text-[12px] text-gray-600">

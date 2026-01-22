@@ -40,8 +40,8 @@ type Props = {
 
   onSaveCurrentVersion?: (text: string) => Promise<boolean | void>;
   onAddComment?:
-    | ((text: string) => Promise<ClauseHistoryComment | undefined>)
-    | ((text: string) => ClauseHistoryComment | undefined);
+  | ((text: string) => Promise<ClauseHistoryComment | undefined>)
+  | ((text: string) => ClauseHistoryComment | undefined);
 };
 
 function normalizeStatus(s?: string) {
@@ -69,8 +69,8 @@ function StatusBadge({ value }: { value: string }) {
     v === "approved"
       ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
       : v === "rejected"
-      ? "bg-rose-50 text-rose-700 ring-rose-200"
-      : "bg-slate-50 text-slate-700 ring-slate-200";
+        ? "bg-rose-50 text-rose-700 ring-rose-200"
+        : "bg-slate-50 text-slate-700 ring-slate-200";
 
   const label = v === "approved" ? "Approved" : v === "rejected" ? "Rejected" : "Pending";
 
@@ -79,9 +79,8 @@ function StatusBadge({ value }: { value: string }) {
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          v === "approved" ? "bg-emerald-500" : v === "rejected" ? "bg-rose-500" : "bg-slate-400"
-        }`}
+        className={`h-1.5 w-1.5 rounded-full ${v === "approved" ? "bg-emerald-500" : v === "rejected" ? "bg-rose-500" : "bg-slate-400"
+          }`}
       />
       {label}
     </span>
@@ -95,8 +94,8 @@ function RiskBadge({ value }: { value: string }) {
     v === "high"
       ? "bg-rose-50 text-rose-700 ring-rose-200"
       : v === "medium"
-      ? "bg-amber-50 text-amber-800 ring-amber-200"
-      : "bg-emerald-50 text-emerald-700 ring-emerald-200";
+        ? "bg-amber-50 text-amber-800 ring-amber-200"
+        : "bg-emerald-50 text-emerald-700 ring-emerald-200";
 
   const label = v === "high" ? "High risk" : v === "medium" ? "Medium risk" : "Low risk";
 
@@ -131,7 +130,7 @@ export default function ClauseDetailsModel({
       document.body.style.overflow = "auto";
     };
   }, []);
-
+  console.log("history", history)
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
@@ -170,11 +169,16 @@ export default function ClauseDetailsModel({
       ? `${Math.round(history.ai_confidence_score * 100)}%`
       : undefined;
 
-  // ✅ FIX: dependency should include clause/comments, not history only
-  const allcomments = useMemo<ClauseHistoryComment[]>(
-    () => (Array.isArray(clause?.comments) ? clause.comments : []),
-    [clause?.comments]
-  );
+  const allcomments = useMemo<ClauseHistoryComment[]>(() => {
+    const fromClause = clause?.comments;
+    const fromHistory = history?.comment;
+
+    if (Array.isArray(fromClause) && fromClause.length) return fromClause;
+    if (Array.isArray(fromHistory)) return fromHistory;
+
+    return [];
+  }, [clause?.comments, history?.comment]);
+
 
   const [currentText, setCurrentText] = useState<string>(initialCurrent);
 
@@ -355,14 +359,14 @@ export default function ClauseDetailsModel({
             {/* Comments */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium text-gray-900">Comments ({allcomments.length})</h3>
+                <h3 className="font-medium text-gray-900">Comments ({allcomments?.length})</h3>
               </div>
 
               <div className="space-y-3">
-                {allcomments.length === 0 ? (
+                {allcomments?.length === 0 ? (
                   <div className="text-sm text-gray-500">No comments yet.</div>
                 ) : (
-                  allcomments.map((cm, i) => (
+                  allcomments?.map((cm, i) => (
                     <div key={`${cm?.created_at ?? i}-${i}`} className="border border-gray-200 rounded-xl p-3">
                       <div className="text-sm text-gray-800 whitespace-pre-wrap">{cm?.text}</div>
                       <div className="mt-1 text-xs text-gray-500">

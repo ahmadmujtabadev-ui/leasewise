@@ -267,7 +267,7 @@ export const llRejectAllAsync = createAsyncThunk(
 
 export const llCommentClauseAsync = createAsyncThunk(
   "landlord/commentClause",
-  async (data: { loiId: string; clause_key: string; text: string }, { rejectWithValue }) => {
+  async (data: { loiId: string; clause_key: string; text: string  }, { rejectWithValue }) => {
     try {
       setBearer();
       const res = await loiBaseService.commentOnClause(data.loiId, {

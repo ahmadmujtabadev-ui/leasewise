@@ -109,13 +109,7 @@ export default function AddNewClauseModal({
                   ))}
                 </select>
 
-                <input
-                  className="h-11 w-full rounded-xl border border-gray-300 px-3 text-[14px] outline-none focus:ring-2 focus:ring-blue-200"
-                  placeholder="Or type a new section..."
-                  value={section}
-                  onChange={(e) => setSection(e.target.value)}
-                  disabled={loading}
-                />
+         
               </div>
             ) : (
               <input

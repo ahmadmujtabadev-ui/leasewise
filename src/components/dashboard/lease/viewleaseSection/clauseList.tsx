@@ -57,12 +57,11 @@ export const ClausesList: React.FC<ClausesListProps> = ({
   onApproveClause,
   onEditClause,
   onCommentClause,
-  onsubmit,
   onSendClick,
   isLoading = false,
 }) => {
   const dispatch = useAppDispatch();
-  const loggedInUser = useAppSelector(
+   const loggedInUser = useAppSelector(
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
 
@@ -104,9 +103,6 @@ export const ClausesList: React.FC<ClausesListProps> = ({
     dispatch(getLoggedInUserAsync());
   }, [dispatch]);
 
-  const sendBtnLabel =
-    loggedInUser?.role === "landlord" ? "Send To Tenant" : "Send To Landlord";
-
   const sendTarget: SendTarget =
     loggedInUser?.role === "landlord" ? "tenant" : "landlord";
 
@@ -115,7 +111,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
       onSendClick({ target: sendTarget, role: loggedInUser?.role });
       return;
     }
-    onsubmit?.();
+    // onsubmit?.();
   };
 
   return (
@@ -284,7 +280,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium
                bg-[#2D8EEF] text-white disabled:opacity-60 shadow-sm"
         >
-          {sendBtnLabel}
+          Add Email 
         </button>
       </div>
     </>

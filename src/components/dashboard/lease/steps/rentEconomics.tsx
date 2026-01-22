@@ -186,78 +186,181 @@ export const LeaseRentEconomicsStep: React.FC = () => {
         </div>
 
         {/* Base Rent Schedule */}
-        <div className="space-y-3">
-          <label className="block text-sm font-medium">Base Rent Schedule</label>
-          <p className="text-xs text-gray-500">
-            Add periods like <em>Years 1–5</em>, <em>Years 6–10</em>. Enter
-            either a monthly $ or a $/SF/yr based on the selected basis.
-          </p>
+      {/* Base Rent Schedule */}
+<div className="space-y-3">
+  <label className="block text-sm font-medium">Base Rent Schedule</label>
+  <p className="text-xs text-gray-500">
+    Add periods like <em>Years 1–5</em> or <em>Months 1–12</em>. Enter either a monthly $
+    or a $/SF/yr based on the selected basis.
+  </p>
 
-          <FieldArray name="base_rent_schedule_rows">
-            {({ push, remove }) => (
-              <div className="space-y-3">
-                {(values.base_rent_schedule_rows || []).map((row, idx) => (
-                  <div key={idx} className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-                    <div className="lg:col-span-5">
-                      <Field
-                        name={`base_rent_schedule_rows.${idx}.period`}
-                        placeholder="Period (e.g., Years 1–5)"
-                        className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      />
-                    </div>
+  <FieldArray name="base_rent_schedule_rows">
+    {({ push, remove, form }) => (
+      <div className="space-y-3">
+        {(values.base_rent_schedule_rows || []).map((row: any, idx: number) => {
+          const unitKey = `base_rent_schedule_rows.${idx}.period_unit`;
+          const fromKey = `base_rent_schedule_rows.${idx}.period_from`;
+          const toKey = `base_rent_schedule_rows.${idx}.period_to`;
+          const periodKey = `base_rent_schedule_rows.${idx}.period`;
 
-                    {values.schedule_basis === "$/SF/month" ? (
-                      <div className="lg:col-span-6">
-                        <Field
-                          name={`base_rent_schedule_rows.${idx}.rate_per_sf_month`}
-                          type="number"
-                          step="0.01"
-                          placeholder="$ / SF / Month"
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                    ) : (
-                      <div className="lg:col-span-6">
-                        <Field
-                          name={`base_rent_schedule_rows.${idx}.rate_per_sf_year`}
-                          type="number"
-                          step="0.01"
-                          placeholder="$ / SF / Yr"
-                          className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                        />
-                      </div>
-                    )}
+          const syncPeriod = (nextUnit: string, nextFrom: any, nextTo: any) => {
+            const f = String(nextFrom ?? "").trim();
+            const t = String(nextTo ?? "").trim();
 
-                    <div className="lg:col-span-1">
-                      <button
-                        type="button"
-                        onClick={() => remove(idx)}
-                        className="w-full h-[44px] rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
-                      >
-                        Remove
-                      </button>
-                    </div>
+            if (f && t) form.setFieldValue(periodKey, `${nextUnit} ${f}–${t}`);
+            else if (f) form.setFieldValue(periodKey, `${nextUnit} ${f}`);
+            else form.setFieldValue(periodKey, "");
+          };
+
+          return (
+            <div
+              key={idx}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start"
+            >
+              {/* Period builder */}
+              <div className="lg:col-span-5">
+                <label className="block text-xs font-medium text-gray-600 mb-1">
+                  Period
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  {/* Unit */}
+                  <div className="sm:col-span-4">
+                    <Field
+                      as="select"
+                      name={unitKey}
+                      className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
+                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                        const nextUnit = e.target.value;
+                        form.setFieldValue(unitKey, nextUnit);
+                        syncPeriod(nextUnit, form.values.base_rent_schedule_rows[idx]?.period_from, form.values.base_rent_schedule_rows[idx]?.period_to);
+                      }}
+                    >
+                      <option value="Years">Years</option>
+                      <option value="Months">Months</option>
+                    </Field>
                   </div>
-                ))}
 
+                  {/* From */}
+                  <div className="sm:col-span-4">
+                    <Field
+                      name={fromKey}
+                      type="number"
+                      min={1}
+                      placeholder="From"
+                      className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        const nextFrom = e.target.value;
+                        form.setFieldValue(fromKey, nextFrom);
+                        syncPeriod(
+                          form.values.base_rent_schedule_rows[idx]?.period_unit ?? "Years",
+                          nextFrom,
+                          form.values.base_rent_schedule_rows[idx]?.period_to
+                        );
+                      }}
+                    />
+                  </div>
+
+                  {/* To */}
+                  <div className="sm:col-span-4">
+                    <Field
+                      name={toKey}
+                      type="number"
+                      min={1}
+                      placeholder="To"
+                      className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        const nextTo = e.target.value;
+                        form.setFieldValue(toKey, nextTo);
+                        syncPeriod(
+                          form.values.base_rent_schedule_rows[idx]?.period_unit ?? "Years",
+                          form.values.base_rent_schedule_rows[idx]?.period_from,
+                          nextTo
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* Hidden / actual field that your API expects */}
+                <Field type="hidden" name={periodKey} />
+
+                {/* Preview */}
+                <div className="mt-1 text-xs text-gray-500">
+                  Preview:{" "}
+                  <span className="font-medium text-gray-700">
+                    {row?.period || "—"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Rate */}
+              {values.schedule_basis === "$/SF/month" ? (
+                <div className="lg:col-span-6">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Rate ($ / SF / Month)
+                  </label>
+                  <Field
+                    name={`base_rent_schedule_rows.${idx}.rate_per_sf_month`}
+                    type="number"
+                    step="0.01"
+                    placeholder="$ / SF / Month"
+                    className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              ) : (
+                <div className="lg:col-span-6">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Rate ($ / SF / Year)
+                  </label>
+                  <Field
+                    name={`base_rent_schedule_rows.${idx}.rate_per_sf_year`}
+                    type="number"
+                    step="0.01"
+                    placeholder="$ / SF / Yr"
+                    className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
+
+              {/* Remove */}
+              <div className="lg:col-span-1">
+                <label className="block text-xs font-medium text-transparent mb-1">
+                  Remove
+                </label>
                 <button
                   type="button"
-                  onClick={() =>
-                    push({
-                      period: "",
-                      rate_per_sf_month: "",
-                      rate_per_sf_year: "",
-                    })
-                  }
-                  className="px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
+                  onClick={() => remove(idx)}
+                  className="w-full h-[44px] rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
                 >
-                  + Add Period
+                  Remove
                 </button>
               </div>
-            )}
-          </FieldArray>
+            </div>
+          );
+        })}
 
-        </div>
+        <button
+          type="button"
+          onClick={() =>
+            push({
+              period_unit: "Years",
+              period_from: "",
+              period_to: "",
+              period: "",
+              rate_per_sf_month: "",
+              rate_per_sf_year: "",
+            })
+          }
+          className="px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
+        >
+          + Add Period
+        </button>
+      </div>
+    )}
+  </FieldArray>
+</div>
+
       </div>
 
       <div className="border border-gray-300 rounded-lg p-6 space-y-6">

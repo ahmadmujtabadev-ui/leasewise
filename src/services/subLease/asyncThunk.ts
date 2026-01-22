@@ -741,7 +741,7 @@ export const addSubLeaseSignAsync = createAsyncThunk<
 
     const res = (await subLeaseBaseService.addSign(subleaseId, fd)) as ApiEnvelope<any>;
 
-    if (!res?.success || res?.status !== 200) {
+    if (res?.status !== 200) {
       return rejectWithValue(res?.message || "Failed to sign");
     }
 

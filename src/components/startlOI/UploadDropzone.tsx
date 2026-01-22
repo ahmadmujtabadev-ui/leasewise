@@ -24,9 +24,8 @@ export function UploadDropzone({ dragActive, onPick, dragHandlers }: Props) {
 
       <div
         {...dragHandlers}
-        className={`rounded-xl border-2 border-dashed p-7 sm:p-9 text-center transition-all ${
-          dragActive ? "border-blue-400 bg-blue-50/60" : "border-gray-300 bg-white"
-        }`}
+        className={`rounded-xl border-2 border-dashed p-7 sm:p-9 text-center transition-all ${dragActive ? "border-blue-400 bg-blue-50/60" : "border-gray-300 bg-white"
+          }`}
       >
         <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-blue-50">
           <UploadCloud className="h-9 w-9 text-blue-600" />
@@ -37,10 +36,11 @@ export function UploadDropzone({ dragActive, onPick, dragHandlers }: Props) {
 
         <button
           onClick={onPick}
-          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+          className="rounded-lg bg-[#2D8EEF] px-4 py-2 text-sm font-medium text-white hover:bg-[#257FE0] transition-colors"
         >
           Choose Files
         </button>
+
 
         <div className="mt-4 space-y-1 text-xs font-semibold text-gray-500">
           <p>Supported formats: PDF, DOCX</p>

@@ -185,7 +185,7 @@ const LeaseAmendmentsApp: React.FC = () => {
                 <div className="flex gap-2">
                   <button
                     onClick={() => setIsModalOpen(true)}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+                    className="px-4 py-2 bg-[#2D8EEF] text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
                   >
                     <span className="text-lg">+</span>
                     New Amendment

@@ -7,16 +7,15 @@ import { SelectedFileCard } from "@/components/startlOI/selectedFileCard";
 import { DraftList } from "@/components/startlOI/draftList";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import { useLoiDashboard } from "@/hooks/useStartLoI";
-import { CustomField } from "@/components/startlOI/customFeilds";
 import { useState } from "react";
 import { WhyUseLoiSidebar } from "@/components/startlOI/FeatureCards";
 import { ArrowRight, UploadCloud } from "lucide-react";
 
 export default function LetterOfIntentDashboard() {
   const [leaseId, setLeaseId] = useState("");
-  console.log("leaseId", leaseId)
+  console.log(setLeaseId)
   const { fileUpload, setUploadedFile, dragActive, uploading, setUploading, progress, setProgress, fileInputRef, pick, drag } = useFileUpload();
-  const { loiList, isLoading, myLOIs, goCreate, openDetail, onSelectLoi, submitFile, router } = useLoiDashboard();
+  const { loiList, isLoading, goCreate, openDetail, submitFile, router } = useLoiDashboard();
 
   const handleSubmitFile = async () => {
     if (!fileUpload || uploading) return;
@@ -38,7 +37,7 @@ export default function LetterOfIntentDashboard() {
             <div className="xl:col-span-2">
 
               <StartNewCard>
-                <div className="mb-5">
+                {/* <div className="mb-5">
                   <CustomField
                     name="leaseId"
                     label="Select LOI"
@@ -58,13 +57,13 @@ export default function LetterOfIntentDashboard() {
                       </option>
                     ))}
                   </CustomField>
-                </div>
+                </div> */}
 
 
                 <div className="flex items-center gap-2">
                   <button
                     onClick={goCreate}
-                    className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3.5 py-2 text-white hover:bg-blue-700"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#2D8EEF] px-3.5 py-2 text-white hover:bg-blue-700"
                   >
                     <span className="text-sm font-medium">Start New LOI</span>
                     <ArrowRight className="h-4 w-4" />
@@ -73,7 +72,7 @@ export default function LetterOfIntentDashboard() {
                   <button
                     onClick={handleSubmitFile}
                     disabled={!fileUpload || uploading}
-                    className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-white px-3.5 py-2 text-blue-700 hover:bg-blue-50 disabled:opacity-60"
+                    className="inline-flex items-center bg-[#2D8EEF] gap-2 rounded-lg border border-blue-200 bg-white px-3.5 py-2 text-blue-700 hover:bg-blue-50 disabled:opacity-60"
                   >
                     <UploadCloud className="h-4 w-4" />
                     <span className="text-sm font-medium">Upload LOI</span>

@@ -3,6 +3,7 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import { clauseBaseService, AddBulletCommentPayload, ChangeBulletTextPayload, ApproveRejectPayload, AddLeaseSignInput, SendToLandlordPayload, AddNewClausePayload } from "./endpoints";
 import { HttpService } from "../index";
 import ls from "localstorage-slim";
+import Toast from "@/components/Toast";
 
 const setToken = () => {
   const token = `${ls.get("access_token", { decrypt: true })}`;
@@ -92,6 +93,15 @@ export const addLeaseSignAsync = createAsyncThunk<
     }
 
     const res = await clauseBaseService.addLeaseSign(leaseId, fd);
+
+    if (res?.status === 200) {
+      Toast.fire({ icon: "success", title: res.message });
+    }
+
+
+    if (res?.status === 400) {
+      Toast.fire({ icon: "error", title: res.message });
+    }
     return res;
   } catch (err: any) {
     return rejectWithValue(getErrMsg(err));
@@ -111,6 +121,14 @@ export const sendToLandlordAsync = createAsyncThunk<
     if (!lease_id) return rejectWithValue("Lease ID is required");
 
     const res = await clauseBaseService.sendToLandlord({ email, lease_id });
+
+    if (res?.status === 200) {
+      Toast.fire({ icon: "success", title: res.message });
+    }
+
+    if (res?.status === 400) {
+      Toast.fire({ icon: "error", title: res.message });
+    }
     return res;
   } catch (err: any) {
     return rejectWithValue(getErrMsg(err));
@@ -136,8 +154,13 @@ export const addNewClauseAsync = createAsyncThunk<
 
     const res = await clauseBaseService.addNewClause(leaseId, { section, clause_key, text });
 
-    if (res?.status === 200 || res?.success) {
-      return { leaseId, payload: { section, clause_key, text }, server: res };
+      if (res?.status === 200) {
+      Toast.fire({ icon: "success", title: res.message });
+    }
+
+
+    if (res?.status === 400) {
+      Toast.fire({ icon: "error", title: res.message });
     }
 
     return rejectWithValue(res?.message || "Failed to add clause");

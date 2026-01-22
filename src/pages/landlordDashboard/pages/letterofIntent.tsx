@@ -107,10 +107,14 @@ export default function ModernLOIReview() {
                     {filtered.length}
                   </span>
                 </div>
-                <button className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700" onClick={goCreate}>
+                <button
+                  onClick={goCreate}
+                  className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#2D8EEF] rounded-lg hover:bg-[#257FE0] transition-colors"
+                >
                   Upload LOI
                   <ArrowRight className="w-4 h-4" />
                 </button>
+
               </div>
 
               {/* Filters */}

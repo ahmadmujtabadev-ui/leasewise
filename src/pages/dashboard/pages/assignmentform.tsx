@@ -416,6 +416,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
                     <div className="mt-4">
                       <FormNavigation
+                        currentmodule='assignment'
                         lastNavigation={false}
                         currentStep={currentStep}
                         totalSteps={stepTitles.length}

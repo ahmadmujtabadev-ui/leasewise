@@ -90,7 +90,7 @@ export const LeaseTermTimingStep: React.FC = () => {
           {values.commencement_trigger === "Date certain" && (
             <div>
               <label className="block text-sm font-medium mb-2">
-                Commencement Date (Certain)
+                Commencement Date (Certain) *
               </label>
               <Field
                 type="date"

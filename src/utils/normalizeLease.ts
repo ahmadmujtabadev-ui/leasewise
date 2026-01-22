@@ -84,9 +84,8 @@ export function hydrateLeaseFormValuesFromApi(
   const hydrated: any = {
     ...(baseValues ?? {}),
 
-    // ---- BASIC (flat) ----
     title: safeStr(basic.title),
-    addFileNumber: false, // you had boolean in FE
+    addFileNumber: false, 
     lease_type: safeStr(basic.lease_type),
     lease_type_other: safeStr(basic.lease_type_other),
     tenant_trade_name: safeStr(basic.tenant_trade_name),
@@ -146,7 +145,6 @@ export function hydrateLeaseFormValuesFromApi(
     gross_estimate_amount: safeStr(ops.gross_estimate_amount),
     audit_right: !!ops.audit_right,
 
-    // API sends boolean but your form uses "Yes/No" in console:
     cam_covers_taxes_insurance:
       typeof ops.cam_covers_taxes_insurance === "boolean"
         ? boolToYesNo(ops.cam_covers_taxes_insurance)
@@ -680,7 +678,6 @@ export function normalizeLease(values: any, id?: string) {
             return undefined;
           }
 
-          // ✅ Return only fields that exist (clean payload) with REQUIRED casing
           return {
             ...(name ? { name } : {}),
             ...(address ? { address } : {}),
