@@ -1,522 +1,593 @@
-import React, { useState, useMemo } from 'react';
-import { Search, ChevronDown, MoreHorizontal, FileText, Eye, Download, Edit, Trash2, ChevronRight } from 'lucide-react';
-import { DashboardLayout } from '@/components/layouts';
-import Image from 'next/image';
+"use client";
 
-interface Document {
-  id: string;
-  name: string;
-  type: string;
-  dateUploaded: string;
-  status: 'Signed' | 'Draft' | 'Received' | 'Expiring';
-  tags: string[];
-  size: string;
-}
+import React, { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { Search, ChevronDown, FileText, Download, ChevronRight } from "lucide-react";
+import { DashboardLayout } from "@/components/layouts";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 
-interface Folder {
-  name: string;
+import type { DocType, UiDocRow } from "@/types/docStorage";
+import { fetchDocStorageAsync } from "@/services/docStorage/asyncThunk";
+import { selectBucketDocs, selectBucketPagination } from "@/redux/slices/docStorageSlice";
+
+const PRIMARY = "#2D8EEF";
+
+type FolderItem = {
+  key: DocType;
+  label: string;
+  icon: string;
   count: number;
-  isExpanded?: boolean;
-  icon: string
+};
+
+function fmtDate(iso: string) {
+  if (!iso) return "—";
+  try {
+    return new Date(iso).toLocaleString();
+  } catch {
+    return iso;
+  }
 }
 
-const DocumentStorage: React.FC = () => {
-  const [searchTerm, setSearchTerm] = useState<string>('');
-  const [selectedType, setSelectedType] = useState<string>('All Types');
-  const [selectedDate, setSelectedDate] = useState<string>('All Dates');
-  const [selectedTags, setSelectedTags] = useState<string>('All Tags');
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const [showMobileFilters, setShowMobileFilters] = useState<boolean>(false);
-  const [folders, setFolders] = useState<Folder[]>([
-    { name: 'All Documents', count: 47, isExpanded: true, icon: '/folder.png' },
-    { name: 'LOIs', count: 12, icon: '/document.png' },
-    { name: 'Leases', count: 8, icon: '/lease.png' },
-    { name: 'Terminations', count: 3, icon: '/cross.png' },
-    { name: 'Notices', count: 24, icon: '/notice.png' }
-  ]);
+function statusBadgeClass(status: string) {
+  const s = (status || "").toLowerCase();
+  if (s.includes("submit") || s.includes("signed") || s.includes("complete")) return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (s.includes("draft")) return "bg-amber-50 text-amber-700 border-amber-200";
+  if (s.includes("expire")) return "bg-rose-50 text-rose-700 border-rose-200";
+  if (s.includes("receive")) return "bg-sky-50 text-sky-700 border-sky-200";
+  return "bg-slate-50 text-slate-700 border-slate-200";
+}
 
-  const documents: Document[] = [
-    {
-      id: '1',
-      name: 'Downtown Office Lease Agreement',
-      type: 'Lease',
-      dateUploaded: '2024-01-15',
-      status: 'Signed',
-      tags: ['Termination Clause', 'Indemnity'],
-      size: '2.4 MB'
-    },
-    {
-      id: '2',
-      name: 'LOI - Retail Space Main St',
-      type: 'LOI',
-      dateUploaded: '2024-01-10',
-      status: 'Draft',
-      tags: ['High Risk', 'Renewal Option'],
-      size: '1.2 MB'
-    },
-    {
-      id: '3',
-      name: 'Eviction Notice - Unit 4B',
-      type: 'Notice',
-      dateUploaded: '2024-01-08',
-      status: 'Received',
-      tags: ['Urgent', 'Legal Action'],
-      size: '856 KB'
-    },
-    {
-      id: '4',
-      name: 'Lease Termination Agreement',
-      type: 'Termination',
-      dateUploaded: '2024-01-05',
-      status: 'Expiring',
-      tags: ['30-Day Notice', 'Security Deposit'],
-      size: '1.8 MB'
-    },
-    {
-      id: '5',
-      name: 'Warehouse LOI Response',
-      type: 'LOI',
-      dateUploaded: '2024-01-03',
-      status: 'Signed',
-      tags: ['Accepted', 'Move-In Ready'],
-      size: '3.1 MB'
-    }
-  ];
+function typePillClass() {
+  return "bg-[rgba(45,142,239,0.10)] text-[rgba(45,142,239,1)] border-[rgba(45,142,239,0.25)]";
+}
 
-  const getStatusColor = (status: string): string => {
-    switch (status) {
-      case 'Signed': return 'bg-green-100 text-green-800';
-      case 'Draft': return 'bg-yellow-100 text-yellow-800';
-      case 'Received': return 'bg-blue-100 text-blue-800';
-      case 'Expiring': return 'bg-red-100 text-red-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
+/* ----------------------- small ui helpers ----------------------- */
 
-  const getTagColor = (tag: string): string => {
-    const colors = [
-      'bg-blue-100 text-blue-800',
-      'bg-purple-100 text-purple-800',
-      'bg-green-100 text-green-800',
-      'bg-yellow-100 text-yellow-800',
-      'bg-red-100 text-red-800',
-      'bg-indigo-100 text-indigo-800',
-      'bg-pink-100 text-pink-800'
+function Skeleton({ className = "" }: { className?: string }) {
+  return <div className={`animate-pulse rounded-md bg-gray-200 ${className}`} />;
+}
+
+function EmptyState({
+  title,
+  description,
+}: {
+  title: string;
+  description?: string;
+}) {
+  return (
+    <div className="p-10 text-center">
+      <FileText className="mx-auto mb-4 h-12 w-12 text-gray-300" />
+      <div className="text-sm font-semibold text-gray-900">{title}</div>
+      {description ? <div className="mt-1 text-sm text-gray-500">{description}</div> : null}
+    </div>
+  );
+}
+
+export default function DocumentStorage() {
+  const dispatch = useAppDispatch();
+  const { isLoading, error, data, pageSize } = useAppSelector((s) => s.docStorage);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activeDocType, setActiveDocType] = useState<DocType>("all");
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [page, setPage] = useState(1);
+
+  // fetch
+  useEffect(() => {
+    dispatch(fetchDocStorageAsync({ page, page_size: pageSize }));
+  }, [dispatch, page, pageSize]);
+
+  const folders: FolderItem[] = useMemo(() => {
+    const summary = data?.summary;
+    return [
+      { key: "all", label: "All Documents", count: summary?.total_documents ?? 0, icon: "/folder.png" },
+      { key: "loi", label: "LOIs", count: summary?.loi_count ?? 0, icon: "/document.png" },
+      { key: "leases", label: "Leases", count: summary?.leases_count ?? 0, icon: "/lease.png" },
+      { key: "amendments", label: "Amendments", count: summary?.amendments_count ?? 0, icon: "/document.png" },
+      { key: "assignments", label: "Assignments", count: summary?.assignments_count ?? 0, icon: "/document.png" },
+      { key: "legal_notices", label: "Notices", count: summary?.legal_notices_count ?? 0, icon: "/notice.png" },
+      { key: "estoppels", label: "Estoppels", count: summary?.estoppels_count ?? 0, icon: "/document.png" },
+      { key: "subleases", label: "Subleases", count: summary?.subleases_count ?? 0, icon: "/folder.png" },
+      { key: "evictions", label: "Evictions", count: summary?.evictions_count ?? 0, icon: "/folder.png" },
     ];
-    return colors[tag.length % colors.length];
+  }, [data?.summary]);
+
+  const resolvedType: Exclude<DocType, "all"> = useMemo(() => {
+    if (activeDocType !== "all") return activeDocType;
+
+    const candidates: Exclude<DocType, "all">[] = [
+      "leases",
+      "loi",
+      "legal_notices",
+      "amendments",
+      "estoppels",
+      "subleases",
+      "assignments",
+      "evictions",
+    ];
+
+    for (const t of candidates) {
+      const bucket = data?.documents?.[t];
+      if (bucket?.documents?.length) return t;
+    }
+    return "leases";
+  }, [activeDocType, data?.documents]);
+
+  const rows: UiDocRow[] = useMemo(() => selectBucketDocs(data, resolvedType), [data, resolvedType]);
+  const pagination = useMemo(() => selectBucketPagination(data, resolvedType), [data, resolvedType]);
+
+  const filteredRows = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter((d) => d.title.toLowerCase().includes(q) || d.status.toLowerCase().includes(q) || d.docType.toLowerCase().includes(q));
+  }, [rows, searchTerm]);
+
+  const docTypeOptions = useMemo(
+    () =>
+      folders.map((f) => ({
+        value: f.key,
+        label: `${f.label}${typeof f.count === "number" ? ` (${f.count})` : ""}`,
+      })),
+    [folders],
+  );
+
+  const onSelectFolder = (key: DocType) => {
+    setActiveDocType(key);
+    setPage(1);
   };
 
-  const filteredDocuments = useMemo(() => {
-    return documents.filter(doc =>
-      doc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      doc.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      doc.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()))
-    );
-  }, [searchTerm]);
+  const canPrev = !!pagination?.has_previous && page > 1;
+  const canNext = !!pagination?.has_next;
 
-  const toggleFolder = (index: number) => {
-    setSelectedIndex(index);
-    setFolders(prev => prev.map((folder, i) =>
-      i === index ? { ...folder, isExpanded: !folder.isExpanded } : folder
-    ));
-  };
+  // Better empty/not-found logic
+  const totalDocs = data?.summary?.total_documents ?? 0;
+  const bucketCount = pagination?.total_items ?? rows.length;
+  const isFirstLoad = !data && isLoading;
+
+  const showNoData =
+    !isLoading &&
+    !error &&
+    totalDocs === 0; // nothing in system
+
+  const showNotFound =
+    !isLoading &&
+    !error &&
+    totalDocs > 0 &&
+    bucketCount > 0 && // bucket has data
+    filteredRows.length === 0; // search made it 0
+
+  const showBucketEmpty =
+    !isLoading &&
+    !error &&
+    totalDocs > 0 &&
+    bucketCount === 0; // selected bucket empty
 
   return (
     <DashboardLayout>
-      <div className="min-h-screen  overflow-x-hidden">
+      <div className="min-h-screen overflow-x-hidden">
         {/* Header */}
-        <div className="bg-white border-b border-gray-200 px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
+        <div className="border-b border-gray-200 bg-white px-3 py-4 sm:px-4 sm:py-6 lg:px-6">
           <div className="w-full max-w-none">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-2">Document Storage</h1>
-            <p className="text-sm sm:text-base text-gray-600">Centralized repository for all your legal documents</p>
+            <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">Document Storage</h1>
+            <p className="mt-1 text-sm text-gray-600 sm:text-base">Centralized repository for all your legal documents</p>
           </div>
         </div>
 
-        <div className="w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
-          <div className="flex flex-col lg:flex-row gap-4 lg:gap-6 w-full max-w-none">
-            {/* Sidebar - Hidden on small screens by default, collapsible on medium */}
+        <div className="w-full px-3 py-4 sm:px-4 sm:py-6 lg:px-6">
+          <div className="flex w-full max-w-none flex-col gap-4 lg:flex-row lg:gap-6">
+            {/* Sidebar */}
             <div className="lg:w-64 lg:flex-shrink-0">
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-                <div className="p-3 sm:p-4 border-b border-gray-200">
-                  <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Folders</h2>
+              <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
+                <div className="border-b border-gray-200 p-3 sm:p-4">
+                  <h2 className="text-sm font-semibold text-gray-900 sm:text-base">Folders</h2>
                 </div>
+
                 <div className="p-2">
-                  {folders.map((folder, index) => {
-                    const isSelected = selectedIndex === index;
-                    // Adjust this logic as needed
-
-                    return (
-                      <div key={folder.name} className="mb-1">
-                        <button
-                          onClick={() => toggleFolder(index)}
-                          className={`w-full flex items-center justify-between px-2 sm:px-3 py-2 text-left rounded-md transition-colors ${isSelected ? 'bg-[#EFF6FF]' : 'hover:bg-gray-50'
-                            }`}
-                        >
-                          <div className="flex items-center space-x-2 min-w-0 flex-1">
-                            <Image
-                              src={folder.icon}
-                              alt={`${folder.name} icon`}
-                              width={30}
-                              height={30}
-                              className="h-4 w-4 flex-shrink-0"
-                            />
-                            <span className={`text-xs sm:text-sm font-medium truncate ${isSelected ? 'text-[#2563EB]' : 'text-gray-900'
-                              }`}>
-                              {folder.name}
-                            </span>
-
+                  {isFirstLoad ? (
+                    <div className="space-y-2 p-1">
+                      {Array.from({ length: 8 }).map((_, i) => (
+                        <div key={i} className="flex items-center justify-between rounded-md px-2 py-2">
+                          <div className="flex items-center gap-2">
+                            <Skeleton className="h-4 w-4 rounded" />
+                            <Skeleton className="h-4 w-28" />
                           </div>
-                          <span
-                            className={`text-xs px-2 py-1 rounded-full flex-shrink-0 ml-2
-    ${isSelected ? 'text-blue-600 bg-[#DBEAFE]' : 'text-gray-500 bg-gray-100'}
-  `}
-                          >
-                            {folder.count}
-                          </span>
+                          <Skeleton className="h-5 w-10 rounded-full" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    folders.map((folder) => {
+                      const isSelected = activeDocType === folder.key;
 
-                        </button>
-                      </div>
-                    );
-                  })}
+                      return (
+                        <div key={folder.key} className="mb-1">
+                          <button
+                            onClick={() => onSelectFolder(folder.key)}
+                            className={[
+                              "w-full rounded-md px-2 py-2 text-left transition-colors sm:px-3",
+                              "flex items-center justify-between",
+                              isSelected ? "bg-[rgba(45,142,239,0.10)]" : "hover:bg-gray-50",
+                            ].join(" ")}
+                          >
+                            <div className="flex min-w-0 flex-1 items-center space-x-2">
+                              <Image src={folder.icon} alt="" width={16} height={16} className="h-4 w-4 flex-shrink-0" />
+                              <span className={["truncate text-xs font-medium sm:text-sm", isSelected ? "text-[rgba(45,142,239,1)]" : "text-gray-900"].join(" ")}>
+                                {folder.label}
+                              </span>
+                            </div>
+
+                            <span
+                              className={[
+                                "ml-2 flex-shrink-0 rounded-full px-2 py-1 text-xs",
+                                isSelected ? "bg-[rgba(45,142,239,0.15)] text-[rgba(45,142,239,1)]" : "bg-gray-100 text-gray-500",
+                              ].join(" ")}
+                            >
+                              {folder.count}
+                            </span>
+                          </button>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
 
+                {error ? <div className="border-t border-gray-200 p-3 text-xs text-rose-600">{error}</div> : null}
               </div>
             </div>
 
-            {/* Main Content */}
-            <div className="flex-1 min-w-0">
-              {/* Search and Filters */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-4 sm:mb-6">
+            {/* Main */}
+            <div className="min-w-0 flex-1">
+              {/* Search + Filters */}
+              <div className="mb-4 rounded-lg border border-gray-200 bg-white shadow-sm sm:mb-6">
                 <div className="p-2 sm:p-4">
                   <div className="space-y-4">
-                    {/* Search */}
                     <div className="relative">
-                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                      <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
                       <input
                         type="text"
                         placeholder="Search documents..."
-                        className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                        className="w-full rounded-md border border-gray-300 py-2 pl-10 pr-4 text-sm focus:border-[rgba(45,142,239,1)] focus:ring-2 focus:ring-[rgba(45,142,239,0.25)]"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
+                        disabled={isFirstLoad}
                       />
                     </div>
 
-                    {/* Filters - Mobile Toggle */}
                     <div className="sm:hidden">
                       <button
-                        onClick={() => setShowMobileFilters(!showMobileFilters)}
-                        className="flex items-center justify-between w-full px-3 py-2 text-sm font-medium text-gray-700 bg-gray-50 border border-gray-300 rounded-md hover:bg-gray-100"
+                        onClick={() => setShowMobileFilters((v) => !v)}
+                        className="flex w-full items-center justify-between rounded-md border border-gray-300 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+                        disabled={isFirstLoad}
                       >
                         <span>Filters</span>
-                        <ChevronDown className={`h-4 w-4 transition-transform ${showMobileFilters ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`h-4 w-4 transition-transform ${showMobileFilters ? "rotate-180" : ""}`} />
                       </button>
                     </div>
 
-                    {/* Filters */}
-                    <div className={`space-y-3 sm:space-y-0 sm:flex sm:flex-row sm:gap-3 ${showMobileFilters ? 'block' : 'hidden sm:flex'}`}>
-                      <select
-                        className="w-full sm:w-auto px-1 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={selectedType}
-                        onChange={(e) => setSelectedType(e.target.value)}
-                      >
-                        <option>All Types</option>
-                        <option>Lease</option>
-                        <option>LOI</option>
-                        <option>Notice</option>
-                        <option>Termination</option>
-                      </select>
+                    {/* doc_type filter */}
+                    <div className={`${showMobileFilters ? "block" : "hidden sm:block"}`}>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                        <div className="w-full sm:w-[260px]">
+                          <label className="mb-1 block text-xs font-semibold text-gray-600">Document type</label>
 
-                      <select
-                        className="w-full sm:w-auto px-1 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={selectedDate}
-                        onChange={(e) => setSelectedDate(e.target.value)}
-                      >
-                        <option>All Dates</option>
-                        <option>This Week</option>
-                        <option>This Month</option>
-                        <option>This Year</option>
-                      </select>
+                          {isFirstLoad ? (
+                            <Skeleton className="h-10 w-full" />
+                          ) : (
+                            <select
+                              className="w-full rounded-md border border-gray-300 px-2 py-2 text-sm focus:border-[rgba(45,142,239,1)] focus:ring-2 focus:ring-[rgba(45,142,239,0.25)]"
+                              value={activeDocType}
+                              onChange={(e) => {
+                                setActiveDocType(e.target.value as DocType);
+                                setPage(1);
+                              }}
+                            >
+                              {docTypeOptions.map((o) => (
+                                <option key={o.value} value={o.value}>
+                                  {o.label}
+                                </option>
+                              ))}
+                            </select>
+                          )}
+                        </div>
 
-                      <select
-                        className="w-full sm:w-auto px-1 py-2 text-sm border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                        value={selectedTags}
-                        onChange={(e) => setSelectedTags(e.target.value)}
-                      >
-                        <option>All Tags</option>
-                        <option>Urgent</option>
-                        <option>High Risk</option>
-                        <option>Legal Action</option>
-                      </select>
+                        <div className="flex-1" />
+
+                        {isFirstLoad ? (
+                          <Skeleton className="h-10 w-28" />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => dispatch(fetchDocStorageAsync({ page: 1, page_size: pageSize }))}
+                            className="inline-flex items-center justify-center rounded-md px-3 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                            style={{ backgroundColor: PRIMARY }}
+                            disabled={isLoading}
+                          >
+                            {isLoading ? "Refreshing..." : "Refresh"}
+                          </button>
+                        )}
+                      </div>
+
+                      {!isFirstLoad ? (
+                        <div className="mt-3 text-xs text-gray-500">
+                          Showing bucket: <span className="font-semibold text-gray-800">{resolvedType}</span>
+                          {activeDocType === "all" ? <span className="ml-2">(“All” uses best available bucket)</span> : null}
+                        </div>
+                      ) : (
+                        <div className="mt-3">
+                          <Skeleton className="h-3 w-64" />
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Documents */}
-              <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-                <div className="px-3 sm:px-7 py-3 sm:py-4 border-b border-gray-200">
+              {/* Documents table */}
+              <div className="rounded-lg border border-gray-200 bg-white shadow-sm">
+                <div className="border-b border-gray-200 px-3 py-3 sm:px-7 sm:py-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-semibold text-gray-900 text-sm sm:text-base">Documents ({filteredDocuments.length})</h2>
-                    <div className="text-xs sm:text-sm text-gray-500">
-                      {filteredDocuments.length} of {documents.length} shown
+                    <h2 className="text-sm font-semibold text-gray-900 sm:text-base">
+                      Documents {isFirstLoad ? "" : `(${filteredRows.length})`}
+                    </h2>
+
+                    <div className="text-xs text-gray-500 sm:text-sm">
+                      {isFirstLoad ? (
+                        <Skeleton className="h-4 w-28" />
+                      ) : pagination ? (
+                        <>
+                          Page <span className="font-medium text-gray-800">{pagination.current_page}</span> of{" "}
+                          <span className="font-medium text-gray-800">{pagination.total_pages || 1}</span>
+                        </>
+                      ) : (
+                        "—"
+                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* Desktop Table - Hidden on mobile and tablet */}
-                <div className="hidden xl:block w-full">
-                  <div className="overflow-x-auto -mx-1">
-                    <div className="inline-block min-w-full align-middle px-1">
-                      <table className="min-w-full w-full">
-                        <thead className="bg-white border-b border-gray-200">
-                          <tr>
-                            <th className="px-7 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-0">
-                              <div className="truncate">Document Name</div>
-                            </th>
-                            <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                              Type
-                            </th>
-
-                            <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                              Status
-                            </th>
-                            <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-32">
-                              Tags
-                            </th>
-
-                            <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-24">
-                              Actions
-                            </th>
-                          </tr>
-                        </thead>
-                        <tbody className="bg-white divide-y divide-gray-200">
-                          {filteredDocuments.map((doc) => (
-                            <tr key={doc.id} className="hover:bg-gray-50">
-                              <td className="px-7 py-4 min-w-0">
-                                <div className="flex items-center min-w-0">
-                                  <span className="text-sm font-medium text-gray-900 truncate whitespace-nowrap overflow-hidden max-w-[150px]">
-                                    {doc.name}
-                                  </span>
-                                </div>
-                              </td>
-
-                              <td className="px-7 py-4 whitespace-nowrap">
-                                <span className="text-sm text-gray-900">{doc.type}</span>
-                              </td>
-
-                              <td className="px-7 py-4 whitespace-nowrap">
-                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(doc.status)}`}>
-                                  {doc.status}
-                                </span>
-                              </td>
-                              <td className="px-3 py-4">
-                                <div className="flex flex-wrap gap-1">
-                                  {doc.tags.slice(0, 2).map((tag, index) => (
-                                    <span key={index} className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getTagColor(tag)} whitespace-nowrap`}>
-                                      {tag}
-                                    </span>
-                                  ))}
-                                  {doc.tags.length > 2 && (
-                                    <span className="text-xs text-gray-500 whitespace-nowrap">+{doc.tags.length - 2}</span>
-                                  )}
-                                </div>
-                              </td>
-
-                              <td className="px-5 py-4 whitespace-nowrap">
-                                <div className="flex items-center space-x-1">
-                                  <button className="text-blue-600 hover:text-blue-800 p-1 rounded hover:bg-blue-50">
-                                    <Eye className="h-4 w-4" />
-                                  </button>
-
-                                  <button className="text-gray-600 hover:text-gray-800 p-1 rounded hover:bg-gray-50">
-                                    <Edit className="h-4 w-4" />
-                                  </button>
-                                  <button className="text-red-600 hover:text-red-800 p-1 rounded hover:bg-red-50">
-                                    <Trash2 className="h-4 w-4" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Tablet View - Simplified table for medium screens */}
-                <div className="hidden md:block xl:hidden">
+                {/* Desktop/tablet table */}
+                <div className="hidden md:block">
                   <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-gray-50">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    <table className="min-w-full">
+                      <thead className="bg-white">
+                        <tr className="border-b border-gray-200">
+                          <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                             Document
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Status & Tags
+                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Type
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Details
+                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Status
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                            Actions
+                          <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Updated
+                          </th>
+                          <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Action
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {filteredDocuments.map((doc) => (
-                          <tr key={doc.id} className="hover:bg-gray-50">
-                            <td className="px-4 py-4">
-                              <div className="flex items-center">
-                                <FileText className="h-5 w-5 text-gray-400 mr-3 flex-shrink-0" />
-                                <div className="min-w-0 flex-1">
-                                  <div className="text-sm font-medium text-gray-900 truncate">{doc.name}</div>
-                                  <div className="text-xs text-gray-500">{doc.type}</div>
+
+                      <tbody className="divide-y divide-gray-200 bg-white">
+                        {isFirstLoad || isLoading ? (
+                          Array.from({ length: 8 }).map((_, i) => (
+                            <tr key={i}>
+                              <td className="px-6 py-4">
+                                <div className="flex items-center gap-3">
+                                  <Skeleton className="h-9 w-9 rounded-lg" />
+                                  <div className="min-w-0 flex-1">
+                                    <Skeleton className="h-4 w-56" />
+                                    <Skeleton className="mt-2 h-3 w-32" />
+                                  </div>
                                 </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-4">
-                              <div className="space-y-2">
-                                <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(doc.status)}`}>
-                                  {doc.status}
-                                </span>
-                                <div className="flex flex-wrap gap-1">
-                                  {doc.tags.slice(0, 2).map((tag, index) => (
-                                    <span key={index} className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getTagColor(tag)}`}>
-                                      {tag}
-                                    </span>
-                                  ))}
-                                  {doc.tags.length > 2 && (
-                                    <span className="text-xs text-gray-500">+{doc.tags.length - 2} more</span>
-                                  )}
-                                </div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-4">
-                              <div className="text-xs text-gray-900">
-                                <div>{doc.dateUploaded}</div>
-                                <div className="text-gray-500">{doc.size}</div>
-                              </div>
-                            </td>
-                            <td className="px-4 py-4">
-                              <div className="flex items-center space-x-1">
-                                <button className="text-blue-600 hover:text-blue-800 p-1 rounded hover:bg-blue-50">
-                                  <Eye className="h-4 w-4" />
-                                </button>
-                                <button className="text-gray-600 hover:text-gray-800 p-1 rounded hover:bg-gray-50">
-                                  <Download className="h-4 w-4" />
-                                </button>
-                                <button className="text-gray-600 hover:text-gray-800 p-1 rounded hover:bg-gray-50">
-                                  <MoreHorizontal className="h-4 w-4" />
-                                </button>
-                              </div>
+                              </td>
+                              <td className="px-4 py-4">
+                                <Skeleton className="h-5 w-16 rounded-full" />
+                              </td>
+                              <td className="px-4 py-4">
+                                <Skeleton className="h-5 w-20 rounded-full" />
+                              </td>
+                              <td className="px-4 py-4">
+                                <Skeleton className="h-4 w-28" />
+                              </td>
+                              <td className="px-4 py-4 text-right">
+                                <Skeleton className="ml-auto h-9 w-24 rounded-md" />
+                              </td>
+                            </tr>
+                          ))
+                        ) : showNoData ? (
+                          <tr>
+                            <td colSpan={5}>
+                              <EmptyState title="No documents yet" description="Once documents are created, they’ll appear here." />
                             </td>
                           </tr>
-                        ))}
+                        ) : showBucketEmpty ? (
+                          <tr>
+                            <td colSpan={5}>
+                              <EmptyState
+                                title="No documents in this folder"
+                                description="Try switching to another document type from the sidebar or dropdown."
+                              />
+                            </td>
+                          </tr>
+                        ) : showNotFound ? (
+                          <tr>
+                            <td colSpan={5}>
+                              <EmptyState
+                                title="No results found"
+                                description="Try a different keyword, or clear the search to see all documents."
+                              />
+                            </td>
+                          </tr>
+                        ) : (
+                          filteredRows.map((doc) => (
+                            <tr key={doc.id} className="hover:bg-gray-50">
+                              <td className="px-6 py-4">
+                                <div className="flex min-w-0 items-center gap-3">
+                                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-2">
+                                    <FileText className="h-4 w-4 text-gray-500" />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <div className="truncate text-sm font-semibold text-gray-900">{doc.title}</div>
+                                    <div className="mt-0.5 text-xs text-gray-500">ID: {doc.id}</div>
+                                  </div>
+                                </div>
+                              </td>
+
+                              <td className="px-4 py-4">
+                                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${typePillClass()}`}>
+                                  {doc.docType}
+                                </span>
+                              </td>
+
+                              <td className="px-4 py-4">
+                                <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusBadgeClass(doc.status)}`}>
+                                  {doc.status || "—"}
+                                </span>
+                              </td>
+
+                              <td className="px-4 py-4 text-sm text-gray-700">{fmtDate(doc.updatedAt)}</td>
+
+                              <td className="px-4 py-4 text-right">
+                                {doc.downloadUrl ? (
+                                  <a
+                                    href={doc.downloadUrl}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-800 hover:bg-gray-50"
+                                  >
+                                    <Download className="h-4 w-4" />
+                                    Download
+                                  </a>
+                                ) : (
+                                  <span className="text-xs text-gray-400">No file</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))
+                        )}
                       </tbody>
                     </table>
                   </div>
                 </div>
 
-                {/* Mobile Cards */}
-                <div className="md:hidden divide-y divide-gray-200">
-                  {filteredDocuments.map((doc) => (
-                    <div key={doc.id} className="p-3 sm:p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-start min-w-0 flex-1">
-                          <FileText className="h-5 w-5 text-gray-400 mr-3 flex-shrink-0 mt-0.5" />
-                          <div className="min-w-0 flex-1">
-                            <h3 className="text-sm font-medium text-gray-900 break-words">{doc.name}</h3>
-                            <p className="text-xs text-gray-500 mt-1">{doc.type} • {doc.dateUploaded} • {doc.size}</p>
+                {/* Mobile cards */}
+                <div className="divide-y divide-gray-200 md:hidden">
+                  {isFirstLoad || isLoading ? (
+                    <div className="p-3 sm:p-4 space-y-3">
+                      {Array.from({ length: 6 }).map((_, i) => (
+                        <div key={i} className="rounded-lg border border-gray-200 p-3">
+                          <div className="flex items-start gap-3">
+                            <Skeleton className="h-10 w-10 rounded-lg" />
+                            <div className="flex-1">
+                              <Skeleton className="h-4 w-56" />
+                              <div className="mt-2 flex gap-2">
+                                <Skeleton className="h-5 w-16 rounded-full" />
+                                <Skeleton className="h-5 w-20 rounded-full" />
+                              </div>
+                              <Skeleton className="mt-2 h-3 w-40" />
+                              <Skeleton className="mt-3 h-9 w-28 rounded-md" />
+                            </div>
                           </div>
                         </div>
-                        <button className="text-gray-400 hover:text-gray-600 ml-2 flex-shrink-0">
-                          <MoreHorizontal className="h-5 w-5" />
-                        </button>
-                      </div>
-
-                      <div className="mb-3">
-                        <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(doc.status)}`}>
-                          {doc.status}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap gap-1 mb-3">
-                        {doc.tags.map((tag, index) => (
-                          <span key={index} className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${getTagColor(tag)}`}>
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-
-                      <div className="flex justify-between items-center">
-                        <div className="flex space-x-3">
-                          <button className="flex items-center space-x-1 text-blue-600 hover:text-blue-800 text-xs font-medium">
-                            <Eye className="h-4 w-4" />
-                            <span>View</span>
-                          </button>
-                          <button className="flex items-center space-x-1 text-gray-600 hover:text-gray-800 text-xs font-medium">
-                            <Download className="h-4 w-4" />
-                            <span>Download</span>
-                          </button>
-                        </div>
-                        <div className="flex space-x-2">
-                          <button className="text-gray-600 hover:text-gray-800 p-1 rounded hover:bg-gray-50">
-                            <Edit className="h-4 w-4" />
-                          </button>
-                          <button className="text-red-600 hover:text-red-800 p-1 rounded hover:bg-red-50">
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        </div>
-                      </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  ) : showNoData ? (
+                    <EmptyState title="No documents yet" description="Once documents are created, they’ll appear here." />
+                  ) : showBucketEmpty ? (
+                    <EmptyState title="No documents in this folder" description="Switch to another type from the sidebar or dropdown." />
+                  ) : showNotFound ? (
+                    <EmptyState title="No results found" description="Try a different keyword, or clear the search." />
+                  ) : (
+                    filteredRows.map((doc) => (
+                      <div key={doc.id} className="p-3 sm:p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="rounded-lg border border-gray-200 bg-gray-50 p-2">
+                            <FileText className="h-5 w-5 text-gray-500" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="break-words text-sm font-semibold text-gray-900">{doc.title}</div>
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${typePillClass()}`}>
+                                {doc.docType}
+                              </span>
+                              <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusBadgeClass(doc.status)}`}>
+                                {doc.status || "—"}
+                              </span>
+                            </div>
+                            <div className="mt-2 text-xs text-gray-600">Updated: {fmtDate(doc.updatedAt)}</div>
 
-                {/* Empty State */}
-                {filteredDocuments.length === 0 && (
-                  <div className="p-8 text-center">
-                    <FileText className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-sm font-medium text-gray-900 mb-2">No documents found</h3>
-                    <p className="text-sm text-gray-500">Try adjusting your search or filters to find what you are looking for.</p>
-                  </div>
-                )}
+                            <div className="mt-3">
+                              {doc.downloadUrl ? (
+                                <a
+                                  href={doc.downloadUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold text-white"
+                                  style={{ backgroundColor: PRIMARY }}
+                                >
+                                  <Download className="h-4 w-4" />
+                                  Download
+                                </a>
+                              ) : (
+                                <span className="text-xs text-gray-400">No file</span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
 
-              {/* Pagination/Slider - Enhanced Design */}
-              {filteredDocuments.length > 0 && (
-                <div className="mt-6 bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
-                      <span className="text-sm text-gray-600">
-                        Showing <span className="font-medium">1-{filteredDocuments.length}</span> of <span className="font-medium">{documents.length}</span> documents
-                      </span>
+              {/* Pagination */}
+              {!isFirstLoad && pagination ? (
+                <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="text-sm text-gray-600">
+                      Showing{" "}
+                      <span className="font-medium text-gray-900">
+                        {(pagination.current_page - 1) * pagination.page_size + 1}–
+                        {Math.min(pagination.current_page * pagination.page_size, pagination.total_items)}
+                      </span>{" "}
+                      of <span className="font-medium text-gray-900">{pagination.total_items}</span>
                     </div>
 
-                    {/* Modern Slider */}
-                    <div className="flex items-center space-x-4">
-                      <button className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    <div className="flex items-center gap-2">
+                      <button
+                        disabled={!canPrev || isLoading}
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        aria-label="Previous page"
+                      >
                         <ChevronRight className="h-4 w-4 rotate-180" />
                       </button>
 
-                      <div className="flex items-center space-x-2">
-                        <span className="text-xs text-gray-500 font-medium">4/5</span>
+                      <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-semibold text-gray-700">
+                        Page {pagination.current_page} / {pagination.total_pages || 1}
                       </div>
 
-                      <button className="p-2 rounded-lg border border-gray-200 hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                      <button
+                        disabled={!canNext || isLoading}
+                        onClick={() => setPage((p) => p + 1)}
+                        className="rounded-lg border border-gray-200 p-2 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                        aria-label="Next page"
+                      >
                         <ChevronRight className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
                 </div>
-              )}
+              ) : null}
+
+              {/* Subtle loading text (optional) */}
+              {isLoading && !isFirstLoad ? <div className="mt-3 text-xs text-gray-500">Loading…</div> : null}
             </div>
           </div>
         </div>
       </div>
     </DashboardLayout>
   );
-};
-
-export default DocumentStorage;
+}
