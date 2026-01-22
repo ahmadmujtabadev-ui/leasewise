@@ -1,7 +1,9 @@
 import { HttpService } from "..";
 
 class SubLeaseBaseService extends HttpService {
-  getAll = () => this.get(`sublease/`, {});
+  // ✅ allow query params (status/start_date/end_date/page/page_size)
+  getAll = (params?: Record<string, string | number | boolean>) => this.get(`sublease/`, params ?? {});
+
   getOne = (id: string) => this.get(`sublease/get/${encodeURIComponent(id)}`, {});
   deleteSublease = (id: string) => this.delete(`sublease/delete/${encodeURIComponent(id)}`);
 
@@ -10,10 +12,9 @@ class SubLeaseBaseService extends HttpService {
 
   uploadConsent = (formData: FormData) =>
     this.post(`sublease/upload_consent`, formData, { headers: { "Content-Type": "multipart/form-data" } });
+
   uploadReview = (formData: FormData) =>
-    this.post(`sublease/review`, formData, {
-      headers: { "Content-Type": "multipart/form-data" }
-    });
+    this.post(`sublease/review`, formData, { headers: { "Content-Type": "multipart/form-data" } });
 
   submit = (formData: FormData) =>
     this.post(`sublease/submit`, formData, { headers: { "Content-Type": "multipart/form-data" } });
@@ -23,16 +24,13 @@ class SubLeaseBaseService extends HttpService {
       headers: { "Content-Type": "multipart/form-data" },
     });
 
-  updateClauses = (id: string) =>
-    this.post(`sublease/update_clauses/${encodeURIComponent(id)}`, {});
-
+  updateClauses = (id: string) => this.post(`sublease/update_clauses/${encodeURIComponent(id)}`, {});
 
   comment = (id: string, formData: FormData) =>
     this.post(`sublease/comment/${encodeURIComponent(id)}`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
 
-  // ✅ your API: /download/:id/false OR /download/:id/true
   download = (id: string, isCertificate: boolean) =>
     this.get(`sublease/download/${encodeURIComponent(id)}/${isCertificate}`, {});
 
@@ -41,7 +39,6 @@ class SubLeaseBaseService extends HttpService {
       headers: { "Content-Type": "multipart/form-data" },
     });
 
-  // ✅ new API: POST, no payload
   approveSublease = (id: string) => this.post(`sublease/approve_sublease/${encodeURIComponent(id)}`, {});
   finalizeSublease = (id: string) => this.post(`sublease/finalize_sublease/${encodeURIComponent(id)}`, {});
 }
