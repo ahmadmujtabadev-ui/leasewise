@@ -62,7 +62,7 @@ const NAV_LANDLORD: NavItem[] = [
   { name: "Sub-leases", href: "/dashboard/pages/subLease", icon: EstoppelIcon },
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
   { name: "E-Stoppel", href: "/dashboard/pages/estoppel/estoppelpage", icon: EstoppelIcon },
-  { name: "Billing & Plan", href: "/dashboard/pfages/tenantStorage", icon: BillingIcon },
+  { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon },
 ];
 
