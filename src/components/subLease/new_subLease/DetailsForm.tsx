@@ -15,6 +15,7 @@ import { errorClass, inputClass, labelClass } from "./utils";
 import { ContactRoleSection } from "./ContactRoleSection";
 import PdfDropField from "./PdfDropField";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
+import LandlordConsentUpload from "./LandlordConsentUpload";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
@@ -391,6 +392,11 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
               >
                 Submit Lease to Fetch Data
               </button>
+              {subleaseCreated ? (
+                <div className="mt-4">
+                  <LandlordConsentUpload doc={doc as any} />
+                </div>
+              ) : null}
 
               <div className="space-y-4">
                 {/* ✅ Ensure ContactRoleSection uses "Name *" for name and no star for email/phone */}
