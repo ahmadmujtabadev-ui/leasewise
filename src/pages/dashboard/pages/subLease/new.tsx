@@ -18,18 +18,14 @@ import LeaseContextPanel from "@/components/subLease/new_subLease/LeaseContextPa
 import DetailsForm from "@/components/subLease/new_subLease/DetailsForm";
 
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
-import {
-  getSubLeaseAsync,
-  uploadLeaseAsync,
-  submitSubLeaseAsync,
-  uploadReviewAsync,
-} from "@/services/subLease/asyncThunk";
+import { getSubLeaseAsync, uploadLeaseAsync, submitSubLeaseAsync, uploadReviewAsync } from "@/services/subLease/asyncThunk";
 import { getViewRoute } from "@/components/subLease/subLease_List/utils";
 import { normalizeSubLeaseStatus } from "@/components/subLease/subLeaseStatus";
 import SubleaseReview from "@/components/subLease/new_subLease/subleaseReview";
 
-const pickQueryId = (q: string | string[] | undefined) => (Array.isArray(q) ? q[0] : q) || "";
+import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 
+const pickQueryId = (q: string | string[] | undefined) => (Array.isArray(q) ? q[0] : q) || "";
 const toTrimmed = (v: any) => String(v ?? "").trim();
 
 export default function SubLeaseNewPage() {
@@ -44,6 +40,9 @@ export default function SubLeaseNewPage() {
 
   const [booting, setBooting] = useState(false);
   const [reviewUploading, setReviewUploading] = useState(false);
+
+  // ✅ confirmation hook for Review upload
+  const { confirm, ConfirmModal } = useConfirmDeduction();
 
   useEffect(() => {
     dispatch(getUserLeasesAsync() as any);
@@ -67,36 +66,25 @@ export default function SubLeaseNewPage() {
     if (!router.isReady) return;
     if (!doc?.id) return;
 
-    const currentIsNew =
-      router.pathname.includes("/subLease/new") || router.asPath.includes("/subLease/new");
-
+    const currentIsNew = router.pathname.includes("/subLease/new") || router.asPath.includes("/subLease/new");
     if (!currentIsNew) return;
 
     const uiStatus = normalizeSubLeaseStatus(doc.status, (doc as any)?.step);
-
-    if (uiStatus !== "Details") {
-      router.replace(getViewRoute(doc));
-    }
+    if (uiStatus !== "Details") router.replace(getViewRoute(doc));
   }, [router.isReady, doc?.id, doc?.status, (doc as any)?.step]);
 
   const initialValues = useMemo(() => (doc ? (doc as any).details : undefined), [doc]);
 
-  // ✅ CONSENT LOGIC (FINAL)
-  // 1) required or not comes from leaseData.Landlord_consent
+  // ✅ CONSENT LOGIC
   const consentRequired = (doc as any)?.leaseData?.Landlord_consent === true;
 
-  // 2) ONLY interpret Consent_analysis if consent is actually uploaded
   const lc = (doc as any)?.landlordConsent ?? {};
   const hasConsentUpload = Boolean(toTrimmed(lc?.Consent_file) || toTrimmed(lc?.Attachment_name));
 
-  // 3) analysis becomes meaningful only when uploaded
   const consentAnalysis = lc?.Consent_analysis as boolean | undefined;
   const consentVerified = hasConsentUpload && consentAnalysis === true;
   const consentFailed = hasConsentUpload && consentAnalysis === false;
 
-  // ✅ canContinue:
-  // - if not required => allow once doc exists
-  // - if required => allow ONLY when uploaded AND verified
   const canContinue = !!doc && (!consentRequired || consentVerified);
 
   const continueHint =
@@ -113,6 +101,7 @@ export default function SubLeaseNewPage() {
   return (
     <DashboardLayout>
       <LoadingOverlay visible={busy} />
+      {ConfirmModal}
 
       <div className="p-2 md:p-6">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
@@ -135,6 +124,29 @@ export default function SubLeaseNewPage() {
                 isBusy={busy}
                 subleaseCreated={!!doc}
                 onUploadLease={async (file: File) => {
+                  if (busy) return;
+
+                  // ✅ confirm here (Submit Lease for Review)
+                  const ok = await confirm({
+                    title: "Confirm before submitting for review",
+                    description: (
+                      <>
+                        Submitting for review will <span className="font-semibold">process your document</span> and{" "}
+                        <span className="font-semibold">deduct credits</span>. This action{" "}
+                        <span className="font-semibold">cannot be undone</span>.
+                      </>
+                    ),
+                    bullets: [
+                      "Charges happen immediately when you continue.",
+                      "Make sure the selected file is correct.",
+                      "This action cannot be reversed.",
+                    ],
+                    variant: "danger",
+                    confirmText: "I agree, submit",
+                  });
+
+                  if (!ok) return;
+
                   setReviewUploading(true);
                   try {
                     const entity = await dispatch(uploadReviewAsync({ file }) as any).unwrap();
@@ -152,8 +164,7 @@ export default function SubLeaseNewPage() {
                     const st = String(status ?? "").toLowerCase();
                     if (st === "draft") return void router.replace(subLeaseRoutes.draft(createdId));
                     if (st === "signature") return void router.replace(subLeaseRoutes.signature(createdId));
-                    if (st === "executed" || st === "execute")
-                      return void router.replace(subLeaseRoutes.executed(createdId));
+                    if (st === "executed" || st === "execute") return void router.replace(subLeaseRoutes.executed(createdId));
 
                     router.replace(subLeaseRoutes.new(createdId));
                   } catch (err) {
@@ -171,7 +182,6 @@ export default function SubLeaseNewPage() {
                 subleaseCreated={!!doc}
                 canContinue={canContinue}
                 continueHint={continueHint}
-                onCancel={() => router.push(subLeaseRoutes.list())}
                 onUploadLease={async ({ baseLeaseId, leaseFile }) => {
                   const created = await dispatch(
                     uploadLeaseAsync({
@@ -185,9 +195,7 @@ export default function SubLeaseNewPage() {
                 onSubmit={async (values) => {
                   if (!doc?.id) return;
 
-                  const saved = await dispatch(
-                    submitSubLeaseAsync({ subleaseId: doc.id, values }) as any
-                  ).unwrap();
+                  const saved = await dispatch(submitSubLeaseAsync({ subleaseId: doc.id, values }) as any).unwrap();
 
                   dispatch(patchSubLease({ id: saved.id, patch: saved }));
                   dispatch(setStep({ id: saved.id, step: "draft" }));

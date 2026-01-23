@@ -14,7 +14,7 @@ import estoppelReducer from "./slices/estoppel";
 import subLeaseReducer from "./slices/subLeaseSlice";
 import billingCartReducer from "@/redux/slices/billingCartSlice";
 import billingSubscriptionReducer from "@/redux/slices/billingSubscriptionSlice";
-
+import billingGateReducer from "@/redux/slices/billingGateSlice";
 // ✅ ADD THIS IMPORT
 import docStorageReducer from "./slices/docStorageSlice";
 
@@ -40,6 +40,7 @@ export const store = configureStore({
 
     // ✅ FIX: wire the reducer
     docStorage: docStorageReducer,
+    billingGate: billingGateReducer,
   },
 
   middleware: (getDefaultMiddleware) =>

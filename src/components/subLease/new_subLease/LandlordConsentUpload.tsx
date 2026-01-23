@@ -144,6 +144,27 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
   // Render only when sublease exists and consent is required
   if (!doc?.id || !consentRequired) return null;
 
+  // ✅ If verified: show text only (no upload UI)
+  if (isVerified) {
+    return (
+      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+        <div className="flex items-center gap-2">
+          <Shield size={16} className="text-emerald-700" />
+          <div>
+            <div className="text-sm font-semibold text-emerald-800">
+              Landlord consent verified ✓
+            </div>
+            <div className="text-xs text-emerald-700">
+              {toTrimmed(consent?.Attachment_name)
+                ? `Attachment: ${toTrimmed(consent.Attachment_name)}`
+                : "Consent document is approved."}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="rounded-lg border border-slate-200 bg-white p-4">
@@ -157,9 +178,10 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
           </div>
         </div>
 
-        {isVerified ? (
-          <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-xs font-semibold text-emerald-700">
-            Landlord consent verified ✓
+        {/* ✅ Pending state (uploaded but analysis not yet true/false) */}
+        {consentRequired && hasConsentUpload && consentAnalysis === undefined ? (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs font-semibold text-amber-800">
+            Consent uploaded and under verification…
           </div>
         ) : null}
 
@@ -169,6 +191,7 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
           </div>
         ) : null}
 
+        {/* ✅ Upload UI only when NOT verified */}
         <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
           <label className="text-xs font-semibold text-slate-600">Attachment name</label>
           <input
@@ -222,4 +245,5 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
       />
     </>
   );
+
 }
