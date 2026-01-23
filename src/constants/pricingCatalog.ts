@@ -1,4 +1,3 @@
-// src/features/billing/pricingCatalog.ts
 import type { BillingProduct } from "@/types/billing";
 
 export const PRICING_CATALOG: BillingProduct[] = [
@@ -34,6 +33,24 @@ export const PRICING_CATALOG: BillingProduct[] = [
       "Multiple revisions",
     ],
     iconKey: "edit",
+  },
+
+  // ✅ NEW: Sub-Lease plan
+  {
+    id: "sub_lease",
+    kind: "plan",
+    name: "Sub-Lease",
+    description: "Create and manage sub-lease workflows",
+    isPopular: true,
+    price: { type: "one_time", amount: 99.99, currency: "USD" },
+    included: [
+      "Sub-lease wizard (Details → Draft → Signature → Executed)",
+      "Upload master lease + AI drafting support",
+      "Consent requirements tracking",
+      "Export & download documents",
+      "Manage sub-lease list & status tracking",
+    ],
+    iconKey: "shuffle",
   },
 
   // ✅ Services (middle row)

@@ -16,6 +16,7 @@ import { ContactRoleSection } from "./ContactRoleSection";
 import PdfDropField from "./PdfDropField";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import LandlordConsentUpload from "./LandlordConsentUpload";
+import UploadDropzoneCard from "../UploadDropzoneCard";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
@@ -224,40 +225,6 @@ export default function DetailsForm({
           };
 
           // ----------------------------
-          // ✅ Lease PDF: picker + DnD
-          // ----------------------------
-          const pickLeasePdf = () => fileRef.current?.click();
-
-          const setLeaseFile = (f: File | null) => {
-            setUploadError("");
-
-            if (f && !isPdf(f)) {
-              formik.setFieldValue("leaseFile", null);
-              setUploadError("Only PDF files are allowed.");
-              return;
-            }
-
-            formik.setFieldValue("leaseFile", f);
-
-            // if user picked/dropped a file, clear baseLeaseId (mutual exclusive)
-            if (f) {
-              formik.setFieldValue("baseLeaseId", "");
-            }
-          };
-
-          const onLeaseFileChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-            const f = e.target.files?.[0] ?? null;
-            e.target.value = ""; // allow same file again
-            setLeaseFile(f);
-          };
-
-          const removeLeaseFile = () => {
-            setUploadError("");
-            formik.setFieldValue("leaseFile", null);
-            if (fileRef.current) fileRef.current.value = "";
-          };
-
-          // ----------------------------
           // ✅ Floor plan: picker + DnD
           // ----------------------------
           const pickFloorPlan = () => floorPlanRef.current?.click();
@@ -357,51 +324,32 @@ export default function DetailsForm({
                 <div className="h-px w-full bg-slate-200" />
               </div>
 
-              {/* ✅ Upload lease PDF (Drag & Drop) */}
-              <div
-                className={`rounded-lg border border-slate-200 bg-white p-3 ${
-                  filePickDisabled ? "opacity-50 cursor-not-allowed" : ""
-                }`}
-              >
-                <div className="text-xs font-semibold text-slate-600 text-center">Upload Lease (PDF)</div>
+              {/* ✅ Upload Lease Document (New UI) */}
+              <UploadDropzoneCard
+                title="Upload Lease Document"
+                value={formik.values.leaseFile || null}
+                disabled={filePickDisabled}
+                accept=".pdf,application/pdf"
+                subtitle="Drag and drop your lease documents"
+                helper="or click to browse and select files"
+                buttonLabel="Choose Files"
+                error={uploadError || null}
+                validateFile={(file) => {
+                  if (!isPdf(file)) {
+                    setUploadError("Only PDF files are allowed.");
+                    return "Only PDF files are allowed.";
+                  }
+                  return null;
+                }}
+                onChange={(file) => {
+                  setUploadError("");
+                  // keep your mutual exclusive logic
+                  formik.setFieldValue("leaseFile", file);
+                  if (file) formik.setFieldValue("baseLeaseId", "");
+                }}
+              />
 
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  className="hidden"
-                  onChange={onLeaseFileChange}
-                  disabled={filePickDisabled}
-                />
-
-                <div className="mt-2">
-                  <PdfDropField
-                    label=""
-                    value={formik.values.leaseFile || null}
-                    disabled={filePickDisabled}
-                    hint="Drag & drop a PDF here, or click to browse."
-                    error={uploadError || null}
-                    onPickFile={pickLeasePdf}
-                    onRemove={removeLeaseFile}
-                    onDropFile={(file) => {
-                      if (fileRef.current) fileRef.current.value = "";
-                      setLeaseFile(file);
-                    }}
-                  />
-                </div>
-
-                {!subleaseCreated ? (
-                  <div className="mt-2 text-xs text-slate-500 text-center">
-                    Upload creates the sublease on server and loads lease context.
-                  </div>
-                ) : (
-                  <div className="mt-2 text-xs text-emerald-600 font-semibold text-center">
-                    Sublease created ✓
-                  </div>
-                )}
-              </div>
-
-              {/* ✅ Confirm here (instead of Next) */}
+              {/* ✅ Confirm + Upload button color #2D8EEF */}
               <button
                 type="button"
                 disabled={!canUploadLease || isBusy}
@@ -429,10 +377,12 @@ export default function DetailsForm({
                   if (!ok) return;
                   await uploadLease();
                 }}
-                className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="mt-3 inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ backgroundColor: "#2D8EEF" }}
               >
                 Submit Lease to Fetch Data
               </button>
+
 
               {/* ✅ Consent upload moved here (after submit lease button, before tenant section) */}
               {subleaseCreated ? (

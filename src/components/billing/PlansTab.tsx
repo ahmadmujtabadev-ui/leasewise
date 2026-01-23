@@ -35,7 +35,7 @@ export const PlansTab: React.FC = () => {
       </div>
 
       {/* Top plans */}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-6 md:grid-cols-3">
         {core.map((p) => (
           <PlanCard
             key={p.id}

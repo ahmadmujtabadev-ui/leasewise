@@ -6,8 +6,8 @@ import { Shield } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { uploadConsentAsync } from "@/services/subLease/asyncThunk";
 
-import PdfDropField from "./PdfDropField";
 import ConsentErrorModal from "./ConsentErrorModal";
+import UploadDropzoneCard from "../UploadDropzoneCard";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
@@ -61,31 +61,6 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
     prevAnalysisRef.current = consentAnalysis;
   }, [consentRequired, hasConsentUpload, consentAnalysis]);
 
-  const pick = () => fileRef.current?.click();
-
-  const setPickedFile = (f: File | null) => {
-    setFileError("");
-
-    if (f && !isPdf(f)) {
-      setConsentFile(null);
-      setFileError("Only PDF files are allowed.");
-      return;
-    }
-
-    setConsentFile(f);
-  };
-
-  const onFileChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-    const f = e.target.files?.[0] ?? null;
-    e.target.value = "";
-    setPickedFile(f);
-  };
-
-  const remove = () => {
-    setConsentFile(null);
-    setFileError("");
-    if (fileRef.current) fileRef.current.value = "";
-  };
 
   const handleRetry = () => {
     setConsentFile(null);
@@ -191,51 +166,51 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
           </div>
         ) : null}
 
-        {/* ✅ Upload UI only when NOT verified */}
         <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <label className="text-xs font-semibold text-slate-600">Attachment name</label>
-          <input
-            value={attachmentName}
-            onChange={(e) => setAttachmentName(e.target.value)}
-            placeholder="e.g., Landlord Consent"
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-          />
+  <label className="text-xs font-semibold text-slate-600">Attachment name</label>
+  <input
+    value={attachmentName}
+    onChange={(e) => setAttachmentName(e.target.value)}
+    placeholder="e.g., Landlord Consent"
+    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+  />
 
-          <input
-            ref={fileRef}
-            type="file"
-            className="hidden"
-            accept=".pdf,application/pdf"
-            onChange={onFileChange}
-          />
+  <div className="mt-3">
+    <UploadDropzoneCard
+      title="Upload Consent Document"
+      value={consentFile}
+      accept=".pdf,application/pdf"
+      subtitle="Drag and drop your consent document"
+      helper="or click to browse and select files"
+      buttonLabel="Choose Files"
+      error={fileError || null}
+      validateFile={(file) => {
+        if (!isPdf(file)) {
+          setFileError("Only PDF files are allowed.");
+          return "Only PDF files are allowed.";
+        }
+        return null;
+      }}
+      onChange={(file) => {
+        setFileError("");
+        setConsentFile(file);
+      }}
+    />
+  </div>
 
-          <div className="mt-3">
-            <PdfDropField
-              label=""
-              value={consentFile}
-              disabled={false}
-              hint="Drag & drop a PDF here, or click to browse."
-              error={fileError || null}
-              onPickFile={pick}
-              onRemove={remove}
-              onDropFile={(file: File) => {
-                if (fileRef.current) fileRef.current.value = "";
-                setPickedFile(file);
-              }}
-            />
-          </div>
+  <button
+    type="button"
+    onClick={upload}
+    disabled={loading || !attachmentName.trim() || !consentFile}
+    className="mt-3 inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+    style={{ backgroundColor: "#2D8EEF" }}
+  >
+    Upload attachment
+  </button>
 
-          <button
-            type="button"
-            onClick={upload}
-            disabled={loading || !attachmentName.trim() || !consentFile}
-            className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Upload attachment
-          </button>
+  <div className="mt-2 text-xs text-slate-500">PDF only.</div>
+</div>
 
-          <div className="mt-2 text-xs text-slate-500">PDF only.</div>
-        </div>
       </div>
 
       <ConsentErrorModal

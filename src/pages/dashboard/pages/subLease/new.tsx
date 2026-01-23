@@ -25,6 +25,9 @@ import SubleaseReview from "@/components/subLease/new_subLease/subleaseReview";
 
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 
+import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
+import { FEATURE_IDS } from "@/constants/featureIds";
+
 const pickQueryId = (q: string | string[] | undefined) => (Array.isArray(q) ? q[0] : q) || "";
 const toTrimmed = (v: any) => String(v ?? "").trim();
 
@@ -35,18 +38,35 @@ export default function SubLeaseNewPage() {
   const { entities, isLoading } = useAppSelector((s) => s.subLease);
   const leaseLoading = useAppSelector((s) => (s as any).lease?.isLoading);
 
+  // ✅ gate for Sub-Lease
+  const gate = useFeatureGate(FEATURE_IDS.SUB_LEASE, {
+    title: "Sub-Lease is a paid feature",
+    redirectTo: "/dashboard/pages/billings",
+  });
+
   const subleaseId = pickQueryId(router.query.id as any);
   const doc: SubLeaseEntity | undefined = subleaseId ? (entities[subleaseId] as any) : undefined;
 
   const [booting, setBooting] = useState(false);
   const [reviewUploading, setReviewUploading] = useState(false);
 
-  // ✅ confirmation hook for Review upload
   const { confirm, ConfirmModal } = useConfirmDeduction();
 
   useEffect(() => {
     dispatch(getUserLeasesAsync() as any);
   }, [dispatch]);
+
+  // ✅ if user opens /subLease/new directly without access → show modal + redirect back
+  useEffect(() => {
+    if (!router.isReady) return;
+    if (!gate.ready) return;
+
+    if (!gate.allowed) {
+      gate.requireAccess();
+      // send them back to list page (adjust if your list path differs)
+      router.replace("/dashboard/pages/subLease");
+    }
+  }, [router.isReady, gate.ready, gate.allowed, gate.requireAccess, router]);
 
   useEffect(() => {
     if (!router.isReady) return;
@@ -75,7 +95,6 @@ export default function SubLeaseNewPage() {
 
   const initialValues = useMemo(() => (doc ? (doc as any).details : undefined), [doc]);
 
-  // ✅ CONSENT LOGIC
   const consentRequired = (doc as any)?.leaseData?.Landlord_consent === true;
 
   const lc = (doc as any)?.landlordConsent ?? {};
@@ -126,7 +145,9 @@ export default function SubLeaseNewPage() {
                 onUploadLease={async (file: File) => {
                   if (busy) return;
 
-                  // ✅ confirm here (Submit Lease for Review)
+                  // ✅ gate before doing any paid action
+                  if (!gate.requireAccess()) return;
+
                   const ok = await confirm({
                     title: "Confirm before submitting for review",
                     description: (
@@ -183,6 +204,9 @@ export default function SubLeaseNewPage() {
                 canContinue={canContinue}
                 continueHint={continueHint}
                 onUploadLease={async ({ baseLeaseId, leaseFile }) => {
+                  // ✅ gate
+                  if (!gate.requireAccess()) return;
+
                   const created = await dispatch(
                     uploadLeaseAsync({
                       baseLeaseId: baseLeaseId?.trim() ? baseLeaseId.trim() : undefined,
@@ -193,6 +217,9 @@ export default function SubLeaseNewPage() {
                   router.replace(subLeaseRoutes.new(created.id));
                 }}
                 onSubmit={async (values) => {
+                  // ✅ gate
+                  if (!gate.requireAccess()) return;
+
                   if (!doc?.id) return;
 
                   const saved = await dispatch(submitSubLeaseAsync({ subleaseId: doc.id, values }) as any).unwrap();
