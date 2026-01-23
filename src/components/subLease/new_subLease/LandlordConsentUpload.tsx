@@ -6,8 +6,8 @@ import { Shield } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { uploadConsentAsync } from "@/services/subLease/asyncThunk";
 
-import PdfDropField from "./PdfDropField";
 import ConsentErrorModal from "./ConsentErrorModal";
+import UploadDropzoneCard from "../UploadDropzoneCard";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
@@ -61,31 +61,6 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
     prevAnalysisRef.current = consentAnalysis;
   }, [consentRequired, hasConsentUpload, consentAnalysis]);
 
-  const pick = () => fileRef.current?.click();
-
-  const setPickedFile = (f: File | null) => {
-    setFileError("");
-
-    if (f && !isPdf(f)) {
-      setConsentFile(null);
-      setFileError("Only PDF files are allowed.");
-      return;
-    }
-
-    setConsentFile(f);
-  };
-
-  const onFileChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-    const f = e.target.files?.[0] ?? null;
-    e.target.value = "";
-    setPickedFile(f);
-  };
-
-  const remove = () => {
-    setConsentFile(null);
-    setFileError("");
-    if (fileRef.current) fileRef.current.value = "";
-  };
 
   const handleRetry = () => {
     setConsentFile(null);
@@ -144,6 +119,27 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
   // Render only when sublease exists and consent is required
   if (!doc?.id || !consentRequired) return null;
 
+  // ✅ If verified: show text only (no upload UI)
+  if (isVerified) {
+    return (
+      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+        <div className="flex items-center gap-2">
+          <Shield size={16} className="text-emerald-700" />
+          <div>
+            <div className="text-sm font-semibold text-emerald-800">
+              Landlord consent verified ✓
+            </div>
+            <div className="text-xs text-emerald-700">
+              {toTrimmed(consent?.Attachment_name)
+                ? `Attachment: ${toTrimmed(consent.Attachment_name)}`
+                : "Consent document is approved."}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="rounded-lg border border-slate-200 bg-white p-4">
@@ -157,9 +153,10 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
           </div>
         </div>
 
-        {isVerified ? (
-          <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-xs font-semibold text-emerald-700">
-            Landlord consent verified ✓
+        {/* ✅ Pending state (uploaded but analysis not yet true/false) */}
+        {consentRequired && hasConsentUpload && consentAnalysis === undefined ? (
+          <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs font-semibold text-amber-800">
+            Consent uploaded and under verification…
           </div>
         ) : null}
 
@@ -170,49 +167,50 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
         ) : null}
 
         <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
-          <label className="text-xs font-semibold text-slate-600">Attachment name</label>
-          <input
-            value={attachmentName}
-            onChange={(e) => setAttachmentName(e.target.value)}
-            placeholder="e.g., Landlord Consent"
-            className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
-          />
+  <label className="text-xs font-semibold text-slate-600">Attachment name</label>
+  <input
+    value={attachmentName}
+    onChange={(e) => setAttachmentName(e.target.value)}
+    placeholder="e.g., Landlord Consent"
+    className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+  />
 
-          <input
-            ref={fileRef}
-            type="file"
-            className="hidden"
-            accept=".pdf,application/pdf"
-            onChange={onFileChange}
-          />
+  <div className="mt-3">
+    <UploadDropzoneCard
+      title="Upload Consent Document"
+      value={consentFile}
+      accept=".pdf,application/pdf"
+      subtitle="Drag and drop your consent document"
+      helper="or click to browse and select files"
+      buttonLabel="Choose Files"
+      error={fileError || null}
+      validateFile={(file) => {
+        if (!isPdf(file)) {
+          setFileError("Only PDF files are allowed.");
+          return "Only PDF files are allowed.";
+        }
+        return null;
+      }}
+      onChange={(file) => {
+        setFileError("");
+        setConsentFile(file);
+      }}
+    />
+  </div>
 
-          <div className="mt-3">
-            <PdfDropField
-              label=""
-              value={consentFile}
-              disabled={false}
-              hint="Drag & drop a PDF here, or click to browse."
-              error={fileError || null}
-              onPickFile={pick}
-              onRemove={remove}
-              onDropFile={(file: File) => {
-                if (fileRef.current) fileRef.current.value = "";
-                setPickedFile(file);
-              }}
-            />
-          </div>
+  <button
+    type="button"
+    onClick={upload}
+    disabled={loading || !attachmentName.trim() || !consentFile}
+    className="mt-3 inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+    style={{ backgroundColor: "#2D8EEF" }}
+  >
+    Upload attachment
+  </button>
 
-          <button
-            type="button"
-            onClick={upload}
-            disabled={loading || !attachmentName.trim() || !consentFile}
-            className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Upload attachment
-          </button>
+  <div className="mt-2 text-xs text-slate-500">PDF only.</div>
+</div>
 
-          <div className="mt-2 text-xs text-slate-500">PDF only.</div>
-        </div>
       </div>
 
       <ConsentErrorModal
@@ -222,4 +220,5 @@ export default function LandlordConsentUpload({ doc }: { doc?: any }) {
       />
     </>
   );
+
 }

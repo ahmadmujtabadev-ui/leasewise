@@ -16,12 +16,20 @@ import { ContactRoleSection } from "./ContactRoleSection";
 import PdfDropField from "./PdfDropField";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import LandlordConsentUpload from "./LandlordConsentUpload";
+import UploadDropzoneCard from "../UploadDropzoneCard";
 
 const isPdf = (f: File | null) => {
   if (!f) return true;
   const name = (f.name || "").toLowerCase();
   const type = (f.type || "").toLowerCase();
   return type === "application/pdf" || name.endsWith(".pdf");
+};
+
+const toNumberOrUndef = (v: unknown) => {
+  const s = String(v ?? "").trim();
+  if (!s) return undefined;
+  const n = Number(s);
+  return Number.isFinite(n) ? n : undefined;
 };
 
 function MiscItemsEditor({
@@ -98,7 +106,6 @@ export default function DetailsForm({
   isBusy,
   onUploadLease,
   onSubmit,
-  onCancel,
   subleaseCreated,
   canContinue,
   continueHint,
@@ -113,7 +120,6 @@ export default function DetailsForm({
 
   onUploadLease: (args: { baseLeaseId: string; leaseFile: File | null }) => Promise<void>;
   onSubmit: (values: any, formik: FormikProps<any>) => Promise<void>;
-  onCancel: () => void;
 
   subleaseCreated: boolean;
   canContinue: boolean;
@@ -126,7 +132,10 @@ export default function DetailsForm({
   const leases: any[] = leaseList?.my_lease ?? [];
 
   const [uploadError, setUploadError] = useState<string>("");
-const { confirm, ConfirmModal } = useConfirmDeduction();
+
+  // ✅ confirmation hook (used on "Submit Lease to Fetch Data")
+  const { confirm, ConfirmModal } = useConfirmDeduction();
+
   // ✅ star for required fields (labels)
   const req = (label: string) => `${label} *`;
 
@@ -148,12 +157,11 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
       permittedUse: "",
       includeStandardInsuranceClause: true,
 
-      // ✅ now optional in schema, keep defaults but no "*" label
       minimumLiability: "",
       additionalInsuredRequired: false,
 
       floorPlanFile: null as File | null,
-      miscellaneousItems: [{ item: "Delivery Terms", value: "FOB Destination" }],
+      miscellaneousItems: [] as { item: string; value: string }[],
       contacts: {
         tenant: { name: "", email: "", phone: "" },
         landlord: { name: "", email: "", phone: "" },
@@ -174,14 +182,26 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
 
   return (
     <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4">
-     { ConfirmModal}
+      {ConfirmModal}
+
       <Formik
         key={doc?.id || "new"}
         enableReinitialize={!!doc?.id}
         validateOnMount
         validationSchema={subLeaseDetailsSchema}
         initialValues={formInitialValues}
-        onSubmit={async (values, helpers) => onSubmit(values, helpers as any)}
+        onSubmit={async (values, helpers) => {
+          // ✅ normalize a few numeric fields so backend doesn't receive random strings
+          const normalized = {
+            ...values,
+            squareFootage: toNumberOrUndef(values.squareFootage),
+            monthlyRent: toNumberOrUndef(values.monthlyRent),
+            escalation: toNumberOrUndef(values.escalation),
+            profitShare: toNumberOrUndef(values.profitShare),
+          };
+
+          return onSubmit(normalized, helpers as any);
+        }}
       >
         {(formik) => {
           const hasBaseLease = Boolean(formik.values.baseLeaseId);
@@ -202,40 +222,6 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
               formik.setFieldValue("leaseFile", null);
               if (fileRef.current) fileRef.current.value = "";
             }
-          };
-
-          // ----------------------------
-          // ✅ Lease PDF: picker + DnD
-          // ----------------------------
-          const pickLeasePdf = () => fileRef.current?.click();
-
-          const setLeaseFile = (f: File | null) => {
-            setUploadError("");
-
-            if (f && !isPdf(f)) {
-              formik.setFieldValue("leaseFile", null);
-              setUploadError("Only PDF files are allowed.");
-              return;
-            }
-
-            formik.setFieldValue("leaseFile", f);
-
-            // if user picked/dropped a file, clear baseLeaseId (mutual exclusive)
-            if (f) {
-              formik.setFieldValue("baseLeaseId", "");
-            }
-          };
-
-          const onLeaseFileChange: React.ChangeEventHandler<HTMLInputElement> = (e) => {
-            const f = e.target.files?.[0] ?? null;
-            e.target.value = ""; // allow same file again
-            setLeaseFile(f);
-          };
-
-          const removeLeaseFile = () => {
-            setUploadError("");
-            formik.setFieldValue("leaseFile", null);
-            if (fileRef.current) fileRef.current.value = "";
           };
 
           // ----------------------------
@@ -292,7 +278,6 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
 
           return (
             <Form className="space-y-4">
-              {/* Helpful legend */}
               <div className="text-xs text-slate-500">
                 Fields marked with <span className="font-semibold text-red-600">*</span> are required.
               </div>
@@ -311,8 +296,7 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                     <option value="">Select a base lease</option>
                     {leases.map((l) => (
                       <option key={l?._id} value={l?.lease_id}>
-                        {l?.lease_title || "Lease"} —{" "}
-                        {l?.property_address || l?.propertyAddress || ""}
+                        {l?.lease_title || "Lease"} — {l?.property_address || l?.propertyAddress || ""}
                       </option>
                     ))}
                   </select>
@@ -340,66 +324,75 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                 <div className="h-px w-full bg-slate-200" />
               </div>
 
-              {/* ✅ Upload lease PDF (Drag & Drop) */}
-              <div
-                className={`rounded-lg border border-slate-200 bg-white p-3 ${
-                  filePickDisabled ? "opacity-50 cursor-not-allowed" : ""
-                }`}
-              >
-                <div className="text-xs font-semibold text-slate-600 text-center">Upload Lease (PDF)</div>
+              {/* ✅ Upload Lease Document (New UI) */}
+              <UploadDropzoneCard
+                title="Upload Lease Document"
+                value={formik.values.leaseFile || null}
+                disabled={filePickDisabled}
+                accept=".pdf,application/pdf"
+                subtitle="Drag and drop your lease documents"
+                helper="or click to browse and select files"
+                buttonLabel="Choose Files"
+                error={uploadError || null}
+                validateFile={(file) => {
+                  if (!isPdf(file)) {
+                    setUploadError("Only PDF files are allowed.");
+                    return "Only PDF files are allowed.";
+                  }
+                  return null;
+                }}
+                onChange={(file) => {
+                  setUploadError("");
+                  // keep your mutual exclusive logic
+                  formik.setFieldValue("leaseFile", file);
+                  if (file) formik.setFieldValue("baseLeaseId", "");
+                }}
+              />
 
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".pdf,application/pdf"
-                  className="hidden"
-                  onChange={onLeaseFileChange}
-                  disabled={filePickDisabled}
-                />
-
-                <div className="mt-2">
-                  <PdfDropField
-                    label=""
-                    value={formik.values.leaseFile || null}
-                    disabled={filePickDisabled}
-                    hint="Drag & drop a PDF here, or click to browse."
-                    error={uploadError || null}
-                    onPickFile={pickLeasePdf}
-                    onRemove={removeLeaseFile}
-                    onDropFile={(file) => {
-                      if (fileRef.current) fileRef.current.value = "";
-                      setLeaseFile(file);
-                    }}
-                  />
-                </div>
-
-                {!subleaseCreated ? (
-                  <div className="mt-2 text-xs text-slate-500 text-center">
-                    Upload creates the sublease on server and loads lease context.
-                  </div>
-                ) : (
-                  <div className="mt-2 text-xs text-emerald-600 font-semibold text-center">
-                    Sublease created ✓
-                  </div>
-                )}
-              </div>
-
+              {/* ✅ Confirm + Upload button color #2D8EEF */}
               <button
                 type="button"
                 disabled={!canUploadLease || isBusy}
-                onClick={uploadLease}
-                className="mt-3 inline-flex w-full items-center justify-center rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                onClick={async () => {
+                  if (!canUploadLease || isBusy) return;
+
+                  const ok = await confirm({
+                    title: "Confirm before uploading",
+                    description: (
+                      <>
+                        Uploading the lease will <span className="font-semibold">process your document</span> and may{" "}
+                        <span className="font-semibold">deduct credits</span>. This action{" "}
+                        <span className="font-semibold">cannot be undone</span>.
+                      </>
+                    ),
+                    bullets: [
+                      "Charges happen immediately when you continue.",
+                      "Make sure you selected the correct lease/base lease.",
+                      "This action cannot be reversed.",
+                    ],
+                    variant: "danger",
+                    confirmText: "I agree, upload",
+                  });
+
+                  if (!ok) return;
+                  await uploadLease();
+                }}
+                className="mt-3 inline-flex w-full items-center justify-center rounded-lg px-3 py-2 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                style={{ backgroundColor: "#2D8EEF" }}
               >
                 Submit Lease to Fetch Data
               </button>
+
+
+              {/* ✅ Consent upload moved here (after submit lease button, before tenant section) */}
               {subleaseCreated ? (
                 <div className="mt-4">
                   <LandlordConsentUpload doc={doc as any} />
                 </div>
               ) : null}
 
+              {/* Contacts */}
               <div className="space-y-4">
-                {/* ✅ Ensure ContactRoleSection uses "Name *" for name and no star for email/phone */}
                 <ContactRoleSection formik={formik as any} role="tenant" />
                 <ContactRoleSection formik={formik as any} role="landlord" />
                 <ContactRoleSection formik={formik as any} role="subTenant" />
@@ -412,12 +405,7 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                   label={req("Suite / unit")}
                   placeholder="Suite 400"
                 />
-                <TextInput
-                  formik={formik as any}
-                  name="floor"
-                  label="Floor (optional)"
-                  placeholder="Floor 4"
-                />
+                <TextInput formik={formik as any} name="floor" label="Floor (optional)" placeholder="Floor 4" />
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
@@ -429,7 +417,6 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                   type="number"
                 />
 
-                {/* Floor plan PDF (Drag & Drop) */}
                 <div>
                   <input
                     ref={floorPlanRef}
@@ -455,7 +442,6 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                 </div>
               </div>
 
-              {/* Dates */}
               <div className="grid gap-4 md:grid-cols-2">
                 <DateInput
                   formik={formik as any}
@@ -466,23 +452,18 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                     if (start && end && end < start) formik.setFieldValue("subLeaseEnd", start);
                   }}
                 />
-                <DateInput
-                  formik={formik as any}
-                  name="subLeaseEnd"
-                  label={req("Sub-lease end")}
-                />
+                <DateInput formik={formik as any} name="subLeaseEnd" label={req("Sub-lease end")} />
               </div>
 
-              {/* Economics */}
               <div className="grid gap-4 md:grid-cols-2">
                 <TextInput
                   formik={formik as any}
                   name="monthlyRent"
                   label={req("Monthly Rent (USD)")}
                   placeholder="9750"
+                  type="number"
                 />
 
-                {/* ✅ Escalation is REQUIRED now */}
                 <TextInput
                   formik={formik as any}
                   name="escalation"
@@ -501,24 +482,20 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                 placeholder="e.g. 10 or 10.5"
                 type="number"
               />
-
               <TextArea formik={formik as any} name="permittedUse" label="Permitted use *" />
 
-              {/* Misc */}
               <MiscItemsEditor
                 value={formik.values.miscellaneousItems || [{ item: "", value: "" }]}
                 onChange={(next) => formik.setFieldValue("miscellaneousItems", next)}
                 error={typeof miscErr === "string" ? miscErr : undefined}
               />
 
-              {/* Insurance */}
               <div className="rounded-lg border border-slate-200 bg-white p-4">
                 <div className="flex items-center justify-between">
                   <SectionTitle>Include standard insurance clause</SectionTitle>
                 </div>
 
                 <div className="mt-3 grid gap-4 md:grid-cols-2">
-                  {/* ✅ minimumLiability OPTIONAL now (no star) */}
                   <TextInput
                     formik={formik as any}
                     name="minimumLiability"
@@ -526,15 +503,12 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                     placeholder="e.g., $1,000,000"
                   />
 
-                  {/* ✅ additionalInsuredRequired OPTIONAL now (no star) */}
                   <div className="flex items-center gap-2 pt-6">
                     <input
                       type="checkbox"
                       name="additionalInsuredRequired"
                       checked={Boolean(formik.values.additionalInsuredRequired)}
-                      onChange={(e) =>
-                        formik.setFieldValue("additionalInsuredRequired", e.target.checked)
-                      }
+                      onChange={(e) => formik.setFieldValue("additionalInsuredRequired", e.target.checked)}
                       className="h-4 w-4 rounded border-slate-300"
                     />
                     <span className="text-sm text-slate-700">Additional insured required (optional)</span>
@@ -542,9 +516,7 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                 </div>
               </div>
 
-              {/* Actions */}
               <FormActions
-                onCancel={onCancel}
                 submitting={formik.isSubmitting || isBusy}
                 disabled={submitDisabled}
                 helperText={
@@ -556,34 +528,10 @@ const { confirm, ConfirmModal } = useConfirmDeduction();
                     ? "Please fix validation errors to continue."
                     : continueHint
                 }
-                 onContinue={async () => {
-                // block if disabled
-                if (submitDisabled) return;
-
-                const ok = await confirm({
-                  title: "Confirm before continuing",
-                  description: (
-                    <>
-                      Please double-check your sub-lease details. Continuing will{" "}
-                      <span className="font-semibold">deduct credits</span> and{" "}
-                      <span className="font-semibold">cannot be undone</span>.
-                    </>
-                  ),
-                  bullets: [
-                    "Charges happen immediately when you continue.",
-                    "Make sure the dates, rent, and parties are correct.",
-                    "This action cannot be reversed.",
-                  ],
-                  variant: "danger",
-                  // requireTypeText: "CONFIRM", // enable if you want extra safety
-                  confirmText: "I agree, continue",
-                });
-
-                if (!ok) return;
-
-                // ✅ now submit for real
-                await formik.submitForm();
-              }}
+                onContinue={async () => {
+                  if (submitDisabled) return;
+                  await formik.submitForm();
+                }}
               />
             </Form>
           );

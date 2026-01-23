@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
+ 
 import { createSlice } from "@reduxjs/toolkit";
 import type { Purchase, PurchasedPlanSummaryItem, PurchasedPlansSummary } from "@/types/billing";
 import * as billingThunks from "@/services/billing/asyncThunk";
@@ -57,7 +57,23 @@ export const billingSubscriptionSlice = createSlice({
     resetBillingState() {
       return initialState;
     },
+
+    // ✅ consume locally (optimistic)
+    consumeLocal(
+      state,
+      action: { payload: { item_id: string; qty?: number } }
+    ) {
+      const qty = Math.max(1, action.payload.qty ?? 1);
+      const it = state.purchasedPlans.find((x) => x.item_id === action.payload.item_id);
+      if (!it) return;
+
+      it.quantity = Math.max(0, Number(it.quantity || 0) - qty);
+      if (it.quantity <= 0) it.status = "inactive";
+
+      state.activePlan = pickActivePlan(state.purchasedPlans);
+    },
   },
+
   extraReducers: (builder) => {
     // ---------------- Purchases ----------------
     builder.addCase(billingThunks.fetchPurchasesAsync.pending, (s, a) => {
@@ -106,5 +122,7 @@ export const billingSubscriptionSlice = createSlice({
   },
 });
 
-export const { clearBillingError, resetBillingState } = billingSubscriptionSlice.actions;
+export const { clearBillingError, resetBillingState, consumeLocal } =
+  billingSubscriptionSlice.actions;
+
 export default billingSubscriptionSlice.reducer;

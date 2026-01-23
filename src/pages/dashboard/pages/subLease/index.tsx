@@ -18,6 +18,9 @@ import SubLeaseFilters from "@/components/subLease/subLease_List/SubLeaseFilters
 import { getViewRoute } from "@/components/subLease/subLease_List/utils";
 import type { SubLeaseUIStatus } from "@/components/subLease/subLeaseStatus";
 
+import { FEATURE_IDS } from "@/constants/featureIds";
+import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
+
 const startBrowserDownload = (url: string) => {
   if (typeof document === "undefined") return;
   const a = document.createElement("a");
@@ -35,6 +38,12 @@ export default function SubLeaseListPage() {
 
   const { ids, entities, isLoading, pagination } = useAppSelector((s) => s.subLease);
 
+  // ✅ gate for Sub-Lease
+  const gate = useFeatureGate(FEATURE_IDS.SUB_LEASE, {
+    title: "Sub-Lease is a paid feature",
+    redirectTo: "/dashboard/pages/billings",
+  });
+
   const [q, setQ] = useState("");
   const [status, setStatus] = useState<"All Status" | SubLeaseUIStatus>("All Status");
   const [from, setFrom] = useState("");
@@ -45,9 +54,8 @@ export default function SubLeaseListPage() {
 
   const [openId, setOpenId] = useState<string | null>(null);
 
-  // ✅ fetch server-side with filters + pagination
   useEffect(() => {
-    const apiStatus = status === "All Status" ? undefined : status; // backend expects same string
+    const apiStatus = status === "All Status" ? undefined : status;
     dispatch(
       getAllSubLeasesAsync({
         status: apiStatus,
@@ -55,11 +63,10 @@ export default function SubLeaseListPage() {
         end_date: to || undefined,
         page,
         page_size: pageSize,
-      }) as any,
+      }) as any
     );
   }, [dispatch, status, from, to, page, pageSize]);
 
-  // ✅ keep q as client-side search (within current page results)
   const rows = useMemo(() => {
     const all = ids.map((id) => entities[id]).filter(Boolean) as SubLeaseEntity[];
 
@@ -76,7 +83,6 @@ export default function SubLeaseListPage() {
     });
   }, [ids, entities, q]);
 
-  // pagination ui helpers
   const canPrev = !!pagination?.has_previous && page > 1;
   const canNext = !!pagination?.has_next;
 
@@ -104,8 +110,17 @@ export default function SubLeaseListPage() {
 
             <div className="flex flex-wrap items-center gap-2 sm:justify-end">
               <button
-                onClick={() => router.push(subLeaseRoutes.new())}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2D8EEF] px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 whitespace-nowrap"
+                type="button"
+                onClick={() => {
+                  // ✅ show modal if no access
+                  if (!gate.requireAccess()) return;
+                  router.push(subLeaseRoutes.new());
+                }}
+                className={[
+                  "inline-flex items-center justify-center gap-2 rounded-lg bg-[#2D8EEF] px-4 py-2 text-sm font-semibold text-white whitespace-nowrap hover:bg-blue-700",
+                  !gate.allowed ? "opacity-75" : "",
+                ].join(" ")}
+                title={!gate.allowed ? "Purchase Sub-Lease to use this feature" : undefined}
               >
                 <Plus size={16} />
                 New Sub-Lease
@@ -119,7 +134,7 @@ export default function SubLeaseListPage() {
             status={status}
             setStatus={(v) => {
               setStatus(v);
-              setPage(1); // ✅ reset page when filter changes
+              setPage(1);
             }}
             from={from}
             setFrom={(v) => {
@@ -146,7 +161,9 @@ export default function SubLeaseListPage() {
             setOpenId={setOpenId}
             onView={(row) => router.push(getViewRoute(row))}
             onDownload={async (row) => {
-              const url = await dispatch(downloadSubLeaseAsync({ subleaseId: row.id, isCertificate: false }) as any).unwrap();
+              const url = await dispatch(
+                downloadSubLeaseAsync({ subleaseId: row.id, isCertificate: false }) as any
+              ).unwrap();
               startBrowserDownload(url);
               setOpenId(null);
             }}
@@ -157,8 +174,6 @@ export default function SubLeaseListPage() {
               try {
                 await dispatch(deleteSubLeaseAsync({ id: row.id }) as any).unwrap();
                 setOpenId(null);
-
-                // ✅ if last item deleted from page, go back a page safely
                 if (rows.length === 1 && page > 1) setPage((p) => p - 1);
               } catch (e) {
                 console.error("DELETE FAILED:", e);
@@ -166,7 +181,6 @@ export default function SubLeaseListPage() {
             }}
           />
 
-          {/* ✅ Pagination bar */}
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between rounded-lg border border-slate-200 bg-white px-4 py-3">
             <div className="text-sm text-slate-600">
               {totalItems ? (
@@ -204,11 +218,8 @@ export default function SubLeaseListPage() {
             </div>
           </div>
 
-          {/* optional small hint when q is used */}
           {q.trim() ? (
-            <div className="mt-2 text-xs text-slate-500">
-              Search is applied on the current page results.
-            </div>
+            <div className="mt-2 text-xs text-slate-500">Search is applied on the current page results.</div>
           ) : null}
         </div>
       </div>
