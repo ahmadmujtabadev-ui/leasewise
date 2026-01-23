@@ -444,18 +444,15 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
           <AmendmentDetails
             amendmentIncluded={values.amendmentIncluded}
-            amendmentReason={(values as any)?.amendmentDetails?.amendmentReason || ""}
-            otherReason={
-              (values as any)?.amendmentDetails?.other_reason ??
-              (values as any)?.amendmentDetails?.otherReason ??
-              ""
-            }
-            effectiveDate={(values as any)?.amendmentDetails?.effectiveDate || ""}
-            description={(values as any)?.amendmentDetails?.description || ""}
+            amendmentReason={(values as any)?.amendmentDetails?.amendment_reason ?? ""}
+            otherReason={(values as any)?.amendmentDetails?.other_reason ?? ""}
+            effectiveDate={(values as any)?.amendmentDetails?.effectiveDate ?? ""}
+            description={(values as any)?.amendmentDetails?.description ?? ""}
             onAmendmentToggle={handleAmendmentToggle}
             onReasonChange={handleAmendmentReasonChange}
             onOtherReasonChange={handleOtherReasonChange}
           />
+
 
           <ConsentAndAttachments
             requiresLandlordConsent={values.requiresLandlordConsent}

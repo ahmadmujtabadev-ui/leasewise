@@ -35,6 +35,7 @@ import { ReadyToProceed } from "@/components/dashboard/lease/feature/ReadytoPrec
 // import Loadable from "next/dist/shared/lib/loadable.shared-runtime";
 import { RootState } from "@/redux/store";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { useConfirmDeduction } from "@/hooks/useConfirmDeduction"; // adjust path if different
 
 export const clauseKey = (clause: any) => {
   if (clause?.id) return String(clause.id);
@@ -63,6 +64,8 @@ export default function SectionClausesPage() {
   const downloadingRef = useRef(false);
   const isMountedRef = useRef(true);
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
+  const { confirm, ConfirmModal } = useConfirmDeduction();
+
 
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
@@ -106,7 +109,6 @@ export default function SectionClausesPage() {
       if (s) set.add(s);
     }
 
-    // ✅ don't include "all" (or empty)
     const selected = String(section ?? "").trim();
     if (selected && selected.toLowerCase() !== "all") {
       set.add(selected);
@@ -258,7 +260,7 @@ export default function SectionClausesPage() {
   const handleModalReject = useCallback(async () => {
     if (!selectedClause) return;
     try {
-       await handleReject();
+      await handleReject();
       const key = clauseKey(selectedClause);
 
       setLocalClauses((prev) => ({
@@ -286,10 +288,43 @@ export default function SectionClausesPage() {
   //   if (!stats.canProceed) return;
   //   setSignatureOpen(true);
   // }, [stats.canProceed]);
+  const handleProceedToSignature = useCallback(async () => {
+    if (!id) {
+      Toast.fire({ icon: "error", title: "Lease ID not found" });
+      return;
+    }
 
-  const handleProceedToSignature = () => {
-    router.push(`/dashboard/pages/lease/signature/${id}`)
-  };
+    // (Optional safety) if button already disables, still good to guard
+    if (!stats.canProceed) {
+      Toast.fire({ icon: "warning", title: "Please approve all clauses before proceeding." });
+      return;
+    }
+
+    const ok = await confirm({
+      title: "Confirm deduction",
+      description: (
+        <div className="space-y-2">
+          <p>
+            By continuing, credits/usage may be deducted for proceeding to signature.
+          </p>
+        </div>
+      ),
+      bullets: [
+        <span key="1">You are moving to the signature step.</span>,
+        <span key="2">Credits may be deducted based on your plan.</span>,
+      ],
+      checkboxLabel: "I understand and want to continue",
+      cancelText: "Cancel",
+      confirmText: "Continue",
+      variant: "primary",
+      lockBackdrop: true,
+    });
+
+    if (!ok) return;
+
+    router.push(`/dashboard/pages/lease/signature/${id}`);
+  }, [confirm, id, router, stats.canProceed]);
+
 
   const handleSignatureSubmit = useCallback(
     async (signatureData: SignatureModalSubmitPayload) => {
@@ -384,6 +419,7 @@ export default function SectionClausesPage() {
   return (
     <DashboardLayout>
       {globalBusy ? <LoadingOverlay visible /> : null}
+      {ConfirmModal}
 
       <div className="min-h-screen bg-gray-50">
         <div className="w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">

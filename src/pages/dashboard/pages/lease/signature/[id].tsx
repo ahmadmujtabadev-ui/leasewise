@@ -1,18 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import axios from "axios";
+
 import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-
+import ls from "localstorage-slim";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
 import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import type { RootState } from "@/redux/store";
 
 import { addLeaseSignAsync } from "@/services/clause/asyncThunk";
 import SignatureModal from "@/components/modals/leaseModals.tsx/signatureModel";
+
+// ✅ add these imports (adjust paths if different in your project)
+import Config from "@/config";
+import Toast from "@/components/Toast";
 
 type SignatureSigner = {
     id: "landlord" | "tenant";
@@ -38,11 +44,6 @@ const pill = {
 const headerBadge =
     "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200";
 
-/**
- * ✅ Your API returns:
- * currentLease = { clauses: {...}, lease_data: { BASIC_INFORMATION: {...} } }
- * so signer emails live inside BASIC_INFORMATION.
- */
 function unwrapLeaseBasicInfo(lease: any) {
     return (
         lease?.lease_data?.BASIC_INFORMATION ??
@@ -135,6 +136,10 @@ export default function LeaseClauseSignature() {
     const [selectedSigner, setSelectedSigner] = useState<SignatureSigner | null>(null);
     const [localSignatureData, setLocalSignatureData] = useState<LeaseSignatureData | null>(null);
 
+    // ✅ Download states
+    const downloadingRef = useRef(false);
+    const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
+
     useEffect(() => {
         if (!leaseId) return;
         dispatch(getLeaseDetailsById(String(leaseId)))
@@ -157,11 +162,6 @@ export default function LeaseClauseSignature() {
         return me === se;
     };
 
-    // const allSignedUI = useMemo(() => {
-    //     if (!localSignatureData?.signers?.length) return false;
-    //     return localSignatureData.signers.every((s) => s.signed);
-    // }, [localSignatureData]);
-
     const waitingOnTenant = useMemo(() => {
         if (!localSignatureData?.signers?.length) return false;
         const t = localSignatureData.signers.find((s) => s.id === "tenant");
@@ -175,6 +175,60 @@ export default function LeaseClauseSignature() {
         }
         setSelectedSigner(signer);
         setModalOpen(true);
+    };
+
+    const handleDownload = async () => {
+        if (!leaseId) return;
+
+        if (downloadingRef.current) return;
+        downloadingRef.current = true;
+        setIsDownloadingLoi(true);
+
+        try {
+            const token = ls.get("access_token", { decrypt: true });
+            if (!token) throw new Error("Authentication token not found");
+
+            type DownloadResp = {
+                status?: number;
+                message?: string;
+                success?: boolean;
+                data?: { link?: { pdf_url?: string }; id?: string };
+            };
+
+            const resp = await axios.post<DownloadResp>(
+                `${Config.API_ENDPOINT}/leases/download_and_submit_clauses`,
+                { doc_id: leaseId },
+                {
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (resp.data?.success === false) throw new Error(resp.data.message || "Failed to download LOI");
+            Toast.fire({ icon: "success", title: resp.data?.message || "Lease downloaded successfully" });
+
+            const pdfUrl = resp.data?.data?.link?.pdf_url;
+            if (!pdfUrl) throw new Error("PDF URL not found in response");
+
+            await new Promise((resolve) => setTimeout(resolve, 5000));
+
+            const link = document.createElement("a");
+            link.href = pdfUrl;
+            link.target = "_blank";
+            link.rel = "noopener";
+            link.download = `LOI_${leaseId}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        } catch (err: unknown) {
+            const errorMsg = err instanceof Error ? err.message : "Failed to download LOI";
+            Toast.fire({ icon: "error", title: errorMsg });
+        } finally {
+            downloadingRef.current = false;
+            setIsDownloadingLoi(false);
+        }
     };
 
     const sendForSignature = async (rawPayload: SignatureSubmitAny) => {
@@ -191,11 +245,9 @@ export default function LeaseClauseSignature() {
             await dispatch(
                 addLeaseSignAsync({
                     leaseId: String(leaseId),
-
                     sign_type,
                     sign_text,
                     signature_img,
-
                 }) as any
             ).unwrap();
 
@@ -207,7 +259,7 @@ export default function LeaseClauseSignature() {
 
                     return {
                         ...s,
-                        status: "signed", // <- now typed as "signed" (literal)
+                        status: "signed",
                         signed: true,
                         sign_type: sign_type ?? null,
                         signedAt: new Date().toISOString(),
@@ -231,12 +283,6 @@ export default function LeaseClauseSignature() {
             alert("Failed to sign. Please check console/network and try again.");
         }
     };
-
-    // const handleFinalize = () => {
-    //     if (!leaseId) return;
-    //     if (!allSignedUI) return;
-    //     router.push(`/dashboard/pages/lease/execute/${leaseId}`);
-    // };
 
     if (loadingLease || !leaseId) {
         return (
@@ -267,6 +313,8 @@ export default function LeaseClauseSignature() {
 
     return (
         <DashboardLayout>
+            <LoadingOverlay visible={isDownloadingLoi} />
+
             <div className="min-h-screen bg-gray-50 p-8">
                 <div className="w-full mx-auto mt-4">
                     <div className="mb-6">
@@ -274,18 +322,14 @@ export default function LeaseClauseSignature() {
                     </div>
 
                     <div className="flex justify-end pt-2 mb-5">
-                        {/* <button
-                            onClick={handleFinalize}
-                            disabled={!allSignedUI || addingSign}
-                            className={`px-5 py-2 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-1
-              ${!allSignedUI || addingSign
-                                    ? "bg-gray-300 text-gray-600 cursor-not-allowed"
-                                    : "bg-blue-600 text-white hover:bg-blue-700"
-                                }`}
-                            title={!allSignedUI ? "Both landlord and tenant must sign before finalizing" : "Finalize"}
+                        <button
+                            type="button"
+                            onClick={handleDownload}
+                            disabled={isDownloadingLoi}
+                            className="h-9 px-4 rounded-md bg-blue-600 text-white text-[13px] font-medium hover:bg-blue-700 disabled:opacity-60"
                         >
-                            Finalize
-                        </button> */}
+                            {isDownloadingLoi ? <LoadingOverlay visible /> : "Download Lease"}
+                        </button>
                     </div>
 
                     <div className="space-y-4 mt-4">
@@ -381,16 +425,12 @@ export default function LeaseClauseSignature() {
                             <div className="text-sm text-gray-700">
                                 <div className="font-semibold text-gray-900">{currentLease?.title || "Lease"}</div>
 
-                                {leaseBasic?.addFileNumber ? (
-                                    <div className="text-gray-600">File #: {leaseBasic.addFileNumber}</div>
-                                ) : null}
+                                {leaseBasic?.addFileNumber ? <div className="text-gray-600">File #: {leaseBasic.addFileNumber}</div> : null}
 
                                 {leaseBasic?.lease_type ? (
                                     <div className="text-gray-600">
                                         Type: {leaseBasic.lease_type}
-                                        {leaseBasic.lease_type === "Other" && leaseBasic?.lease_type_other
-                                            ? ` (${leaseBasic.lease_type_other})`
-                                            : ""}
+                                        {leaseBasic.lease_type === "Other" && leaseBasic?.lease_type_other ? ` (${leaseBasic.lease_type_other})` : ""}
                                     </div>
                                 ) : null}
                             </div>

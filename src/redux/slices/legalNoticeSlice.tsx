@@ -162,7 +162,6 @@ export const legalNoticeSlice = createSlice({
         Toast.fire({ icon: "error", title: state.error });
       })
 
-      /* -------- SEND MAIL -------- */
       .addCase(sendLegalNoticeMailAsync.pending, (state) => {
         state.isSending = true;
         state.sendError = null;
