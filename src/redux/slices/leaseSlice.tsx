@@ -239,7 +239,7 @@ export const leaseSlice = createSlice({
         state.isLoading = false;
         state.leaseError = "";
         state.currentLease = action.payload as CurrentLease;
-        Toast.fire({ icon: "success", title: "Lease Clause Fetched Successfully!" });
+        // Toast.fire({ icon: "success", title: "Lease Clause Fetched Successfully!" });
       })
       .addCase(getLeaseDetailsById.rejected, (state, action) => {
         state.isLoading = false;

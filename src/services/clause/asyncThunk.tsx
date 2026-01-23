@@ -47,7 +47,6 @@ export const changeBulletTextAsync = createAsyncThunk<
   }
 });
 
-// Approve / Reject bullet
 export const approveRejectBulletAsync = createAsyncThunk<
   ApproveRejectPayload,
   { leaseId: string } & ApproveRejectPayload,
@@ -56,7 +55,15 @@ export const approveRejectBulletAsync = createAsyncThunk<
   try {
     setToken();
     const res = await clauseBaseService.approveOrRejectBullet(leaseId, payload);
-    if (res?.status === 200 || res?.success) return payload;
+    console.log("Res of clause", res)
+    if (res.status == 400) {
+      console.log("running inside the ")
+      Toast.fire({ icon: "error", title: res.message });
+    }
+    if (res?.status === 200) {
+      Toast.fire({ icon: "success", title: res.message });
+      return payload;
+    }
     return rejectWithValue(res?.message || "Failed to update status");
   } catch (e: any) {
     return rejectWithValue(e?.response?.data?.message || "Failed to update status");
@@ -93,15 +100,6 @@ export const addLeaseSignAsync = createAsyncThunk<
     }
 
     const res = await clauseBaseService.addLeaseSign(leaseId, fd);
-
-    if (res?.status === 200) {
-      Toast.fire({ icon: "success", title: res.message });
-    }
-
-
-    if (res?.status === 400) {
-      Toast.fire({ icon: "error", title: res.message });
-    }
     return res;
   } catch (err: any) {
     return rejectWithValue(getErrMsg(err));
@@ -124,10 +122,10 @@ export const sendToLandlordAsync = createAsyncThunk<
 
     if (res?.status === 200) {
       Toast.fire({ icon: "success", title: res.message });
-    }
-
-    if (res?.status === 400) {
-      Toast.fire({ icon: "error", title: res.message });
+      return res;
+    } else if (res.status === 400 && res.success === false) {
+        console.log("running inside the ")
+        Toast.fire({ icon: "error", title: res.message });
     }
     return res;
   } catch (err: any) {
@@ -154,13 +152,8 @@ export const addNewClauseAsync = createAsyncThunk<
 
     const res = await clauseBaseService.addNewClause(leaseId, { section, clause_key, text });
 
-      if (res?.status === 200) {
-      Toast.fire({ icon: "success", title: res.message });
-    }
-
-
-    if (res?.status === 400) {
-      Toast.fire({ icon: "error", title: res.message });
+    if (res?.status === 200 || res?.success) {
+      return { leaseId, payload: { section, clause_key, text }, server: res };
     }
 
     return rejectWithValue(res?.message || "Failed to add clause");

@@ -280,7 +280,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium
                bg-[#2D8EEF] text-white disabled:opacity-60 shadow-sm"
         >
-          Add Email 
+          Send Email 
         </button>
       </div>
     </>

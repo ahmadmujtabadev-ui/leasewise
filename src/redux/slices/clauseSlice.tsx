@@ -147,8 +147,6 @@ export const clauseSlice = createSlice({
       .addCase(sendToLandlordAsync.fulfilled, (state, { payload }) => {
         state.isSending = false;
         state.lastResponse = payload ?? null;
-
-        Toast.fire({ icon: "success", title: "Email sent successfully" });
       })
       .addCase(sendToLandlordAsync.rejected, (state) => {
         state.isSending = false;

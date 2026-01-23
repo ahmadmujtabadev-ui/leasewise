@@ -32,9 +32,9 @@ import { ManagementProgress } from "@/components/dashboard/lease/feature/Managem
 import { DocumentPreviewCard } from "@/components/dashboard/lease/feature/DocumentPreviewCard";
 import { QuickStats } from "@/components/dashboard/lease/feature/QuictStats";
 import { ReadyToProceed } from "@/components/dashboard/lease/feature/ReadytoPreceed";
+// import Loadable from "next/dist/shared/lib/loadable.shared-runtime";
 import { RootState } from "@/redux/store";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
-import { useConfirmDeduction } from "@/hooks/useDectionModal";
 
 export const clauseKey = (clause: any) => {
   if (clause?.id) return String(clause.id);
@@ -47,10 +47,6 @@ export default function SectionClausesPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentLease } = useAppSelector(selectLease);
-
-  // ✅ ADDED (confirm modal)
-  const { confirm, ConfirmModal } = useConfirmDeduction();
-
   const [localClauses, setLocalClauses] = useState<Record<string, any>>({});
   const [isSubmittingLoi, setIsSubmittingLoi] = useState(false);
   const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
@@ -61,7 +57,7 @@ export default function SectionClausesPage() {
   const [detailsHistory, setDetailsHistory] = useState<ClauseHistoryEntry | undefined>();
   const [previewOpen, setPreviewOpen] = useState(false);
   const [recipient, setRecipient] = useState<any>({ email: "", recipientId: null });
-  console.log(recipient);
+  console.log(recipient)
   const [signatureOpen, setSignatureOpen] = useState(false);
   const submittingLoi = useRef(false);
   const downloadingRef = useRef(false);
@@ -76,14 +72,6 @@ export default function SectionClausesPage() {
 
   const { id, section, displayClauses: originalClauses } = useSectionClauses(router, dispatch, currentLease);
 
-  // ✅ derive module/step safely from URL query (no extra state needed)
-  const currentmodule = useMemo(() => String(router.query.currentmodule ?? ""), [router.query.currentmodule]);
-  const currentStep = useMemo(() => {
-    const raw = router.query.currentStep;
-    const n = typeof raw === "string" ? Number(raw) : Array.isArray(raw) ? Number(raw[0]) : 0;
-    return Number.isFinite(n) ? n : 0;
-  }, [router.query.currentStep]);
-
   const handleClauseUpdate = useCallback((updatedClause: any) => {
     const key = clauseKey(updatedClause);
     setLocalClauses((prev) => ({
@@ -97,8 +85,10 @@ export default function SectionClausesPage() {
 
   const { selectedClause, loading, handleClauseClick, handleAccept, handleReject, handleSaveEdit, handleAddComment } =
     useClauseActions(currentLease, handleClauseUpdate);
+  const loggedInUser = useAppSelector(
+    (s: RootState) => s.dashboard.loggedInUser
+  ) as LoggedInUser | null;
 
-  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
 
   const displayClauses = useMemo(() => {
     return originalClauses.map((clause: any) => {
@@ -116,6 +106,7 @@ export default function SectionClausesPage() {
       if (s) set.add(s);
     }
 
+    // ✅ don't include "all" (or empty)
     const selected = String(section ?? "").trim();
     if (selected && selected.toLowerCase() !== "all") {
       set.add(selected);
@@ -132,6 +123,7 @@ export default function SectionClausesPage() {
     const canProceed = total > 0 && approved === total;
     return { total, approved, unresolved, completionRate, canProceed };
   }, [displayClauses]);
+
 
   const onClauseClickWrapper = useCallback(
     (clause: any) => {
@@ -266,7 +258,7 @@ export default function SectionClausesPage() {
   const handleModalReject = useCallback(async () => {
     if (!selectedClause) return;
     try {
-      await handleReject();
+       await handleReject();
       const key = clauseKey(selectedClause);
 
       setLocalClauses((prev) => ({
@@ -274,7 +266,7 @@ export default function SectionClausesPage() {
         [key]: { ...selectedClause, status: "rejected", id: key },
       }));
 
-      Toast.fire({ icon: "success", title: "Clause rejected successfully" });
+      // Toast.fire({ icon: "success", title: "Clause rejected successfully" });
       setDetailsOpen(false);
     } catch {
       Toast.fire({ icon: "error", title: "Failed to reject clause" });
@@ -290,42 +282,14 @@ export default function SectionClausesPage() {
     return { name };
   }, [currentLease]);
 
-  // ✅ UPDATED: confirm modal BEFORE pushing to signature route
-  const handleProceedToSignature = useCallback(async () => {
-    if (!id) {
-      Toast.fire({ icon: "error", title: "Lease ID not found" });
-      return;
-    }
+  // const handleProceedToSignature = useCallback(() => {
+  //   if (!stats.canProceed) return;
+  //   setSignatureOpen(true);
+  // }, [stats.canProceed]);
 
-    // optional: keep your existing rule (if you want block when not all approved)
-    // if (!stats.canProceed) return;
-
-
-    const confirmed = await confirm({
-      title: "Confirm before continuing",
-      description: (
-        <>
-          Please double-check your lease details. Continuing will{" "}
-          <span className="font-semibold">deduct credits</span> and{" "}
-          <span className="font-semibold">cannot be undone</span>.
-        </>
-      ),
-      bullets: [
-        "Charges happen immediately when you continue.",
-        "Make sure the property and party details, Assignment document, Review Clauses, Signature amd Execution steps are confirmed!!!",
-        "This action cannot be reversed.",
-      ],
-      checkboxLabel: "I understand and want to continue",
-      cancelText: "Cancel",
-      confirmText: "I agree, continue",
-      variant: "danger",
-    });
-
-    if (!confirmed) return;
-
-
-    router.push(`/dashboard/pages/lease/signature/${id}`);
-  }, [confirm, currentmodule, currentStep, id, router]);
+  const handleProceedToSignature = () => {
+    router.push(`/dashboard/pages/lease/signature/${id}`)
+  };
 
   const handleSignatureSubmit = useCallback(
     async (signatureData: SignatureModalSubmitPayload) => {
@@ -362,6 +326,7 @@ export default function SectionClausesPage() {
       ).unwrap();
 
       setSendEmailOpen(false);
+      // setSignatureOpen(true);
       return res;
     },
     [dispatch, id]
@@ -376,6 +341,7 @@ export default function SectionClausesPage() {
 
       setIsAddingClause(true);
       try {
+        // 1) create clause
         await dispatch(
           addNewClauseAsync({
             leaseId: String(id),
@@ -388,7 +354,9 @@ export default function SectionClausesPage() {
         await dispatch(getLeaseDetailsById(String(id))).unwrap();
 
         setAddClauseOpen(false);
+
         scrollToBottom();
+
         Toast.fire({ icon: "success", title: "Clause added successfully" });
       } catch (e: any) {
         Toast.fire({ icon: "error", title: e || "Failed to add clause" });
@@ -410,12 +378,11 @@ export default function SectionClausesPage() {
     };
   }, []);
 
-  const globalBusy = loading || isDownloadingLoi || isSubmittingLoi || isAddingClause;
+  const globalBusy =
+    loading || isDownloadingLoi || isSubmittingLoi || isAddingClause;
 
   return (
     <DashboardLayout>
-      { }
- {ConfirmModal}
       {globalBusy ? <LoadingOverlay visible /> : null}
 
       <div className="min-h-screen bg-gray-50">
@@ -439,10 +406,26 @@ export default function SectionClausesPage() {
                   disabled={globalBusy}
                 >
                   <div className="flex items-center gap-2">
+
                     <PlusCircle className="h-5 w-5" />
                     <span className="font-semibold">Add New Clause</span>
                   </div>
+
                 </button>
+
+                {/* <button
+                  type="button"
+                  onClick={handleSubmitLOI}
+                  className="border rounded-lg flex items-center justify-between bg-blue-500 px-6 py-3 text-white shadow hover:bg-blue-600 disabled:opacity-60"
+                  disabled={globalBusy || isSubmittingLoi}
+                >
+                  <div className="flex items-center gap-2">
+                    <Send className="h-5 w-5" />
+                    <span className="font-semibold">
+                      {isSubmittingLoi ? <LoadingOverlay visible /> : "Submit Lease"}
+                    </span>
+                  </div>
+                </button> */}
 
                 <button
                   type="button"
@@ -546,7 +529,11 @@ export default function SectionClausesPage() {
       )}
 
       {previewOpen && (
-        <DocumentPreviewModal onClose={() => setPreviewOpen(false)} onDownload={handleDownload} clauses={displayClauses} />
+        <DocumentPreviewModal
+          onClose={() => setPreviewOpen(false)}
+          onDownload={handleDownload}
+          clauses={displayClauses}
+        />
       )}
 
       <SignatureModal

@@ -38,7 +38,6 @@ export const useClauseActions = (
   const [signText, setSignText] = useState("");
   const [signFile, setSignFile] = useState<File | null>(null);
 
-  // ✅ prevents double click spam on same action call
   const actionLockRef = useRef(false);
 
   const handleClauseClick = useCallback((clause: any) => {
@@ -47,19 +46,12 @@ export const useClauseActions = (
     setIsEditing(false);
   }, []);
 
-  /**
-   * ✅ Update list always, but update selectedClause ONLY IF
-   * the clause being updated is currently selected (same key).
-   * This prevents "clause1 finishes late and overwrites clause2 selection".
-   */
   const updateClauseState = useCallback(
     (updatedClause: any) => {
       const keyed = { ...updatedClause, id: clauseKey(updatedClause) };
 
-      // update list row UI
       onClauseUpdate?.(keyed);
 
-      // update modal selection only if it's the same clause currently selected
       const currentSelected = selectedClauseRef.current;
       if (currentSelected && clauseKey(currentSelected) === clauseKey(keyed)) {
         setSelectedClause(keyed);
