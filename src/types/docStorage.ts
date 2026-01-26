@@ -1,5 +1,6 @@
+// src/types/docStorage.ts
+
 export type DocType =
-  | "all"
   | "leases"
   | "loi"
   | "legal_notices"
@@ -8,6 +9,9 @@ export type DocType =
   | "estoppels"
   | "subleases"
   | "evictions";
+
+// UI filter can be "all"
+export type DocTypeFilter = "all" | DocType;
 
 export type DocPagination = {
   current_page: number;
@@ -18,40 +22,34 @@ export type DocPagination = {
   has_previous: boolean;
 };
 
-export type RawDoc = Record<string, string | number | boolean | null | undefined> & {
-  _id: string;
-  title?: string;
-  status?: string;
-  submit_status?: string;
-  created_at?: string;
-  updated_at?: string;
-  file_url?: string;
-  template_url?: string;
-  pdf_url?: string;
+export type DocStorageItem = {
+  id: string;
+  doc_type: DocType;          // ✅ never null
+  created_at: string;
+  updated_at: string;
+  title: string;
+  status: string;
+  download_url: string | null;
+  meta?: Record<string, unknown>;
 };
 
-export type DocBucket = {
-  documents: RawDoc[];
-  pagination: DocPagination;
-};
-
-export type DocStorageSummary = {
+export type DocStorageSummaryV2 = {
   total_documents: number;
-  amendments_count: number;
-  assignments_count: number;
-  estoppels_count: number;
-  evictions_count: number;
-  leases_count: number;
-  legal_notices_count: number;
-  loi_count: number;
-  subleases_count: number;
+  counts_by_type: Record<DocType, number>;
 };
 
-export type DocStorageDocuments = Partial<Record<Exclude<DocType, "all">, DocBucket>>;
+export type DocStorageFiltersV2 = {
+  doc_type: DocType | null;   // ✅ API can return null
+  q: string;
+  date: string | null;
+  sort: string;
+};
 
 export type DocStorageData = {
-  documents: DocStorageDocuments;
-  summary: DocStorageSummary;
+  items: DocStorageItem[];
+  pagination: DocPagination;
+  summary: DocStorageSummaryV2;
+  filters: DocStorageFiltersV2;
 };
 
 export type DocStorageResponse = {
@@ -61,13 +59,12 @@ export type DocStorageResponse = {
   data: DocStorageData;
 };
 
-/** UI-normalized row */
 export type UiDocRow = {
   id: string;
   title: string;
-  docType: Exclude<DocType, "all">;
+  docType: DocType;
   status: string;
   updatedAt: string;
   createdAt: string;
-  downloadUrl?: string;
+  downloadUrl?: string | null;
 };
