@@ -3,8 +3,8 @@
 
 // components/dashboard/lease/steps/rightsOptions.tsx
 import React, { useEffect, useMemo, useState } from "react";
-import { ErrorMessage, Field, useFormikContext } from "formik";
-import { Briefcase, Info } from "lucide-react";
+import { ErrorMessage, Field, FieldArray, useFormikContext } from "formik";
+import { Briefcase, Info, Plus, Trash2 } from "lucide-react";
 
 import { useAppDispatch } from "@/hooks/hooks";
 import Toast from "@/components/Toast";
@@ -21,6 +21,18 @@ type ExhibitItem = {
   preview_url?: string; // server url, if any
   localPreviewUrl?: string; // UI only
 };
+
+type MiscItem = {
+  id: string;
+  label: string;
+  value: string;
+};
+
+function uid() {
+  // works in modern browsers
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID();
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
 
 function indexToLetters(idx: number): string {
   let n = idx;
@@ -46,13 +58,37 @@ function buildExhibitsFormData(exhibits: ExhibitItem[]): FormData {
       fd.append(`Exhibit-${letter}-binary`, ex.file);
     }
 
-    // ✅ not user typed, send empty unless you already have a server url
     fd.append(`Exhibit-${letter}-preview_url`, ex?.preview_url ?? "");
   });
 
   return fd;
 }
 
+function normalizeMiscellaneous(input: any): MiscItem[] {
+  // already array
+  if (Array.isArray(input)) {
+    return input.map((x: any) => ({
+      id: String(x?.id ?? uid()),
+      label: String(x?.label ?? ""),
+      value: String(x?.value ?? ""),
+    }));
+  }
+
+  // old object form: { "item 1": "text", ... }
+  if (input && typeof input === "object") {
+    const entries = Object.entries(input);
+    if (entries.length) {
+      return entries.map(([k, v]) => ({
+        id: uid(),
+        label: String(k ?? ""),
+        value: String(v ?? ""),
+      }));
+    }
+  }
+
+  // ✅ default is EMPTY (no 3 rows)
+  return [];
+}
 export const UseHoursExclusivesSection = () => {
   const dispatch = useAppDispatch();
   const { values, setFieldValue, setFieldTouched } = useFormikContext<any>();
@@ -76,6 +112,20 @@ export const UseHoursExclusivesSection = () => {
     }
   }, [isExhibitsEnabled, setFieldValue]);
 
+  useEffect(() => {
+    const normalized = normalizeMiscellaneous(values?.miscellaneous);
+
+    const isValidArray =
+      Array.isArray(values?.miscellaneous) &&
+      values.miscellaneous.every(
+        (x: any) => x && typeof x === "object" && "label" in x && "value" in x
+      );
+
+    if (!isValidArray) {
+      setFieldValue("miscellaneous", normalized, false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // clear dependent fields
   useEffect(() => {
     if (!values.cotenancy_applicable) {
@@ -96,11 +146,9 @@ export const UseHoursExclusivesSection = () => {
       setFieldValue("rofr_whole_duration", "Yes"); // default safe
       setFieldValue("rofr_scope", "");
     } else {
-      // If whole duration is Yes => no window needed
       if (values.rofr_whole_duration === "Yes") {
         setFieldValue("rofr_scope", "");
       }
-      // If empty (first time) set default
       if (!values.rofr_whole_duration) {
         setFieldValue("rofr_whole_duration", "Yes");
       }
@@ -141,7 +189,6 @@ export const UseHoursExclusivesSection = () => {
       return;
     }
 
-    // touch exhibit fields (optional)
     setFieldTouched("exhibits", true, true);
 
     if (!exhibits.length) {
@@ -168,8 +215,6 @@ export const UseHoursExclusivesSection = () => {
         res?.data?.id ||
         res?.id ||
         "";
-
-      console.log("exhibit_data_id", exhibitId);
 
       if (exhibitId) {
         setFieldValue("exhibit_data_id", exhibitId);
@@ -362,7 +407,6 @@ export const UseHoursExclusivesSection = () => {
               </label>
             </div>
 
-            {/* ✅ NEW: whole duration question + conditional term input */}
             {values.rofr_yes === "Yes" && (
               <div className="space-y-4">
                 <div className="space-y-2">
@@ -378,7 +422,7 @@ export const UseHoursExclusivesSection = () => {
                         value="Yes"
                         onChange={() => {
                           setFieldValue("rofr_whole_duration", "Yes");
-                          setFieldValue("rofr_scope", ""); // clear if whole duration
+                          setFieldValue("rofr_scope", "");
                         }}
                       />
                       <span>Yes</span>
@@ -444,7 +488,7 @@ export const UseHoursExclusivesSection = () => {
             )}
           </div>
 
-          {/* Renewal options */}
+          {/*         
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <Field
@@ -499,7 +543,97 @@ export const UseHoursExclusivesSection = () => {
                 </div>
               </div>
             )}
-          </div>
+          </div> */}
+        </div>
+        <div className="border border-gray-300 rounded-lg p-6 space-y-4">
+          <FieldArray name="miscellaneous">
+            {({ push, remove }) => {
+              const items: MiscItem[] = Array.isArray(values?.miscellaneous)
+                ? values.miscellaneous
+                : normalizeMiscellaneous(values?.miscellaneous);
+
+              const addItem = () => {
+                push({ id: uid(), label: "", value: "" });
+              };
+
+              return (
+                <>
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h4 className="font-semibold">Miscellaneous</h4>
+                      <p className="text-sm text-gray-500 mt-1">
+                        Add any extra label/value notes you want included in the lease.
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={addItem}
+                      className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add item
+                    </button>
+                  </div>
+
+                  {/* ✅ Empty state (no default items) */}
+                  {!items.length ? (
+                    <div className="rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6 text-center">
+                      <p className="text-sm font-medium text-gray-800">No miscellaneous items yet</p>
+                      <p className="text-xs text-gray-500 mt-1">
+                        Click <span className="font-semibold">Add item</span> to create one.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {items.map((it, idx) => (
+                        <div key={it.id ?? idx} className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
+                          <div className="lg:col-span-4">
+                            <label className="block text-sm font-medium mb-2">Label</label>
+                            <Field
+                              name={`miscellaneous[${idx}].label`}
+                              placeholder={`e.g., Item ${idx + 1}`}
+                              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                            />
+                            <ErrorMessage
+                              name={`miscellaneous[${idx}].label`}
+                              component="div"
+                              className="text-red-500 text-sm mt-1"
+                            />
+                          </div>
+
+                          <div className="lg:col-span-7">
+                            <label className="block text-sm font-medium mb-2">Value</label>
+                            <Field
+                              name={`miscellaneous[${idx}].value`}
+                              placeholder="e.g., Any extra notes..."
+                              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                            />
+                            <ErrorMessage
+                              name={`miscellaneous[${idx}].value`}
+                              component="div"
+                              className="text-red-500 text-sm mt-1"
+                            />
+                          </div>
+
+                          <div className="lg:col-span-1 flex lg:justify-end">
+                            <button
+                              type="button"
+                              onClick={() => remove(idx)}
+                              className="inline-flex items-center justify-center rounded-lg border border-gray-300 px-3 py-3 text-gray-700 hover:bg-gray-50"
+                              title="Remove"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              );
+            }}
+          </FieldArray>
         </div>
 
         {/* SNDA */}

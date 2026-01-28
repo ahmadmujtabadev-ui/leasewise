@@ -230,7 +230,7 @@ export interface LeaseFormValues {
 }
 
 export const LEASE_INITIAL_VALUES: any = {
-  exhibit_data_id:"",
+  exhibit_data_id: "",
   title: "",
   addFileNumber: false,
   lease_type: "",
@@ -252,9 +252,9 @@ export const LEASE_INITIAL_VALUES: any = {
   tenant_state: "",
   tenant_zip: "",
   lease_type_other: "",
-  
+
   guarantors: [],
-  
+
   premisses_property_address_S1: "",
   premisses_property_address_S2: "",
   premisses_property_city: "",
@@ -337,4 +337,9 @@ export const LEASE_INITIAL_VALUES: any = {
   snda_required: false,
   exhibits: [],
   confidentiality_required: false,
+  miscellaneous: [
+    { label: "", value: "" },
+    { label: "", value: "" },
+    { label: "", value: "" },
+  ],
 };

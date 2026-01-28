@@ -38,7 +38,6 @@ export default function SubLeaseListPage() {
 
   const { ids, entities, isLoading, pagination } = useAppSelector((s) => s.subLease);
 
-  // ✅ gate for Sub-Lease
   const gate = useFeatureGate(FEATURE_IDS.SUB_LEASE, {
     title: "Sub-Lease is a paid feature",
     redirectTo: "/dashboard/pages/billings",
@@ -112,7 +111,6 @@ export default function SubLeaseListPage() {
               <button
                 type="button"
                 onClick={() => {
-                  // ✅ show modal if no access
                   if (!gate.requireAccess()) return;
                   router.push(subLeaseRoutes.new());
                 }}

@@ -26,7 +26,7 @@ API_ENDPOINT:  "https://api.fairleases.com",
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://api.fairleases.com" ,  
+  API_ENDPOINT:"https://59ca0be4fcd3.ngrok-free.app" ,  
   MAX_RETRIES: 1,
   DEBUG: false,
 };
@@ -58,4 +58,4 @@ if (process.env.NODE_ENV === 'development') {
 
 export default config;
 
-export const { API_ENDPOINT, API_TIMEOUT, MAX_RETRIES, DEBUG } = config;    
+export const { API_ENDPOINT, API_TIMEOUT, MAX_RETRIES, DEBUG } = config;      

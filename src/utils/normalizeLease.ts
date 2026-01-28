@@ -538,8 +538,39 @@ export function hydrateLeaseFormValuesFromApi(
 
 //   };
 // }
+type MiscRow = { label?: any; value?: any };
+
+// accepts either array (new UI) or object (old / server)
+const normalizeMiscToObject = (misc: any) => {
+// if already object like { "item 1": "x" }
+if (misc && typeof misc === "object" && !Array.isArray(misc)) {
+const cleaned: Record<string, string> = {};
+for (const [k, v] of Object.entries(misc)) {
+const key = String(k ?? "").trim();
+const val = String(v ?? "").trim();
+if (!key || !val) continue;
+cleaned[key] = val;
+}
+return Object.keys(cleaned).length ? cleaned : undefined;
+}
 
 
+// array like [{label,value}]
+if (!Array.isArray(misc)) return undefined;
+
+
+const out: Record<string, string> = {};
+misc.forEach((row: MiscRow, idx: number) => {
+const labelRaw = row?.label ?? `item ${idx + 1}`;
+const key = String(labelRaw ?? "").trim();
+const val = String(row?.value ?? "").trim();
+if (!key || !val) return;
+out[key] = val; // if duplicate labels, later one overwrites
+});
+
+
+return Object.keys(out).length ? out : undefined;
+};
 // normalizeLease.ts
 export function normalizeLease(values: any, id?: string) {
   const n = (v: any) =>
@@ -552,6 +583,7 @@ export function normalizeLease(values: any, id?: string) {
 
   const b = (v: any) => v === true || v === "true" || v === "Yes";
 
+  const miscObj = normalizeMiscToObject((values as any).miscellaneous);
   const arr = (v: any) =>
     Array.isArray(v) ? v.filter((x) => x !== "" && x != null) : undefined;
 
@@ -847,6 +879,7 @@ export function normalizeLease(values: any, id?: string) {
     ADMIN_MISC: {
       exhibit_data_id: s((values as any)?.exhibit_data_id) || undefined,
       confidentiality_required: b((values as any)?.confidentiality_required),
+      ...(miscObj ? { miscellaneous: miscObj } : {}),
     },
   };
 }

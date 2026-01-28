@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 /* ---------- helpers ---------- */
 
 import { FormValues } from "@/types/loi";
@@ -30,26 +32,54 @@ export const UTIL_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-export const mapUtilitiesToLabels = (flags: FormValues["utilities"]): string[] =>
-  Object.entries(flags)
+export const mapUtilitiesToLabels = (
+  flags?: FormValues["utilities"] | null
+): string[] =>
+  Object.entries(flags ?? {})
     .filter(([, v]) => v === true)
     .map(([k]) => UTIL_LABELS[k] ?? k);
 
-export const buildContingencies = (v: FormValues): string[] => {
+export const buildContingencies = (v: any): string[] => {
   const out: string[] = [];
-  if (v.financingApproval) out.push("Financing Approval");
-  if (v.environmentalAssessment) out.push("Environmental Assessment");
-  if (v.zoningCompliance) out.push("Zoning Compliance");
-  if (v.permitsLicenses) out.push("Permits & Licenses");
-  if (v.propertyInspection) out.push("Property Inspection");
-  if (v.insuranceApproval) out.push("Insurance Approval");
+
+  if (v.financingApproval || v.contingencies?.financingApproval) {
+    out.push("Financing Approval");
+  }
+
+  if (v.environmentalAssessment || v.contingencies?.environmentalAssessment) {
+    out.push("Environmental Assessment");
+  }
+
+  if (v.zoningCompliance || v.contingencies?.zoningCompliance) {
+    out.push("Zoning Compliance");
+  }
+
+  if (v.permitsLicenses || v.contingencies?.permitsLicenses) {
+    out.push("Permits & Licenses");
+  }
+
+  if (v.propertyInspection || v.contingencies?.propertyInspection) {
+    out.push("Property Inspection");
+  }
+
+  if (v.insuranceApproval || v.contingencies?.insuranceApproval) {
+    out.push("Insurance Approval");
+  }
+
   return out;
 };
 
-export const buildMiscList = (v: FormValues): string[] => {
+export const buildMiscList = (v: any): string[] => {
   const list: string[] = [];
-  if (v.rightOfFirstRefusal) list.push("Right of First Refusal");
-  if (v.leaseToPurchase) list.push("Lease to Purchase");
+
+  if (v.rightOfFirstRefusal || v.additionalDetails?.rightOfFirstRefusal) {
+    list.push("Right of First Refusal");
+  }
+
+  if (v.leaseToPurchase || v.additionalDetails?.leaseToPurchase) {
+    list.push("Lease to Purchase");
+  }
+
   return list;
 };
 

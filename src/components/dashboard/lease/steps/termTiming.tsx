@@ -28,7 +28,7 @@ export const LeaseTermTimingStep: React.FC = () => {
       </p>
 
       <div className="border border-gray-300 rounded-lg p-6 space-y-6">
-        <h4 className="font-semibold flex items-centaer gap-2">
+        <h4 className="font-semibold flex items-center gap-2">
           <Calendar className="w-5 h-5 text-blue-500" />
           Lease Term & Timing
         </h4>
@@ -119,6 +119,74 @@ export const LeaseTermTimingStep: React.FC = () => {
               Enter 0 if rent starts on the commencement date.
             </p>
           </div>
+        </div>
+
+        {/* ✅ Renewal options (moved to Term step) */}
+        <div className="space-y-2 pt-2">
+          <div className="flex items-center gap-3">
+            <Field
+              type="checkbox"
+              name="includeRenewalOption"
+              id="includeRenewalOption"
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                const checked = e.target.checked;
+                setFieldValue("includeRenewalOption", checked);
+                if (!checked) {
+                  setFieldValue("renewalOptionsCount", "");
+                  setFieldValue("renewalYears", "");
+                  setFieldTouched("renewalOptionsCount", false, false);
+                  setFieldTouched("renewalYears", false, false);
+                }
+              }}
+              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            <label
+              htmlFor="includeRenewalOption"
+              className="text-sm text-gray-800"
+            >
+              Include renewal option(s)
+            </label>
+          </div>
+
+          {values?.includeRenewalOption && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-3 border p-1 border-gray-300 rounded-lg pl-10">
+                <Field
+                  name="renewalOptionsCount"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  step="1"
+                  placeholder="__"
+                  className="w-20 rounded-lg border-0 ring-1 ring-inset ring-gray-300 p-3 text-center"
+                />
+                <span className="text-gray-700">Options for</span>
+                <Field
+                  name="renewalYears"
+                  type="number"
+                  inputMode="numeric"
+                  min="1"
+                  step="1"
+                  placeholder="__"
+                  className="w-20 rounded-lg border-0 ring-1 ring-inset ring-gray-300 p-3 text-center"
+                />
+                <span className="text-gray-700">Years</span>
+              </div>
+
+              <div className="flex gap-6">
+                <ErrorMessage
+                  name="renewalOptionsCount"
+                  component="div"
+                  className="text-sm text-red-500"
+                />
+                <ErrorMessage
+                  name="renewalYears"
+                  component="div"
+                  className="text-sm text-red-500"
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

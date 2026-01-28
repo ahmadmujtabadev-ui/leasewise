@@ -1,7 +1,6 @@
-
-
 /* eslint-disable @typescript-eslint/no-explicit-any */
 // pages/.../CreateLeaseForm.tsx
+
 import React, { useEffect, useRef, useState } from "react";
 import { Formik, Form } from "formik";
 import { DashboardLayout } from "@/components/layouts";
@@ -13,7 +12,8 @@ import { FormNavigation } from "../../../components/FormNavigation";
 import { LEASE_INITIAL_VALUES, type LeaseFormValues } from "@/types/lease";
 import { BasicInformationStep } from "@/components/dashboard/lease/steps/leasebasicInformation";
 import { LeasePremisesStep } from "@/components/dashboard/lease/steps/premises";
-import { LeaseReviewSubmitStep } from "@/components/dashboard/lease/steps/reviewlease";
+// ❌ Review is now page-based, so we don't render it inside the wizard
+// import { LeaseReviewSubmitStep } from "@/components/dashboard/lease/steps/reviewlease";
 import { normalizeLease } from "@/utils/normalizeLease";
 import { LeaseOpsMaintenanceStep } from "@/components/dashboard/lease/steps/LeaseOpsMaintenance";
 import { LeaseRentEconomicsStep } from "@/components/dashboard/lease/steps/rentEconomics";
@@ -24,7 +24,7 @@ import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
 import { useRouter } from "next/router";
 import { unwrapResult } from "@reduxjs/toolkit";
 import { mapLeaseApiToForm } from "@/components/dashboard/lease/utils/leaseMappers";
-import { clearLeaseIdInSession, getLeaseIdFromSession } from "@/utils/leasesession";
+import { clearLeaseIdInSession, getLeaseIdFromSession, setLeaseIdInSession } from "@/utils/leasesession";
 import Toast from "@/components/Toast";
 import axios from "axios";
 import { API_ENDPOINT } from "@/config";
@@ -36,8 +36,10 @@ interface Props {
   leaseId?: string;
 }
 
+type SubmitStatus = "Draft" | "Continue" | "Submitted";
+
 const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
-  const { currentStep, nextStep, prevStep, isStepComplete, steps, jumpToStep } = useFormStepper();
+  const { currentStep, nextStep, prevStep, isStepComplete, steps } = useFormStepper();
 
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -50,7 +52,8 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   const isSubmittingRef = useRef(false);
   const isSavingRef = useRef(false);
 
-  // ✅ Overlay state
+  // const { confirm } = useConfirmDeduction();
+
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayStatus, setOverlayStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [overlayTitle, setOverlayTitle] = useState("Submitting Lease");
@@ -70,7 +73,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   };
 
   const succeedOverlay = () => {
-    // Forces "finalizing lease" immediately
     setOverlayStatus("success");
   };
 
@@ -79,6 +81,10 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     setOverlayStatus("error");
   };
 
+  const EFFECTIVE_TOTAL_STEPS = 6;
+
+  const visibleSteps = Array.isArray(steps) ? steps.slice(0, EFFECTIVE_TOTAL_STEPS) : steps;
+
   const STEP_TITLES: Record<number, string> = {
     1: "Basic Information",
     2: "Premises & Property",
@@ -86,7 +92,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     4: "Rent & Economics",
     5: "Operations & Maintenance",
     6: "Rights / Options",
-    7: "Review & Submit",
   };
 
   function humanize(name: string) {
@@ -115,6 +120,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   useEffect(() => {
     if (mode === "create" || mode === "edit") {
       clearLeaseIdInSession();
+      // eslint-disable-next-line no-console
       console.log("[LEASE] reset lease_id for new Create session");
     }
   }, [mode]);
@@ -125,9 +131,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
         try {
           const resultAction = await dispatch(getLeaseDetailsById(leaseId));
           const payload = unwrapResult(resultAction);
+          // eslint-disable-next-line no-console
           console.log("payload", payload);
           setInitialData(mapLeaseApiToForm(payload));
         } catch (err) {
+          // eslint-disable-next-line no-console
           console.error("Error fetching Lease details", err);
           Toast.fire({
             icon: "error",
@@ -139,65 +147,128 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     }
   }, [mode, leaseId, dispatch]);
 
-  const handleSubmit = async (formValues: LeaseFormValues) => {
-    if (isSubmittingRef.current) {
-      console.log("Already submitting, ignoring duplicate request");
-      return;
-    }
+  const extractLeaseId = (resp: any): string | null => {
+    const id =
+      resp?.data?.data?.id ??
+      resp?.data?.data?._id ??
+      resp?.data?.data?.lease_id ??
+      resp?.data?.id ??
+      resp?.data?._id ??
+      resp?.data?.lease_id;
+
+    return id ? String(id) : null;
+  };
+
+  const submitLeaseWithStatus = async (
+    formValues: LeaseFormValues,
+    status: SubmitStatus,
+    id?: string
+  ): Promise<{ leaseId: string | null; response: any }> => {
+
+    console.log("formValues 171", formValues)
+    const token = ls.get("access_token", { decrypt: true });
+    if (!token) throw new Error("Authentication token not found");
+
+
+    const apiPayload = normalizeLease(formValues, id);
+    console.log("api", apiPayload)
+
+    const response = await axios.post(
+      `${API_ENDPOINT}/leases/submit`,
+      { ...apiPayload, submit_status: status },
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    console.log("response", response)
+
+    const newId = extractLeaseId(response);
+    if (newId) setLeaseIdInSession(newId);
+
+    return { leaseId: newId, response };
+  };
+
+  const continueToReview = async (formValues: LeaseFormValues) => {
+    // if (isSubmittingRef.current) {
+    //   console.log("Already submitting, ignoring duplicate request");
+    //   return;
+    // }
 
     try {
       isSubmittingRef.current = true;
       setSubmitting(true);
 
-      openOverlay("Submitting Lease");
+      // const confirmed = await confirm({
+      //   title: "Confirm before continuing",
+      //   description: (
+      //     <>
+      //       Please double-check your lease details. Continuing will{" "}
+      //       <span className="font-semibold">deduct credits</span> and{" "}
+      //       <span className="font-semibold">cannot be undone</span>.
+      //     </>
+      //   ),
+      //   bullets: [
+      //     "Charges happen immediately when you continue.",
+      //     "Make sure the basic information, property details, term and timing , rent and economics , operation and maintenance, right options and conditions are correct.",
+      //     "This action cannot be reversed.",
+      //   ],
+      //   checkboxLabel: "I understand and want to continue",
+      //   cancelText: "Cancel",
+      //   confirmText: "I agree, continue",
+      //   variant: "danger",
+      // });
 
-      const token = ls.get("access_token", { decrypt: true });
-      if (!token) throw new Error("Authentication token not found");
+      // console.log("runn before continue at 225")
+      // if (!confirmed) return;
+
+      openOverlay("Finalizing Review");
 
       const storedLeaseId = getLeaseIdFromSession();
       const effectiveLeaseId = storedLeaseId || leaseId || undefined;
 
-      const apiPayload = normalizeLease(formValues, effectiveLeaseId);
+      console.log("storedLeaseId", storedLeaseId)
+      console.log("effectiveLeaseId", effectiveLeaseId)
 
-      const response = await axios.post(
-        `${API_ENDPOINT}/leases/submit`,
-        { ...apiPayload, submit_status: "Submitted" },
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
 
-      if (response.status === 200) {
-        succeedOverlay();
+      const { leaseId: newId } = await submitLeaseWithStatus(formValues, "Continue", effectiveLeaseId);
+      console.log("leaseid", leaseId)
 
-        setTimeout(() => {
-          router.push({
-            pathname: "/dashboard/pages/mainpage",
-            query: { success: "lease_submitted" },
-          });
-        }, 950);
-      } else {
-        failOverlay((response as any)?.message || "Submission failed");
+      succeedOverlay();
+
+      const finalId = newId || effectiveLeaseId || "";
+      if (!finalId) {
+        failOverlay("Lease id not returned. Please try again.");
         Toast.fire({
           icon: "error",
-          title: "Submission Failed",
-          text: (response as any)?.message || "Failed to submit lease. Please try again.",
+          title: "Continue Failed",
+          text: "Lease id not returned. Please try again.",
         });
+        return;
       }
+      // /dashboard/pages/lease/view${id}`
 
-      setLastSaved(new Date().toLocaleTimeString());
+      setTimeout(() => {
+        router.push(
+          `/dashboard/pages/lease/submit/${finalId}`
+        );
+      }, 950);
     } catch (error: any) {
-      console.error("Failed to submit Lease:", error);
+      console.error("Failed to continue to review:", error);
 
-      const msg = error?.response?.data?.message || "Failed to submit lease. Please try again.";
+      const msg =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to continue. Please try again.";
+
       failOverlay(msg);
 
       Toast.fire({
         icon: "error",
-        title: "Submission Failed",
+        title: "Continue Failed",
         text: msg,
       });
     } finally {
@@ -208,6 +279,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
 
   const saveAsDraft = async (formValues: LeaseFormValues) => {
     if (isSavingRef.current) {
+      // eslint-disable-next-line no-console
       console.log("Already saving draft, ignoring duplicate request");
       return;
     }
@@ -218,23 +290,9 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
 
       openOverlay("Saving Draft");
 
-      const token = ls.get("access_token", { decrypt: true });
-      if (!token) throw new Error("Authentication token not found");
+      const effectiveLeaseId = leaseId || getLeaseIdFromSession() || undefined;
 
-      const effectiveLeaseId = leaseId || undefined;
-      const draftPayload = normalizeLease(formValues, effectiveLeaseId);
-
-      await axios.post(
-        `${API_ENDPOINT}/leases/submit`,
-        { ...draftPayload, submit_status: "Draft" },
-        {
-          timeout: 180000,
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+      await submitLeaseWithStatus(formValues, "Draft", effectiveLeaseId);
 
       succeedOverlay();
 
@@ -247,6 +305,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
         });
       }, 950);
     } catch (error: any) {
+      // eslint-disable-next-line no-console
       console.error("Failed to save draft:", error);
 
       const msg = error?.response?.data?.message || "Could not save draft. Please try again.";
@@ -263,7 +322,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     }
   };
 
-  const renderStepContent = (values: LeaseFormValues) => {
+  const renderStepContent = () => {
     switch (currentStep) {
       case 1:
         return <BasicInformationStep />;
@@ -277,8 +336,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
         return <LeaseOpsMaintenanceStep />;
       case 6:
         return <UseHoursExclusivesSection />;
-      case 7:
-        return <LeaseReviewSubmitStep leaseId={leaseId} values={values} onEdit={jumpToStep} />;
       default:
         return null;
     }
@@ -302,10 +359,12 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
           enableReinitialize
           validationSchema={LEASE_VALIDATION_SCHEMAS[currentStep as keyof typeof LEASE_VALIDATION_SCHEMAS]}
           onSubmit={(values) => {
-            if (currentStep === steps.length) {
-              handleSubmit(values);
-            } else {
-              nextStep();
+            console.log("values", values)
+            if (currentStep < EFFECTIVE_TOTAL_STEPS) nextStep();
+            else {
+              void values;
+              console.log("void values", values)
+
             }
           }}
         >
@@ -330,21 +389,21 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                 />
 
                 <StepperNavigation
-                  steps={steps}
+                  steps={visibleSteps}
                   currentStep={currentStep}
                   isStepComplete={isStepComplete}
                   values={values}
                 />
 
                 <div className="p-6 space-y-6 bg-white rounded-lg mt-4">
-                  {renderStepContent(values)}
+                  {renderStepContent()}
                 </div>
 
                 <FormNavigation
-                  currentmodule= "lease"
+                  currentmodule="lease"
                   lastNavigation={true}
                   currentStep={currentStep}
-                  totalSteps={steps.length}
+                  totalSteps={EFFECTIVE_TOTAL_STEPS}
                   isStepValid={isValid}
                   isSubmitting={submitting}
                   onPrevStep={prevStep}
@@ -365,7 +424,9 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                       return;
                     }
 
-                    const isLastStep = currentStep === steps.length;
+                    const isLastStep = currentStep === EFFECTIVE_TOTAL_STEPS;
+                    console.log(isLastStep, "last step");
+
                     const validationErrors = await validateForm();
 
                     if (!isLastStep) {
@@ -387,19 +448,23 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                     }
 
                     if (Object.keys(validationErrors).length === 0) {
-                      submitForm();
-                    } else {
-                      const flat = flattenErrors(validationErrors);
-                      const fields = Object.keys(flat).map(humanize);
-                      const preview = fields.slice(0, 6).join(", ");
-                      const more = fields.length > 6 ? ` +${fields.length - 6} more` : "";
-
-                      Toast.fire({
-                        icon: "error",
-                        title: `Please complete required fields (${STEP_TITLES[currentStep]})`,
-                        text: `${preview}${more}`,
-                      });
+                      console.log("ruuning before continew")
+                      await continueToReview(values);
+                      return;
                     }
+
+                    const flat = flattenErrors(validationErrors);
+                    const fields = Object.keys(flat).map(humanize);
+                    const preview = fields.slice(0, 6).join(", ");
+                    const more = fields.length > 6 ? ` +${fields.length - 6} more` : "";
+
+                    Toast.fire({
+                      icon: "error",
+                      title: `Please complete required fields (${STEP_TITLES[currentStep]})`,
+                      text: `${preview}${more}`,
+                    });
+
+                    void submitForm;
                   }}
                 />
               </Form>

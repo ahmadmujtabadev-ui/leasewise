@@ -76,6 +76,18 @@ const step3Schema = Yup.object({
     then: (s) => s.required("Commencement date is required"),
     otherwise: (s) => s.optional(),
   }),
+
+  includeRenewalOption: Yup.boolean(),
+  renewalOptionsCount: wholeNumber().when("includeRenewalOption", {
+    is: true,
+    then: (s) => s.required("Number of renewal options is required").moreThan(0, "Must be positive"),
+    otherwise: (s) => s.optional(),
+  }),
+  renewalYears: wholeNumber().when("includeRenewalOption", {
+    is: true,
+    then: (s) => s.required("Renewal years is required").moreThan(0, "Must be positive"),
+    otherwise: (s) => s.optional(),
+  }),
 });
 
 /* ===========================================================
@@ -152,7 +164,7 @@ const step4Schema = Yup.object({
   //   then: (s) => s.required("Estimated NNN (Annual) is required"),
   //   otherwise: (s) => s.optional(),
   // }),
-
+  base_rent_schedule: Yup.string().required("Base rent is required"),
   // base_rent_schedule_rows is allowed to be empty; if you need rows, add a .min(1)
   base_rent_schedule_rows: Yup.array()
     .of(
@@ -215,18 +227,6 @@ const step6Schema = Yup.object({
   cotenancy_remedies: Yup.string().when("cotenancy_applicable", {
     is: true,
     then: (s) => s.required("Co-tenancy remedies are required"),
-    otherwise: (s) => s.optional(),
-  }),
-
-  includeRenewalOption: Yup.boolean(),
-  renewalOptionsCount: wholeNumber().when("includeRenewalOption", {
-    is: true,
-    then: (s) => s.required("Number of renewal options is required").moreThan(0, "Must be positive"),
-    otherwise: (s) => s.optional(),
-  }),
-  renewalYears: wholeNumber().when("includeRenewalOption", {
-    is: true,
-    then: (s) => s.required("Renewal years is required").moreThan(0, "Must be positive"),
     otherwise: (s) => s.optional(),
   }),
 

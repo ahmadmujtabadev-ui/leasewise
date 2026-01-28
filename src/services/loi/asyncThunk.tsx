@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { loiBaseService } from "./enpoints";
-import type { LOIApiPayload } from "@/types/loi";
+// import type { LOIApiPayload } from "@/types/loi";
 import { HttpService } from "../index";
 import ls from "localstorage-slim";
 import Toast from "@/components/Toast";
@@ -18,7 +18,7 @@ const setBearer = () => {
 
 export const submitLOIAsync = createAsyncThunk(
   "/loi/submit",
-  async (data: LOIApiPayload, { rejectWithValue }) => {
+  async (data: any, { rejectWithValue }) => {
     try {
       const token: string = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
@@ -108,7 +108,7 @@ export const getLOIDetailsById = createAsyncThunk(
       const response = await loiBaseService.singledraftLOI(loiId);
 
       if (response.success || response.status === 200) {
-        Toast.fire({ icon: "success", title: response.message as string });
+        // Toast.fire({ icon: "success", title: response.message as string });
       }
 
       if (!response.success || response.status === 400) {

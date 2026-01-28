@@ -1,5 +1,8 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+
 // src/utils/apiTransform.ts
-import type { FormValues, LOIApiPayload } from "@/types/loi";
+import type {  LOIApiPayload } from "@/types/loi";
 import {
   buildContingencies,
   buildMiscList,
@@ -18,38 +21,47 @@ type EscalationPieces =
 const addIf = <K extends string>(key: K, val?: string) =>
   nonEmpty(val) ? ({ [key]: String(val).trim() } as Record<K, string>) : {};
 
-const propertyAddressFrom = (v: FormValues) => ({
-  ...addIf("property_address_S1", v.property_address_S1),
-  ...addIf("property_address_S2", v.property_address_S2),
-  ...addIf("property_city", v.property_city),
-  ...addIf("property_state", v.property_state),
-  ...addIf("property_zip", v.property_zip),
+const propertyAddressFrom = (v: any) => ({
+  ...addIf("property_address_S1", v.property_address_S1 || v.partyInfo?.property_address_S1),
+  ...addIf("property_address_S2", v.property_address_S2 || v.partyInfo?.property_address_S2),
+  ...addIf("property_city", v.property_city || v.partyInfo?.property_city),
+  ...addIf("property_state", v.property_state || v.partyInfo?.property_state),
+  ...addIf("property_zip", v.property_zip || v.partyInfo?.property_zip),
 });
 
-const landlordAddressFrom = (v: FormValues) => ({
-  ...addIf("landlord_address_S1", v.landlord_address_S1),
-  ...addIf("landlord_address_S2", v.landlord_address_S2),
-  ...addIf("landlord_city", v.landlord_city),
-  ...addIf("landlord_state", v.landlord_state),
-  ...addIf("landlord_zip", v.landlord_zip),
+const landlordAddressFrom = (v: any) => ({
+  ...addIf("landlord_address_S1", v.partyInfo?.landlord_address_S1 || v.landlord_address_S1),
+  ...addIf("landlord_address_S2", v.partyInfo?.landlord_address_S2 || v.landlord_address_S2),
+  ...addIf("landlord_city", v.partyInfo?.landlord_city || v.landlord_city),
+  ...addIf("landlord_state", v.partyInfo?.landlord_state || v.landlord_state),
+  ...addIf("landlord_zip", v.partyInfo?.landlord_zip || v.landlord_zip),
 });
 
-const tenantAddressFrom = (v: FormValues) => ({
-  ...addIf("tenant_address_S1", v.tenant_address_S1),
-  ...addIf("tenant_address_S2", v.tenant_address_S2),
-  ...addIf("tenant_city", v.tenant_city),
-  ...addIf("tenant_state", v.tenant_state),
-  ...addIf("tenant_zip", v.tenant_zip),
+const tenantAddressFrom = (v: any) => ({
+  ...addIf("tenant_address_S1", v.partyInfo?.tenant_address_S1 || v.tenant_address_S1),
+  ...addIf("tenant_address_S2", v.partyInfo?.tenant_address_S2 || v.tenant_address_S2),
+  ...addIf("tenant_city", v.partyInfo?.tenant_city || v.tenant_city),
+  ...addIf("tenant_state", v.partyInfo?.tenant_state || v.tenant_state),
+  ...addIf("tenant_zip", v.partyInfo?.tenant_zip || v.tenant_zip),
 });
 
-const buildEscalationPieces = (v: FormValues): EscalationPieces => {
+const buildEscalationPieces = (v: any): EscalationPieces => {
+  const lt = v.leaseTerms ?? {};
+
+  const rentEscalationType =
+    (v.rentEscalationType as "percent" | "fmv" | undefined) ||
+    (lt.rentEscalationType as "percent" | "fmv" | undefined) ||
+    "percent";
+
   const out: EscalationPieces = {
-    RentEscalation: v.RentEscalation || "",
-    rentEscalationType: (v.rentEscalationType as "percent" | "fmv") || "percent",
+    RentEscalation: v.RentEscalation ?? lt.RentEscalation,
+    rentEscalationType,
   };
 
-  if (v.rentEscalationType === "percent" && nonEmpty(v.rentEscalationPercent)) {
-    out.rentEscalationPercent = String(v.rentEscalationPercent).trim();
+  const percentValue = v.rentEscalationPercent ?? lt.rentEscalationPercent;
+
+  if (rentEscalationType === "percent" && nonEmpty(percentValue)) {
+    out.rentEscalationPercent = String(percentValue).trim();
   } else {
     out.escalationBasis = "FMV";
   }
@@ -57,92 +69,117 @@ const buildEscalationPieces = (v: FormValues): EscalationPieces => {
   return out;
 };
 
-export const transformToApiPayload = (
-  values: FormValues,
-  loiId?: string,
-  isDownload?: boolean
-): LOIApiPayload => {
-  console.log("isDownload 65", isDownload)
+export const transformToApiPayload = (values: any, loiId?: string, isDownload?: boolean): any => {
+  console.log("isDownload 65", isDownload);
   console.log("values", values);
+
   const effectiveDocId = loiId ?? values?.doc_id;
   console.log("effectiveDocId", effectiveDocId);
 
-  const selectedUtilities = mapUtilitiesToLabels(values.utilities);
+  const selectedUtilities = mapUtilitiesToLabels(values?.utilities);
   const contingencies = buildContingencies(values);
   const miscItems = buildMiscList(values);
 
   const tenantImprovement =
-    values.improvementAllowanceEnabled && nonEmpty(values.improvementAllowanceAmount)
-      ? values.improvementAllowanceAmount
-      : values.improvementAllowance || "";
+    (values?.improvementAllowanceEnabled || values?.additionalDetails?.improvementAllowanceEnabled) &&
+    nonEmpty(values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount)
+      ? String(values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount).trim()
+      : values?.improvementAllowance ?? values?.additionalDetails?.improvementAllowance ?? "";
 
   const propertyAddress = propertyAddressFrom(values);
   const landlordAddress = landlordAddressFrom(values);
+  console.log(landlordAddress);
   const tenantAddress = tenantAddressFrom(values);
+  console.log(tenantAddress);
 
   const escalationPieces = buildEscalationPieces(values);
 
-  const payload: LOIApiPayload = {
-    title: values.title || "",
+  const payload: any = {
+    title: values?.title ?? "",
     ...propertyAddress,
-    addFileNumber: !!values.addFileNumber,
+    addFileNumber: !!values?.addFileNumber,
     ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
 
     partyInfo: {
-      landlord_name: values.landlordName,
-      landlord_email: values.landlordEmail || "",
-      tenant_name: values.tenantName,
-      tenant_email: values.tenantEmail || "",
-      ...addIf("landlord_home_town_address", values.landlord_home_town_address),
-      ...addIf("tenant_home_town_address", values.tenant_home_town_address),
+      landlord_name: values?.landlordName ?? values?.partyInfo?.landlord_name,
+      landlord_email: values?.landlordEmail ?? values?.partyInfo?.landlord_email,
+      tenant_name: values?.tenantName ?? values?.partyInfo?.tenant_name,
+      tenant_email: values?.tenantEmail ?? values?.partyInfo?.tenant_email,
+
+      ...addIf("landlord_home_town_address", values?.partyInfo?.landlord_home_town_address),
+      ...addIf("tenant_home_town_address", values?.partyInfo?.tenant_home_town_address),
+
       ...landlordAddress,
       ...tenantAddress,
     },
 
     leaseTerms: {
-      monthlyRent: values.rentAmount || "",
-      securityDeposit: values.securityDeposit || "",
-      leaseType: values.leaseType || "",
-      leaseDuration: values.leaseDuration || "",
-      startDate: values.startDate || "",
-      escalationBasis: values.escalationBasis || "",
-      rentstartDate: values.rentstartDate || "",
-      prepaidRent: values.prepaidRent || "",
-      includeRenewalOption: !!values.includeRenewalOption,
-      renewalYears: values.renewalYears || "",
-      renewalOptionsCount: values.renewalOptionsCount || "",
-      rentStartMode: values.rentStartMode || "",
-      percentageLeasePercent: values.percentageLeasePercent || "",
-      rentEscalationPercent: values.rentEscalationPercent || "",
-      // Let the computed pieces override the above if needed:
+      monthlyRent: values?.leaseTerms?.monthlyRent ?? values?.rentAmount,
+      securityDeposit: values?.leaseTerms?.securityDeposit ?? values?.securityDeposit,
+      leaseType: values?.leaseTerms?.leaseType ?? values?.leaseType,
+      leaseDuration: values?.leaseTerms?.leaseDuration ?? values?.leaseDuration,
+      startDate: values?.leaseTerms?.startDate ?? values?.startDate,
+
+      escalationBasis: values?.leaseTerms?.escalationBasis ?? values?.escalationBasis,
+      rentstartDate: values?.leaseTerms?.rentstartDate ?? values?.rentstartDate,
+      prepaidRent: values?.leaseTerms?.prepaidRent ?? values?.prepaidRent,
+
+      includeRenewalOption: !!values?.leaseTerms?.includeRenewalOption || !!values?.includeRenewalOption,
+      renewalYears: values?.leaseTerms?.renewalYears ?? values?.renewalYears,
+      renewalOptionsCount: values?.leaseTerms?.renewalOptionsCount ?? values?.renewalOptionsCount,
+      rentStartMode: values?.leaseTerms?.rentStartMode ?? values?.rentStartMode,
+      percentageLeasePercent: values?.leaseTerms?.percentageLeasePercent ?? values?.percentageLeasePercent,
+      rentEscalationPercent: values?.leaseTerms?.rentEscalationPercent ?? values?.rentEscalationPercent,
+
+      // computed overrides
       ...escalationPieces,
     },
 
     propertyDetails: {
-      propertySize: values.propertySize || "",
-      intendedUse: values.intendedUse || "",
-      exclusiveUse: values.exclusiveUse,
-      propertyType: values.propertyType || "",
-      hasExtraSpace: !!values.hasExtraSpace,
-      patio: values.patio ? values.patio : "",
-      amenities: values.parkingSpaces || "",
+      propertySize: values?.propertySize ?? values?.propertyDetails?.propertySize ?? "",
+      intendedUse: values?.intendedUse ?? values?.propertyDetails?.intendedUse ?? "",
+      exclusiveUse: values?.exclusiveUse ?? values?.propertyDetails?.exclusiveUse,
+      propertyType: values?.propertyType ?? values?.propertyDetails?.propertyType,
+      hasExtraSpace: !!values?.hasExtraSpace || !!values?.propertyDetails?.hasExtraSpace,
+
+      patio: values?.patio ?? values?.propertyDetails?.patio,
+      amenities: values?.parkingSpaces ?? values?.propertyDetails?.parkingSpaces,
+
       utilities: selectedUtilities,
-      deliveryCondition: values.deliveryCondition ? values.deliveryCondition.trim() : "",
-      maintenance: mapMaintenanceToDTO(values.maintenance),
-      patioSize: values.patioSize || "",
+
+      deliveryCondition: (values?.deliveryCondition ?? values?.propertyDetails?.deliveryCondition ?? "").trim(),
+
+      maintenance:
+        mapMaintenanceToDTO(values?.maintenance) || mapMaintenanceToDTO(values?.propertyDetails?.maintenance),
+
+      patioSize: values?.patioSize ?? values?.propertyDetails?.patioSize,
     },
 
     additionalDetails: {
       Miscellaneous_items: miscItems,
       tenantImprovement,
-      tenantImprovement_check: !!values.tenantImprovement_check,
-      leaseToPurchaseDuration: values.leaseToPurchaseDuration || "",
-      improvementAllowanceEnabled: !!values.improvementAllowanceEnabled,
-      improvementAllowanceAmount: values.improvementAllowanceAmount || "",
-      specialConditions: values.specialConditions || "",
+
+      tenantImprovement_check:
+        !!values?.tenantImprovement_check || !!values?.additionalDetails?.tenantImprovement_check,
+
+      leaseToPurchaseDuration:
+        values?.leaseToPurchaseDuration ?? values?.additionalDetails?.leaseToPurchaseDuration ?? "",
+
+      improvementAllowanceEnabled:
+        !!values?.improvementAllowanceEnabled || !!values?.additionalDetails?.improvementAllowanceEnabled,
+
+      improvementAllowanceAmount:
+        values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount ?? "",
+
+      specialConditions: values?.specialConditions ?? values?.additionalDetails?.specialConditions ?? "",
+
       contingencies,
-      ...(values.rightOfFirstRefusal ? { rightOfFirstRefusal: true } : {}),
-      leaseToPurchase: !!values.leaseToPurchase,
+
+      ...(values?.rightOfFirstRefusal || values?.additionalDetails?.rightOfFirstRefusal
+        ? { rightOfFirstRefusal: true }
+        : {}),
+
+      leaseToPurchase: !!values?.leaseToPurchase || !!values?.additionalDetails?.leaseToPurchase,
     },
 
     submit_status: isDownload ? "Incomplete" : "Submitted",
