@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createSlice } from "@reduxjs/toolkit";
-import type { DocStorageData, DocType, UiDocRow, RawDoc, DocPagination } from "@/types/docStorage";
+import type { DocStorageData } from "@/types/docStorage";
 import * as docStorageThunks from "@/services/docStorage/asyncThunk";
 
 type State = {
@@ -22,40 +22,6 @@ const initialState: State = {
   pageSize: 10,
 };
 
-const safeStr = (v: any) => (v === null || v === undefined ? "" : String(v));
-
-const pickDownloadUrl = (d: RawDoc) =>
-  d?.file_url || d?.template_url || d?.pdf_url || (d as any)?.document_url || undefined;
-
-const pickStatus = (d: RawDoc) => safeStr(d?.status || d?.submit_status || "—");
-
-const pickTitle = (d: RawDoc) =>
-  safeStr(d?.title || (d as any)?.name || (d as any)?.lease_title || (d as any)?.subject || "Untitled");
-
-const pickCreatedAt = (d: RawDoc) => safeStr(d?.created_at || (d as any)?.createdAt || "");
-const pickUpdatedAt = (d: RawDoc) => safeStr(d?.updated_at || (d as any)?.updatedAt || pickCreatedAt(d) || "");
-
-export const selectBucketDocs = (data: DocStorageData | null, docType: Exclude<DocType, "all">): UiDocRow[] => {
-  const bucket = data?.documents?.[docType];
-  const docs = bucket?.documents || [];
-  return docs.map((d) => ({
-    id: d._id,
-    title: pickTitle(d),
-    docType,
-    status: pickStatus(d),
-    createdAt: pickCreatedAt(d),
-    updatedAt: pickUpdatedAt(d),
-    downloadUrl: pickDownloadUrl(d),
-  }));
-};
-
-export const selectBucketPagination = (
-  data: DocStorageData | null,
-  docType: Exclude<DocType, "all">,
-): DocPagination | null => {
-  return data?.documents?.[docType]?.pagination || null;
-};
-
 export const docStorageSlice = createSlice({
   name: "docStorage",
   initialState,
@@ -75,6 +41,7 @@ export const docStorageSlice = createSlice({
       s.isLoading = true;
       s.error = undefined;
     };
+
     const setRejected = (s: State, a: any) => {
       s.isLoading = false;
       s.error = (a?.payload as string) || a?.error?.message || "Failed";
@@ -87,7 +54,7 @@ export const docStorageSlice = createSlice({
         s.error = undefined;
         s.data = a.payload;
 
-        // reflect request args into state (optional)
+        // reflect request args into state
         const arg = a?.meta?.arg as { page?: number; page_size?: number } | undefined;
         if (arg?.page) s.page = arg.page;
         if (arg?.page_size) s.pageSize = arg.page_size;

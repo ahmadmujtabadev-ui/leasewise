@@ -10,33 +10,33 @@ export interface StatusConfig {
 export const STATUS_CONFIG: Record<string, StatusConfig> = {
   initial: {
     label: "Initial",
-    color: "bg-purple-100 text-purple-800 border-purple-200",
+    color: "bg-purple-100 text-purple-800",
     route: (id) => `/dashboard/pages/estoppel/${id}/initial`,
   },
   setup: {
     label: "Setup",
-    color: "bg-blue-100 text-blue-800 border-blue-200",
+    color: "bg-blue-100 text-blue-800",
     route: (id) => `/dashboard/pages/estoppel/${id}/setup`,
   },
   draft: {
     label: "Draft",
-    color: "bg-yellow-100 text-yellow-800 border-yellow-200",
+    color: "bg-yellow-100 text-yellow-800",
     route: (id) => `/dashboard/pages/estoppel/draft/${id}`,
   },
    signature: {
     label: "Signature",
-    color: "bg-green-100 text-green-800 border-red-200",
+    color: "bg-green-100 text-green-800",
     route: (id) => `/dashboard/pages/estoppel/signature/${id}`,
   },
   
   review: {
     label: "In Review",
-    color: "bg-green-100 text-green-800 border-green-200",
+    color: "bg-green-100 text-green-800",
     route: (id) => `/dashboard/pages/estoppel/${id}/review`,
   },
   finalize: {
     label: "Finalize",
-    color: "bg-indigo-100 text-indigo-800 border-indigo-200",
+    color: "bg-indigo-100 text-indigo-800",
     route: (id) => `/dashboard/pages/estoppel/execute/${id}`,
   },
 };

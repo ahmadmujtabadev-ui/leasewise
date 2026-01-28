@@ -39,7 +39,7 @@ export default function EstoppelStatusBadge({
       onClick={handleClick}
       disabled={disabled}
       className={[
-        "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-medium",
+        "inline-flex items-center rounded-full  px-2.5 py-1 text-xs font-medium",
         "transition-all duration-200",
         !disabled && "hover:shadow-md hover:scale-105 cursor-pointer",
         !disabled && "focus:outline-none focus:ring-2 focus:ring-offset-1",
