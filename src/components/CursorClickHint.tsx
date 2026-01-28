@@ -7,7 +7,6 @@ import React from "react";
 type Props = {
   containerRef: React.RefObject<HTMLElement>;
   targetRef: React.RefObject<HTMLElement>;
-  // tweak these if you want the cursor to start further away
   startOffset?: { x: number; y: number };
   durationMs?: number;
 };
