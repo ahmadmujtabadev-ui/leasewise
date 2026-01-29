@@ -102,14 +102,14 @@ export const validateStartStep = (values: AssignmentFormValues): string[] => {
     }
 
     if (values.amendmentIncluded) {
-      if (!(values as any)?.amendmentDetails?.amendmentReason) {
+      if (!(values as any)?.amendmentDetails?.amendment_reason) {
         errors.push("Amendment reason is required");
       }
       if (!(values as any)?.amendmentDetails?.effectiveDate) {
         errors.push("Amendment effective date is required");
       }
 
-      const reason = (values as any)?.amendmentDetails?.amendmentReason;
+      const reason = (values as any)?.amendmentDetails?.amendment_reason;
       if (
         (reason === "Other" || reason === "Miscellaneous") &&
         !(values as any)?.amendmentDetails?.other_reason?.trim()

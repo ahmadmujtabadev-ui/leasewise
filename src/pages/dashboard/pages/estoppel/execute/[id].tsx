@@ -12,19 +12,32 @@ import { LoadingOverlay } from '@/components/loaders/overlayloader';
 import EstoppelStepper from '@/components/dashboard/estoppels/wizard/EstoppelStepper';
 import { useEstoppelStepFromRoute } from '@/hooks/useEstoppalRoute';
 import { useRouter } from 'next/router';
+import { useFeatureGate } from '@/hooks/useFeatureGate.ts';
+import { FEATURE_IDS } from '@/constants/featureIds';
 
 function Execute() {
   const router = useRouter();
-
   const dispatch = useDispatch<AppDispatch>();
   const params = useParams();
   const estoppelId = params?.id as string;
   const currentStep = useEstoppelStepFromRoute();
-
+  const gate = useFeatureGate(FEATURE_IDS.ESTOPPEL, {
+    title: "Execute is a paid feature",
+    redirectTo: "/dashboard/pages/billings",
+  });
   const [isDownloadingEstoppel, setIsDownloadingEstoppel] = useState(false);
   const [isDownloadingCertificate, setIsDownloadingCertificate] = useState(false);
-
   const estoppelData = useSelector((state: any) => state.estoppel?.data?.estoppel);
+  const gateReady = (gate as any).ready ?? true;
+
+  useEffect(() => {
+    if (!gateReady) return;
+
+    if (!gate.allowed) {
+      gate.requireAccess();
+      router.replace("/dashboard/pages/estoppel");
+    }
+  }, [gateReady, gate.allowed, gate.requireAccess, router]);
 
   useEffect(() => {
     if (estoppelId) {
@@ -57,13 +70,11 @@ function Execute() {
       }
     } catch (error) {
       console.error('Error downloading estoppel:', error);
-      // Toast.fire({'Failed to download estoppel. Please try again.'});
     } finally {
       setIsDownloadingEstoppel(false);
     }
   };
 
-  // Download Certificate of Completion - certificate: true
   const handleDownloadCertificate = async () => {
     if (!estoppelId || isDownloadingCertificate) return;
 
@@ -74,13 +85,10 @@ function Execute() {
         certificate: true
       })).unwrap();
 
-      // Open the download URL
       if (result.download_url) {
-        // For direct URLs (not blob), open in new tab to trigger download
         if (result.download_url.startsWith('http')) {
           window.open(result.download_url, '_blank');
         } else {
-          // For blob URLs, use download link
           const link = document.createElement('a');
           link.href = result.download_url;
           link.setAttribute('download', 'certificate-of-completion.pdf');

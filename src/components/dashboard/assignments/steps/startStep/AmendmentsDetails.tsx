@@ -24,9 +24,11 @@ export const AmendmentDetails: React.FC<AmendmentDetailsProps> = ({
 //   effectiveDate,
 //   description,
   onAmendmentToggle,
-  onReasonChange,
+  onReasonChange, 
   onOtherReasonChange,
 }) => {
+
+  console.log("amendmentReason 31",amendmentReason)
   const showOtherReason =
     amendmentReason === "Other" ;
 

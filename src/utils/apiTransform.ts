@@ -2,7 +2,7 @@
 
 
 // src/utils/apiTransform.ts
-import type {  LOIApiPayload } from "@/types/loi";
+import type { LOIApiPayload } from "@/types/loi";
 import {
   buildContingencies,
   buildMiscList,
@@ -76,13 +76,22 @@ export const transformToApiPayload = (values: any, loiId?: string, isDownload?: 
   const effectiveDocId = loiId ?? values?.doc_id;
   console.log("effectiveDocId", effectiveDocId);
 
-  const selectedUtilities = mapUtilitiesToLabels(values?.utilities);
-  const contingencies = buildContingencies(values);
+const rawUtilities = values?.propertyDetails?.utilities ?? values?.utilities;
+const selectedUtilities = mapUtilitiesToLabels(rawUtilities);
+
+  const rawContingencies =
+  values?.additionalDetails?.contingencies ??
+  values?.contingencies ??
+  values?.additionalDetails ??
+  values;
+
+const contingencies = buildContingencies(rawContingencies);
+console.log("cont", contingencies)
   const miscItems = buildMiscList(values);
 
   const tenantImprovement =
     (values?.improvementAllowanceEnabled || values?.additionalDetails?.improvementAllowanceEnabled) &&
-    nonEmpty(values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount)
+      nonEmpty(values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount)
       ? String(values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount).trim()
       : values?.improvementAllowance ?? values?.additionalDetails?.improvementAllowance ?? "";
 

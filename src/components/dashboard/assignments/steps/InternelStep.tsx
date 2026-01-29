@@ -108,7 +108,6 @@ export const InternalReviewStep: React.FC<InternalReviewStepProps> = ({
                 text: clauseText,
                 originalText: originalClause,
                 status: reviewClause.status,
-                // dueAt: reviewClause.dueAt,
                 risk: "LOW RISK",
               });
 
@@ -188,7 +187,7 @@ export const InternalReviewStep: React.FC<InternalReviewStepProps> = ({
                           >
                             Approve
                           </button>
-                          <button
+                          {/* <button
                             type="button"
                             onClick={async (e) => {
                               e.stopPropagation();
@@ -201,7 +200,7 @@ export const InternalReviewStep: React.FC<InternalReviewStepProps> = ({
                             disabled={loading}
                           >
                             Reject
-                          </button>
+                          </button> */}
                         </>
                       )}
                     </div>

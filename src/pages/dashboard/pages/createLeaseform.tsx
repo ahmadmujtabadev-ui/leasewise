@@ -30,6 +30,8 @@ import axios from "axios";
 import { API_ENDPOINT } from "@/config";
 import { FormHeader } from "@/components/FormHeader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
+import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
+import { FEATURE_IDS } from "@/constants/featureIds";
 
 interface Props {
   mode?: "edit" | "create";
@@ -40,6 +42,10 @@ type SubmitStatus = "Draft" | "Continue" | "Submitted";
 
 const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   const { currentStep, nextStep, prevStep, isStepComplete, steps } = useFormStepper();
+  const gate = useFeatureGate(FEATURE_IDS.DRAFT_LEASE, {
+    title: "Draft-lease is a paid feature",
+    redirectTo: "/dashboard/pages/billings",
+  });
 
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -51,8 +57,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   const [applyingAI] = useState(false);
   const isSubmittingRef = useRef(false);
   const isSavingRef = useRef(false);
-
-  // const { confirm } = useConfirmDeduction();
 
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayStatus, setOverlayStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
@@ -146,6 +150,17 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
       })();
     }
   }, [mode, leaseId, dispatch]);
+
+  // useEffect(() => {
+  //   if (!router.isReady) return;
+  //   if (!gate.ready) return;
+
+  //   if (!gate.allowed) {
+  //     gate.requireAccess();
+  //     router.replace("/dashboard/pages/start");
+  //   }
+  // }, [router.isReady, gate.ready, gate.allowed, gate.requireAccess, router]);
+
 
   const extractLeaseId = (resp: any): string | null => {
     const id =

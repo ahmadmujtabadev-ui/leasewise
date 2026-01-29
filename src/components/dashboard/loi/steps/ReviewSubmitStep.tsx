@@ -173,15 +173,10 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
 
       const token = getAuthTokenOrThrow();
       const id = resolveLoiIdOrThrow();
-      console.log("id at  176", id)
       const safeValues = requireValuesOrThrow();
-      console.log("177", safeValues)
 
       const isDownload = true;
       const clientPayload: LOIApiPayload = transformToApiPayload(safeValues, id, isDownload);
-
-
-      console.log("LOI DOWNLOAD payload:", clientPayload);
 
       const response = await axios.post(DOWNLOAD_ENDPOINT, clientPayload, {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -189,8 +184,6 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
 
       const realData: LoiServerData = normalizeLoiResponse(response);
 
-
-      // update session id if server returns one
       const newId = (realData as any)?.id ?? (realData as any)?.data?.id;
       if (newId && newId !== savedLoiId) {
         setLoiIdInSession(newId);
@@ -232,24 +225,27 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
       const isDownload = false;
       const payload: LOIApiPayload = transformToApiPayload(safeValues, id, isDownload);
 
-      // eslint-disable-next-line no-console
-      console.log("LOI SUBMIT payload:", payload);
-
       const res = await axios.post(SUBMIT_ENDPOINT, payload, {
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
 
-      if (res.status !== 200) throw new Error("Submission failed");
+      if (res.data.status === 400 && res.data.success === false) {
+        Toast.fire({ icon: "error", title: res.data.message })
+        failOverlay(res.data.message);
+      } 
+      
+      if (res.data.status === 200 && res.data.success === true) {
+        console.log("running")
+        Toast.fire({ icon: "success", title: res.data.message })
+        succeedOverlay(res.data.message);
+        setTimeout(() => {
+          router.push({
+            pathname: "/dashboard/pages/mainpage",
+            query: { success: "loi_submitted" },
+          });
+        }, 650);
+      }
 
-      succeedOverlay("LOI submitted");
-      Toast.fire({ icon: "success", title: "LOI submitted successfully" });
-
-      setTimeout(() => {
-        router.push({
-          pathname: "/dashboard/pages/mainpage",
-          query: { success: "loi_submitted" },
-        });
-      }, 650);
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || "Failed to submit LOI";
       failOverlay(msg);

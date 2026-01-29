@@ -9,6 +9,8 @@ import { mapAssignmentsToRows } from '@/utils/mappers/assignments';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
 import { ActionsDropdown } from '@/components/ui/ActionsDropdown';
 import { DeleteConfirmationModal } from '@/components/modals/leaseModals.tsx/DeleteConfirmationModal';
+import { useFeatureGate } from '@/hooks/useFeatureGate.ts';
+import { FEATURE_IDS } from '@/constants/featureIds';
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
@@ -63,7 +65,10 @@ const AssignmentsIndexPage: React.FC = () => {
   const { list, listLoading, listError, deleteLoading } = useSelector(
     (state: any) => state.assignment
   );
-
+  const gate = useFeatureGate(FEATURE_IDS.ASSIGNMENT, {
+    title: "Assignment is a paid feature",
+    redirectTo: "/dashboard/pages/billings",
+  });
   const [status, setStatus] = useState('All Status');
   const [q, setQ] = useState('');
   const [range, setRange] = useState('Last 30 days');
@@ -137,6 +142,9 @@ const AssignmentsIndexPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
+                // ✅ gating only for New Assignment button
+                if (!gate.requireAccess()) return;
+
                 const mode = "new";
                 router.push(`/dashboard/pages/assignmentform?mode=${mode}`);
               }}
@@ -145,6 +153,7 @@ const AssignmentsIndexPage: React.FC = () => {
               <span className="mr-1">+</span> New Assignment
             </button>
           </div>
+
         </div>
 
         <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4">

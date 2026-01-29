@@ -1,31 +1,57 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useMemo, useCallback } from "react";
+"use client";
+
+import React, { useEffect, useMemo, useCallback, useState } from "react";
 import { Formik, FormikHelpers, FormikProps } from "formik";
+import Toast from "@/components/Toast";
+import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
+
 import {
   AmendmentFormValues,
   CreateAmendmentModalProps,
   getSchemaForStep,
   yupToFormikErrors,
 } from "../../../types/amendments";
+
 import { useCreateAmendmentModal } from "@/hooks/useCreateAmendmentsModal";
 import { ModalShell } from "../../dashboard/amendments/components/ModelShell";
 import { createAmendmentInitialValues } from "../../../constants/initialValues";
+
 import { Step0BaseLease } from "../../dashboard/amendments/steps/Step0BaseLease";
 import { Step1Details } from "../../dashboard/amendments/steps/Step01Details";
 import { Step2SupportingDocs } from "../../dashboard/amendments/steps/Step03SupportingDocs";
 import { FooterNav } from "../../dashboard/amendments/components/ModalFooterNav";
 
+type LoaderStatus = "idle" | "loading" | "success" | "error";
+
+type OverlayApi = {
+  open: boolean;
+  status: LoaderStatus;
+  title: string;
+  msg?: string;
+  openOverlay: (title: string, msg?: string) => void;
+  succeedOverlay: () => void;
+  failOverlay: (msg?: string) => void;
+  closeOverlay: () => void;
+};
+
 type BodyProps = {
   modal: ReturnType<typeof useCreateAmendmentModal>;
   formik: FormikProps<AmendmentFormValues>;
+  overlay: OverlayApi;
 };
 
-const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
+const getErrMsg = (err: any) =>
+  err?.response?.data?.message ||
+  err?.data?.message ||
+  err?.message ||
+  "Request failed. Please try again.";
+
+const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik, overlay }) => {
   const { values, handleSubmit, isValid, setFieldValue, validateForm } = formik;
 
   useEffect(() => {
     modal.hydrateFromUploaded(setFieldValue);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modal.uploadedAmendment]);
 
   const pickStepErrors = (errors: any, keys: string[]) => {
@@ -39,19 +65,39 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
   const logStepBlock = (label: string, fields: string[], errors: any, values: any) => {
     console.group(`[Amendment] BLOCKED: ${label}`);
     console.log("Step fields:", fields);
-    console.log("Values snapshot:", fields.reduce((a: any, k) => ((a[k] = values?.[k]), a), {}));
+    console.log(
+      "Values snapshot:",
+      fields.reduce((a: any, k) => ((a[k] = values?.[k]), a), {})
+    );
     console.log("Errors for step fields:", pickStepErrors(errors, fields));
     console.groupEnd();
   };
 
   const isOther = values.amendment_reason === "Other";
   const otherOk = !isOther || !!values.other_reason?.trim();
-
   const canProceed = useMemo(() => {
     if (modal.step === 0) return !!values.baseLeaseId || !!modal.leaseFile;
     if (modal.step === 1) return isValid && otherOk;
     return isValid;
   }, [modal.step, values.baseLeaseId, modal.leaseFile, isValid, otherOk]);
+
+  const handleAmendmentFileUploadWithLoader = useCallback(
+    async (files: File[]) => {
+      const file = files?.[0];
+      if (!file) return;
+
+      try {
+        overlay.openOverlay("Uploading Amendment…", `Uploading: ${file.name}`);
+        await modal.handleAmendmentFileUpload(setFieldValue, files);
+        overlay.succeedOverlay();
+      } catch (err: any) {
+        const msg = getErrMsg(err);
+        overlay.failOverlay(msg);
+        Toast.fire({ icon: "error", title: "Upload Failed", text: msg });
+      }
+    },
+    [modal, setFieldValue, overlay]
+  );
 
   const handleNextStrict = useCallback(async () => {
     if (modal.step === 0) {
@@ -104,7 +150,6 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
       return;
     }
 
-
     if (modal.step === 2) {
       await formik.setTouched({} as any, true);
     }
@@ -149,7 +194,6 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
       return;
     }
 
-    // Step 2
     handleSubmit();
   }, [modal.step, modal.leaseFile, values, validateForm, handleSubmit, formik]);
 
@@ -158,9 +202,7 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
       {modal.step === 0 && (
         <Step0BaseLease
           leases={modal.leases}
-          selectedLease={modal.leases.find(
-            (l: any) => l.lease_id === values.baseLeaseId
-          )}
+          selectedLease={modal.leases.find((l: any) => l.lease_id === values.baseLeaseId)}
           baseLeaseId={values.baseLeaseId}
           leaseFile={modal.leaseFile}
           onSelectLease={(id) => {
@@ -176,12 +218,8 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
           uploadLoading={modal.uploadLoading}
           uploadedAmendment={modal.uploadedAmendment}
           selectedAmendmentFileName={values.amendmentUploadFile?.name || ""}
-          onCheckChange={(checked) =>
-            modal.handleAmendmentCheckChange(setFieldValue, checked)
-          }
-          onFileUpload={(files) =>
-            modal.handleAmendmentFileUpload(setFieldValue, files)
-          }
+          onCheckChange={(checked) => modal.handleAmendmentCheckChange(setFieldValue, checked)}
+          onFileUpload={(files) => handleAmendmentFileUploadWithLoader(files)}
           inputRef={modal.amendmentUploadInputRef as React.RefObject<HTMLInputElement>}
         />
       )}
@@ -196,9 +234,7 @@ const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik }) => {
           }}
           onOtherChange={(v) => setFieldValue("other_reason", v)}
           assignmentIncluded={values.assignmentIncluded}
-          onAssignmentToggle={(checked) =>
-            modal.handleAssignmentToggle(setFieldValue, checked)
-          }
+          onAssignmentToggle={(checked) => modal.handleAssignmentToggle(setFieldValue, checked)}
         />
       )}
 
@@ -229,35 +265,98 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
 }) => {
   const modal = useCreateAmendmentModal(isOpen, onClose, onSuccess);
 
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayStatus, setOverlayStatus] = useState<LoaderStatus>("idle");
+  const [overlayTitle, setOverlayTitle] = useState<string>("Processing");
+  const [overlayMsg, setOverlayMsg] = useState<string | undefined>(undefined);
+
+  const openOverlay = (title: string, msg?: string) => {
+    setOverlayTitle(title);
+    setOverlayMsg(msg);
+    setOverlayStatus("loading");
+    setOverlayOpen(true);
+  };
+
+  const closeOverlay = () => {
+    setOverlayOpen(false);
+    setOverlayStatus("idle");
+    setOverlayMsg(undefined);
+  };
+
+  const succeedOverlay = () => {
+    setOverlayMsg(undefined);
+    setOverlayStatus("success");
+  };
+
+  const failOverlay = (msg?: string) => {
+    setOverlayMsg(msg || "Request failed");
+    setOverlayStatus("error");
+  };
+
+  const overlayApi: OverlayApi = {
+    open: overlayOpen,
+    status: overlayStatus,
+    title: overlayTitle,
+    msg: overlayMsg,
+    openOverlay,
+    succeedOverlay,
+    failOverlay,
+    closeOverlay,
+  };
+
   if (!isOpen) return null;
 
   const handleFormikSubmit = async (
     values: AmendmentFormValues,
     helpers: FormikHelpers<AmendmentFormValues>
   ) => {
-    if (modal.step === 0) {
-      if (!values.baseLeaseId && !modal.leaseFile) return;
-      modal.setStep(1);
-      return;
-    }
+    try {
+      if (modal.step === 0) {
+        if (!values.baseLeaseId && !modal.leaseFile) return;
+        modal.setStep(1);
+        return;
+      }
 
-    if (modal.step === 1) {
-      if (values.amendment_reason === "Other" && !values.other_reason?.trim()) return;
-      modal.setStep(2);
-      return;
-    }
+      if (modal.step === 1) {
+        if (values.amendment_reason === "Other" && !values.other_reason?.trim()) return;
+        modal.setStep(2);
+        return;
+      }
 
-    // Final submit
-    await modal.submit(values);
-    onSubmit(values);
-    helpers.setSubmitting(false);
+      openOverlay("Creating Amendment…", "submitting amendment");
+      await modal.submit(values);
+
+      succeedOverlay();
+
+      onSubmit(values);
+
+      helpers.setSubmitting(false);
+    } catch (err: any) {
+      const msg = getErrMsg(err);
+      failOverlay(msg);
+
+      Toast.fire({
+        icon: "error",
+        title: "Submit Failed",
+        text: msg,
+      });
+
+      helpers.setSubmitting(false);
+    }
   };
 
   return (
     <ModalShell title="Create New Amendment" onClose={onClose}>
+      <LeaseProcessingOverlay
+        open={overlayApi.open}
+        status={overlayApi.status}
+        title={overlayApi.title}
+        overrideMessage={overlayApi.msg}
+        onAutoClose={overlayApi.closeOverlay}
+      />
+
       <p className="text-sm text-gray-600 mb-6">
-        Start a new lease amendment by selecting the base lease and providing
-        amendment details.
+        Start a new lease amendment by selecting the base lease and providing amendment details.
       </p>
 
       <Formik<AmendmentFormValues>
@@ -285,7 +384,9 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
           return {};
         }}
       >
-        {(formik) => <CreateAmendmentModalBody modal={modal} formik={formik} />}
+        {(formik) => (
+          <CreateAmendmentModalBody modal={modal} formik={formik} overlay={overlayApi} />
+        )}
       </Formik>
     </ModalShell>
   );

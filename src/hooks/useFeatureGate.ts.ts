@@ -19,7 +19,7 @@ export function useFeatureGate(featureId: string, opts: Options = {}) {
     selectEntitlementCheck(s, featureId, opts.qtyNeeded ?? 1)
   );
 
-  const requireAccess = useCallback(() => {
+  const requireAccess = useCallback(() => { 
     if (check.allowed) return true;
 
     const msg =

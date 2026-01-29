@@ -149,12 +149,12 @@ export const startStepSchema = Yup.object({
 
   assignor: Yup.object({
     name: Yup.string().trim().required("Assignor name is required"),
-    email: Yup.string().trim().email("Invalid email").required("Assignor email is required"),
+    // email: Yup.string().trim().email("Invalid email").required("Assignor email is required"),
   }),
 
   assignee: Yup.object({
     legalName: Yup.string().trim().required("Assignee legal name is required"),
-    email: Yup.string().trim().email("Invalid email").required("Assignee email is required"),
+    // email: Yup.string().trim().email("Invalid email").required("Assignee email is required"),
   }),
 
   landlord: Yup.object({
@@ -165,7 +165,7 @@ export const startStepSchema = Yup.object({
     }),
     email: Yup.string().trim().when("$requireLandlord", {
       is: true,
-      then: (s) => s.email("Invalid email").required("Landlord email is required"),
+      // then: (s) => s.email("Invalid email").required("Landlord email is required"),
       otherwise: (s) => s.notRequired(),
     }),
   }),
@@ -176,11 +176,11 @@ export const startStepSchema = Yup.object({
       then: (s) => s.required("Tenant name is required"),
       otherwise: (s) => s.notRequired(),
     }),
-    email: Yup.string().trim().when("$requireTenant", {
-      is: true,
-      then: (s) => s.email("Invalid email").required("Tenant email is required"),
-      otherwise: (s) => s.notRequired(),
-    }),
+    // email: Yup.string().trim().when("$requireTenant", {
+    //   is: true,
+    //   then: (s) => s.email("Invalid email").required("Tenant email is required"),
+    //   otherwise: (s) => s.notRequired(),
+    // }),
   }),
 
   assignmentStructure: Yup.object({

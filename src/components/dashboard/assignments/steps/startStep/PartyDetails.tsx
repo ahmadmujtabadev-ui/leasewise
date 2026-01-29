@@ -55,7 +55,7 @@ export const PartyDetails: React.FC<PartyDetailsProps> = ({
 
         <div className={showEmailIcon ? "relative" : ""}>
           <label className="block text-[13px] text-gray-700 mb-1">
-            {title.split(" ")[0]} email <span className="text-red-500">*</span>
+            {title.split(" ")[0]} email <span className="text-red-500"></span>
           </label>
           <Field
             name={emailField}

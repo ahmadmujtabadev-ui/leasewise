@@ -56,14 +56,12 @@ export default function SubLeaseNewPage() {
     dispatch(getUserLeasesAsync() as any);
   }, [dispatch]);
 
-  // ✅ if user opens /subLease/new directly without access → show modal + redirect back
   useEffect(() => {
     if (!router.isReady) return;
     if (!gate.ready) return;
 
     if (!gate.allowed) {
       gate.requireAccess();
-      // send them back to list page (adjust if your list path differs)
       router.replace("/dashboard/pages/subLease");
     }
   }, [router.isReady, gate.ready, gate.allowed, gate.requireAccess, router]);
@@ -217,7 +215,6 @@ export default function SubLeaseNewPage() {
                   router.replace(subLeaseRoutes.new(created.id));
                 }}
                 onSubmit={async (values) => {
-                  // ✅ gate
                   if (!gate.requireAccess()) return;
 
                   if (!doc?.id) return;

@@ -28,7 +28,6 @@ import { ProtectedRoute } from "../layouts/protectedRoutes";
 import { LogoutModal } from "../modals/logoutModel";
 import { User } from "lucide-react";
 import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
-
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }

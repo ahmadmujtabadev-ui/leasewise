@@ -7,27 +7,22 @@ import { unwrapResult } from "@reduxjs/toolkit";
 import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch } from "@/hooks/hooks";
-
+import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { submitLOIAsync, getLOIDetailsById } from "@/services/loi/asyncThunk";
 import { useFormStepper } from "../../../hooks/useFormStepper";
 import { transformToApiPayload } from "../../../utils/apiTransform";
-
+import { FEATURE_IDS } from "@/constants/featureIds";
 import { FormHeader } from "../../../components/FormHeader";
 import { StepperNavigation } from "../../../components/StepperNavigation";
 import { FormNavigation } from "../../../components/FormNavigation";
-
 import { BasicInformationStep } from "../../../components/dashboard/loi/steps/BasicInformation";
 import { LeaseTermsStep } from "@/components/dashboard/loi/steps/LeaseTermsSteps";
 import { PropertyDetailsStep } from "@/components/dashboard/loi/steps/PropertyDetailsStep";
 import { AdditionalTermsStep } from "@/components/dashboard/loi/steps/AdditionalTermsSteps";
-// ❌ Review step is now page-based
-// import { ReviewSubmitStep } from "@/components/dashboard/loi/steps/ReviewSubmitStep";
-
 import type { FormValues } from "@/types/loi";
 import {
   clearLoiIdInSession,
   getLoiIdFromSession,
-  // ✅ you must have this in your util (add if missing)
   setLoiIdInSession,
 } from "@/utils/loisesion";
 
@@ -64,6 +59,10 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
   const router = useRouter();
 
   const { currentStep, nextStep, prevStep, isStepComplete, steps } = useFormStepper();
+  const gate = useFeatureGate(FEATURE_IDS.DRAFT_LOI, {
+    title: "Draft-LOI is a paid feature",
+    redirectTo: "/dashboard/pages/billings",
+  });
 
   const [initialData, setInitialData] = useState<FormValues | null>(null);
   const [saving, setSaving] = useState(false);
@@ -101,7 +100,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
     setOverlayStatus("error");
   };
 
-  // ✅ LOI wizard steps (Review removed)
   const EFFECTIVE_TOTAL_STEPS = 4;
   const visibleSteps = Array.isArray(steps) ? steps.slice(0, EFFECTIVE_TOTAL_STEPS) : steps;
 
@@ -112,16 +110,13 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
     4: "Additional Terms",
   };
 
-  // ✅ Reset session like Lease
   useEffect(() => {
     if (mode === "create" || mode === "edit") {
       clearLoiIdInSession();
-      // eslint-disable-next-line no-console
       console.log("[LOI] reset loi_id for new Create session");
     }
   }, [mode]);
 
-  // ✅ Edit mode fetch + set initial values
   useEffect(() => {
     if (mode === "edit" && loiId) {
       (async () => {
@@ -135,7 +130,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
           setInitialData(EDIT_INITIAL_VALUES(loiDetails));
           succeedOverlay();
         } catch (err) {
-          // eslint-disable-next-line no-console
           console.error("Error fetching LOI details", err);
           failOverlay("Failed to load LOI details");
           Toast.fire({
@@ -150,7 +144,16 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
     }
   }, [mode, loiId, dispatch]);
 
-  // ✅ Extract LOI id from thunk response (handle multiple shapes)
+  useEffect(() => {
+    if (!router.isReady) return;
+    if (!gate.ready) return;
+
+    if (!gate.allowed) {
+      gate.requireAccess();
+      router.replace("/dashboard/pages/start");
+    }
+  }, [router.isReady, gate.ready, gate.allowed, gate.requireAccess, router]);
+
   const extractLoiId = (resp: any): string | null => {
     const id =
       resp?.data?.id ??
@@ -166,7 +169,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
     return id ? String(id) : null;
   };
 
-  // ✅ Submit with status (Draft / Continue / Submitted)
   const submitLoiWithStatus = async (
     formValues: FormValues,
     status: SubmitStatus,
@@ -174,7 +176,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
   ): Promise<{ loiId: string | null; response: any }> => {
     const apiPayload = transformToApiPayload(formValues, id);
 
-    // ensure status is applied (your backend uses submit_status)
     const res = await dispatch(submitLOIAsync({ ...apiPayload, submit_status: status })).unwrap();
 
     const newId = extractLoiId(res);
@@ -183,7 +184,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
     return { loiId: newId, response: res };
   };
 
-  // ✅ Continue → save status Continue → route to submit page (page-based review)
   const continueToReview = async (formValues: FormValues) => {
     if (isSubmittingRef.current) return;
 
@@ -212,12 +212,10 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
         return;
       }
 
-      // ✅ same as lease: navigate to new page route (not wizard step)
       setTimeout(() => {
         router.push(`/dashboard/pages/loi/submit/${finalId}`);
       }, 950);
     } catch (error: any) {
-      // eslint-disable-next-line no-console
       console.error("Failed to continue to review:", error);
 
       const msg =
@@ -237,7 +235,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
     }
   };
 
-  // ✅ Save Draft (status Draft)
   const saveAsDraft = async (formValues: FormValues) => {
     if (isSavingRef.current) return;
 
@@ -323,7 +320,7 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
                   isLoading={saving}
                   lastSaved={lastSaved}
                   aiEnabled={false}
-                  onOpenAi={() => {}}
+                  onOpenAi={() => { }}
                   aiBusy={false}
                 />
 
@@ -347,13 +344,11 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
                   isSubmitting={submitting}
                   onPrevStep={prevStep}
                   onSubmit={async () => {
-                    // avoid double click
                     if (isSubmittingRef.current) return;
 
                     const isLastStep = currentStep === EFFECTIVE_TOTAL_STEPS;
                     const validationErrors = await validateForm();
 
-                    // normal step next
                     if (!isLastStep) {
                       if (Object.keys(validationErrors).length === 0) {
                         nextStep();
@@ -372,7 +367,6 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
                       return;
                     }
 
-                    // last step => Continue -> submit_status Continue -> route to /loi/submit/:id
                     if (Object.keys(validationErrors).length === 0) {
                       await continueToReview(values);
                       return;
@@ -465,7 +459,7 @@ export default CreateLoiForm;
 
 //   const succeedOverlay = (after?: () => void) => {
 //     afterAutoCloseRef.current = after;
-//     setOverlayMsg(undefined); 
+//     setOverlayMsg(undefined);
 //     setOverlayStatus("success");
 //   };
 

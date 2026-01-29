@@ -22,6 +22,8 @@ export const EMPTY_MAINT = {
   specialEquipment: { landlord: false, tenant: false },
 } as const;
 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export const UTIL_LABELS: Record<string, string> = {
   electricity: "Electricity",
   waterSewer: "Water/Sewer",
@@ -32,41 +34,50 @@ export const UTIL_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-export const mapUtilitiesToLabels = (
-  flags?: FormValues["utilities"] | null
-): string[] =>
-  Object.entries(flags ?? {})
-    .filter(([, v]) => v === true)
-    .map(([k]) => UTIL_LABELS[k] ?? k);
+const normalizeStringArray = (input: any): string[] => {
+  if (!Array.isArray(input)) return [];
+  return input
+    .map((x) => String(x ?? "").trim())
+    .filter(Boolean);
+};
 
-export const buildContingencies = (v: any): string[] => {
-  const out: string[] = [];
+// ✅ utilities can be: string[] OR { electricity: true, ... }
+export const mapUtilitiesToLabels = (input?: any): string[] => {
+  // already labels
+  if (Array.isArray(input)) return normalizeStringArray(input);
 
-  if (v.financingApproval || v.contingencies?.financingApproval) {
-    out.push("Financing Approval");
+  // flags object
+  if (input && typeof input === "object") {
+    return Object.entries(input)
+      .filter(([, v]) => v === true)
+      .map(([k]) => UTIL_LABELS[k] ?? k);
   }
 
-  if (v.environmentalAssessment || v.contingencies?.environmentalAssessment) {
-    out.push("Environmental Assessment");
-  }
+  return [];
+};
 
-  if (v.zoningCompliance || v.contingencies?.zoningCompliance) {
-    out.push("Zoning Compliance");
-  }
+const CONT_LABELS: Record<string, string> = {
+  financingApproval: "Financing Approval",
+  environmentalAssessment: "Environmental Assessment",
+  zoningCompliance: "Zoning Compliance",
+  permitsLicenses: "Permits & Licenses",
+  propertyInspection: "Property Inspection",
+  insuranceApproval: "Insurance Approval",
+};
 
-  if (v.permitsLicenses || v.contingencies?.permitsLicenses) {
-    out.push("Permits & Licenses");
-  }
+// ✅ contingencies can be: string[] OR flags object
+export const buildContingencies = (input?: any): string[] => {
+  // already labels
+  if (Array.isArray(input)) return normalizeStringArray(input);
 
-  if (v.propertyInspection || v.contingencies?.propertyInspection) {
-    out.push("Property Inspection");
-  }
+  // flags may exist on input itself or nested at input.contingencies
+  const flags = (input?.contingencies && typeof input.contingencies === "object") ? input.contingencies : input;
 
-  if (v.insuranceApproval || v.contingencies?.insuranceApproval) {
-    out.push("Insurance Approval");
-  }
+  if (!flags || typeof flags !== "object") return [];
 
-  return out;
+  return Object.entries(CONT_LABELS)
+    .filter(([key]) => flags?.[key] === true)
+    .map(([, label]) => label);
 };
 
 export const buildMiscList = (v: any): string[] => {

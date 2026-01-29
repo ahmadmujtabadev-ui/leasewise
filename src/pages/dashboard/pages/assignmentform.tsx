@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { Formik, Form } from 'formik';
 import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
@@ -33,6 +33,7 @@ import { DraftStep } from '@/components/dashboard/assignments/steps/DraftStep';
 import { InternalReviewStep } from '@/components/dashboard/assignments/steps/InternelStep';
 import { SignatureStep } from '@/components/dashboard/assignments/steps/SignatureStep';
 import { ExecutedStep } from '@/components/dashboard/assignments/steps/Executed';
+import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 
 interface Props {
   mode?: 'edit' | 'create';
@@ -56,6 +57,36 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const assignmentMode = searchParams.get('mode');
   const isMappedMode = assignmentMode === 'new';
   const [assignmentValue, setAssignmentValues] = useState(isMappedMode)
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayStatus, setOverlayStatus] = useState<any>("idle");
+  const [overlayTitle, setOverlayTitle] = useState<string>("Processing");
+  const [overlayMsg, setOverlayMsg] = useState<string | undefined>(undefined);
+
+  const isSubmittingRef = useRef(false);
+  const isSavingRef = useRef(false);
+
+  const openOverlay = (title: string, message?: string) => {
+    setOverlayTitle(title);
+    setOverlayMsg(message);
+    setOverlayStatus("loading");
+    setOverlayOpen(true);
+  };
+
+  const closeOverlay = () => {
+    setOverlayOpen(false);
+    setOverlayStatus("idle");
+    setOverlayMsg(undefined);
+  };
+
+  const succeedOverlay = () => {
+    setOverlayMsg(undefined);
+    setOverlayStatus("success");
+  };
+
+  const failOverlay = (message?: string) => {
+    setOverlayMsg(message || "Request failed");
+    setOverlayStatus("error");
+  };
 
   const derivedMode: 'edit' | 'create' = useMemo(() => {
     const qMode = router.query.mode as string | undefined;
@@ -259,62 +290,148 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     { id: 5, title: 'Executed', subtitle: 'Completed assignment' },
   ];
 
+  // const handleSubmit = async (formValues: AssignmentFormValues) => {
+  //   try {
+
+  //     nextStep();
+
+  //     console.log("formValues", formValues)
+
+  //     const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+  //     console.log("base", baseBody)
+  //     const file = formValues.baseLease.uploadFile || undefined;
+
+  //     const getStatusForStep = (step: number): string => {
+  //       switch (step) {
+  //         case 1:
+  //           return 'Draft';
+  //         case 2:
+  //           return 'Review';
+  //         case 3:
+  //           return 'Signature';
+  //         case 4:
+  //           return 'Executed';
+  //         case 5:
+  //           return 'Submit';
+  //         default:
+  //           return 'Draft';
+  //       }
+  //     };
+
+  //     const isLastStep = currentStep === stepTitles.length;
+
+  //     if (isLastStep) {
+  //       setSubmitting(true);
+  //       const status = 'Submit'
+  //       const body = { ...baseBody, status };
+
+  //       console.log("body", body)
+  //       await dispatch(submitAssignmentAsync({ body, file })).unwrap();
+
+  //       router.push({
+  //         pathname: '/dashboard/pages/mainpage',
+  //         query: { success: 'assignment_submitted' },
+  //       });
+  //     } else {
+  //       setSaving(true);
+  //       const status = getStatusForStep(currentStep);
+  //       const body = { ...baseBody, status };
+  //       console.log("body", body)
+
+
+  //       await dispatch(saveAssignmentAsync({ body, file })).unwrap();
+
+  //     }
+  //   } catch (e) {
+  //     console.error(' Submit failed', e);
+  //   } finally {
+  //     setSubmitting(false);
+  //     setSaving(false);
+  //   }
+  // };
+
   const handleSubmit = async (formValues: AssignmentFormValues) => {
-    try {
-      nextStep();
+    if (isSubmittingRef.current || isSavingRef.current) return;
 
-      console.log("formValues", formValues)
+    const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+    const file = formValues.baseLease.uploadFile || undefined;
 
-      const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
-      console.log("base", baseBody)
-      const file = formValues.baseLease.uploadFile || undefined;
-
-      const getStatusForStep = (step: number): string => {
-        switch (step) {
-          case 1:
-            return 'Draft';
-          case 2:
-            return 'Review';
-          case 3:
-            return 'Signature';
-          case 4:
-            return 'Executed';
-          case 5:
-            return 'Submit';
-          default:
-            return 'Draft';
-        }
-      };
-
-      const isLastStep = currentStep === stepTitles.length;
-
-      if (isLastStep) {
-        setSubmitting(true);
-        const status = 'Submit'
-        const body = { ...baseBody, status };
-
-        console.log("body", body)
-        await dispatch(submitAssignmentAsync({ body, file })).unwrap();
-
-        router.push({
-          pathname: '/dashboard/pages/mainpage',
-          query: { success: 'assignment_submitted' },
-        });
-      } else {
-        setSaving(true);
-        const status = getStatusForStep(currentStep);
-        const body = { ...baseBody, status };
-        console.log("body", body)
-
-
-        await dispatch(saveAssignmentAsync({ body, file })).unwrap();
-
+    const getStatusForStep = (step: number): string => {
+      switch (step) {
+        case 1:
+          return "Draft";
+        case 2:
+          return "Review";
+        case 3:
+          return "Signature";
+        case 4:
+          return "Executed";
+        case 5:
+          return "Submit";
+        default:
+          return "Draft";
       }
-    } catch (e) {
-      console.error(' Submit failed', e);
+    };
+
+    const isLastStep = currentStep === stepTitles.length;
+
+    try {
+      if (isLastStep) {
+        isSubmittingRef.current = true;
+        setSubmitting(true);
+
+        openOverlay("Submitting Assignment…", "submitting assignment");
+        const body = { ...baseBody, status: "Submit" };
+
+        await dispatch(submitAssignmentAsync({ body, file }) as any).unwrap();
+
+        succeedOverlay();
+
+        // optional: move to next UI state OR navigate
+        setTimeout(() => {
+          router.push({
+            pathname: "/dashboard/pages/mainpage",
+            query: { success: "assignment_submitted" },
+          });
+        }, 950);
+
+        return;
+      }
+
+      // save step
+      isSavingRef.current = true;
+      setSaving(true);
+
+      openOverlay("Saving Assignment…", "saving assignment draft");
+      const status = getStatusForStep(currentStep);
+      const body = { ...baseBody, status };
+
+      await dispatch(saveAssignmentAsync({ body, file }) as any).unwrap();
+
+      succeedOverlay();
+
+      // ✅ move step only after successful save
+      nextStep();
+      setAssignmentValues(false);
+    } catch (err: any) {
+      console.error("Assignment save/submit failed", err);
+
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Request failed. Please try again.";
+
+      failOverlay(msg);
+      Toast.fire({
+        icon: "error",
+        title: "Request Failed",
+        text: msg,
+      });
     } finally {
       setSubmitting(false);
       setSaving(false);
+      isSubmittingRef.current = false;
+      isSavingRef.current = false;
     }
   };
 
@@ -457,6 +574,13 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
             )}
           </Formik>
         )}
+        <LeaseProcessingOverlay
+          open={overlayOpen}
+          status={overlayStatus}
+          title={overlayTitle}
+          overrideMessage={overlayMsg}
+          onAutoClose={closeOverlay}
+        />
       </div>
     </DashboardLayout>
   );

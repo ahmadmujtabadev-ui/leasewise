@@ -7,9 +7,6 @@ import { LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
 import { uploadAssignmentFileAsync } from "@/services/assignment/asyncThunk";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-
-// Import sub-components
-
 import { AmendmentDetails } from "./startStep/AmendmentsDetails";
 import { AssignmentStructure } from "./startStep/AssignmentStructure";
 import { ReviewAssignment } from "./startStep/ReviewAssignment";
@@ -17,6 +14,8 @@ import { RoleSelection } from "./startStep/RoleSelection";
 import { BaseLease } from "./startStep/BaseLease";
 import { PartyDetails } from "./startStep/PartyDetails";
 import { ConsentAndAttachments } from "./startStep/ConsentAndAttachments";
+import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
+import Toast from "@/components/Toast";
 
 interface StartStepProps {
   loggedInUser: LoggedInUser | null;
@@ -40,6 +39,11 @@ const DEPOSIT_HANDLING_REVERSE_MAP: Record<string, DepositHandlingOption> = {
 };
 
 export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
+
+  const [uploadOverlayOpen, setUploadOverlayOpen] = useState(false);
+  const [uploadOverlayStatus, setUploadOverlayStatus] = useState<any>("idle");
+  const [uploadOverlayTitle, setUploadOverlayTitle] = useState("Uploading Assignment…");
+  const [uploadOverlayMsg, setUploadOverlayMsg] = useState<string | undefined>(undefined);
   const dispatch = useAppDispatch();
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
   const [userRole, setUserRole] = useState<"assignor" | "assignee" | "">("");
@@ -48,12 +52,33 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const { leaseList: leases } = useAppSelector((s) => s.lease);
   const { current, uploadedAssignment, uploadLoading, lastCreatedId } =
     useAppSelector((s) => s.assignment);
-
   const assignmentUploadInputRef = useRef<HTMLInputElement | null>(null);
   const leaseUploadInputRef = useRef<HTMLInputElement | null>(null);
   const attachmentsInputRef = useRef<HTMLInputElement | null>(null);
-
   const userRoleMeta = values.meta.userRole;
+
+  const openUploadOverlay = (title: string, msg?: string) => {
+    setUploadOverlayTitle(title);
+    setUploadOverlayMsg(msg);
+    setUploadOverlayStatus("loading");
+    setUploadOverlayOpen(true);
+  };
+
+  const succeedUploadOverlay = () => {
+    setUploadOverlayMsg(undefined);
+    setUploadOverlayStatus("success");
+  };
+
+  const failUploadOverlay = (msg?: string) => {
+    setUploadOverlayMsg(msg || "Upload failed");
+    setUploadOverlayStatus("error");
+  };
+
+  const closeUploadOverlay = () => {
+    setUploadOverlayOpen(false);
+    setUploadOverlayStatus("idle");
+    setUploadOverlayMsg(undefined);
+  };
 
   const uploadAssignmentChecked = Boolean(
     (values as any)?.meta?.uploadAssignmentDocument
@@ -96,79 +121,68 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   }, [uploadAssignmentChecked, setFieldValue, values]);
 
   useEffect(() => {
-    const assignment = current || uploadedAssignment;
-    console.log("assignment", assignment)
-    if (!assignment) return;
+    const a: any = current || uploadedAssignment;
+    if (!a) return;
 
-    if (lastCreatedId) {
-      setFieldValue("meta.assignmentId", lastCreatedId);
+    // ✅ set role so UI sections appear
+    const role =
+      a?.meta?.userRole ||
+      (typeof a?.assignor === "boolean" ? (a.assignor ? "assignor" : "assignee") : "");
+
+    if (role) {
+      setUserRole(role);
+      setFieldValue("meta.userRole", role);
     }
 
-    if (assignment?.base_lease_id) {
-      setFieldValue("base_lease_id", assignment.base_lease_id);
+    // ✅ assignment id (optional)
+    if (lastCreatedId) setFieldValue("meta.assignmentId", lastCreatedId);
+    else if (a?.assignmentId) setFieldValue("meta.assignmentId", a.assignmentId);
+
+    // ✅ base lease (support both shapes)
+    const baseLeaseId = a?.baseLease?.leaseId ?? a?.base_lease_id ?? "";
+    if (baseLeaseId) {
+      setFieldValue("baseLease.leaseId", baseLeaseId);
+      setFieldValue("base_lease_id", baseLeaseId); // keep only if your backend needs it
     }
 
-    if (assignment?.tenant) {
-      const tenant = assignment.tenant;
-      setFieldValue("tenant.name", tenant.name || "");
-      setFieldValue("tenant.email", normalizeEmail(tenant.email));
-      setFieldValue("tenant.addressLine", tenant.address_line || "");
-      setFieldValue("tenant.city", tenant.city || "");
-      setFieldValue("tenant.state", tenant.state || "");
-      setFieldValue("tenant.zipCode", tenant.zip_code ?? "");
+    const mapParty = (prefix: string, src: any) => {
+      if (!src || typeof src !== "object") return;
+      setFieldValue(`${prefix}.name`, src.name ?? "");
+      setFieldValue(`${prefix}.email`, normalizeEmail(src.email));
+      setFieldValue(`${prefix}.addressLine`, src.address_line ?? src.addressLine ?? "");
+      setFieldValue(`${prefix}.city`, src.city ?? "");
+      setFieldValue(`${prefix}.state`, src.state ?? "");
+      setFieldValue(`${prefix}.zipCode`, src.zip_code ?? src.zipCode ?? "");
+    };
+
+    // ✅ parties (support *_details and direct objects)
+    mapParty("tenant", a?.tenant_details ?? a?.tenant);
+
+    // 🚫 IMPORTANT: do NOT setFieldValue("assignor", ...)
+    mapParty("assignor", a?.assignor_details ?? a?.assignor);
+
+    // assignee has "legalName" in form; API might send name
+    const assigneeSrc = a?.assignee_details ?? a?.assignee;
+    if (assigneeSrc && typeof assigneeSrc === "object") {
+      setFieldValue("assignee.legalName", assigneeSrc.legalName ?? assigneeSrc.name ?? "");
+      setFieldValue("assignee.email", normalizeEmail(assigneeSrc.email));
+      setFieldValue("assignee.addressLine", assigneeSrc.address_line ?? assigneeSrc.addressLine ?? "");
+      setFieldValue("assignee.city", assigneeSrc.city ?? "");
+      setFieldValue("assignee.state", assigneeSrc.state ?? "");
+      setFieldValue("assignee.zipCode", assigneeSrc.zip_code ?? assigneeSrc.zipCode ?? "");
     }
 
-    if (assignment?.assignor) {
-      const assignor = assignment.assignor;
-      console.log("assigner", assignor)
-      setFieldValue("assignor.name", assignor.name || "");
-      setFieldValue("assignor.email", normalizeEmail(assignor.email));
-      setFieldValue("assignor.addressLine", assignor.address_line || "");
-      setFieldValue("assignor.city", assignor.city || "");
-      setFieldValue("assignor.state", assignor.state || "");
-      setFieldValue("assignor.zipCode", assignor.zip_code ?? "");
-      setFieldValue("assignor", assignor.role ?? "");
-    }
+    // ✅ landlord mapping FIX (write to landlord.*, not assignee.*)
+    mapParty("landlord", a?.landlord_details ?? a?.landlord);
 
-    if (assignment?.assignee) {
-      const assignee = assignment.assignee;
-      setFieldValue("assignee.legalName", assignee.name || "");
-      setFieldValue("assignee.email", normalizeEmail(assignee.email));
-      setFieldValue("assignee.addressLine", assignee.address_line || "");
-      setFieldValue("assignee.city", assignee.city || "");
-      setFieldValue("assignee.state", assignee.state || "");
-      setFieldValue("assignee.zipCode", assignee.zip_code ?? "");
-    }
-
-    if (assignment?.landlord) {
-      const assignee = assignment.landlord;
-      setFieldValue("landlord.name", assignee.name || "");
-      setFieldValue("landlord.email", normalizeEmail(assignee.email));
-      setFieldValue("assignee.addressLine", assignee.address_line || "");
-      setFieldValue("assignee.city", assignee.city || "");
-      setFieldValue("assignee.state", assignee.state || "");
-      setFieldValue("assignee.zipCode", assignee.zip_code ?? "");
-    }
-
-
-    const structure =
-      assignment.assignmentStructure ||
-      assignment.assignment_structure ||
-      assignment.assignment_structure_data ||
-      null;
-
+    // ✅ assignment structure (support both shapes + normalize depositHandling)
+    const structure = a?.assignmentStructure ?? a?.assignment_structure ?? a?.assignment_structure_data ?? null;
+    console.log("structure", structure)
     if (structure) {
-      const rawEffectiveDate =
-        structure.effectiveDate ?? structure.effective_date ?? "";
-      const rawDepositHandling =
-        structure.depositHandling ??
-        structure.security_deposit_handling ??
-        "";
+      const rawEffectiveDate = structure.effectiveDate ?? structure.effective_date ?? "";
+      const rawDepositHandling = structure.depositHandling ?? structure.security_deposit_handling ?? "";
 
-      setFieldValue(
-        "assignmentStructure.effectiveDate",
-        toDateInput(rawEffectiveDate)
-      );
+      setFieldValue("assignmentStructure.effectiveDate", toDateInput(rawEffectiveDate));
 
       const normalizedDepositHandling =
         DEPOSIT_HANDLING_REVERSE_MAP[String(rawDepositHandling)] ||
@@ -179,55 +193,46 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       setFieldValue("assignmentStructure.depositHandling", normalizedDepositHandling);
     }
 
-    if (assignment.Lease_data) {
-      setFieldValue("baseLease.title", assignment.Lease_data.Title || "");
-      setFieldValue(
-        "baseLease.propertyAddress",
-        assignment.Lease_data.property_address || ""
-      );
+    // ✅ attachments (support list object, array, or file_url)
+    const att = a?.attachments;
+    if (Array.isArray(att) && att.length) {
+      setFieldValue("attachments.list", att.join(", "));
+    } else if (att && typeof att === "object" && typeof att.list === "string") {
+      setFieldValue("attachments.list", att.list);
+    } else if (a?.file_url) {
+      setFieldValue("attachments.list", a.file_url);
     }
 
-    if (assignment.attachments?.length) {
-      setFieldValue("attachments.list", assignment.attachments.join(", "));
-    } else if (assignment.file_url) {
-      setFieldValue("attachments.list", assignment.file_url);
-    }
+    // ✅ amendment (support both shapes/keys)
+    const amendmentIncluded = Boolean(a?.amendmentIncluded ?? a?.amendment_included);
+    setFieldValue("amendmentIncluded", amendmentIncluded);
 
-    setFieldValue("amendmentIncluded", !!assignment.amendment_included);
-
-    if (assignment.amendment_included && assignment.amendment_details) {
+    const amend = a?.amendmentDetails ?? a?.amendment_details;
+    if (amendmentIncluded && amend) {
       setFieldValue(
         "amendmentDetails.amendmentReason",
-        assignment.amendment_details.amendment_reason ?? ""
+        amend.amendmentReason ?? amend.amendment_reason ?? ""
       );
 
       setFieldValue(
         "amendmentDetails.otherReason",
-        assignment.amendment_details.other_reason ?? ""
-      );
-      setFieldValue(
-        "amendmentDetails.other_reason",
-        assignment.amendment_details.other_reason ?? ""
+        amend.otherReason ?? amend.other_reason ?? ""
       );
 
       setFieldValue(
         "amendmentDetails.effectiveDate",
-        toDateInput(assignment.amendment_details.effective_date)
+        toDateInput(amend.effectiveDate ?? amend.effective_date ?? "")
       );
-      setFieldValue(
-        "amendmentDetails.description",
-        assignment.amendment_details.description ?? ""
-      );
+
+      setFieldValue("amendmentDetails.description", amend.description ?? "");
     }
 
-    setFieldValue(
-      "landlordConsentRequired",
-      assignment.landlord_consent_required ?? false
+    // ✅ consent (support both keys)
+    const consent = Boolean(
+      a?.landlordConsentRequired ?? a?.requiresLandlordConsent ?? a?.landlord_consent_required
     );
-    setFieldValue(
-      "requiresLandlordConsent",
-      assignment.landlord_consent_required ?? false
-    );
+    setFieldValue("landlordConsentRequired", consent);
+    setFieldValue("requiresLandlordConsent", consent);
   }, [current, uploadedAssignment, lastCreatedId, setFieldValue]);
 
   const handleBaseLeaseSelect = (leaseId: string) => {
@@ -237,8 +242,37 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   const handleAssignmentFileUpload = async (files: File[]) => {
     const file = files?.[0];
     if (!file) return;
-    setFieldValue("meta.assignmentUploadFile", file);
-    await dispatch(uploadAssignmentFileAsync({ file }));
+
+    try {
+      if (uploadOverlayOpen && uploadOverlayStatus === "loading") return;
+
+      setFieldValue("meta.assignmentUploadFile", file);
+
+      openUploadOverlay("Uploading Assignment…", `Uploading: ${file.name}`);
+
+      await dispatch(uploadAssignmentFileAsync({ file }) as any).unwrap();
+
+      succeedUploadOverlay();
+
+      setTimeout(() => {
+        closeUploadOverlay();
+      }, 900);
+    } catch (err: any) {
+      console.error("Upload assignment file failed:", err);
+
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Could not upload assignment file. Please try again.";
+
+      failUploadOverlay(msg);
+
+      Toast.fire({
+        icon: "error",
+        title: "Upload Failed",
+        text: msg,
+      });
+    }
   };
 
   const handleLeaseUpload = (files: File[]) => {
@@ -286,7 +320,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     setFieldValue("amendmentIncluded", checked);
 
     if (!checked) {
-      setFieldValue("amendmentDetails.amendment_reason", "");
+      setFieldValue("amendmentDetails.amendmentReason", "");
       setFieldValue("amendmentDetails.effectiveDate", "");
       setFieldValue("amendmentDetails.other_reason", "");
       setFieldValue("amendmentDetails.otherReason", "");
@@ -295,7 +329,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   };
 
   const handleAmendmentReasonChange = (reason: string) => {
-    setFieldValue("amendmentDetails.amendment_reason", reason);
+    setFieldValue("amendmentDetails.amendmentReason", reason);
 
     if (reason !== "Other" && reason !== "Miscellaneous") {
       setFieldValue("amendmentDetails.other_reason", "");
@@ -444,7 +478,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
 
           <AmendmentDetails
             amendmentIncluded={values.amendmentIncluded}
-            amendmentReason={(values as any)?.amendmentDetails?.amendment_reason ?? ""}
+            amendmentReason={(values as any)?.amendmentDetails?.amendmentReason ?? ""}
             otherReason={(values as any)?.amendmentDetails?.other_reason ?? ""}
             effectiveDate={(values as any)?.amendmentDetails?.effectiveDate ?? ""}
             description={(values as any)?.amendmentDetails?.description ?? ""}
@@ -474,6 +508,14 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
         </button>
 
       </div>
+
+      <LeaseProcessingOverlay
+        open={uploadOverlayOpen}
+        status={uploadOverlayStatus}
+        title={uploadOverlayTitle}
+        overrideMessage={uploadOverlayMsg}
+        onAutoClose={closeUploadOverlay}
+      />
     </div>
   );
 };
