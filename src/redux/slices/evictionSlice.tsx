@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import { Eviction } from '@/services/evicton/endpoints';
+import { Eviction, EvictionApiPagination } from '@/services/evicton/endpoints';
 import {
   getEvictionsAsync,
   getEvictionByIdAsync,
@@ -19,6 +19,7 @@ import {
   submitEvictionStep6Async,
   uploadPossessionAsync,
   submitEvictionStep7Async,
+  cureAsync,
   // downloadWritAsync,
 } from '@/services/evicton/asyncthunk';
 
@@ -38,6 +39,7 @@ interface LoadingState {
   downloadPetition: boolean;
   uploadReceipt: boolean;
   downloadWrit: boolean,
+  cure: boolean,
 }
 
 interface ErrorState {
@@ -56,6 +58,7 @@ interface ErrorState {
   downloadPetition: string | null;
   uploadReceipt: string | null;
   downloadWrit: string,
+  cure: string | null,
 
 }
 
@@ -81,6 +84,8 @@ interface EvictionState {
   error: ErrorState;
   currentStep: number;
   petition: PetitionState;
+  pagination: EvictionApiPagination;
+
   receipt: ReceiptState;
   step3Data: {
     countdown_days?: number;
@@ -91,6 +96,7 @@ interface EvictionState {
 const initialState: EvictionState = {
   evictions: [],
   currentEviction: null,
+  pagination: { current_page: 1, limit: 10, total_items: 0, total_pages: 1 },
   loading: {
     getEvictions: false,
     getEvictionById: false,
@@ -104,7 +110,7 @@ const initialState: EvictionState = {
     submitStep6: false,
     appeal: false,
     rescheduleConstable: false,
-
+    cure: false,
     updatePetitionText: false,
     downloadPetition: false,
     uploadReceipt: false,
@@ -122,6 +128,7 @@ const initialState: EvictionState = {
     submitStep6: null,
     appeal: null,
     rescheduleConstable: null,
+    cure: null,
     updatePetitionText: null,
     downloadPetition: null,
     uploadReceipt: null,
@@ -136,6 +143,7 @@ const initialState: EvictionState = {
     appeal_petition_html: null,
     appeal_petition_url: null,
   },
+
   receipt: {
     hearing_date: null,
     hearing_time: null,
@@ -186,14 +194,12 @@ const evictionSlice = createSlice({
       })
       .addCase(getEvictionsAsync.fulfilled, (state, action) => {
         state.loading.getEvictions = false;
-        const payload: any = action.payload;
-        state.evictions = Array.isArray(payload)
-          ? payload
-          : payload?.evictions ?? payload?.data?.evictions ?? [];
+        state.evictions = action.payload.evictions ?? [];
+        state.pagination = action.payload.pagination ?? state.pagination;
       })
       .addCase(getEvictionsAsync.rejected, (state, action) => {
         state.loading.getEvictions = false;
-        state.error.getEvictions = action.payload || 'Failed to fetch evictions';
+        state.error.getEvictions = action.payload || "Failed to fetch evictions";
       })
 
       // Get Eviction By ID
@@ -484,6 +490,18 @@ const evictionSlice = createSlice({
         state.loading.rescheduleConstable = false;
         state.error.rescheduleConstable = action.payload || 'Failed to reschedule constable lock-out';
         state.currentStep = 8;
+      })
+      .addCase(cureAsync.pending, (state) => {
+        state.loading.cure = true;
+        state.error.cure = null;
+      })
+      .addCase(cureAsync.fulfilled, (state, action) => {
+        state.loading.cure = false;
+        state.currentEviction = action.payload;
+      })
+      .addCase(cureAsync.rejected, (state, action) => {
+        state.loading.cure = false;
+        state.error.cure = action.payload || 'Failed to generate appeal petition';
       })
   },
 });

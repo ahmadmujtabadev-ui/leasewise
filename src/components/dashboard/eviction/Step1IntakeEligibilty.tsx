@@ -368,10 +368,10 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
         seen.add(r.month);
 
         const rentNum = Number(r.rent);
-        if (!Number.isFinite(rentNum) || rentNum <= 0) {
-          setMonthsError("Rent amount must be a positive number.");
-          return;
-        }
+        // if (!Number.isFinite(rentNum) || rentNum <= 0) {
+        //   setMonthsError("Rent amount must be a positive number.");
+        //   return;
+        // }
 
         map[r.month] = rentNum;
       }
@@ -423,7 +423,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
         <p className="text-sm text-gray-600 mb-6">
           Upload lease documents and verify eligibility for eviction
         </p>
-{/* 
+        {/* 
         <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -584,13 +584,12 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 onDragOver={handleLeaseDragOver}
                 onDragLeave={handleLeaseDragLeave}
                 onDrop={handleLeaseDrop}
-                className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
-                  formData.base_lease_id
+                className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${formData.base_lease_id
                     ? "border-gray-200 bg-gray-100 cursor-not-allowed"
                     : isDraggingLease
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-gray-300 bg-white"
-                }`}
+                      ? "border-blue-500 bg-blue-50"
+                      : "border-gray-300 bg-white"
+                  }`}
               >
                 <input
                   type="file"
@@ -604,11 +603,10 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 {!leaseFile ? (
                   <label
                     htmlFor="lease-file"
-                    className={`flex flex-col items-center ${
-                      formData.base_lease_id
+                    className={`flex flex-col items-center ${formData.base_lease_id
                         ? "cursor-not-allowed text-gray-400"
                         : "cursor-pointer"
-                    }`}
+                      }`}
                   >
                     <svg
                       className="w-12 h-12 text-gray-400 mb-3"
@@ -836,9 +834,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
               onDragOver={handleSupportingDragOver}
               onDragLeave={handleSupportingDragLeave}
               onDrop={handleSupportingDrop}
-              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
-                isDraggingSupporting ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
-              }`}
+              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${isDraggingSupporting ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
+                }`}
             >
               <input
                 ref={supportingInputRef}
@@ -1007,12 +1004,12 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       </div>
 
       <div className="flex justify-between mt-6">
-        <button
+        {/* <button
           onClick={onBack}
           className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
         >
           Back
-        </button>
+        </button> */}
 
         <button
           onClick={handleSubmit}

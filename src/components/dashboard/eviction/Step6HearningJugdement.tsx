@@ -234,13 +234,13 @@ const Step6HearingJudgment: React.FC<Props> = ({ onBack, onNext }) => {
             </div>
 
             <div className="flex items-center justify-between">
-                <button
+                {/* <button
                     type="button"
                     onClick={handleBack}
                     className="px-4 py-2 border border-gray-300 rounded-md text-sm hover:bg-gray-50"
                 >
                     Back
-                </button>
+                </button> */}
 
                 <button
                     type="button"

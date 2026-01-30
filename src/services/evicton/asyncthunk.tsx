@@ -20,6 +20,7 @@ import {
   Step6Response,
   HearingOutcome,
   DeliveryMethod,
+  GetEvictionsParams,
 } from "./endpoints";
 
 
@@ -107,21 +108,33 @@ const setAuthToken = () => {
 };
 
 export const getEvictionsAsync = createAsyncThunk<
-  Eviction[],
-  void,
+  // ✅ what fulfilled action will contain
+  { evictions: any; pagination: any},
+  // ✅ args
+  GetEvictionsParams | undefined,
   { rejectValue: string }
->("eviction/getEvictions", async (_, { rejectWithValue }) => {
+>("eviction/getEvictions", async (params, { rejectWithValue }) => {
   try {
     setAuthToken();
-    const response: EvictionListResponse = await evictionService.getEvictions();
+    const response: EvictionListResponse = await evictionService.getEvictions(params);
 
-    if (!response?.success || response?.status === 400) {
+    if (!response?.success) {
       return rejectWithValue(response?.message || "Failed to fetch evictions");
     }
 
-    return response.data;
+    return {
+      evictions: response?.data?.evictions ?? [],
+      pagination: response?.data?.pagination ?? {
+        current_page: 1,
+        limit: params?.limit ?? 10,
+        total_items: 0,
+        total_pages: 1,
+      },
+    };
   } catch (error: any) {
-    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to fetch evictions");
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to fetch evictions"
+    );
   }
 });
 
@@ -586,9 +599,44 @@ export const appealAsync = createAsyncThunk<
   }
 });
 
-// -----------------------------
-// NEW: RESCHEDULE CONSTABLE LOCK-OUT
-// -----------------------------
+export const cureAsync = createAsyncThunk<
+  any,
+  any,
+  { rejectValue: string }
+>("eviction/cure", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+
+    // axios response usually: { data: { success, message, data } }
+    const res: any = await evictionService.cure(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    const envelope = res?.data ?? res; 
+    console.log("envelope at cure", envelope)
+
+    const ok = envelope?.success !== false && envelope?.status !== 400;
+
+    if (!ok) {
+      return rejectWithValue(envelope?.message || "Failed to generate cure petition");
+    }
+
+    // ✅ most common: envelope.data contains payload
+    const data = envelope?.data ?? envelope;
+
+    return data as any;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message ||
+      error?.message ||
+      "Failed to generate cure petition"
+    );
+  }
+});
+
 export interface RescheduleConstablePayload {
   eviction_id: string;
   lock_out_date: string; // YYYY-MM-DD

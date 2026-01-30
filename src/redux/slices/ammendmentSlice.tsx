@@ -18,6 +18,7 @@ import {
   AmendmentRow,
   Amendment,
   AmendmentSignatureData,
+  PaginationMeta,
 } from "@/services/ammendment/endpoint";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
@@ -52,6 +53,7 @@ interface AmendmentState {
   uploadError: string | null;
   uploadedAmendment: any | null;
   lastCreatedId: string | null;
+  pagination: PaginationMeta;
 
   // signature
   signatureData: AmendmentSignatureData | null;
@@ -62,12 +64,15 @@ interface AmendmentState {
   documentLoading: boolean;
   documentError: string | null;
   documentBlob: string | null;
+  error?: string | null;
+
 }
 
 const initialState: AmendmentState = {
   rows: [],
   rowsLoading: false,
   rowsError: null,
+  pagination: { current_page: 1, limit: 10, total_items: 0, total_pages: 1 },
 
   current: null,
   currentLoading: false,
@@ -97,6 +102,9 @@ const initialState: AmendmentState = {
   documentLoading: false,
   documentError: null,
   documentBlob: null,
+
+  error: null,
+
 };
 
 const amendmentSlice = createSlice({
@@ -130,15 +138,16 @@ const amendmentSlice = createSlice({
     builder
       .addCase(getAmendmentsAsync.pending, (state) => {
         state.rowsLoading = true;
-        state.rowsError = null;
+        state.error = null;
       })
       .addCase(getAmendmentsAsync.fulfilled, (state, action) => {
         state.rowsLoading = false;
-        state.rows = action.payload || [];
+        state.rows = action.payload.amendments;
+        state.pagination = action.payload.pagination;
       })
       .addCase(getAmendmentsAsync.rejected, (state, action) => {
         state.rowsLoading = false;
-        state.rowsError = action.payload || "Failed to fetch amendments";
+        state.error = action.payload ?? "Failed to fetch amendments";
       });
 
     // DETAILS

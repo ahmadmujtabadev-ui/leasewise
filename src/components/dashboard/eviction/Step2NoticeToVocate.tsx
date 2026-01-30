@@ -708,12 +708,12 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
       </div>
 
       <div className="flex justify-between mt-6">
-        <button
+        {/* <button
           onClick={onBack}
           className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
         >
           Back
-        </button>
+        </button> */}
 
         <button
           onClick={handleSubmit}

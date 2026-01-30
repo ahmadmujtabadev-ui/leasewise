@@ -7,8 +7,8 @@ import { amendmentBaseService, UpdateClausePayload } from "./endpoint";
 import type { ApiResponse } from "@/types/assignments";
 import type {
   Amendment,
-  AmendmentRow,
   AmendmentSignatureData,
+  AmendmentsListResponse,
   AmendmentSubmitBody,
   UpdateAmendmentVariablesPayload,
 } from "./endpoint";
@@ -120,7 +120,6 @@ export const submitAmendmentAsync = createAsyncThunk<
   }
 });
 
-// Helper to map API response to form values (customize based on your needs)
 const mapAmendmentApiToFormValues = (apiAmendment: any) => {
   if (!apiAmendment) return null;
 
@@ -131,7 +130,7 @@ const mapAmendmentApiToFormValues = (apiAmendment: any) => {
     effectiveDate: apiAmendment.amendment_details?.effective_date || "",
     description: apiAmendment.amendment_details?.description || "",
     otherReason: apiAmendment.amendment_details?.other_reason || "",
-    
+
     // Party information
     tenantName: apiAmendment.partyInfo?.tenant_name || "",
     tenantEmail: apiAmendment.partyInfo?.tenant_email || "",
@@ -139,33 +138,32 @@ const mapAmendmentApiToFormValues = (apiAmendment: any) => {
     landlordEmail: apiAmendment.partyInfo?.landlord_email || "",
     newTenant: apiAmendment.partyInfo?.new_tenant || false,
     newLandlord: apiAmendment.partyInfo?.new_landlord || false,
-    
+
     // Lease data
     leaseTitle: apiAmendment.leaseData?.title || "",
     premisesAddress: apiAmendment.leaseData?.premises_address || "",
     dateCertain: apiAmendment.leaseData?.Date_Certain || "",
-    
+
     // Assignment details (if included)
     assignmentIncluded: apiAmendment.assignment_included || false,
     assignmentStructure: {
       effectiveDate: apiAmendment.assignment_structure?.effective_date || "",
       securityDepositHandling: apiAmendment.assignment_structure?.security_deposit_handling || "",
     },
-    
+
     // Supporting documents
     supportingDocuments: apiAmendment.supporting_documents || [],
     fileUrl: apiAmendment.file_url_submittion || "",
-    
+
     // Clauses
     internalReviewClauses: apiAmendment.internal_review_clauses || {},
-    
+
     // Other fields
     jurisdiction: apiAmendment.jurisdiction || "",
     status: apiAmendment.status || "Draft",
   };
 };
 
-// Upload Amendment File AsyncThunk
 export const uploadAmendmentFileAsync = createAsyncThunk<
   any,
   { file: File },
@@ -185,14 +183,14 @@ export const uploadAmendmentFileAsync = createAsyncThunk<
     const raw = (res.data as { amendment?: any; amendment_id?: string }) ?? {};
     const apiAmendment = raw.amendment as any;
     const amendmentId = raw.amendment_id || apiAmendment?._id;
-    
+
     const mapped = mapAmendmentApiToFormValues(apiAmendment);
 
-    return { 
-      amendment: mapped, 
-      amendmentId, 
+    return {
+      amendment: mapped,
+      amendmentId,
       message: res.message,
-      rawAmendment: apiAmendment // Keep raw data for reference
+      rawAmendment: apiAmendment
     }
 
   } catch (err) {
@@ -201,38 +199,36 @@ export const uploadAmendmentFileAsync = createAsyncThunk<
   }
 });
 
+// services/ammendment/asyncThunk.ts
 export const getAmendmentsAsync = createAsyncThunk<
-  AmendmentRow[],
-  void,
+  any,
+  { page?: number; limit?: number; status?: string } | undefined,
   { rejectValue: string }
->(
-  "amendment/list",
-  async (_, { rejectWithValue }) => {
-    try {
-      setBearer();
+>("amendment/list", async (args, { rejectWithValue }) => {
+  try {
+    setBearer();
 
-      const res = (await amendmentBaseService.getAmendments()) as unknown as ApiResponse<{
-        amendments: AmendmentRow[];
-      }>;
+    const res: any = await amendmentBaseService.getAmendments({
+      page: args?.page ?? 1,
+      limit: args?.limit ?? 10,
+      status: args?.status,
+    });
 
-      console.log("res111", res);
+    // ✅ handle both possible shapes:
+    // A) res.data = { amendments, pagination }
+    // B) res.data.data = { amendments, pagination }
+    const payload = res?.data?.amendments ? res.data : res?.data?.data;
 
-      if (isErrorResponse(res)) {
-        return rejectWithValue(res.message || "Failed to fetch amendments");
-      }
-
-      if (!res.data || !Array.isArray(res.data.amendments)) {
-        return rejectWithValue("Invalid amendments response");
-      }
-
-      const payload = res.data.amendments;
-      return payload;
-    } catch (err) {
-      const msg = extractErrorMessage(err, "Failed to fetch amendments");
-      return rejectWithValue(msg);
+    if (!payload?.amendments || !payload?.pagination) {
+      return rejectWithValue("Invalid amendments response");
     }
+
+    return payload as AmendmentsListResponse;
+  } catch (err) {
+    return rejectWithValue(extractErrorMessage(err, "Failed to fetch amendments"));
   }
-);
+});
+
 
 export const getAmendmentDetailsAsync = createAsyncThunk<
   AmendmentDetailsResult,

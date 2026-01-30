@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -28,6 +28,19 @@ interface Eviction {
 }
 
 const FILTER_ALL = "All";
+const DEFAULT_LIMIT = 10;
+
+// ✅ Use fixed statuses (as your backend expects)
+const STATUS_OPTIONS = [
+  FILTER_ALL,
+  "Eligibility",
+  "Vacate",
+  "Timer",
+  "Petition",
+  "Service",
+  "Hearing-Judgment",
+  "Post-Judgment",
+];
 
 const STATUS_STEP_MAP: Record<string, number> = {
   eligibility: 2,
@@ -37,6 +50,17 @@ const STATUS_STEP_MAP: Record<string, number> = {
   service: 6,
   "hearing-judgment": 7,
   "post-judgment": 8,
+};
+
+const useDebouncedValue = <T,>(value: T, delay = 350) => {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+
+  return debounced;
 };
 
 const getEvictionId = (eviction: Eviction): string =>
@@ -65,66 +89,70 @@ const getNextStep = (status?: string): number => {
   return STATUS_STEP_MAP[normalizedStatus] ?? 1;
 };
 
-const matchesSearchQuery = (eviction: Eviction, query: string): boolean => {
-  if (!query) return true;
-
-  const searchableFields = [
-    eviction?.title,
-    eviction?.tenant_name,
-    eviction?.county,
-    eviction?.reason_for_eviction,
-  ];
-
-  return searchableFields.some(field =>
-    (field || "").toLowerCase().includes(query)
-  );
-};
-
 const EvictionsListPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
   const evictions = useAppSelector((state) => state.eviction.evictions) || [];
+  const pagination = useAppSelector((state) => state.eviction.pagination); 
+  // expected: { current_page, limit, total_items, total_pages }
+
   const isLoadingEvictions = useAppSelector((state) => state.eviction.loading.getEvictions);
   const evictionsError = useAppSelector((state) => state.eviction.error.getEvictions);
   const isDeletingEviction = useAppSelector((state) => state.eviction.loading.deleteEviction);
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStatus, setSelectedStatus] = useState(FILTER_ALL);
+  const debouncedQuery = useDebouncedValue(searchQuery.trim(), 350);
+
+  const [selectedStatus, setSelectedStatus] = useState<string>(FILTER_ALL);
+
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(DEFAULT_LIMIT);
+
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [evictionToDelete, setEvictionToDelete] = useState<string | null>(null);
 
+  // ✅ Reset page when filters change
   useEffect(() => {
-    dispatch(getEvictionsAsync());
-  }, [dispatch]);
+    setPage(1);
+  }, [debouncedQuery, selectedStatus, limit]);
 
-  const availableStatuses = useMemo(() => {
-    const statusSet = new Set<string>();
-    evictions.forEach((eviction: Eviction) => {
-      if (eviction?.status) statusSet.add(eviction.status);
-    });
-    return [FILTER_ALL, ...Array.from(statusSet)];
-  }, [evictions]);
+  // ✅ Fetch (server-side paging/search/filter)
+  useEffect(() => {
+    dispatch(
+      getEvictionsAsync({
+        page,
+        limit,
+        status: selectedStatus === FILTER_ALL ? undefined : selectedStatus,
+        q: debouncedQuery || undefined,
+      } as any)
+    );
+  }, [dispatch, page, limit, selectedStatus, debouncedQuery]);
 
-  const filteredEvictions = useMemo(() => {
-    const normalizedQuery = searchQuery.trim().toLowerCase();
+  const currentPage = pagination?.current_page ?? page;
+  const totalPages = pagination?.total_pages ?? 1;
+  const totalItems = pagination?.total_items ?? 0;
 
-    return evictions.filter((eviction: Eviction) => {
-      const matchesSearch = matchesSearchQuery(eviction, normalizedQuery);
-      const matchesStatus = selectedStatus === FILTER_ALL ||
-        (eviction?.status || "") === selectedStatus;
+  const canPrev = currentPage > 1;
+  const canNext = currentPage < totalPages;
 
-      return matchesSearch && matchesStatus;
-    });
-  }, [evictions, searchQuery, selectedStatus]);
+  const navigateToEviction = useCallback(
+    (eviction: Eviction) => {
+      const id = getEvictionId(eviction);
+      if (!id) return;
 
-  const navigateToEviction = useCallback((eviction: Eviction) => {
-    const id = getEvictionId(eviction);
-    if (!id) return;
+      const status = (eviction?.status || "").trim().toLowerCase();
 
-    const step = getNextStep(eviction?.status);
-    router.push(`/dashboard/pages/eviction/${id}?step=${step}`);
-  }, [router]);
+      if (status === "cured") {
+        router.push(`/dashboard/pages/eviction/cure/${id}`);
+        return;
+      }
+
+      const step = getNextStep(eviction?.status);
+      router.push(`/dashboard/pages/eviction/${id}?step=${step}`);
+    },
+    [router]
+  );
 
   const handleRegisterDefault = useCallback(() => {
     router.push(`/dashboard/pages/eviction/eviction?step=1`);
@@ -145,12 +173,20 @@ const EvictionsListPage: React.FC = () => {
     if (!evictionToDelete) return;
 
     const result = await dispatch(deleteEvictionAsync(evictionToDelete));
-
     if (deleteEvictionAsync.fulfilled.match(result)) {
       closeDeleteModal();
-      await dispatch(getEvictionsAsync());
+
+      // ✅ refetch current page
+      dispatch(
+        getEvictionsAsync({
+          page,
+          limit,
+          status: selectedStatus === FILTER_ALL ? undefined : selectedStatus,
+          q: debouncedQuery || undefined,
+        } as any)
+      );
     }
-  }, [evictionToDelete, dispatch, closeDeleteModal]);
+  }, [evictionToDelete, dispatch, closeDeleteModal, page, limit, selectedStatus, debouncedQuery]);
 
   const renderTableHeader = () => (
     <div className="grid grid-cols-10 gap-2 px-6 py-3 text-xs font-semibold text-gray-500 border-b border-gray-200">
@@ -163,74 +199,72 @@ const EvictionsListPage: React.FC = () => {
     </div>
   );
 
-  const renderEvictionRow = useCallback((eviction: Eviction) => {
-    const id = getEvictionId(eviction);
-    const step = getNextStep(eviction?.status);
+  const renderEvictionRow = useCallback(
+    (eviction: Eviction) => {
+      const id = getEvictionId(eviction);
+      const step = getNextStep(eviction?.status);
 
-    return (
-      <div
-        key={id}
-        className="grid grid-cols-10 gap-2 px-4 py-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
-        onClick={() => navigateToEviction(eviction)}
-      >
-        <div className="col-span-3">
-          <div className="text-sm font-medium text-gray-900">
-            {eviction?.title || "—"}
+      return (
+        <div
+          key={id}
+          className="grid grid-cols-10 gap-2 px-4 py-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+          onClick={() => navigateToEviction(eviction)}
+        >
+          <div className="col-span-3">
+            <div className="text-sm font-medium text-gray-900">
+              {eviction?.title || "—"}
+            </div>
+            <div className="text-xs text-gray-500">
+              {eviction?.property_address || eviction?.leaseData?.property_address || "—"}
+            </div>
           </div>
-          <div className="text-xs text-gray-500">
-            {eviction?.property_address || eviction?.leaseData?.property_address || "—"}
+
+          <div className="col-span-2 text-sm text-gray-700">
+            {eviction?.reason_for_eviction || "—"}
+          </div>
+
+          <div className="col-span-2 text-sm text-gray-700">
+            {eviction?.status ? (
+              <span>
+                {eviction.status}{" "}
+                <span className="text-xs text-gray-500">(Step {step})</span>
+              </span>
+            ) : (
+              "—"
+            )}
+          </div>
+
+          <div className="col-span-1 text-sm text-gray-700">
+            {calculateCureDeadline(eviction)}
+          </div>
+
+          <div className="col-span-1 text-sm text-gray-700">
+            {formatDate(eviction?.updated_at)}
+          </div>
+
+          <div className="col-span-1 flex justify-end">
+            <div onClick={(e) => e.stopPropagation()}>
+              <ActionsDropdown onDelete={() => openDeleteModal(id)} showEdit={false} />
+            </div>
           </div>
         </div>
-
-        <div className="col-span-2 text-sm text-gray-700">
-          {eviction?.reason_for_eviction || "—"}
-        </div>
-
-        <div className="col-span-2 text-sm text-gray-700">
-          {eviction?.status ? (
-            <span>
-              {eviction.status}{" "}
-              <span className="text-xs text-gray-500">(Step {step})</span>
-            </span>
-          ) : (
-            "—"
-          )}
-        </div>
-
-        <div className="col-span-1 text-sm text-gray-700">
-          {calculateCureDeadline(eviction)}
-        </div>
-
-        <div className="col-span-1 text-sm text-gray-700">
-          {formatDate(eviction?.updated_at)}
-        </div>
-
-        <div className="col-span-1 flex justify-end">
-          <div onClick={(e) => e.stopPropagation()}>
-            <ActionsDropdown
-              onDelete={() => openDeleteModal(id)}
-              showEdit={false}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }, [navigateToEviction, openDeleteModal]);
+      );
+    },
+    [navigateToEviction, openDeleteModal]
+  );
 
   const renderTableContent = () => {
-    if (isLoadingEvictions) {
-      <LoadingOverlay visible />
-    }
+    if (isLoadingEvictions) return <LoadingOverlay visible />;
 
     if (evictionsError) {
       return <div className="px-4 py-6 text-sm text-red-600">{evictionsError}</div>;
     }
 
-    if (filteredEvictions.length === 0) {
+    if (!evictions?.length) {
       return <div className="px-4 py-6 text-sm text-center text-gray-500">No evictions found.</div>;
     }
 
-    return filteredEvictions.map(renderEvictionRow);
+    return evictions.map(renderEvictionRow);
   };
 
   return (
@@ -238,9 +272,7 @@ const EvictionsListPage: React.FC = () => {
       <div className="p-8">
         <div className="mb-6">
           <h1 className="text-lg font-semibold text-gray-900">Evictions</h1>
-          <p className="text-sm text-gray-600">
-            Manage lease defaults and eviction proceedings
-          </p>
+          <p className="text-sm text-gray-600">Manage lease defaults and eviction proceedings</p>
         </div>
 
         <div className="flex items-center gap-4 mb-4">
@@ -258,7 +290,7 @@ const EvictionsListPage: React.FC = () => {
             onChange={(e) => setSelectedStatus(e.target.value)}
             className="px-3 py-2 border border-gray-300 rounded-md bg-white"
           >
-            {availableStatuses.map((status) => (
+            {STATUS_OPTIONS.map((status) => (
               <option key={status} value={status}>
                 {status === FILTER_ALL ? "All Status" : status}
               </option>
@@ -276,6 +308,49 @@ const EvictionsListPage: React.FC = () => {
         <div className="bg-white border border-gray-200 rounded-lg overflow-visible">
           {renderTableHeader()}
           {renderTableContent()}
+        </div>
+
+        {/* ✅ Pagination footer */}
+        <div className="flex items-center justify-between mt-4">
+          <div className="text-sm text-gray-600">
+            Showing <span className="font-medium">{evictions.length}</span> of{" "}
+            <span className="font-medium">{totalItems}</span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              disabled={!canPrev}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-3 py-2 border rounded-md disabled:opacity-50"
+            >
+              Prev
+            </button>
+
+            <div className="text-sm text-gray-700">
+              Page <span className="font-medium">{currentPage}</span> /{" "}
+              <span className="font-medium">{totalPages}</span>
+            </div>
+
+            <button
+              disabled={!canNext}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-3 py-2 border rounded-md disabled:opacity-50"
+            >
+              Next
+            </button>
+
+            <select
+              value={limit}
+              onChange={(e) => setLimit(Number(e.target.value))}
+              className="px-3 py-2 border rounded-md bg-white"
+            >
+              {[10, 20, 50].map((n) => (
+                <option key={n} value={n}>
+                  {n} / page
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <DeleteConfirmationModal

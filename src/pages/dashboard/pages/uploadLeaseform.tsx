@@ -189,7 +189,6 @@ const UploadLeaseForm: React.FC = () => {
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  // ✅ Gate file selection too (prevents file getting set while locked)
   const setUploadedFileGated = (file: FileData | null) => {
     if (file) return;
     setUploadedFile(file);
@@ -200,7 +199,6 @@ const UploadLeaseForm: React.FC = () => {
     { setSubmitting }: FormikHelpers<UploadFormValues>
   ) => {
     try {
-      // ✅ gate + confirm before any paid processing
       const ok = await requireAndConfirm();
       if (!ok) return;
 
@@ -235,7 +233,6 @@ const UploadLeaseForm: React.FC = () => {
         return;
       }
 
-      // Submit existing lease flow
       if (!values.leaseId) {
         Toast.fire({ icon: "error", title: "Please select a draft lease to submit." });
         return;

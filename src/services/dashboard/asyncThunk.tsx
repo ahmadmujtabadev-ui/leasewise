@@ -139,7 +139,7 @@ export const getloiDataAsync = createAsyncThunk<
         | undefined;
 
       if (resp?.success || resp?.status === 200) {
-        if (resp?.message) Toast.fire({ icon: "success", title: resp.message });
+        // if (resp?.message) Toast.fire({ icon: "success", title: resp.message });
       }
 
       if (!resp) return rejectWithValue("No data received from server");

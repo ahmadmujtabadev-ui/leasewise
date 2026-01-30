@@ -96,7 +96,7 @@ export const getUserLeasesAsync = createAsyncThunk(
       const response = await leaseBaseService.userleasedetails();
       console.log(response)
       if (response?.success || response?.status === 200) {
-        Toast.fire({ icon: "success", title: response.message as string });
+        // Toast.fire({ icon: "success", title: response.message as string });
       }
       console.log("response", response)
       if (!response.success || response.status === 400) {

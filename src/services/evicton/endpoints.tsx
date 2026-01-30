@@ -21,7 +21,7 @@ export interface DownloadWritResponse {
   status?: number;
   data?: {
     eviction_id: string;
-    writ_of_possession?: string; // URL if backend returns URL
+    writ_of_possession?: string; 
     eviction?: any;
   };
   message?: string;
@@ -40,7 +40,6 @@ export type HearingOutcome =
   | "Stipulation";
 
 export interface Eviction {
-  // backend returns _id, some screens use id — keep both safe
   eviction: string,
   id?: string;
   _id?: string;
@@ -120,13 +119,6 @@ export interface Step3Data {
   is_cured?: boolean;
 }
 
-export interface EvictionListResponse {
-  success: boolean;
-  status?: number;
-  // your API is returning data.evictions in some places
-  data: any;
-  message?: string;
-}
 
 export interface EvictionResponse {
   success: boolean;
@@ -245,11 +237,35 @@ export interface DeleteEvictionResponse {
   message?: string;
 }
 
+export type EvictionApiPagination = {
+  current_page: number;
+  limit: number;
+  total_items: number;
+  total_pages: number;
+};
+
+export type EvictionListResponse = {
+  status?: number;
+  message?: string;
+  success: boolean;
+  data?: {
+    evictions: Eviction[];
+    pagination: EvictionApiPagination;
+  };
+};
+
+export type GetEvictionsParams = {
+  page?: number;
+  limit?: number;
+  status?: string; // e.g. "Eligibility" | ...
+  q?: string;      // search query
+};
+
 class EvictionService extends HttpService {
   private readonly prefix = "eviction";
 
-  getEvictions = (): Promise<EvictionListResponse> =>
-    this.get(`/${this.prefix}`, {});
+ getEvictions = (params?: GetEvictionsParams): Promise<EvictionListResponse> =>
+  this.get(`/${this.prefix}`, { params });
 
   getEvictionById = (evictionId: string): Promise<EvictionResponse> =>
     this.get(`/${this.prefix}/${encodeURIComponent(evictionId)}`, {});
@@ -289,6 +305,9 @@ class EvictionService extends HttpService {
 
   appeal = (formData: FormData, options = {}): Promise<AppealResponse> =>
     this.post(`/${this.prefix}/appeal`, formData, options);
+
+   cure = (formData: FormData, options = {}): Promise<AppealResponse> =>
+    this.post(`/${this.prefix}/cure`, formData, options);
 
   rescheduleConstable = (formData: FormData, options = {}): Promise<RescheduleConstableResponse> =>
     this.post(`/${this.prefix}/reschedule_constable`, formData, options);

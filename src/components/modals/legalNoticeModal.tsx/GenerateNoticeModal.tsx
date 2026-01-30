@@ -393,10 +393,10 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
           seen.add(r.month);
 
           const rentNum = Number(r.rent);
-          if (!Number.isFinite(rentNum) || rentNum <= 0) {
-            setMonthsError("Rent amount must be a positive number.");
-            break;
-          }
+          // if (!Number.isFinite(rentNum) || rentNum <= 0) {
+          //   setMonthsError("Rent amount must be a positive number.");
+          //   break;
+          // }
         }
       }
     } else {

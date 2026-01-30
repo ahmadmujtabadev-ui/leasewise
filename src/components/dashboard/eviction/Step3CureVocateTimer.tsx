@@ -3,8 +3,7 @@
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { getEvictionByIdAsync, submitEvictionStep3Async } from "@/services/evicton/asyncthunk";
-import { markEvictionCured } from "@/redux/slices/evictionSlice";
+import { cureAsync, getEvictionByIdAsync, submitEvictionStep3Async } from "@/services/evicton/asyncthunk";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 interface Step3CureVacateTimerProps {
@@ -98,7 +97,6 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   useEffect(() => {
     if (!eviction) return;
 
-    // ✅ served date
     const servedIso =
       eviction.days_counter ||
       eviction.date ||
@@ -107,17 +105,14 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
 
     setNoticeServedDate(toUSDate(servedIso));
 
-    // ✅ notice days moved to leaseData.Notice_days
     const noticeDays =
       toNumberSafe(eviction.leaseData?.Notice_days, NaN) ||
       toNumberSafe(eviction.days, 0);
 
-    // ✅ compute cure end date
     const end = servedIso ? addDays(servedIso, noticeDays) : null;
     if (end) {
       setCurePeriodEnd(end.toLocaleDateString("en-US"));
 
-      // ✅ countdown: prefer backend remaining_days; else compute from today
       const remainingFromApi =
         typeof eviction.remaining_days === "number" && Number.isFinite(eviction.remaining_days)
           ? eviction.remaining_days
@@ -127,7 +122,6 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
         setCountdownDays(Math.max(0, remainingFromApi));
       } else {
         const today = new Date();
-        // normalize "today" to start of day
         const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
         const endStart = new Date(end.getFullYear(), end.getMonth(), end.getDate());
         const computed = diffDaysCeil(todayStart, endStart);
@@ -138,13 +132,11 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
       setCountdownDays(0);
     }
 
-    // ✅ cured status
     const status = (eviction.status || "").toLowerCase();
     if (status === "cured" || status === "resolved") setIsCured(true);
     else setIsCured(false);
   }, [eviction]);
 
-  // If step3 API returns countdown_days, let it override UI countdown
   useEffect(() => {
     const apiDays = (step3Data as { countdown_days?: number } | null)?.countdown_days;
     if (typeof apiDays === "number" && Number.isFinite(apiDays)) {
@@ -152,10 +144,12 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     }
   }, [step3Data]);
 
-  const handleRecordCure = useCallback(() => {
-    setIsCured(true);
-    dispatch(markEvictionCured());
-  }, [dispatch]);
+const handleRecordCure = useCallback(() => {
+  if (!evictionId) return;
+  dispatch(cureAsync({ eviction_id: evictionId }));
+  router.push(`/dashboard/pages/eviction/cure/${evictionId}`);
+}, [dispatch, evictionId, router]);
+
 
   const handleProceedToFiling = useCallback(async () => {
     if (!evictionId) return;
@@ -209,10 +203,9 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
         <div className="flex space-x-4 mb-8">
           <button
             onClick={handleRecordCure}
-            disabled={isCured}
             className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400"
           >
-            {isCured ? "Cure Recorded" : "Record Cure"}
+            Cure Record
           </button>
 
           <button

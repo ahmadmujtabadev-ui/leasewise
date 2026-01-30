@@ -105,6 +105,7 @@ export function Step1Details({
             name="landlordName"
             type="text"
             placeholder="Enter landlord's full name"
+            required="*"
           />
           <PartyField
             label="Landlord Email"
@@ -120,6 +121,7 @@ export function Step1Details({
             name="tenantName"
             type="text"
             placeholder="Enter tenant's full name"
+            required="*"
           />
           <PartyField
             label="Tenant Email"
@@ -140,6 +142,7 @@ export function Step1Details({
           name="jurisdiction"
           className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         >
+          <option value="">Select jurisdiction...</option>
           {US_STATES.map((state) => (
             <option key={state} value={state}>
               {state}, United States

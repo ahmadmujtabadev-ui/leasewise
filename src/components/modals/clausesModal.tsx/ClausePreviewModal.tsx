@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { FileText, X } from 'lucide-react';
+import { Download, FileText, X } from 'lucide-react';
 
 type PreviewClause = {
   id?: string | number;
@@ -62,13 +62,10 @@ export default function ClausePreviewModal({
               </p>
             </div>
 
-            {/* Document Content */}
             <div className="p-8">
-              {/* Grouped clause layout by category */}
               <div className="space-y-6">
                 {Object.entries(groupedClauses).map(([category, categoryClauseList]) => (
                   <div key={category} className="space-y-6">
-                    {/* Clauses within this category */}
                     {categoryClauseList.map((clause, idx) => {
                       const key = (clause.id ?? idx).toString();
                       const displayTitle = clause.bullet_number || clause.name || `Clause #${idx + 1}`;
@@ -77,14 +74,12 @@ export default function ClausePreviewModal({
 
                       return (
                         <div key={key} className="border-b border-gray-200 pb-6 last:border-b-0">
-                          {/* Clause header with numbering */}
                           <div className="mb-4">
                             <h3 className="font-bold text-gray-900 text-base">
                               {clauseNumber}. {displayTitle}
                             </h3>
                           </div>
 
-                          {/* Clause content */}
                           {hasText && (
                             <div className="bg-gray-50 rounded-lg p-5 border border-gray-200">
                               <p className="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">
@@ -99,26 +94,7 @@ export default function ClausePreviewModal({
                 ))}
               </div>
             </div>
-
-            {/* Document Footer */}
-            <div className="px-8 py-6 border-t border-gray-200 bg-gray-50">
-              <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-600">
-                  Document generated on {new Date().toLocaleDateString('en-US', { 
-                    month: '2-digit', 
-                    day: '2-digit', 
-                    year: 'numeric' 
-                  })}
-                </p>
-                {/* <button
-                  onClick={() => window.print()}
-                  className="inline-flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 text-sm font-medium transition-colors"
-                >
-                  <Download className="h-4 w-4" />
-                  Download PDF
-                </button> */}
-              </div>
-            </div>
+         
           </div>
         </div>
 

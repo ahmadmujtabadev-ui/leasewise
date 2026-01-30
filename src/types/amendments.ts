@@ -63,16 +63,16 @@ export const step1Schema = Yup.object({
   effectiveDate: Yup.string().required("Effective date is required"),
 
   landlordName: Yup.string().trim().required("Landlord name is required"),
-  landlordEmail: Yup.string()
-    .trim()
-    .email("Invalid email")
-    .required("Landlord email is required"),
+  // landlordEmail: Yup.string()
+  //   .trim()
+  //   .email("Invalid email")
+  //   .required("Landlord email is required"),
 
   tenantName: Yup.string().trim().required("Tenant name is required"),
-  tenantEmail: Yup.string()
-    .trim()
-    .email("Invalid email")
-    .required("Tenant email is required"),
+  // tenantEmail: Yup.string()
+  //   .trim()
+  //   .email("Invalid email")
+  //   .required("Tenant email is required"),
 
   jurisdiction: Yup.string().trim().required("Jurisdiction is required"),
 

@@ -120,7 +120,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onB
 
       Toast.fire("Receipt uploaded. Hearing details updated.");
 
-      // confirmations reset because values likely refreshed
       setConfirmHearingDate(false);
       setConfirmHearingTime(false);
       setConfirmCaseNumber(false);
@@ -184,7 +183,7 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onB
                 {file ? file.name : "Drag & drop file here, or choose file"}
               </div>
               <div className="text-xs text-gray-500 mt-1">
-                Supported: pdf, png, jpg, jpeg, gif, bmp, tiff
+                 png tiff
               </div>
             </div>
 
@@ -288,12 +287,12 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onB
       </div>
 
       <div className="flex justify-between mt-6">
-        <button
+        {/* <button
           onClick={onBack}
           className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
         >
           Back
-        </button>
+        </button> */}
 
         <button
           onClick={handleSubmitStep5}

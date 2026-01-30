@@ -72,7 +72,6 @@ const plainTextToHtml = (text: string): string => {
 
 export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   onNext,
-  onBack,
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -205,15 +204,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                 </label>
               ))}
             </div>
-            {/* 
-            <button
-              onClick={handleGeneratePetition}
-              disabled={!selectedFilingMethod || loading.submitStep4}
-              className="mt-4 px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              {loading.submitStep4 ? <LoadingOverlay visible /> : 'Generate Petition'}
-            </button> */}
-
+  
             {error.submitStep4 && (
               <div className="mt-4 text-sm text-red-600">{error.submitStep4}</div>
             )}
@@ -312,12 +303,6 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
       </div>
 
       <div className="flex justify-between mt-6">
-        <button
-          onClick={onBack}
-          className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-        >
-          Back
-        </button>
         <button
           onClick={handleNextGeneratePetition}
           disabled={!selectedFilingMethod || loading.submitStep4}

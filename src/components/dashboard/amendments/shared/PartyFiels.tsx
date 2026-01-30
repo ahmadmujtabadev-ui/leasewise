@@ -6,16 +6,18 @@ export function PartyField({
   name,
   type,
   placeholder,
+  required
 }: {
   label: string;
   name: string;
   type: string;
   placeholder: string;
+  required?:string
 }) {
   return (
     <div>
       <label className="block text-sm font-medium mb-2">
-        {label} <span className="text-red-500">*</span>
+        {label} <span className="text-red-500">{required}</span>
       </label>
       <Field
         name={name}

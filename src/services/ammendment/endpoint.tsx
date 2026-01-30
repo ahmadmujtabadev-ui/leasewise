@@ -100,6 +100,34 @@ export interface UpdateAmendmentVariablesPayload {
   body: { variables: Record<string, any>; effective_date?: string };
 }
 
+export type AmendmentStatusFilter = "All" | "Draft" | "Review" | "Signature" | "Executed";
+
+// backend uses "In Review" but UI says "Review"
+export const toApiStatus = (s: AmendmentStatusFilter): AmendmentRow["status"] | undefined => {
+  if (s === "All") return undefined;
+  if (s === "Review") return "In Review";
+  return s as AmendmentRow["status"];
+};
+
+export type AmendmentsListQuery = {
+  page?: number;  // 1-based
+  limit?: number; // default 10
+  status?: AmendmentRow["status"]; // "Draft" | "In Review" | "Signature" | "Executed"
+};
+
+export type PaginationMeta = {
+  current_page: number;
+  limit: number;
+  total_items: number;
+  total_pages: number;
+};
+
+export type AmendmentsListResponse = {
+  amendments: AmendmentRow[];
+  pagination: PaginationMeta;
+};
+
+
 class AmendmentBaseService extends HttpService {
   private readonly prefix = "amendment";
 
@@ -109,8 +137,14 @@ class AmendmentBaseService extends HttpService {
     });
   }
 
-  getAmendments(): Promise<ApiResponse<AmendmentRow[]>> {
-    return this.get(`/${this.prefix}/get_all`, {});
+  getAmendments(params: any): Promise<ApiResponse<AmendmentsListResponse>> {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set("page", String(params.page));
+    if (params.limit) qs.set("limit", String(params.limit));
+    if (params.status) qs.set("status", String(params.status));
+
+    const url = `/${this.prefix}/get_all${qs.toString() ? `?${qs.toString()}` : ""}`;
+    return this.get(url, {});
   }
 
   getAmendmentById(id: string): Promise<ApiResponse<Amendment>> {
