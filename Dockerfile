@@ -1,14 +1,12 @@
-FROM node:20-alpine
+FROM node:20-slim
 
 WORKDIR /app
 
-# Fix npm integrity issue
 RUN npm install -g npm@9 && npm cache clean --force
 
 COPY package.json package-lock.json ./
 
-# Use npm install
-RUN npm install 
+RUN npm install
 
 COPY . .
 
