@@ -53,8 +53,8 @@ type Props = {
 };
 
 const DEFAULT_STAGES: Stage[] = [
-  { key: "processing", label: "processing lease data", atMs: 0 },
-  { key: "ai", label: "ai processing", atMs: 60_000 },
+  { key: "processing", label: "processing data", atMs: 0 },
+  { key: "ai", label: "AI processing", atMs: 60_000 },
   { key: "clauses", label: "clauses generation", atMs: 120_000 }, // active for 3 minutes
   { key: "risk", label: "risk generation", atMs: 300_000 },
   { key: "final", label: "finalizing lease", atMs: 360_000 },

@@ -1,5 +1,5 @@
+import { LoggedInUser } from "@/types/user";
 import React, { useEffect } from "react";
-import { LoggedInUser } from "@/services/dashboard/asyncThunk";
 
 interface RoleSelectionProps {
   loggedInUser: LoggedInUser | null;

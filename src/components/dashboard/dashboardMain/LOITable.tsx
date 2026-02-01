@@ -5,7 +5,7 @@ import { useRouter } from "next/router";
 import { formatDate } from "@/utils/dateFormatter";
 import { LoadingOverlay } from "../../loaders/overlayloader";
 import Toast from "../../Toast";
-import { getDashboardStatsAsync, LoggedInUser, LoiServerData } from "@/services/dashboard/asyncThunk";
+import { getDashboardStatsAsync} from "@/services/dashboard/asyncThunk";
 import { exportLoiToDocx } from "@/utils/exportDocx";
 import { normalizeLoiResponse } from "@/pages/dashboard/pages/loi/view/[id]";
 import ls from "localstorage-slim";
@@ -21,6 +21,7 @@ import DeleteIcon from '@/icons/delete.svg';
 import { RootState } from "@/redux/store";
 import { useRowActionMenu } from "../loi/shared/RowActionMenu";
 import { MenuAction, RowActionButton, RowActionMenu } from "../loi/shared/RowSection";
+import { LoggedInUser, LoiServerData } from "@/types/user";
 
 type UserRole = "tenant" | "landlord";
 type ClauseBlock = { status?: string };

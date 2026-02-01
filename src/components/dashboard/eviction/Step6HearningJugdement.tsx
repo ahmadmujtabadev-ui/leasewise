@@ -41,7 +41,7 @@ const openUrl = (url?: string) => {
     return true;
 };
 
-const Step6HearingJudgment: React.FC<Props> = ({ onBack, onNext }) => {
+const Step6HearingJudgment: React.FC<Props> = ({  onNext }) => {
     const router = useRouter();
     const dispatch = useAppDispatch();
 
@@ -76,10 +76,10 @@ const Step6HearingJudgment: React.FC<Props> = ({ onBack, onNext }) => {
         if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
     }, [evictionId, dispatch]);
 
-    const handleBack = () => {
-        if (onBack) return onBack();
-        router.back();
-    };
+    // const handleBack = () => {
+    //     if (onBack) return onBack();
+    //     router.back();
+    // };
 
     const handleDownloadDossier = () => {
         if (!dossierUrl) {

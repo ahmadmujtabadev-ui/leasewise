@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { Download, FileText, X } from 'lucide-react';
+import { FileText, X } from 'lucide-react';
 
 type PreviewClause = {
   id?: string | number;

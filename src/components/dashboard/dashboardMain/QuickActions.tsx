@@ -4,7 +4,6 @@ import DocImage from '@/icons/margin.svg'
 import UploadImage from '@/icons/upload.svg'
 import TermImage from '@/icons/legal.svg'
 
-
 interface QuickActionsProps {
   onStartNewLOI: () => void;
   onUploadLease: () => void;

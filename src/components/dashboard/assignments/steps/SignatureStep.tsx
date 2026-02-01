@@ -6,9 +6,9 @@ import { API_ENDPOINT } from '@/config';
 // import { SignatureModal } from '@/components/modals/leaseModals.tsx/signatureModel';
 import { useAppDispatch } from '@/hooks/hooks';
 import { downloadAssignmentTemplateAsync } from '@/services/assignment/asyncThunk';
-import { LoggedInUser } from '@/services/dashboard/asyncThunk';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
 import SignatureModal from '@/components/modals/leaseModals.tsx/signatureModel';
+import { LoggedInUser } from '@/types/user';
 
 const card = 'rounded-xl border border-gray-200 bg-white';
 const pill = {

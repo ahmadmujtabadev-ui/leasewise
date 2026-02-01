@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { FileText, TrendingUp, CheckCircle, Search } from "lucide-react";
+import { FileText, CheckCircle, Search } from "lucide-react";
 import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { AmendmentRow, AmendmentStatusFilter, toApiStatus } from "@/services/ammendment/endpoint";
@@ -170,7 +170,7 @@ const LeaseAmendmentsApp: React.FC = () => {
 
   const totalAmendments = pagination?.total_items ?? 0;
   const executedCount = 0; 
-  const inProgressCount = 0;
+  // const inProgressCount = 0;
 
   const handleAmendmentSuccess = () => {
     if (!gate.requireAccess()) return;

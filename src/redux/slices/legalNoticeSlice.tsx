@@ -22,13 +22,13 @@ export interface LegalNoticeState {
   sendError: string | null;
   resendError: string | null;
   lastCreatedId?: string;
-  list: any[];
+  list: any;
   listLoading: boolean;
   listError: string | null;
   selectedLoading: boolean;
   selectedError: string | null;
   selected: any | null;
-  total: any[];
+  total: any;
 
   // document download state
   documentLoading: boolean;
@@ -45,7 +45,7 @@ export interface LegalNoticeState {
 
 }
 
-const initialState: LegalNoticeState = {
+const initialState: any = {
   uploadLoading: false,
   uploadError: "",
   uploadedFile: null,
@@ -57,9 +57,9 @@ const initialState: LegalNoticeState = {
   sendError: null,
   resendError: null,
   lastCreatedId: undefined,
-  list: [],
+  list: null,
   listLoading: false,
-  total: [],
+  total: 0,
   listError: null,
   selectedLoading: false,
   selected: null,
@@ -115,7 +115,10 @@ export const legalNoticeSlice = createSlice({
       })
       .addCase(getLegalNoticesAsync.fulfilled, (state, action) => {
         state.listLoading = false;
-        state.list = action.payload ?? [];
+        state.list = action.payload ?? null;
+
+        // optional: keep total mirrored if you still reference state.total somewhere
+        state.total = action.payload?.total ?? 0;
       })
       .addCase(getLegalNoticesAsync.rejected, (state, action) => {
         state.listLoading = false;
@@ -295,7 +298,7 @@ export const legalNoticeSlice = createSlice({
           (action.payload as string) || "Failed to delete legal notice";
         Toast.fire({ icon: "error", title: state.deleteError });
       })
-      
+
       /* -------- UPLOAD LEGAL NOTICE FILE -------- */
       .addCase(uploadLegalNoticeFileAsync.pending, (state) => {
         state.uploadLoading = true;

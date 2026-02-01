@@ -45,7 +45,7 @@ const onlyTime = (v?: string | null) => {
   return d.toTimeString().slice(0, 5);
 };
 
-const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext, onBack }) => {
+const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentEviction, receipt, loading, error } = useAppSelector((s) => s.eviction);

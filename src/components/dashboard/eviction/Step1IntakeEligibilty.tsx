@@ -2,10 +2,11 @@
 
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
+import { useOverlayLoader } from "@/hooks/userOverlayloader";
 import { submitEvictionStep1Async } from "@/services/evicton/asyncthunk";
 import { EvictionReason } from "@/services/evicton/endpoints";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
-import { useRouter } from "next/router";
 import React, {
   useState,
   ChangeEvent,
@@ -15,6 +16,7 @@ import React, {
   useRef,
   useMemo,
 } from "react";
+import { LeaseProcessingOverlay } from "../lease/loaders/LeaseProcesssingOverlay";
 
 type LeaseOption = {
   lease_id: string;
@@ -115,13 +117,13 @@ const mergeSupportingItems = (prev: SupportingDocItem[], nextFiles: File[]) => {
   return Array.from(map.values());
 };
 
-type LegalNoticeAnswer = "" | "yes" | "no";
+// type LegalNoticeAnswer = "" | "yes" | "no";
 
 export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   onNext,
-  onBack,
+  // onBack,
 }) => {
-  const router = useRouter();
+  // const router = useRouter();
   const dispatch = useAppDispatch();
 
   const loading = useAppSelector(
@@ -132,11 +134,10 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   );
   const { leaseList } = useAppSelector((s) => s.lease);
   const leases: any[] = leaseList?.my_lease ?? [];
-
-  // ✅ NEW: legal notice served question
-  const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeAnswer>("");
+  const { confirm, ConfirmModal } = useConfirmDeduction();
+  const overlay = useOverlayLoader();
   const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
-  console.log(legalNoticeError, setLegalNoticeError, setLegalNoticeServed)
+  console.log(legalNoticeError, setLegalNoticeError)
 
   const [formData, setFormData] = useState<Step1FormData>({
     title: "",
@@ -148,6 +149,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     base_lease_id: "",
     other: "",
   });
+  const confirmInFlightRef = useRef(false);
 
   const [leaseFile, setLeaseFile] = useState<File | null>(null);
 
@@ -308,28 +310,16 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     );
   }, []);
 
-  // const handleLegalNoticeChange = useCallback(
-  //   (answer: LegalNoticeAnswer) => {
-  //     setLegalNoticeServed(answer);
-  //     setLegalNoticeError(null);
-  //   },
-  //   []
-  // );
+
 
   const handleSubmit = useCallback(async () => {
+    // prevent double click / rapid triggers
+    if (confirmInFlightRef.current || loading.submitStep1) return;
+
     setLeaseSourceError(null);
     setLegalNoticeError(null);
 
-    // if (!legalNoticeServed) {
-    //   setLegalNoticeError("Please select Yes or No to continue.");
-    //   return;
-    // }
-
-    // if (legalNoticeServed === "no") {
-    //   router.push("/dashboard/pages/legalNotice");
-    //   return;
-    // }
-
+    // Basic required checks first
     if (
       !formData.title ||
       !formData.juridiction ||
@@ -344,6 +334,42 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       setLeaseSourceError("Please select a base lease or upload a lease agreement file.");
       return;
     }
+
+    // Disclaimer gate
+    confirmInFlightRef.current = true;
+    const ok = await confirm({
+      title: "Disclaimer",
+      description: (
+        <div className="space-y-2">
+          <p className="text-sm text-gray-700">
+            Please review and accept the following before proceeding.
+          </p>
+        </div>
+      ),
+      bullets: [
+        <span key="d1">
+          Eviction workflows may have legal implications. You are responsible for compliance with local laws.
+        </span>,
+        <span key="d2">
+          Ensure the selected base lease and entered details are accurate before continuing.
+        </span>,
+        <span key="d3">
+          Uploaded documents may be stored and used for generating eviction notices and related forms.
+        </span>,
+      ],
+      checkboxLabel: <span>I understand and agree to proceed.</span>,
+      confirmText: "I Agree",
+      cancelText: "Cancel",
+      variant: "primary",
+      lockBackdrop: true,
+    });
+    confirmInFlightRef.current = false;
+
+    if (!ok) return;
+
+    // -----------------------------
+    // Build payload (same as you have)
+    // -----------------------------
 
     let months_in_defected: Record<string, number> | undefined = undefined;
 
@@ -367,13 +393,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
         }
         seen.add(r.month);
 
-        const rentNum = Number(r.rent);
-        // if (!Number.isFinite(rentNum) || rentNum <= 0) {
-        //   setMonthsError("Rent amount must be a positive number.");
-        //   return;
-        // }
-
-        map[r.month] = rentNum;
+        map[r.month] = Number(r.rent);
       }
 
       months_in_defected = map;
@@ -387,100 +407,177 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
         ? supportingDocs.map((it) => renameFileWithTitle(it.file, it.title))
         : [];
 
-    const result = await dispatch(
-      submitEvictionStep1Async({
-        ...formData,
-        months_in_defected,
-        lease_file: leaseFile || undefined,
-        supporting_documents: supportingFiles.length > 0 ? supportingFiles : undefined,
-      })
-    );
+    // ✅ Overlay open before request
+    overlay.openOverlay("Submitting eviction intake", "Please wait while we process your information...");
 
-    if (submitEvictionStep1Async.fulfilled.match(result)) {
-      const eligibilityStatus = result.payload?.step_1_data?.eligibility_status;
-      if (eligibilityStatus === false) {
-        setShowNotEligible(true);
-      } else {
-        onNext();
+    try {
+      const result = await dispatch(
+        submitEvictionStep1Async({
+          ...formData,
+          months_in_defected,
+          lease_file: leaseFile || undefined,
+          supporting_documents: supportingFiles.length > 0 ? supportingFiles : undefined,
+        })
+      );
+
+      if (submitEvictionStep1Async.fulfilled.match(result)) {
+        overlay.succeedOverlay();
+
+        const eligibilityStatus = result.payload?.step_1_data?.eligibility_status;
+
+        // Small UX pause so user can see success state
+        setTimeout(() => {
+          overlay.closeOverlay();
+          if (eligibilityStatus === false) {
+            setShowNotEligible(true);
+          } else {
+            onNext();
+          }
+        }, 600);
+
+        return;
       }
+
+      // rejected
+      const errMsg =
+        (result as any)?.payload?.message ||
+        (result as any)?.error?.message ||
+        "Request failed";
+
+      overlay.failOverlay(errMsg);
+    } catch (e: any) {
+      overlay.failOverlay(e?.message || "Request failed");
     }
   }, [
-    legalNoticeServed,
-    router,
+    confirm,
+    dispatch,
     formData,
     leaseFile,
-    supportingDocs,
     monthsRows,
     requiresMonthsInDefected,
-    dispatch,
+    supportingDocs,
     onNext,
+    loading.submitStep1,
+    overlay, // ✅ include overlay object
   ]);
+
+
+  //   setLeaseSourceError(null);
+  //   setLegalNoticeError(null);
+
+  //   // if (!legalNoticeServed) {
+  //   //   setLegalNoticeError("Please select Yes or No to continue.");
+  //   //   return;
+  //   // }
+
+  //   // if (legalNoticeServed === "no") {
+  //   //   router.push("/dashboard/pages/legalNotice");
+  //   //   return;
+  //   // }
+
+  //   if (
+  //     !formData.title ||
+  //     !formData.juridiction ||
+  //     !formData.county ||
+  //     !formData.eviction_reason ||
+  //     !formData.event_date
+  //   ) {
+  //     return;
+  //   }
+
+  //   if (!formData.base_lease_id && !leaseFile) {
+  //     setLeaseSourceError("Please select a base lease or upload a lease agreement file.");
+  //     return;
+  //   }
+
+  //   let months_in_defected: Record<string, number> | undefined = undefined;
+
+  //   if (requiresMonthsInDefected) {
+  //     const cleaned = monthsRows
+  //       .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
+  //       .filter((r) => r.month && r.rent !== "");
+
+  //     if (!cleaned.length) {
+  //       setMonthsError("Please add at least one month and rent amount.");
+  //       return;
+  //     }
+
+  //     const seen = new Set<string>();
+  //     const map: Record<string, number> = {};
+
+  //     for (const r of cleaned) {
+  //       if (seen.has(r.month)) {
+  //         setMonthsError(`Duplicate month found: ${r.month}. Please select each month only once.`);
+  //         return;
+  //       }
+  //       seen.add(r.month);
+
+  //       const rentNum = Number(r.rent);
+  //       // if (!Number.isFinite(rentNum) || rentNum <= 0) {
+  //       //   setMonthsError("Rent amount must be a positive number.");
+  //       //   return;
+  //       // }
+
+  //       map[r.month] = rentNum;
+  //     }
+
+  //     months_in_defected = map;
+  //     setMonthsError(null);
+  //   } else {
+  //     setMonthsError(null);
+  //   }
+
+  //   const supportingFiles: File[] =
+  //     supportingDocs.length > 0
+  //       ? supportingDocs.map((it) => renameFileWithTitle(it.file, it.title))
+  //       : [];
+
+  //   const result = await dispatch(
+  //     submitEvictionStep1Async({
+  //       ...formData,
+  //       months_in_defected,
+  //       lease_file: leaseFile || undefined,
+  //       supporting_documents: supportingFiles.length > 0 ? supportingFiles : undefined,
+  //     })
+  //   );
+
+  //   if (submitEvictionStep1Async.fulfilled.match(result)) {
+  //     const eligibilityStatus = result.payload?.step_1_data?.eligibility_status;
+  //     if (eligibilityStatus === false) {
+  //       setShowNotEligible(true);
+  //     } else {
+  //       onNext();
+  //     }
+  //   }
+  // }, [
+  //   legalNoticeServed,
+  //   router,
+  //   formData,
+  //   leaseFile,
+  //   supportingDocs,
+  //   monthsRows,
+  //   requiresMonthsInDefected,
+  //   dispatch,
+  //   onNext,
+  // ]);
 
   return (
     <div className="w-full mx-auto">
+      {ConfirmModal}
+
+      <LeaseProcessingOverlay
+        open={overlay.open}
+        status={overlay.status}
+        title={overlay.title}
+        overrideMessage={overlay.msg}
+        onAutoClose={overlay.closeOverlay}
+      />
+
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Intake & Eligibility</h2>
         <p className="text-sm text-gray-600 mb-6">
           Upload lease documents and verify eligibility for eviction
         </p>
-        {/* 
-        <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="text-sm font-medium text-gray-900">
-                Has a legal notice been served?
-              </div>
-              <div className="text-xs text-gray-600 mt-1">
-                Select Yes to continue with eviction intake. Select No to go to Legal Notice.
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 flex items-center gap-6">
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={legalNoticeServed === "yes"}
-                onChange={() => handleLegalNoticeChange(legalNoticeServed === "yes" ? "" : "yes")}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-              />
-              Yes
-            </label>
-
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={legalNoticeServed === "no"}
-                onChange={() => handleLegalNoticeChange(legalNoticeServed === "no" ? "" : "no")}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-              />
-              No
-            </label>
-          </div>
-
-          {legalNoticeServed === "no" && (
-            <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-              <div className="text-sm font-medium text-amber-900">
-                Serving a legal notice is usually the first legal step before proceeding to eviction.
-              </div>
-              <div className="text-sm text-amber-800 mt-1">
-                You’ll be redirected to the Legal Notice page when you click Next.
-              </div>
-
-              <button
-                type="button"
-                onClick={() => router.push("/dashboard/pages/legalNotice")}
-                className="mt-3 inline-flex items-center px-3 py-2 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700"
-              >
-                Go to Legal Notice
-              </button>
-            </div>
-          )}
-
-          {legalNoticeError && (
-            <div className="mt-3 text-sm text-red-600">{legalNoticeError}</div>
-          )}
-        </div> */}
 
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
@@ -585,10 +682,10 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 onDragLeave={handleLeaseDragLeave}
                 onDrop={handleLeaseDrop}
                 className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${formData.base_lease_id
-                    ? "border-gray-200 bg-gray-100 cursor-not-allowed"
-                    : isDraggingLease
-                      ? "border-blue-500 bg-blue-50"
-                      : "border-gray-300 bg-white"
+                  ? "border-gray-200 bg-gray-100 cursor-not-allowed"
+                  : isDraggingLease
+                    ? "border-blue-500 bg-blue-50"
+                    : "border-gray-300 bg-white"
                   }`}
               >
                 <input
@@ -604,8 +701,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                   <label
                     htmlFor="lease-file"
                     className={`flex flex-col items-center ${formData.base_lease_id
-                        ? "cursor-not-allowed text-gray-400"
-                        : "cursor-pointer"
+                      ? "cursor-not-allowed text-gray-400"
+                      : "cursor-pointer"
                       }`}
                   >
                     <svg

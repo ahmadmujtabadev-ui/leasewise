@@ -1,34 +1,34 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useMemo, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { DashboardLayout } from '@/components/layouts';
-import { useRouter } from 'next/router';
-import { deleteAssignmentAsync, getAssignmentsAsync } from '@/services/assignment/asyncThunk';
-import { AssignmentRow, AssignmentStatus } from '@/types/assignments';
-import { mapAssignmentsToRows } from '@/utils/mappers/assignments';
-import { LoadingOverlay } from '@/components/loaders/overlayloader';
-import { ActionsDropdown } from '@/components/ui/ActionsDropdown';
-import { DeleteConfirmationModal } from '@/components/modals/leaseModals.tsx/DeleteConfirmationModal';
-import { useFeatureGate } from '@/hooks/useFeatureGate.ts';
-import { FEATURE_IDS } from '@/constants/featureIds';
+import React, { useEffect, useMemo, useState, useCallback } from "react";
+import { useRouter } from "next/router";
+import { DashboardLayout } from "@/components/layouts";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { deleteAssignmentAsync, getAssignmentsAsync } from "@/services/assignment/asyncThunk";
+import { AssignmentRow, AssignmentStatus } from "@/types/assignments";
+import { mapAssignmentsToRows } from "@/utils/mappers/assignments";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
+import { DeleteConfirmationModal } from "@/components/modals/leaseModals.tsx/DeleteConfirmationModal";
+import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
+import { FEATURE_IDS } from "@/constants/featureIds";
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mi = String(d.getMinutes()).padStart(2, '0');
-  const ss = String(d.getSeconds()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  const ss = String(d.getSeconds()).padStart(2, "0");
   return `${dd}/${mm}/${yyyy}, ${hh}:${mi}:${ss}`;
 };
 
 const tone: Record<AssignmentStatus, string> = {
-  Draft: 'bg-gray-50 text-gray-700 border border-gray-200',
-  'In Internal Review': 'bg-blue-50 text-blue-700 border border-blue-200',
-  'Signature Pending': 'bg-amber-50 text-amber-700 border border-amber-200',
-  Executed: 'bg-emerald-50 text-emerald-700 border border-emerald-200',
-  Rejected: 'bg-rose-50 text-rose-700 border border-rose-200',
+  Draft: "bg-gray-50 text-gray-700 border border-gray-200",
+  "In Internal Review": "bg-blue-50 text-blue-700 border border-blue-200",
+  "Signature Pending": "bg-amber-50 text-amber-700 border border-amber-200",
+  Executed: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+  Rejected: "bg-rose-50 text-rose-700 border border-rose-200",
 };
 
 const StatusPill = ({ status }: { status: AssignmentStatus }) => (
@@ -37,95 +37,117 @@ const StatusPill = ({ status }: { status: AssignmentStatus }) => (
   </span>
 );
 
-const Magnifier = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-    <path
-      d="M21 21l-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+const FILTER_ALL = "All Status";
+const DEFAULT_LIMIT = 10;
 
-const CalendarIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="text-gray-400">
-    <path
-      d="M7 3v3M17 3v3M3 9h18M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+const useDebouncedValue = <T,>(value: T, delay = 350) => {
+  const [debounced, setDebounced] = useState(value);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+
+  return debounced;
+};
 
 const AssignmentsIndexPage: React.FC = () => {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const { list, listLoading, listError, deleteLoading } = useSelector(
+  const dispatch = useAppDispatch();
+
+  const { list, pagination, listLoading, deleteLoading } = useAppSelector(
     (state: any) => state.assignment
   );
+
   const gate = useFeatureGate(FEATURE_IDS.ASSIGNMENT, {
     title: "Assignment is a paid feature",
     redirectTo: "/dashboard/pages/billings",
   });
-  const [status, setStatus] = useState('All Status');
-  const [q, setQ] = useState('');
-  const [range, setRange] = useState('Last 30 days');
+
+  const [selectedStatus, setSelectedStatus] = useState<(AssignmentStatus | typeof FILTER_ALL)>(FILTER_ALL);
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedQuery = useDebouncedValue(searchQuery.trim(), 350);
+  const [range, setRange] = useState<"Last 7 days" | "Last 30 days" | "Last 90 days">("Last 30 days");
+  const [page, setPage] = useState<number>(1);
+  const [limit, setLimit] = useState<number>(DEFAULT_LIMIT);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
+  console.log(setSearchQuery, setSelectedStatus, setRange)
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQuery, selectedStatus, range, limit]);
 
   useEffect(() => {
-    dispatch(getAssignmentsAsync() as any);
-  }, [dispatch]);
+    dispatch(
+      getAssignmentsAsync({
+        page,
+        limit,
+      }) as any
+    );
+  }, [dispatch, page, limit, selectedStatus, debouncedQuery, range]);
 
   const rows = useMemo<AssignmentRow[]>(() => {
-    const source = Array.isArray(list) ? list : list?.assignments ?? [];
-    return mapAssignmentsToRows(source);
+    return mapAssignmentsToRows(Array.isArray(list) ? list : []);
   }, [list]);
 
-  const filtered = useMemo(() => {
-    const query = q.trim().toLowerCase();
-    const days = range === 'Last 7 days' ? 7 : range === 'Last 90 days' ? 90 : 30;
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - days);
-    return rows.filter((r) => {
-      const sOk = status === 'All Status' || r.status === (status as AssignmentStatus);
-      const qOk =
-        !query ||
-        r.title.toLowerCase().includes(query) ||
-        r.baseLeaseTitle.toLowerCase().includes(query) ||
-        r.assigneeName.toLowerCase().includes(query) ||
-        r.assigneeEmail.toLowerCase().includes(query);
-      const dOk = new Date(r.updatedAt) >= cutoff;
-      return sOk && qOk && dOk;
-    });
-  }, [rows, status, q, range]);
+  const currentPage = pagination?.current_page ?? page;
+  const perPage = pagination?.limit ?? limit;
+  const totalPages = pagination?.total_pages ?? 1;
+  const totalItems = pagination?.total_items ?? 0;
+
+  const canPrev = currentPage > 1;
+  const canNext = currentPage < totalPages;
+
+  const startItem = totalItems === 0 ? 0 : (currentPage - 1) * perPage + 1;
+  const endItem = Math.min(currentPage * perPage, totalItems);
 
   const handleRowClick = (id: string) => {
     router.push({
-      pathname: '/dashboard/pages/assignmentform',
-      query: { mode: 'edit', assignmentId: id },
+      pathname: "/dashboard/pages/assignmentform",
+      query: { mode: "edit", assignmentId: id },
     });
   };
 
-  const handleDeleteClick = (id: string) => {
+  const openDeleteModal = (id: string) => {
     setSelectedAssignmentId(id);
     setDeleteModalOpen(true);
   };
 
-  const handleDeleteConfirm = async () => {
-    if (selectedAssignmentId) {
-      await dispatch(deleteAssignmentAsync(selectedAssignmentId) as any);
-      setDeleteModalOpen(false);
-      setSelectedAssignmentId(null);
-    }
-  };
-
-  const handleDeleteCancel = () => {
+  const closeDeleteModal = () => {
     setDeleteModalOpen(false);
     setSelectedAssignmentId(null);
   };
+
+  const refetch = useCallback(
+    (nextPage?: number) => {
+      dispatch(
+        getAssignmentsAsync({
+          page: nextPage ?? page,
+          limit,
+          status: selectedStatus === FILTER_ALL ? undefined : selectedStatus,
+          q: debouncedQuery || undefined,
+        }) as any
+      );
+    },
+    [dispatch, page, limit, selectedStatus, debouncedQuery]
+  );
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!selectedAssignmentId) return;
+
+    const result = await dispatch(deleteAssignmentAsync(selectedAssignmentId) as any);
+
+    if ((result as any)?.type?.includes("fulfilled")) {
+      closeDeleteModal();
+
+      const remainingAfterDelete = Math.max(0, totalItems - 1);
+      const newTotalPages = Math.max(1, Math.ceil(remainingAfterDelete / limit));
+      const safePage = Math.min(page, newTotalPages);
+
+      setPage(safePage);
+      refetch(safePage);
+    }
+  }, [dispatch, selectedAssignmentId, closeDeleteModal, totalItems, limit, page, refetch]);
 
   return (
     <DashboardLayout>
@@ -142,77 +164,17 @@ const AssignmentsIndexPage: React.FC = () => {
             <button
               type="button"
               onClick={() => {
-                // ✅ gating only for New Assignment button
                 if (!gate.requireAccess()) return;
-
-                const mode = "new";
-                router.push(`/dashboard/pages/assignmentform?mode=${mode}`);
+                router.push(`/dashboard/pages/assignmentform?mode=new`);
               }}
               className="h-10 px-3 rounded-md bg-[#2D8EEF] text-white text-[14px] hover:bg-blue-700"
             >
               <span className="mr-1">+</span> New Assignment
             </button>
           </div>
-
         </div>
 
-        <div className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
-          <div className="grid grid-cols-12 gap-4">
-            <div className="col-span-12 sm:col-span-3">
-              <label className="block text-[12px] text-gray-600 mb-1">Status</label>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value)}
-                className="h-10 w-full rounded-md border border-gray-300 px-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200"
-              >
-                <option>All Status</option>
-                <option>Draft</option>
-                <option>In Internal Review</option>
-                <option>Signature Pending</option>
-                <option>Executed</option>
-                <option>Rejected</option>
-              </select>
-            </div>
-
-            <div className="col-span-12 sm:col-span-6">
-              <label className="block text-[12px] text-gray-600 mb-1">Search</label>
-              <div className="relative">
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search by property, assignee, title..."
-                  className="h-10 w-full rounded-md border border-gray-300 pr-9 pl-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200"
-                />
-                <span className="absolute right-2 top-1/2 -translate-y-1/2">
-                  <Magnifier />
-                </span>
-              </div>
-            </div>
-
-            <div className="col-span-12 sm:col-span-3">
-              <label className="block text-[12px] text-gray-600 mb-1">Date range</label>
-              <div className="relative">
-                <select
-                  value={range}
-                  onChange={(e) => setRange(e.target.value)}
-                  className="h-10 w-full appearance-none rounded-md border border-gray-300 pr-9 pl-3 text-[14px] focus:outline-none focus:ring-2 focus:ring-blue-200"
-                >
-                  <option>Last 7 days</option>
-                  <option>Last 30 days</option>
-                  <option>Last 90 days</option>
-                </select>
-                <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2">
-                  <CalendarIcon />
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {listError && (
-            <div className="mt-3 text-sm text-rose-600">
-              {listError}
-            </div>
-          )}
+        <div className="mt-4 rounded-xl bg-white p-4">
 
           <div className="mt-4 overflow-hidden rounded-lg border border-gray-200">
             <table className="min-w-full text-[14px]">
@@ -236,16 +198,16 @@ const AssignmentsIndexPage: React.FC = () => {
                   </tr>
                 )}
 
-                {!listLoading && filtered.length === 0 && (
+                {!listLoading && rows.length === 0 && (
                   <tr>
                     <td colSpan={6} className="py-12 text-center text-gray-500">
-                      No assignments found for the selected filters.
+                      No assignments found.
                     </td>
                   </tr>
                 )}
 
                 {!listLoading &&
-                  filtered.map((r) => (
+                  rows.map((r) => (
                     <tr
                       key={r.id}
                       className="hover:bg-gray-50 cursor-pointer"
@@ -271,12 +233,9 @@ const AssignmentsIndexPage: React.FC = () => {
 
                       <td className="px-4 py-4 text-gray-900">{formatDate(r.updatedAt)}</td>
 
-                      <td className="px-3 py-4">
+                      <td className="px-3 py-4" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end">
-                          <ActionsDropdown
-                            onDelete={() => handleDeleteClick(r.id)}
-                            showEdit={false}
-                          />
+                          <ActionsDropdown onDelete={() => openDeleteModal(r.id)} showEdit={false} />
                         </div>
                       </td>
                     </tr>
@@ -284,12 +243,57 @@ const AssignmentsIndexPage: React.FC = () => {
               </tbody>
             </table>
           </div>
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="text-[13px] text-gray-600">
+              Showing <span className="font-medium text-gray-900">{startItem}</span>–
+              <span className="font-medium text-gray-900">{endItem}</span> of{" "}
+              <span className="font-medium text-gray-900">{totalItems}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={!canPrev || listLoading}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-3 py-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Prev
+              </button>
+
+              <div className="text-sm text-gray-700">
+                Page <span className="font-medium">{currentPage}</span> /{" "}
+                <span className="font-medium">{totalPages}</span>
+              </div>
+
+              <button
+                type="button"
+                disabled={!canNext || listLoading}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="px-3 py-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Next
+              </button>
+
+              <select
+                value={limit}
+                onChange={(e) => setLimit(Number(e.target.value))}
+                className="px-3 py-2 border rounded-md bg-white"
+              >
+                {[10, 20, 50].map((n) => (
+                  <option key={n} value={n}>
+                    {n} / page
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
 
         <DeleteConfirmationModal
           isOpen={deleteModalOpen}
           onConfirm={handleDeleteConfirm}
-          onCancel={handleDeleteCancel}
+          onCancel={closeDeleteModal}
           itemType="assignment"
           isDeleting={deleteLoading}
         />

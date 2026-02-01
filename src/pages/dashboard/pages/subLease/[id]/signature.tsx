@@ -14,9 +14,10 @@ import * as subLeaseThunks from "@/services/subLease/asyncThunk";
 import {  setStatus, setStep } from "@/redux/slices/subLeaseSlice";
 import { subLeaseRoutes } from "@/routeHelper/subLeaseRoutes";
 
-import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
 import SignatureModal, { SignatureModalSubmitPayload } from "@/components/modals/leaseModals.tsx/signatureModel";
+import { LoggedInUser } from "@/types/user";
 
 type SignerRole = "Landlord" | "Tenant" | "Sub-tenant";
 

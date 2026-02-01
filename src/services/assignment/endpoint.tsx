@@ -1,11 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { HttpService } from "../index";
 import {
   ApiResponse,
   AssignmentApi,
-  AssignmentRow,
   ClauseApprovalApiStatus,
   SignersDetailsUpdateBody,
 } from "@/types/assignments";
+import { AssignmentsListPayload } from "./asyncThunk";
 
 class AssignmentBaseService extends HttpService {
   private readonly prefix = "assignment";
@@ -22,9 +24,26 @@ class AssignmentBaseService extends HttpService {
     });
   }
 
-  getAssignments(): Promise<ApiResponse<AssignmentRow[]>> {
-    return this.get(`/${this.prefix}/get`, {});
+// getAssignments(params: GetAssignmentsParams): Promise<ApiResponse<AssignmentsListPayload>> {
+//   return this.get(`/${this.prefix}/get`, {
+//     params: {
+//     },
+//   });
+// }
+
+//  getAssignments = (params?: GetAssignmentsParams): Promise<AssignmentsListPayload> =>
+//   this.get(`/${this.prefix}/GET`, { params });
+
+ getAssignments(params: any): Promise<ApiResponse<AssignmentsListPayload>> {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set("page", String(params.page));
+    if (params.limit) qs.set("limit", String(params.limit));
+    if (params.status) qs.set("status", String(params.status));
+
+    const url = `/${this.prefix}/get${qs.toString() ? `?${qs.toString()}` : ""}`;
+    return this.get(url, {});
   }
+
 
   getAssignmentById(id: string): Promise<ApiResponse<AssignmentApi>> {
     return this.get(`/${this.prefix}/${id}`, {});

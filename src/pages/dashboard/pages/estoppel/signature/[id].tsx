@@ -7,7 +7,7 @@ import { useRouter, useParams } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getEstoppelByIdAsync, addSignAsync } from "@/services/estoppel/asyncthunk";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
 import { DashboardLayout } from "@/components/layouts";
 import EstoppelStepper from "@/components/dashboard/estoppels/wizard/EstoppelStepper";
@@ -15,6 +15,7 @@ import { useEstoppelStepFromRoute } from "@/hooks/useEstoppalRoute";
 import SignatureModal from "@/components/modals/leaseModals.tsx/signatureModel";
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { FEATURE_IDS } from "@/constants/featureIds";
+import { LoggedInUser } from "@/types/user";
 
 interface SignatureSigner {
   id: string;

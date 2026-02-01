@@ -39,7 +39,7 @@ interface LoadingState {
   downloadPetition: boolean;
   uploadReceipt: boolean;
   downloadWrit: boolean,
-  cure: boolean,
+  cureload: boolean,
 }
 
 interface ErrorState {
@@ -110,7 +110,7 @@ const initialState: EvictionState = {
     submitStep6: false,
     appeal: false,
     rescheduleConstable: false,
-    cure: false,
+    cureload: false,
     updatePetitionText: false,
     downloadPetition: false,
     uploadReceipt: false,
@@ -492,15 +492,15 @@ const evictionSlice = createSlice({
         state.currentStep = 8;
       })
       .addCase(cureAsync.pending, (state) => {
-        state.loading.cure = true;
+        state.loading.cureload = true;
         state.error.cure = null;
       })
       .addCase(cureAsync.fulfilled, (state, action) => {
-        state.loading.cure = false;
+        state.loading.cureload = false;
         state.currentEviction = action.payload;
       })
       .addCase(cureAsync.rejected, (state, action) => {
-        state.loading.cure = false;
+        state.loading.cureload = false;
         state.error.cure = action.payload || 'Failed to generate appeal petition';
       })
   },

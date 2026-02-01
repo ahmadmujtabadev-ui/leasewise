@@ -22,8 +22,15 @@ class LegalNoticeBaseService extends HttpService {
     return this.put(`/${this.prefix}/resend_mail/${legalNoticeId}`, {});
   }
 
-  getLegalNotices(): Promise<ApiResponse<any>> {
-    return this.get(`/${this.prefix}/get_legal_notice`, {});
+  // getLegalNotices(): Promise<ApiResponse<any>> {
+  //   return this.get(`/${this.prefix}/get_legal_notice`, {});
+  // }
+
+  // legalNoticeBaseService.ts
+  getLegalNotices(page = 1, limit = 10): Promise<ApiResponse<any>> {
+    return this.get(`/${this.prefix}/get_legal_notice`, {
+      params: { page, limit },
+    });
   }
 
   getLegalNoticeSingle(legalNoticeId: string): Promise<ApiResponse<any>> {
@@ -50,10 +57,10 @@ class LegalNoticeBaseService extends HttpService {
   }
 
   uploadLegalNoticeFile(form: FormData): Promise<ApiResponse<any>> {
-  return this.post(`/${this.prefix}/upload_legal_notice`, form, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
-}
+    return this.post(`/${this.prefix}/upload_legal_notice`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  }
 
 
 }

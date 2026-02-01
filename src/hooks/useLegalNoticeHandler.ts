@@ -12,7 +12,6 @@ import {
 import { GenerateNoticeFormValues, MailType, NoticeItem } from "@/types/legal-notice";
 import { deriveStatus, extractLegalPayload, mapMailTypeFromApi } from "@/utils/legalNotice/legalNotice";
 
-
 export const useLegalNoticeHandlers = (
   wizard: ReturnType<typeof useWizardState>,
   dispatch: AppDispatch,

@@ -179,10 +179,10 @@ export const BasicInformationStep: React.FC = () => {
                       {/* Row 1 */}
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-medium mb-2">Name</label>
+                          <label className="block text-sm font-medium mb-2">Entity</label>
                           <Field
                             name={`guarantors.${idx}.name`}
-                            placeholder="Jane Smith"
+                            placeholder="Entity"
                             className={inputClass}
                           />
                           <ErrorMessage
@@ -280,10 +280,10 @@ export const BasicInformationStep: React.FC = () => {
 
                       {/* Row 4 */}
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-                        <div>
+                        {/* <div>
                           <label className="block text-sm font-medium mb-2">Individual Name</label>
                           <Field
-                            name={`guarantors.${idx}.individual_name`}
+                            name={`guarantors.${idx}. `}
                             placeholder="i am"
                             className={inputClass}
                           />
@@ -292,7 +292,7 @@ export const BasicInformationStep: React.FC = () => {
                             component="div"
                             className="text-red-500 text-sm mt-1"
                           />
-                        </div>
+                        </div> */}
 
                         <div className="flex items-center gap-3 pt-2 lg:pt-8">
                           <Field

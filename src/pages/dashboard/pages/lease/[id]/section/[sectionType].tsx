@@ -34,8 +34,9 @@ import { QuickStats } from "@/components/dashboard/lease/feature/QuictStats";
 import { ReadyToProceed } from "@/components/dashboard/lease/feature/ReadytoPreceed";
 // import Loadable from "next/dist/shared/lib/loadable.shared-runtime";
 import { RootState } from "@/redux/store";
-import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction"; // adjust path if different
+import { LoggedInUser } from "@/types/user";
 
 export const clauseKey = (clause: any) => {
   if (clause?.id) return String(clause.id);
@@ -92,7 +93,6 @@ export default function SectionClausesPage() {
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
 
-
   const displayClauses = useMemo(() => {
     return originalClauses.map((clause: any) => {
       const key = clauseKey(clause);
@@ -125,7 +125,6 @@ export default function SectionClausesPage() {
     const canProceed = total > 0 && approved === total;
     return { total, approved, unresolved, completionRate, canProceed };
   }, [displayClauses]);
-
 
   const onClauseClickWrapper = useCallback(
     (clause: any) => {

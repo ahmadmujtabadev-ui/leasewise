@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { useCallback, useEffect, useMemo } from "react";
 import { BodyProps } from "./createAmendment";
 import { Step0BaseLease } from "@/components/dashboard/amendments/steps/Step0BaseLease";
@@ -43,7 +45,7 @@ export const CreateAmendmentModalBody: React.FC<BodyProps> = ({ modal, formik })
     const handleNextStrict = useCallback(async () => {
         if (modal.step === 0) {
             await formik.setTouched({ baseLeaseId: true } as any, true);
-            const errors = await validateForm();
+            // const errors = await validateForm();
             const ok = Boolean(values.baseLeaseId) || Boolean(modal.leaseFile);
             if (!ok) return;
             handleSubmit();

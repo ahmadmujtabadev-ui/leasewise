@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { Formik, Form } from 'formik';
 import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
@@ -23,7 +23,7 @@ import {
   getAssignmentDetailsAsync,
 } from '@/services/assignment/asyncThunk';
 import { selectAssignment } from '@/redux/slices/assignmentSlice';
-import { getLoggedInUserAsync, LoggedInUser } from '@/services/dashboard/asyncThunk';
+import { getLoggedInUserAsync } from '@/services/dashboard/asyncThunk';
 import { RootState } from '@/redux/store';
 import { ArrowLeft } from 'lucide-react';
 import { LoadingOverlay } from '@/components/loaders/overlayloader';
@@ -34,6 +34,7 @@ import { InternalReviewStep } from '@/components/dashboard/assignments/steps/Int
 import { SignatureStep } from '@/components/dashboard/assignments/steps/SignatureStep';
 import { ExecutedStep } from '@/components/dashboard/assignments/steps/Executed';
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
+import { LoggedInUser } from '@/types/user';
 
 interface Props {
   mode?: 'edit' | 'create';
@@ -60,17 +61,18 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayStatus, setOverlayStatus] = useState<any>("idle");
   const [overlayTitle, setOverlayTitle] = useState<string>("Processing");
+  console.log(setOverlayTitle)
   const [overlayMsg, setOverlayMsg] = useState<string | undefined>(undefined);
 
-  const isSubmittingRef = useRef(false);
-  const isSavingRef = useRef(false);
+  // const isSubmittingRef = useRef(false);
+  // const isSavingRef = useRef(false);
 
-  const openOverlay = (title: string, message?: string) => {
-    setOverlayTitle(title);
-    setOverlayMsg(message);
-    setOverlayStatus("loading");
-    setOverlayOpen(true);
-  };
+  // const openOverlay = (title: string, message?: string) => {
+  //   setOverlayTitle(title);
+  //   setOverlayMsg(message);
+  //   setOverlayStatus("loading");
+  //   setOverlayOpen(true);
+  // };
 
   const closeOverlay = () => {
     setOverlayOpen(false);
@@ -78,15 +80,15 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     setOverlayMsg(undefined);
   };
 
-  const succeedOverlay = () => {
-    setOverlayMsg(undefined);
-    setOverlayStatus("success");
-  };
+  // const succeedOverlay = () => {
+  //   setOverlayMsg(undefined);
+  //   setOverlayStatus("success");
+  // };
 
-  const failOverlay = (message?: string) => {
-    setOverlayMsg(message || "Request failed");
-    setOverlayStatus("error");
-  };
+  // const failOverlay = (message?: string) => {
+  //   setOverlayMsg(message || "Request failed");
+  //   setOverlayStatus("error");
+  // };
 
   const derivedMode: 'edit' | 'create' = useMemo(() => {
     const qMode = router.query.mode as string | undefined;
@@ -290,6 +292,58 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     { id: 5, title: 'Executed', subtitle: 'Completed assignment' },
   ];
 
+    const handleSubmit = async (formValues: AssignmentFormValues) => {
+    try {
+
+      nextStep();
+
+      const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+      const file = formValues.baseLease.uploadFile || undefined;
+
+      const getStatusForStep = (step: number): string => {
+        switch (step) {
+          case 1:
+            return 'Draft';
+          case 2:
+            return 'Review';
+          case 3:
+            return 'Signature';
+          case 4:
+            return 'Executed';
+          case 5:
+            return 'Submit';
+          default:
+            return 'Draft';
+        }
+      };
+
+      const isLastStep = currentStep === stepTitles.length;
+
+      if (isLastStep) {
+        setSubmitting(true);
+        const status = 'Submit'
+        const body = { ...baseBody, status };
+        await dispatch(submitAssignmentAsync({ body, file })).unwrap();
+
+        router.push({
+          pathname: '/dashboard/pages/mainpage',
+          query: { success: 'assignment_submitted' },
+        });
+      } else {
+        setSaving(true);
+        const status = getStatusForStep(currentStep);
+        const body = { ...baseBody, status };
+        await dispatch(saveAssignmentAsync({ body, file })).unwrap();
+
+      }
+    } catch (e) {
+      console.error(' Submit failed', e);
+    } finally {
+      setSubmitting(false);
+      setSaving(false);
+    }
+  };
+
   // const handleSubmit = async (formValues: AssignmentFormValues) => {
   //   try {
 
@@ -297,7 +351,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
   //     console.log("formValues", formValues)
 
-  //     const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+  //     const baseBody = toAssignmentApiPayload(formValues, effectiveAssifgnmentId);
   //     console.log("base", baseBody)
   //     const file = formValues.baseLease.uploadFile || undefined;
 
@@ -350,90 +404,90 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   //   }
   // };
 
-  const handleSubmit = async (formValues: AssignmentFormValues) => {
-    if (isSubmittingRef.current || isSavingRef.current) return;
+  // const handleSubmit = async (formValues: AssignmentFormValues) => {
+  //   if (isSubmittingRef.current || isSavingRef.current) return;
 
-    const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
-    const file = formValues.baseLease.uploadFile || undefined;
+  //   const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+  //   const file = formValues.baseLease.uploadFile || undefined;
 
-    const getStatusForStep = (step: number): string => {
-      switch (step) {
-        case 1:
-          return "Draft";
-        case 2:
-          return "Review";
-        case 3:
-          return "Signature";
-        case 4:
-          return "Executed";
-        case 5:
-          return "Submit";
-        default:
-          return "Draft";
-      }
-    };
+  //   const getStatusForStep = (step: number): string => {
+  //     switch (step) {
+  //       case 1:
+  //         return "Draft";
+  //       case 2:
+  //         return "Review";
+  //       case 3:
+  //         return "Signature";
+  //       case 4:
+  //         return "Executed";
+  //       case 5:
+  //         return "Submit";
+  //       default:
+  //         return "Draft";
+  //     }
+  //   };
 
-    const isLastStep = currentStep === stepTitles.length;
+  //   const isLastStep = currentStep === stepTitles.length;
 
-    try {
-      if (isLastStep) {
-        isSubmittingRef.current = true;
-        setSubmitting(true);
+  //   try {
+  //     if (isLastStep) {
+  //       isSubmittingRef.current = true;
+  //       setSubmitting(true);
 
-        openOverlay("Submitting Assignment…", "submitting assignment");
-        const body = { ...baseBody, status: "Submit" };
+  //       openOverlay("Submitting Assignment…", "submitting assignment");
+  //       const body = { ...baseBody, status: "Submit" };
 
-        await dispatch(submitAssignmentAsync({ body, file }) as any).unwrap();
+  //       await dispatch(submitAssignmentAsync({ body, file }) as any).unwrap();
 
-        succeedOverlay();
+  //       succeedOverlay();
 
-        // optional: move to next UI state OR navigate
-        setTimeout(() => {
-          router.push({
-            pathname: "/dashboard/pages/mainpage",
-            query: { success: "assignment_submitted" },
-          });
-        }, 950);
+  //       // optional: move to next UI state OR navigate
+  //       setTimeout(() => {
+  //         router.push({
+  //           pathname: "/dashboard/pages/mainpage",
+  //           query: { success: "assignment_submitted" },
+  //         });
+  //       }, 950);
 
-        return;
-      }
+  //       return;
+  //     }
 
-      // save step
-      isSavingRef.current = true;
-      setSaving(true);
+  //     // save step
+  //     isSavingRef.current = true;
+  //     setSaving(true);
 
-      openOverlay("Saving Assignment…", "saving assignment draft");
-      const status = getStatusForStep(currentStep);
-      const body = { ...baseBody, status };
+  //     openOverlay("Saving Assignment…", "saving assignment draft");
+  //     const status = getStatusForStep(currentStep);
+  //     const body = { ...baseBody, status };
 
-      await dispatch(saveAssignmentAsync({ body, file }) as any).unwrap();
+  //     await dispatch(saveAssignmentAsync({ body, file }) as any).unwrap();
 
-      succeedOverlay();
+  //     succeedOverlay();
 
-      // ✅ move step only after successful save
-      nextStep();
-      setAssignmentValues(false);
-    } catch (err: any) {
-      console.error("Assignment save/submit failed", err);
+  //     // ✅ move step only after successful save
+  //     nextStep();
+  //     setAssignmentValues(false);
+  //   } catch (err: any) {
+  //     console.error("Assignment save/submit failed", err);
 
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        "Request failed. Please try again.";
+  //     const msg =
+  //       err?.response?.data?.message ||
+  //       err?.message ||
+  //       "Request failed. Please try again.";
 
-      failOverlay(msg);
-      Toast.fire({
-        icon: "error",
-        title: "Request Failed",
-        text: msg,
-      });
-    } finally {
-      setSubmitting(false);
-      setSaving(false);
-      isSubmittingRef.current = false;
-      isSavingRef.current = false;
-    }
-  };
+  //     failOverlay(msg);
+  //     Toast.fire({
+  //       icon: "error",
+  //       title: "Request Failed",
+  //       text: msg,
+  //     });
+  //   } finally {
+  //     setSubmitting(false);
+  //     setSaving(false);
+  //     isSubmittingRef.current = false;
+  //     isSavingRef.current = false;
+  //   }
+  // };
 
   const renderStepContent = () => {
     switch (currentStep) {
@@ -489,7 +543,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                 />
 
                 <div className="mt-4 grid grid-cols-12 gap-4">
-                  <aside className="col-span-12 lg:col-span-3">
+                  <aside className="col-span-12 lg:col-span-3"> 
                     <div className="bg-white rounded-lg p-4 border border-gray-200">
                       <h3 className="text-sm font-semibold mb-3">Lease Context</h3>
 

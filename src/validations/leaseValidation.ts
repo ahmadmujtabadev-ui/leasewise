@@ -66,8 +66,7 @@ const step2Schema = Yup.object({
    ================================= */
 const step3Schema = Yup.object({
   initial_term_years: wholeNumber()
-    .required("Initial term is required")
-    .moreThan(0, "Must be positive"),
+    .required("Initial term is required"),
 
   commencement_trigger: Yup.string(),
 

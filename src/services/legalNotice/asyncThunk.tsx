@@ -83,23 +83,25 @@ const isErrorResponse = (res: ApiResponse<any>): boolean =>
   res?.success === false || res?.status === 400;
 
 export const getLegalNoticesAsync = createAsyncThunk<
-  any[],
-  void,
+  any,
+  { page?: any; limit?: any } | undefined,
   { rejectValue: string }
->("legalNotice/list", async (_, { rejectWithValue }) => {
+>("legalNotice/list", async (args, { rejectWithValue }) => {
   try {
     setBearer();
-    const res = (await legalNoticeBaseService.getLegalNotices()) as ApiResponse<any>;
+
+    const page = args?.page;
+    const limit = args?.limit;
+
+    const res = (await legalNoticeBaseService.getLegalNotices(page, limit)) as ApiResponse<any>;
 
     if (isErrorResponse(res)) {
       return rejectWithValue(res.message || "Failed to fetch legal notices");
     }
 
-    const list = (res.data as any[]) ?? [];
-    return list;
+    return res.data ?? {};
   } catch (err) {
-    const msg = extractErrorMessage(err, "Failed to fetch legal notices");
-    return rejectWithValue(msg);
+    return rejectWithValue(extractErrorMessage(err, "Failed to fetch legal notices"));
   }
 });
 

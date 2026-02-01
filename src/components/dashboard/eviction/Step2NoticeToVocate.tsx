@@ -110,7 +110,6 @@ const normalizeDeliveryMethods = (raw: any): DeliveryMethod[] => {
 
 export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
   onNext,
-  onBack,
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();

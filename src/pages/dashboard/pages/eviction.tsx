@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
@@ -6,41 +8,12 @@ import { getEvictionsAsync, deleteEvictionAsync } from "@/services/evicton/async
 import { DeleteConfirmationModal } from "@/components/modals/leaseModals.tsx/DeleteConfirmationModal";
 import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { Eviction } from "@/types/eviction";
+import { FILTER_ALL } from "@/constants/eviction";
+import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
+import { FEATURE_IDS } from "@/constants/featureIds";
 
-interface Eviction {
-  eviction_id?: string;
-  _id?: string;
-  id?: string;
-  title?: string;
-  property_address?: string;
-  leaseData?: {
-    property_address?: string;
-    lease_title?: string;
-  };
-  base_lease_id?: string;
-  reason_for_eviction?: string;
-  status?: string;
-  days_counter?: string;
-  days?: number;
-  updated_at?: string;
-  tenant_name?: string;
-  county?: string;
-}
-
-const FILTER_ALL = "All";
 const DEFAULT_LIMIT = 10;
-
-// ✅ Use fixed statuses (as your backend expects)
-const STATUS_OPTIONS = [
-  FILTER_ALL,
-  "Eligibility",
-  "Vacate",
-  "Timer",
-  "Petition",
-  "Service",
-  "Hearing-Judgment",
-  "Post-Judgment",
-];
 
 const STATUS_STEP_MAP: Record<string, number> = {
   eligibility: 2,
@@ -54,12 +27,10 @@ const STATUS_STEP_MAP: Record<string, number> = {
 
 const useDebouncedValue = <T,>(value: T, delay = 350) => {
   const [debounced, setDebounced] = useState(value);
-
   useEffect(() => {
     const t = setTimeout(() => setDebounced(value), delay);
     return () => clearTimeout(t);
   }, [value, delay]);
-
   return debounced;
 };
 
@@ -74,13 +45,10 @@ const formatDate = (dateString?: string): string => {
 
 const calculateCureDeadline = (eviction: Eviction): string => {
   if (!eviction?.days_counter || !eviction?.days) return "—";
-
   const baseDate = new Date(eviction.days_counter);
   if (Number.isNaN(baseDate.getTime())) return "—";
-
   const deadlineDate = new Date(baseDate);
   deadlineDate.setDate(deadlineDate.getDate() + Number(eviction.days));
-
   return deadlineDate.toLocaleDateString("en-GB");
 };
 
@@ -94,30 +62,28 @@ const EvictionsListPage: React.FC = () => {
   const dispatch = useAppDispatch();
 
   const evictions = useAppSelector((state) => state.eviction.evictions) || [];
-  const pagination = useAppSelector((state) => state.eviction.pagination); 
-  // expected: { current_page, limit, total_items, total_pages }
-
+  const pagination = useAppSelector((state) => state.eviction.pagination);
   const isLoadingEvictions = useAppSelector((state) => state.eviction.loading.getEvictions);
   const evictionsError = useAppSelector((state) => state.eviction.error.getEvictions);
   const isDeletingEviction = useAppSelector((state) => state.eviction.loading.deleteEviction);
 
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebouncedValue(searchQuery.trim(), 350);
-
   const [selectedStatus, setSelectedStatus] = useState<string>(FILTER_ALL);
-
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(DEFAULT_LIMIT);
-
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [evictionToDelete, setEvictionToDelete] = useState<string | null>(null);
+  console.log(setSearchQuery,setSelectedStatus)
+  const gate = useFeatureGate(FEATURE_IDS.EVICTION, {
+    title: "Eviction is a paid feature",
+    redirectTo: "/dashboard/pages/billings",
+  });
 
-  // ✅ Reset page when filters change
   useEffect(() => {
     setPage(1);
   }, [debouncedQuery, selectedStatus, limit]);
 
-  // ✅ Fetch (server-side paging/search/filter)
   useEffect(() => {
     dispatch(
       getEvictionsAsync({
@@ -132,7 +98,6 @@ const EvictionsListPage: React.FC = () => {
   const currentPage = pagination?.current_page ?? page;
   const totalPages = pagination?.total_pages ?? 1;
   const totalItems = pagination?.total_items ?? 0;
-
   const canPrev = currentPage > 1;
   const canNext = currentPage < totalPages;
 
@@ -140,14 +105,11 @@ const EvictionsListPage: React.FC = () => {
     (eviction: Eviction) => {
       const id = getEvictionId(eviction);
       if (!id) return;
-
       const status = (eviction?.status || "").trim().toLowerCase();
-
       if (status === "cured") {
         router.push(`/dashboard/pages/eviction/cure/${id}`);
         return;
       }
-
       const step = getNextStep(eviction?.status);
       router.push(`/dashboard/pages/eviction/${id}?step=${step}`);
     },
@@ -155,8 +117,9 @@ const EvictionsListPage: React.FC = () => {
   );
 
   const handleRegisterDefault = useCallback(() => {
+    if (!gate.requireAccess()) return;
     router.push(`/dashboard/pages/eviction/eviction?step=1`);
-  }, [router]);
+  }, [router, gate]);
 
   const openDeleteModal = useCallback((id: string) => {
     if (!id) return;
@@ -171,12 +134,9 @@ const EvictionsListPage: React.FC = () => {
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!evictionToDelete) return;
-
     const result = await dispatch(deleteEvictionAsync(evictionToDelete));
     if (deleteEvictionAsync.fulfilled.match(result)) {
       closeDeleteModal();
-
-      // ✅ refetch current page
       dispatch(
         getEvictionsAsync({
           page,
@@ -188,8 +148,9 @@ const EvictionsListPage: React.FC = () => {
     }
   }, [evictionToDelete, dispatch, closeDeleteModal, page, limit, selectedStatus, debouncedQuery]);
 
+  // Desktop table header
   const renderTableHeader = () => (
-    <div className="grid grid-cols-10 gap-2 px-6 py-3 text-xs font-semibold text-gray-500 border-b border-gray-200">
+    <div className="hidden lg:grid grid-cols-10 gap-2 px-6 py-3 text-xs font-semibold text-gray-500 border-b border-gray-200">
       <div className="col-span-3">TITLE</div>
       <div className="col-span-2">BASE LEASE</div>
       <div className="col-span-2">STATUS</div>
@@ -199,7 +160,8 @@ const EvictionsListPage: React.FC = () => {
     </div>
   );
 
-  const renderEvictionRow = useCallback(
+  // Mobile card view
+  const renderMobileCard = useCallback(
     (eviction: Eviction) => {
       const id = getEvictionId(eviction);
       const step = getNextStep(eviction?.status);
@@ -207,7 +169,72 @@ const EvictionsListPage: React.FC = () => {
       return (
         <div
           key={id}
-          className="grid grid-cols-10 gap-2 px-4 py-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
+          className="border-b border-gray-100 p-4 hover:bg-gray-50 cursor-pointer lg:hidden"
+          onClick={() => navigateToEviction(eviction)}
+        >
+          <div className="flex items-start justify-between mb-3">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-sm font-medium text-gray-900 truncate">
+                {eviction?.title || "—"}
+              </h3>
+              <p className="text-xs text-gray-500 mt-1">
+                {eviction?.property_address || eviction?.leaseData?.property_address || "—"}
+              </p>
+            </div>
+            <div onClick={(e) => e.stopPropagation()} className="ml-2 flex-shrink-0">
+              <ActionsDropdown onDelete={() => openDeleteModal(id)} showEdit={false} />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <span className="text-gray-500 block">Base Lease</span>
+              <span className="text-gray-900 mt-1 block">
+                {eviction?.reason_for_eviction || "—"}
+              </span>
+            </div>
+            <div>
+              <span className="text-gray-500 block">Status</span>
+              <span className="text-gray-900 mt-1 block">
+                {eviction?.status ? (
+                  <>
+                    {eviction.status}{" "}
+                    <span className="text-gray-500">(Step {step})</span>
+                  </>
+                ) : (
+                  "—"
+                )}
+              </span>
+            </div>
+            <div>
+              <span className="text-gray-500 block">Cure Deadline</span>
+              <span className="text-gray-900 mt-1 block">
+                {calculateCureDeadline(eviction)}
+              </span>
+            </div>
+            <div>
+              <span className="text-gray-500 block">Updated</span>
+              <span className="text-gray-900 mt-1 block">
+                {formatDate(eviction?.updated_at)}
+              </span>
+            </div>
+          </div>
+        </div>
+      );
+    },
+    [navigateToEviction, openDeleteModal]
+  );
+
+  // Desktop row view
+  const renderDesktopRow = useCallback(
+    (eviction: Eviction) => {
+      const id = getEvictionId(eviction);
+      const step = getNextStep(eviction?.status);
+
+      return (
+        <div
+          key={id}
+          className="hidden lg:grid grid-cols-10 gap-2 px-4 py-4 border-b border-gray-100 hover:bg-gray-50 cursor-pointer"
           onClick={() => navigateToEviction(eviction)}
         >
           <div className="col-span-3">
@@ -218,11 +245,9 @@ const EvictionsListPage: React.FC = () => {
               {eviction?.property_address || eviction?.leaseData?.property_address || "—"}
             </div>
           </div>
-
           <div className="col-span-2 text-sm text-gray-700">
             {eviction?.reason_for_eviction || "—"}
           </div>
-
           <div className="col-span-2 text-sm text-gray-700">
             {eviction?.status ? (
               <span>
@@ -233,15 +258,12 @@ const EvictionsListPage: React.FC = () => {
               "—"
             )}
           </div>
-
           <div className="col-span-1 text-sm text-gray-700">
             {calculateCureDeadline(eviction)}
           </div>
-
           <div className="col-span-1 text-sm text-gray-700">
             {formatDate(eviction?.updated_at)}
           </div>
-
           <div className="col-span-1 flex justify-end">
             <div onClick={(e) => e.stopPropagation()}>
               <ActionsDropdown onDelete={() => openDeleteModal(id)} showEdit={false} />
@@ -253,96 +275,93 @@ const EvictionsListPage: React.FC = () => {
     [navigateToEviction, openDeleteModal]
   );
 
+  const renderEvictionRow = useCallback(
+    (eviction: Eviction) => {
+      return (
+        <React.Fragment key={getEvictionId(eviction)}>
+          {renderMobileCard(eviction)}
+          {renderDesktopRow(eviction)}
+        </React.Fragment>
+      );
+    },
+    [renderMobileCard, renderDesktopRow]
+  );
+
   const renderTableContent = () => {
     if (isLoadingEvictions) return <LoadingOverlay visible />;
-
     if (evictionsError) {
       return <div className="px-4 py-6 text-sm text-red-600">{evictionsError}</div>;
     }
-
     if (!evictions?.length) {
       return <div className="px-4 py-6 text-sm text-center text-gray-500">No evictions found.</div>;
     }
-
     return evictions.map(renderEvictionRow);
   };
 
   return (
     <DashboardLayout>
-      <div className="p-8">
-        <div className="mb-6">
-          <h1 className="text-lg font-semibold text-gray-900">Evictions</h1>
-          <p className="text-sm text-gray-600">Manage lease defaults and eviction proceedings</p>
-        </div>
-
-        <div className="flex items-center gap-4 mb-4">
-          <div className="flex-1">
-            <input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, tenant, county..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+      <div className="p-4 sm:p-6 lg:p-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg sm:text-xl font-semibold text-gray-900 mb-1">
+              Evictions
+            </h1>
+            <p className="text-sm text-gray-600">
+              Manage lease defaults and eviction proceedings
+            </p>
           </div>
-
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="px-3 py-2 border border-gray-300 rounded-md bg-white"
-          >
-            {STATUS_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status === FILTER_ALL ? "All Status" : status}
-              </option>
-            ))}
-          </select>
-
-          <button
-            onClick={handleRegisterDefault}
-            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-          >
-            + Register Default
-          </button>
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <button
+              onClick={handleRegisterDefault}
+              className="w-full sm:w-auto px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium"
+            >
+              Add Eviction
+            </button>
+          </div>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-lg overflow-visible">
+        {/* Table/List */}
+        <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
           {renderTableHeader()}
           {renderTableContent()}
         </div>
 
-        {/* ✅ Pagination footer */}
-        <div className="flex items-center justify-between mt-4">
-          <div className="text-sm text-gray-600">
+        {/* Pagination */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
+          <div className="text-sm text-gray-600 text-center sm:text-left">
             Showing <span className="font-medium">{evictions.length}</span> of{" "}
             <span className="font-medium">{totalItems}</span>
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              disabled={!canPrev}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-3 py-2 border rounded-md disabled:opacity-50"
-            >
-              Prev
-            </button>
-
-            <div className="text-sm text-gray-700">
-              Page <span className="font-medium">{currentPage}</span> /{" "}
-              <span className="font-medium">{totalPages}</span>
+          
+          <div className="flex flex-col sm:flex-row items-center gap-3">
+            {/* Page controls */}
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                disabled={!canPrev}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="flex-1 sm:flex-initial px-3 py-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+              >
+                Prev
+              </button>
+              <div className="text-sm text-gray-700 px-2 whitespace-nowrap">
+                Page <span className="font-medium">{currentPage}</span> /{" "}
+                <span className="font-medium">{totalPages}</span>
+              </div>
+              <button
+                disabled={!canNext}
+                onClick={() => setPage((p) => p + 1)}
+                className="flex-1 sm:flex-initial px-3 py-2 border rounded-md disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+              >
+                Next
+              </button>
             </div>
 
-            <button
-              disabled={!canNext}
-              onClick={() => setPage((p) => p + 1)}
-              className="px-3 py-2 border rounded-md disabled:opacity-50"
-            >
-              Next
-            </button>
-
+            {/* Items per page */}
             <select
               value={limit}
               onChange={(e) => setLimit(Number(e.target.value))}
-              className="px-3 py-2 border rounded-md bg-white"
+              className="w-full sm:w-auto px-3 py-2 border rounded-md bg-white text-sm"
             >
               {[10, 20, 50].map((n) => (
                 <option key={n} value={n}>

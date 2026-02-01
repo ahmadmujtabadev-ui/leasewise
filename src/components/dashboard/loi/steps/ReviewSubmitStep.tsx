@@ -10,7 +10,6 @@ import { unwrapResult } from "@reduxjs/toolkit";
 import Config from "@/config/index";
 import Toast from "@/components/Toast";
 import type { FormValues, LOIApiPayload } from "@/types/loi";
-import type { LoiServerData } from "@/services/dashboard/asyncThunk";
 import { getLoiIdFromSession, setLoiIdInSession } from "@/utils/loisesion";
 import { transformToApiPayload } from "@/utils/apiTransform";
 import { exportLoiToDocx } from "@/utils/exportDocx";
@@ -18,6 +17,7 @@ import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/Lea
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch } from "@/hooks/hooks";
 import { getLOIDetailsById } from "@/services/loi/asyncThunk";
+import { LoiServerData } from "@/types/user";
 
 type LoaderStatus = "idle" | "loading" | "success" | "error";
 
@@ -74,7 +74,7 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
   const isMountedRef = useRef(true);
   const [savedLoiId, setSavedLoiId] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues | null>(valuesProp ?? null);
-
+  console.log("avalues", values)
   const effectiveLoiId = useMemo(() => loiId || getLoiIdFromSession(), [loiId]);
 
   useEffect(() => {
@@ -232,8 +232,8 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
       if (res.data.status === 400 && res.data.success === false) {
         Toast.fire({ icon: "error", title: res.data.message })
         failOverlay(res.data.message);
-      } 
-      
+      }
+
       if (res.data.status === 200 && res.data.success === true) {
         console.log("running")
         Toast.fire({ icon: "success", title: res.data.message })
@@ -261,7 +261,9 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
     <DashboardLayout>
       <div className="relative">
         <h3 className="text-lg font-semibold mb-1">Review & Submit</h3>
-        <p className="text-sm text-gray-600">Review all the information below and submit your Letter of Intent.</p>
+        <p className="text-sm text-gray-600">
+          Review all the information below and submit your Letter of Intent.
+        </p>
 
         <LeaseProcessingOverlay
           open={overlayOpen}
@@ -280,99 +282,256 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
-          <div className="lg:col-span-2 space-y-4">
-            <div className="border border-gray-200 rounded-lg">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-                <h4 className="font-semibold">Basic Information</h4>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-                <Row label="LOI Title" value={(values as any)?.title} />
-                <Row label="Property Address" value={(values as any)?.propertyAddress} />
-                <Row label="Landlord" value={(values as any)?.landlordName} />
-                <Row label="Tenant" value={(values as any)?.tenantName} />
-              </div>
-            </div>
+        {(() => {
+          const v: any = values || {};
+          const party = v?.partyInfo || {};
+          const lease = v?.leaseTerms || {};
+          const prop = v?.propertyDetails || {};
+          const add = v?.additionalDetails || {};
 
-            <div className="border border-gray-200 rounded-lg">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-                <h4 className="font-semibold">Lease Terms</h4>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-                <Row label="Monthly Rent" value={(values as any)?.rentAmount ? `$${(values as any)?.rentAmount}` : undefined} />
-                <Row label="Security Deposit" value={(values as any)?.securityDeposit ? `$${(values as any)?.securityDeposit}` : undefined} />
-                <Row label="Lease Duration" value={(values as any)?.leaseDuration ? `${(values as any)?.leaseDuration} months` : undefined} />
-                <Row label="Start Date" value={(values as any)?.startDate} />
-              </div>
-            </div>
+          const moneyFmt = new Intl.NumberFormat("en-US", {
+            style: "currency",
+            currency: "USD",
+          });
 
-            <div className="border border-gray-200 rounded-lg">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
-                <h4 className="font-semibold">Property Details</h4>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-                <Row label="Property Size" value={(values as any)?.propertySize ? `${(values as any)?.propertySize} sq ft` : undefined} />
-                <Row label="Property Type" value={(values as any)?.propertyType} />
-                <Row label="Intended Use" value={(values as any)?.intendedUse} />
-                <Row label="Parking Spaces" value={(values as any)?.parkingSpaces} />
-              </div>
-            </div>
-          </div>
+          const propertyAddressLine1 = [v?.property_address_S1, v?.property_address_S2]
+            .filter(Boolean)
+            .join(", ");
+          const propertyAddressLine2 = [v?.property_city, v?.property_state, v?.property_zip]
+            .filter(Boolean)
+            .join(", ");
+          const propertyAddress = [propertyAddressLine1, propertyAddressLine2].filter(Boolean).join(" — ");
 
-          <div className="space-y-4">
-            <div className="border border-green-300 rounded-lg bg-green-50 p-4">
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
-                <div className="flex-1">
-                  <h4 className="font-semibold text-green-900">Ready to Submit</h4>
-                  <p className="text-sm text-green-800 mt-1">
-                    Your LOI is complete and ready. You can download a copy or submit it now.
-                  </p>
+          const landlordAddressLine1 = [party?.landlord_address_S1, party?.landlord_address_S2]
+            .filter(Boolean)
+            .join(", ");
+          const landlordAddressLine2 = [party?.landlord_city, party?.landlord_state, party?.landlord_zip]
+            .filter(Boolean)
+            .join(", ");
+          const landlordAddress = [landlordAddressLine1, landlordAddressLine2].filter(Boolean).join(" — ");
 
-                  <div className="w-full mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleDownload}
-                      disabled={!canAct || downloadingRef.current}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-green-600 text-green-700 hover:bg-green-100 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      <DownloadIcon className="w-4 h-4" />
-                      Download
-                    </button>
+          const tenantAddressLine1 = [party?.tenant_address_S1, party?.tenant_address_S2]
+            .filter(Boolean)
+            .join(", ");
+          const tenantAddressLine2 = [party?.tenant_city, party?.tenant_state, party?.tenant_zip]
+            .filter(Boolean)
+            .join(", ");
+          const tenantAddress = [tenantAddressLine1, tenantAddressLine2].filter(Boolean).join(" — ");
 
-                    <button
-                      type="button"
-                      onClick={handleFinalSubmit}
-                      disabled={!canAct || submittingRef.current}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-green-600 text-white hover:bg-green-700 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      Submit LOI
-                    </button>
+          const startDate = lease?.startDate
+            ? new Date(String(lease.startDate)).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "2-digit",
+            })
+            : undefined;
+
+          const rentStartDate = lease?.rentstartDate
+            ? new Date(String(lease.rentstartDate)).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "short",
+              day: "2-digit",
+            })
+            : undefined;
+
+          const monthlyRent =
+            typeof lease?.monthlyRent === "number" || String(lease?.monthlyRent || "").trim() !== ""
+              ? moneyFmt.format(Number(lease?.monthlyRent))
+              : undefined;
+
+          const securityDeposit =
+            typeof lease?.securityDeposit === "number" || String(lease?.securityDeposit || "").trim() !== ""
+              ? moneyFmt.format(Number(lease?.securityDeposit))
+              : undefined;
+
+          const prepaidRent =
+            typeof lease?.prepaidRent === "number" || String(lease?.prepaidRent || "").trim() !== ""
+              ? moneyFmt.format(Number(lease?.prepaidRent))
+              : undefined;
+
+          const leaseDuration = lease?.leaseDuration ? `${lease.leaseDuration} months` : undefined;
+
+          const escalationType = String(lease?.rentEscalationType || "").trim() || undefined;
+          const escalationPercent =
+            escalationType === "percent" && String(lease?.rentEscalationPercent || "").trim()
+              ? `${lease.rentEscalationPercent}%`
+              : undefined;
+
+          const escalationAmount =
+            escalationType && escalationType !== "percent" && (typeof lease?.RentEscalation === "number" || String(lease?.RentEscalation || "").trim())
+              ? moneyFmt.format(Number(lease?.RentEscalation))
+              : undefined;
+
+          const utilities = Array.isArray(prop?.utilities) && prop.utilities.length
+            ? prop.utilities.filter(Boolean).join(", ")
+            : undefined;
+
+          const contingencies = Array.isArray(add?.contingencies) && add.contingencies.length
+            ? add.contingencies.filter(Boolean).join(", ")
+            : undefined;
+
+          const miscItems = Array.isArray(add?.Miscellaneous_items) && add.Miscellaneous_items.length
+            ? add.Miscellaneous_items.filter(Boolean).join(", ")
+            : undefined;
+
+          const leaseToPurchase = add?.leaseToPurchase === true ? "Yes" : add?.leaseToPurchase === false ? "No" : undefined;
+          const leaseToPurchaseDuration =
+            add?.leaseToPurchase === true && add?.leaseToPurchaseDuration
+              ? `${add.leaseToPurchaseDuration} months`
+              : undefined;
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
+              <div className="lg:col-span-2 space-y-4">
+                {/* Basic Information */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+                    <h4 className="font-semibold">Basic Information</h4>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+                    <Row label="LOI Title" value={String(v?.title || "").trim() || undefined} />
+                    <Row label="Property Address" value={propertyAddress || undefined} />
+                    <Row label="File Number" value={v?.addFileNumber ? String(v.addFileNumber) : undefined} />
+                    <Row label="Status" value={String(v?.submit_status || "").trim() || undefined} />
+                  </div>
+                </div>
+
+                {/* Parties */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+                    <h4 className="font-semibold">Parties</h4>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+                    <Row label="Landlord Name" value={String(party?.landlord_name || "").trim() || undefined} />
+                    <Row label="Landlord Email" value={String(party?.landlord_email || "").trim() || undefined} />
+                    <Row label="Landlord Address" value={landlordAddress || undefined} />
+
+                    <Row label="Tenant Name" value={String(party?.tenant_name || "").trim() || undefined} />
+                    <Row label="Tenant Email" value={String(party?.tenant_email || "").trim() || undefined} />
+                    <Row label="Tenant Address" value={tenantAddress || undefined} />
+                  </div>
+                </div>
+
+                {/* Lease Terms */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+                    <h4 className="font-semibold">Lease Terms</h4>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+                    <Row label="Lease Type" value={String(lease?.leaseType || "").trim() || undefined} />
+                    <Row label="Monthly Rent" value={monthlyRent} />
+                    <Row label="Security Deposit" value={securityDeposit} />
+                    <Row label="Prepaid Rent" value={prepaidRent} />
+
+                    <Row label="Lease Duration" value={leaseDuration} />
+                    <Row label="Start Date" value={startDate} />
+                    <Row label="Rent Start Date" value={rentStartDate} />
+
+                    <Row label="Rent Escalation Type" value={escalationType} />
+                    <Row label="Escalation (Percent)" value={escalationPercent} />
+                    <Row label="Escalation (Amount)" value={escalationAmount} />
+                  </div>
+                </div>
+
+                {/* Property Details */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+                    <h4 className="font-semibold">Property Details</h4>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+                    <Row
+                      label="Property Size"
+                      value={prop?.propertySize ? `${prop.propertySize} sq ft` : undefined}
+                    />
+                    <Row label="Property Type" value={String(prop?.propertyType || "").trim() || undefined} />
+                    <Row label="Intended Use" value={String(prop?.intendedUse || "").trim() || undefined} />
+                    <Row label="Exclusive Use" value={String(prop?.exclusiveUse || "").trim() || undefined} />
+                    <Row label="Utilities" value={utilities} />
+                    <Row
+                      label="Delivery Condition"
+                      value={String(prop?.deliveryCondition || "").trim() || undefined}
+                    />
+                  </div>
+                </div>
+
+                {/* Additional Details */}
+                <div className="border border-gray-200 rounded-lg">
+                  <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+                    <h4 className="font-semibold">Additional Details</h4>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+                    <Row label="Special Conditions" value={String(add?.specialConditions || "").trim() || undefined} />
+                    <Row label="Contingencies" value={contingencies} />
+                    <Row label="Miscellaneous Items" value={miscItems} />
+                    <Row label="Lease to Purchase" value={leaseToPurchase} />
+                    <Row label="Lease to Purchase Duration" value={leaseToPurchaseDuration} />
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="border border-gray-200 rounded-lg p-4">
-              <h4 className="font-semibold mb-2">Next Steps</h4>
-              <ul className="space-y-2 text-sm text-gray-700">
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="w-4 h-4 mt-0.5 text-gray-400" />
-                  LOI will be sent to the landlord for review.
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="w-4 h-4 mt-0.5 text-gray-400" />
-                  You’ll receive notifications about the status.
-                </li>
-                <li className="flex items-start gap-2">
-                  <ChevronRight className="w-4 h-4 mt-0.5 text-gray-400" />
-                  Negotiate terms and proceed to lease agreement.
-                </li>
-              </ul>
+              {/* Right column unchanged */}
+              <div className="space-y-4">
+                <div className="border border-green-300 rounded-lg bg-green-50 p-4">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-green-600 mt-0.5" />
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-green-900">Ready to Submit</h4>
+                      <p className="text-sm text-green-800 mt-1">
+                        Your LOI is complete and ready. You can download a copy or submit it now.
+                      </p>
+
+                      <div className="w-full mt-3 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleDownload}
+                          disabled={!canAct || downloadingRef.current}
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-md border border-green-600 text-green-700 hover:bg-green-100 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          <DownloadIcon className="w-4 h-4" />
+                          Download
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={handleFinalSubmit}
+                          disabled={!canAct || submittingRef.current}
+                          className="inline-flex items-center gap-2 px-3 py-2 rounded-md bg-green-600 text-white hover:bg-green-700 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                        >
+                          Submit LOI
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="border border-gray-200 rounded-lg p-4">
+                  <h4 className="font-semibold mb-2">Next Steps</h4>
+                  <ul className="space-y-2 text-sm text-gray-700">
+                    <li className="flex items-start gap-2">
+                      <ChevronRight className="w-4 h-4 mt-0.5 text-gray-400" />
+                      LOI will be sent to the landlord for review.
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <ChevronRight className="w-4 h-4 mt-0.5 text-gray-400" />
+                      You’ll receive notifications about the status.
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <ChevronRight className="w-4 h-4 mt-0.5 text-gray-400" />
+                      Negotiate terms and proceed to lease agreement.
+                    </li>
+                  </ul>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          );
+        })()}
       </div>
     </DashboardLayout>
+
   );
 };

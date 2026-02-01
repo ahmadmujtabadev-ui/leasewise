@@ -465,6 +465,8 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
   }> = [];
 
   if (assignment.clauses) {
+    console.log("map from api response",assignment.clauses)
+
     if (Array.isArray(assignment.clauses)) {
       clausesArray = assignment.clauses.map((clause: any, index: number) => {
         const title = clause.title || `Clause ${index + 1}`;
@@ -494,6 +496,8 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
       );
     }
   }
+
+console.log("map from api response",clausesArray)
 
   const signers = Object.entries(signersDetails).map(
     ([role, signer]: [string, any]) => ({

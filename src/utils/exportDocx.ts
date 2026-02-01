@@ -22,26 +22,6 @@ import {
 } from "docx";
 import { saveAs } from "file-saver";
 
-const loadLogo = async (): Promise<string | undefined> => {
-  try {
-    const response = await fetch("/logo.png");
-    if (!response.ok) return undefined;
-
-    const blob = await response.blob();
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64 = (reader.result as string).split(",")[1];
-        resolve(base64);
-      };
-      reader.readAsDataURL(blob);
-    });
-  } catch (error) {
-    console.warn("Could not load logo:", error);
-    return undefined;
-  }
-};
-
 export interface LOIHeader {
   landlord_name?: string;
   address?: string;
@@ -101,6 +81,68 @@ const hasProp = <K extends string>(
   key: K
 ): o is Record<K, unknown> => isRecord(o) && key in o;
 
+const loadLogo = async (): Promise<string | undefined> => {
+  try {
+    // SVG is in: src/icons/fair.svg
+    // Put it in /public/icons/fair.svg so it can be fetched like this:
+    const response = await fetch("/icons/fair.svg");
+    if (!response.ok) return undefined;
+    console.log("logo response",response)
+    const svgText = await response.text();
+
+    // Make sure SVG has width/height; if missing, Word rendering can be weird.
+    // We rasterize at a high resolution to keep it crisp.
+    const svgBlob = new Blob([svgText], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+
+    const img = new Image();
+    img.decoding = "async";
+
+    const base64 = await new Promise<string>((resolve, reject) => {
+      img.onload = () => {
+        try {
+          // Render large, then scale down in docx => sharp
+          const targetW = 1200; // hd raster
+          const ratio = img.width ? targetW / img.width : 1;
+          const w = Math.round((img.width || 600) * ratio);
+          const h = Math.round((img.height || 320) * ratio);
+
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("Canvas not supported");
+
+          // Important: transparent background (keeps it clean)
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const dataUrl = canvas.toDataURL("image/png"); // data:image/png;base64,...
+          URL.revokeObjectURL(url);
+
+          resolve(dataUrl.split(",")[1]); // return base64 only
+        } catch (e) {
+          URL.revokeObjectURL(url);
+          reject(e);
+        }
+      };
+
+      img.onerror = (e) => {
+        URL.revokeObjectURL(url);
+        reject(e);
+      };
+
+      img.src = url;
+    });
+
+    return base64;
+  } catch (error) {
+    console.warn("Could not load SVG logo:", error);
+    return undefined;
+  }
+};
+
 
 const isLOIHeader = (v: unknown): v is LOIHeader => isRecord(v);
 const isLOIFooter = (v: unknown): v is LOIFooter => isRecord(v);
@@ -130,7 +172,7 @@ const normalizeResponse = (raw: LOIResponse): NormalizedData => {
   let nestedData: LOIResponseBody = {};
 
   if (hasProp(raw, "data")) {
-    const d = raw.data; 
+    const d = raw.data;
 
     if (hasProp(d, "data") && isLOIResponseBody(d.data)) {
       nestedData = d.data;
@@ -171,7 +213,6 @@ const normalizeResponse = (raw: LOIResponse): NormalizedData => {
 
 export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, isTemp?: boolean) => {
 
-  console.log(isTemp, "174")
   const base64ToUint8Array = (b64: string): Uint8Array => {
     const clean = b64.includes(",") ? b64.split(",").pop()! : b64;
     const binary =
@@ -192,7 +233,7 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
     if (mime.endsWith("jpeg") || mime.endsWith("jpg")) return "jpg";
     if (mime.endsWith("gif")) return "gif";
     if (mime.endsWith("bmp")) return "bmp";
-  if (mime.includes("svg")) return null; 
+    if (mime.includes("svg")) return null;
     return null;
   };
 
@@ -222,9 +263,9 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
 
     if (isRecord(data) && hasProp(data, 'data')) {
       const d = data;
-      console.log("d",d)
+      console.log("d", d)
       if (isRecord(d) && hasProp(d, 'text')) {
-        disclaimerText = String(d.text); 
+        disclaimerText = String(d.text);
         console.log("Found text from API:", disclaimerText.substring(0, 100) + "...");
       }
     }
@@ -232,12 +273,12 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
     let clauseMap: ClauseMap | undefined;
 
     if (isRecord(data) && hasProp(data, "data")) {
-      const d = data.data ;
+      const d = data.data;
       console.log("36", d)
 
       if (d) {
-        const inner = d ;
-        console.log("inner 40",inner)
+        const inner = d;
+        console.log("inner 40", inner)
         if (isRecord(inner)) {
           clauseMap = Object.fromEntries(
             Object.entries(inner).map(([k, v]) => [k, (v as ClauseEntry)])
@@ -247,7 +288,7 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
 
       if (isRecord(d) && hasProp(d, "data")) {
         const inner = d.data;
-        console.log("inner 40",inner)
+        console.log("inner 40", inner)
         if (isRecord(inner)) {
           clauseMap = Object.fromEntries(
             Object.entries(inner).map(([k, v]) => [k, (v as ClauseEntry)])
@@ -343,9 +384,12 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
             logoRuns.push(
               new ImageRun({
                 data: bytes,
-                type: imgType, // "png" | "jpg" | "gif" | "bmp"
-                transformation: { width: 150, height: 60 },
+                type: imgType,
+                // Keep aspect ratio (2.75) to avoid squish/blur.
+                // 176x64 is a clean ratio: 176 / 64 = 2.75
+                transformation: { width: 100, height: 100 },
               })
+
             );
           }
         } catch (e) {
@@ -626,9 +670,9 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
     };
 
     const createClauseReviewTable = () => {
-      if ( !clauseMap || Object.keys(clauseMap).length === 0) {
-        console.log("clauseMap",clauseMap)
-      console.log("thins is running")
+      if (!clauseMap || Object.keys(clauseMap).length === 0) {
+        console.log("clauseMap", clauseMap)
+        console.log("thins is running")
         return new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
           layout: TableLayoutType.FIXED,
@@ -796,7 +840,7 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
             new Paragraph({
               children: [
                 new TextRun({
-                  text: [zip, state].filter(Boolean).join(", "), 
+                  text: [zip, state].filter(Boolean).join(", "),
                   font: "Times New Roman",
                   size: 22,
                 }),

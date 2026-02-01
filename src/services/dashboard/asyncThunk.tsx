@@ -8,24 +8,7 @@ import Toast from "@/components/Toast";
 import type { DashboardData, LoiSummary } from "@/redux/slices/dashboardSlice";
 import { extractErrorMessage } from "@/utils/error";
 import { LOIApiPayload } from "@/types/loi";
-
-type RejectString = { rejectValue: string };
-export type UnknownRecord = Record<string, unknown>;
-
-export type LoiServerData = UnknownRecord; 
-export type LoggedInUser = {
-  id?: string;
-  _id?: string;
-  name?: string;
-  fullName?: string;
-  email?: string;
-  role?:string;
-};
-
-export type UpdateLoggedInUserInput = {
-  fullName: string;
-  role: string; 
-};
+import { LoggedInUser, LoiServerData, RejectString, UnknownRecord, UpdateLoggedInUserInput } from "@/types/user";
 
 export const isObject = (v: unknown): v is UnknownRecord =>
   typeof v === "object" && v !== null;
@@ -69,9 +52,9 @@ const getCode = (err: unknown): string | undefined => {
 };
 
 export const getDashboardStatsAsync = createAsyncThunk<
-  DashboardData, // return type
-  void,          // arg type
-  RejectString   // thunkApi config
+  DashboardData,
+  void,        
+  RejectString  
 >(
   "dashboard/stats",
   async (_, { rejectWithValue }) => {
@@ -80,8 +63,6 @@ export const getDashboardStatsAsync = createAsyncThunk<
       if (!token) return rejectWithValue("Authentication token not found");
 
       const response: unknown = await dashboardStatusService.dashboardStats();
-
-      // best-effort runtime check
       const resp = response as
         | {
             success?: boolean;
@@ -100,7 +81,6 @@ export const getDashboardStatsAsync = createAsyncThunk<
       if (resp.success === false) {
         return rejectWithValue(resp.detail || "Request failed");
       }
-
       return resp.data ?? (response as DashboardData);
     } catch (error: unknown) {
       const status = getStatus(error);
@@ -118,7 +98,7 @@ export const getDashboardStatsAsync = createAsyncThunk<
 );
 
 export const getloiDataAsync = createAsyncThunk<
-  { my_loi?: LoiSummary[] } | LoiSummary[], // return type supports both shapes
+  { my_loi?: LoiSummary[] } | LoiSummary[], 
   void,
   RejectString
 >(
@@ -139,7 +119,6 @@ export const getloiDataAsync = createAsyncThunk<
         | undefined;
 
       if (resp?.success || resp?.status === 200) {
-        // if (resp?.message) Toast.fire({ icon: "success", title: resp.message });
       }
 
       if (!resp) return rejectWithValue("No data received from server");

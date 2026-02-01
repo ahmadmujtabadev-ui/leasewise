@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from "react";
 import { Search,X, Check } from "lucide-react";
-import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectParty } from "@/redux/slices/partySlice";
 import { PartySlice } from "@/components/dashboard/loi/steps/Dropdpwn";
 import { fetchLandlordsAsync, fetchTenantsAsync } from "@/services/auth/partyAsyncThunk";
 import { RootState } from "@/redux/store";
+import { LoggedInUser } from "@/types/user";
 
 interface SendEmailModalProps {
   isOpen: boolean;

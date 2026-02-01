@@ -5,8 +5,9 @@ import Pill from "@/components/ui/Pill";
 import { AlertTriangle, MessageSquare } from "lucide-react";
 import { clauseKey } from "@/pages/dashboard/pages/lease/[id]/section/[sectionType]";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { getLoggedInUserAsync, LoggedInUser } from "@/services/dashboard/asyncThunk";
+import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
+import { LoggedInUser } from "@/types/user";
 
 type SendTarget = "landlord" | "tenant";
 

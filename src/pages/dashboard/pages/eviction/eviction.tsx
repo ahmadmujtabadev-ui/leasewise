@@ -27,8 +27,9 @@ const EvictionFlowPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentStep, currentEviction } = useAppSelector((s) => s.eviction);
-  const { confirm, ConfirmModal } = useConfirmDeduction();
-
+  console.log("currentStep", currentStep)
+  const {  ConfirmModal } = useConfirmDeduction();
+  
   const gate = useFeatureGate(FEATURE_IDS.ASSIGNMENT, {
     title: "Assignments is a paid feature",
     redirectTo: "/dashboard/pages/billings",
@@ -66,26 +67,14 @@ const EvictionFlowPage: React.FC = () => {
   };
 
   const handleNext = () => {
-    if (!gate.requireAccess()) return;
 
-    if (currentStep === 1) {
+  if (currentStep === 1) {
       const id = getEvictionId();
       if (id) {
-        confirm({
-          title: "Confirm Proceed",
-          description: "Are you sure you want to continue to the next step?",
-          cancelText: "Cancel",
-          confirmText: "Continue",
-          variant: "primary",
-          lockBackdrop: true,
-        }).then((ok) => {
-          if (ok) goToSlugStep(2);
-        });
-
+        goToSlugStep(2);
         return;
       }
     }
-
 
     if (currentStep === 2) {
       const id = getEvictionId();

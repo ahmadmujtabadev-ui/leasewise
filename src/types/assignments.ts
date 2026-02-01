@@ -1,5 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+export type PaginationMeta = {
+  current_page: number;
+  limit: number;
+  total_items: number;
+  total_pages: number;
+};
+
+export type GetAssignmentsParams = {
+  page?: number;
+  limit?: number;
+};
+
+export type AssignmentsListData = {
+  assignments: AssignmentRow[];
+  pagination: PaginationMeta;
+};
 export type DepositHandlingOption = 'transfer' | 'topup' | 'return';
 
 export type ClauseStatus = 'approved' | 'pending';

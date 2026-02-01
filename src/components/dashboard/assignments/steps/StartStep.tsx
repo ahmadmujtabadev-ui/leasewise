@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useFormikContext } from "formik";
 import { AssignmentFormValues, DepositHandlingOption } from "@/types/assignments";
-import { LoggedInUser } from "@/services/dashboard/asyncThunk";
 import { getUserLeasesAsync } from "@/services/lease/asyncThunk";
 import { uploadAssignmentFileAsync } from "@/services/assignment/asyncThunk";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -18,7 +17,7 @@ import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/Lea
 import Toast from "@/components/Toast";
 
 interface StartStepProps {
-  loggedInUser: LoggedInUser | null;
+  loggedInUser: any | null;
   onNext?: () => void;
 }
 
@@ -108,6 +107,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   useEffect(() => {
     dispatch(getUserLeasesAsync());
   }, [dispatch]);
+  
 
   useEffect(() => {
     if (uploadAssignmentChecked) return;

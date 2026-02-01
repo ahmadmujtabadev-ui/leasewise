@@ -36,7 +36,7 @@ const EvictionFlowSlugPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentStep } = useAppSelector((s) => s.eviction);
-
+   console.log("currentStep 39", currentStep)
   // ✅ confirm modal hook
   const { confirm, ConfirmModal } = useConfirmDeduction();
 
@@ -62,7 +62,6 @@ const EvictionFlowSlugPage: React.FC = () => {
     [router, evictionId]
   );
 
-  // ✅ update Next: open modal only on step 1
   const handleNext = useCallback(() => {
     if (currentStep === 1) {
       confirm({

@@ -71,7 +71,7 @@ const Spinner: React.FC<{ className?: string }> = ({ className }) => (
     />
 );
 
-const Step7PostJudgment: React.FC<Props> = ({ onBack, onNext }) => {
+const Step7PostJudgment: React.FC<Props> = ({  onNext }) => {
     const router = useRouter();
     const dispatch = useAppDispatch();
     const { currentEviction, loading } = useAppSelector((s) => s.eviction);
@@ -152,10 +152,10 @@ const Step7PostJudgment: React.FC<Props> = ({ onBack, onNext }) => {
         }
     };
 
-    const handleBack = () => {
-        if (onBack) return onBack();
-        router.back();
-    };
+    // const handleBack = () => {
+    //     if (onBack) return onBack();
+    //     router.back();
+    // };
 
     const handleRequestOrDownloadWrit = async () => {
         if (!evictionId) return safeToast("Eviction id not found.");

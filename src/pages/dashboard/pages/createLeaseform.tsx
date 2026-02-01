@@ -30,8 +30,8 @@ import axios from "axios";
 import { API_ENDPOINT } from "@/config";
 import { FormHeader } from "@/components/FormHeader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
-import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
-import { FEATURE_IDS } from "@/constants/featureIds";
+// import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
+// import { FEATURE_IDS } from "@/constants/featureIds";
 
 interface Props {
   mode?: "edit" | "create";
@@ -42,10 +42,10 @@ type SubmitStatus = "Draft" | "Continue" | "Submitted";
 
 const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   const { currentStep, nextStep, prevStep, isStepComplete, steps } = useFormStepper();
-  const gate = useFeatureGate(FEATURE_IDS.DRAFT_LEASE, {
-    title: "Draft-lease is a paid feature",
-    redirectTo: "/dashboard/pages/billings",
-  });
+  // const gate = useFeatureGate(FEATURE_IDS.DRAFT_LEASE, {
+  //   title: "Draft-lease is a paid feature",
+  //   redirectTo: "/dashboard/pages/billings",
+  // });
 
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);

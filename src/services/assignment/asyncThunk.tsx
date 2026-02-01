@@ -139,23 +139,80 @@ export const saveAssignmentAsync = createAsyncThunk<
     return rejectWithValue(msg);
   }
 });
+export type AssignmentPagination = {
+  current_page: number;
+  limit: number;
+  total_items: number;
+  total_pages: number;
+};
+
+export type AssignmentsListPayload = {
+  assignments: AssignmentRow[];
+  pagination: AssignmentPagination;
+};
+
+export type GetAssignmentsParams = {
+  page?: number;
+  limit?: number;
+};
+
+export type GetAssignmentsArgs = {
+  page?: number;
+  limit?: number;
+};
+
+// export const getAssignmentsAsync = createAsyncThunk<
+//   AssignmentsListPayload,
+//   GetAssignmentsArgs,
+//   { rejectValue: string }
+// >("assignment/list", async ({ page = 1, limit = 10 }, { rejectWithValue }) => {
+//   try {
+//     setBearer();
+//     const res = (await assignmentBaseService.getAssignments({ page, limit })) as ApiResponse<AssignmentsListPayload>;
+
+//     if (isErrorResponse(res)) {
+//       return rejectWithValue(res.message || "Failed to fetch assignments");
+//     }
+
+//     return (
+//       (res.data as AssignmentsListPayload) ?? {
+//         assignments: [],
+//         pagination: { current_page: page, limit, total_items: 0, total_pages: 1 },
+//       }
+//     );
+//   } catch (err) {
+//     return rejectWithValue(extractErrorMessage(err, "Failed to fetch assignments"));
+//   }
+// });
 
 export const getAssignmentsAsync = createAsyncThunk<
-  AssignmentRow[],
-  void,
+  // ✅ what fulfilled action will contain
+  {assignment: any; pagination: any},
+  // ✅ args
+  any | undefined,
   { rejectValue: string }
->("assignment/list", async (_, { rejectWithValue }) => {
+>("assignment/list", async (params, { rejectWithValue }) => {
   try {
     setBearer();
-    const res = (await assignmentBaseService.getAssignments()) as ApiResponse<AssignmentRow[]>;
-    if (isErrorResponse(res)) {
-      return rejectWithValue(res.message || "Failed to fetch assignments");
+    const response: any = await assignmentBaseService.getAssignments(params);
+    console.log("response", response.data.assignments)
+    if (!response?.success) {
+      return rejectWithValue(response?.message || "Failed to fetch evictions");
     }
-    const payload = (res.data as AssignmentRow[]) ?? [];
-    return payload;
-  } catch (err) {
-    const msg = extractErrorMessage(err, "Failed to fetch assignments");
-    return rejectWithValue(msg);
+
+    return {
+      assignment: response?.data?.assignments ?? [],
+      pagination: response?.data?.pagination ?? {
+        current_page: 1,
+        limit: params?.limit ?? 10,
+        total_items: 0,
+        total_pages: 1,
+      },
+    };
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to fetch evictions"
+    );
   }
 });
 

@@ -144,11 +144,11 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     }
   }, [step3Data]);
 
-const handleRecordCure = useCallback(() => {
-  if (!evictionId) return;
-  dispatch(cureAsync({ eviction_id: evictionId }));
-  router.push(`/dashboard/pages/eviction/cure/${evictionId}`);
-}, [dispatch, evictionId, router]);
+  const handleRecordCure = useCallback(() => {
+    if (!evictionId) return;
+    dispatch(cureAsync({ eviction_id: evictionId }));
+    router.push(`/dashboard/pages/eviction/cure/${evictionId}`);
+  }, [dispatch, evictionId, router]);
 
 
   const handleProceedToFiling = useCallback(async () => {
@@ -205,7 +205,7 @@ const handleRecordCure = useCallback(() => {
             onClick={handleRecordCure}
             className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400"
           >
-            Cure Record
+            {loading.cureload ? <LoadingOverlay visible /> : "Cure record"}
           </button>
 
           <button

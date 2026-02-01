@@ -27,19 +27,6 @@ type DiagEntry = { ts: string; level: DiagLevel; label: string; detail?: string 
 const tsNow = () =>
   new Date().toLocaleTimeString("en-US", { hour12: false });
 
-const badgeClass = (level: DiagLevel) => {
-  switch (level) {
-    case "success":
-      return "bg-green-100 text-green-700 border-green-200";
-    case "error":
-      return "bg-red-100 text-red-700 border-red-200";
-    case "warn":
-      return "bg-yellow-100 text-yellow-700 border-yellow-200";
-    default:
-      return "bg-blue-100 text-blue-700 border-blue-200";
-  }
-};
-
 /** =========================
  * Page
  * ========================= */
@@ -100,13 +87,13 @@ const EvictionCurePage: React.FC = () => {
     ) as string | null;
   }, [petition]);
 
-  const petitionUpdated = useMemo(() => {
-    return Boolean(
-      petition?.eviction_petition_updated ??
-      petition?.petition_updated ??
-      false
-    );
-  }, [petition]);
+  // const petitionUpdated = useMemo(() => {
+  //   return Boolean(
+  //     petition?.eviction_petition_updated ??
+  //     petition?.petition_updated ??
+  //     false
+  //   );
+  // }, [petition]);
 
   const hasPetition = useMemo(() => {
     return Boolean(petitionUrl || petitionText || petitionHtml);
@@ -126,6 +113,7 @@ const EvictionCurePage: React.FC = () => {
    * Diagnostics (important only)
    * ========================= */
   const [diag, setDiag] = useState<DiagEntry[]>([]);
+  console.log(diag)
   const pushDiag = useCallback((entry: Omit<DiagEntry, "ts">) => {
     setDiag((prev) => [{ ts: tsNow(), ...entry }, ...prev].slice(0, 30));
   }, []);
@@ -155,7 +143,7 @@ const EvictionCurePage: React.FC = () => {
   // Track loading transitions (cure)
   const prevCureRef = useRef(false);
   useEffect(() => {
-    const curr = Boolean(loading?.cure);
+    const curr = Boolean(loading?.cureload);
     const prev = prevCureRef.current;
 
     if (!prev && curr) pushDiag({ level: "info", label: "Cure generation started" });
@@ -166,7 +154,7 @@ const EvictionCurePage: React.FC = () => {
     }
 
     prevCureRef.current = curr;
-  }, [loading?.cure, error?.cure, pushDiag]);
+  }, [loading?.cureload, error?.cure, pushDiag]);
 
   // Log petition availability
   const prevUrlRef = useRef<string>("");
@@ -192,41 +180,41 @@ const EvictionCurePage: React.FC = () => {
   useEffect(() => {
     if (!router.isReady || !evictionId) return;
     if (hasPetition) return;
-    if (loading?.cure) return;
+    if (loading?.cureload) return;
 
     // prevent repeated requests
     if (cureRequestedRef.current === evictionId) return;
     cureRequestedRef.current = evictionId;
 
     dispatch(cureAsync({ eviction_id: evictionId }));
-  }, [router.isReady, evictionId, hasPetition, loading?.cure, dispatch]);
+  }, [router.isReady, evictionId, hasPetition, loading?.cureload, dispatch]);
 
   /** =========================
    * Actions
-   * ========================= */
-  const handleBack = useCallback(() => router.back(), [router]);
+  //  * ========================= */
+  // const handleBack = useCallback(() => router.back(), [router]);
 
-  const handleOpenPdf = useCallback(() => {
-    if (!petitionUrl) return;
-    window.open(petitionUrl, "_blank", "noopener,noreferrer");
-  }, [petitionUrl]);
+  // const handleOpenPdf = useCallback(() => {
+  //   if (!petitionUrl) return;
+  //   window.open(petitionUrl, "_blank", "noopener,noreferrer");
+  // }, [petitionUrl]);
 
-  const handleRefresh = useCallback(() => {
-    if (!evictionId) return;
-    // Allow manual re-run
-    cureRequestedRef.current = null;
-    pushDiag({ level: "info", label: "Manual refresh clicked" });
-    dispatch(cureAsync({ eviction_id: evictionId }));
-  }, [dispatch, evictionId, pushDiag]);
+  // const handleRefresh = useCallback(() => {
+  //   if (!evictionId) return;
+  //   // Allow manual re-run
+  //   cureRequestedRef.current = null;
+  //   pushDiag({ level: "info", label: "Manual refresh clicked" });
+  //   dispatch(cureAsync({ eviction_id: evictionId }));
+  // }, [dispatch, evictionId, pushDiag]);
 
   /** =========================
    * Key info from your pasted object
    * ========================= */
   const status = (currentEviction as any)?.status || "-";
-  const remainingDays =
-    typeof (currentEviction as any)?.remaining_days === "number"
-      ? (currentEviction as any).remaining_days
-      : "-";
+  // const remainingDays =
+  //   typeof (currentEviction as any)?.remaining_days === "number"
+  //     ? (currentEviction as any).remaining_days
+  //     : "-";
   const updatedAt = (currentEviction as any)?.updated_at || null;
 
   const serverLogCount = Array.isArray((currentEviction as any)?.log)
@@ -241,10 +229,10 @@ const EvictionCurePage: React.FC = () => {
             {/* Header */}
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Eviction Logs</h1>
-                <p className="text-sm text-gray-600 mt-1">
+                <h1 className="text-2xl font-bold text-gray-900">Eviction is Cured</h1>
+                {/* <p className="text-sm text-gray-600 mt-1">
                   Eviction ID: <span className="font-medium">{evictionId || "-"}</span>
-                </p>
+                </p> */}
 
                 <div className="mt-3 flex flex-wrap gap-2">
                   <span className="text-xs px-2 py-1 rounded border bg-gray-100 text-gray-700 border-gray-200">
@@ -260,22 +248,22 @@ const EvictionCurePage: React.FC = () => {
               </div>
 
               <div className="flex gap-2">
-                <button
+                {/* <button
                   onClick={handleBack}
                   className="px-4 py-2 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
                   type="button"
                 >
                   Back
-                </button>
+                </button> */}
 
-                <button
+                {/* <button
                   onClick={handleOpenPdf}
                   disabled={!petitionUrl}
                   className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:bg-gray-400"
                   type="button"
                 >
                   Open PDF
-                </button>
+                </button> */}
               </div>
             </div>
 

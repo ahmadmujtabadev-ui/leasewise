@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Search, FileText, ArrowRight } from "lucide-react";
+import { Search, FileText } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -49,7 +49,7 @@ export default function ModernLOIReview() {
     router.push(`/landlordDashboard/view/${loi.id}`);
   };
 
-  const goCreate = () => router.push("/dashboard/pages/start");
+  // const goCreate = () => router.push("/dashboard/pages/start");
 
   const allLois: LandlordLOI[] = (loiList?.my_loi ?? []) as LandlordLOI[];
 
@@ -107,13 +107,13 @@ export default function ModernLOIReview() {
                     {filtered.length}
                   </span>
                 </div>
-                <button
+                {/* <button
                   onClick={goCreate}
                   className="flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-[#2D8EEF] rounded-lg hover:bg-[#257FE0] transition-colors"
                 >
                   Upload LOI
                   <ArrowRight className="w-4 h-4" />
-                </button>
+                </button> */}
 
               </div>
 

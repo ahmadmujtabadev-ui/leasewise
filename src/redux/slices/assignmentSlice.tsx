@@ -69,6 +69,8 @@ export const assignmentSlice = createSlice({
       state.lastCreatedId = undefined;
       state.details = null;
       state.detailsError = "";
+      state.pagination = initialState.pagination;
+
     },
     resetAssignmentList(state) {
       state.list = [];
@@ -137,21 +139,48 @@ export const assignmentSlice = createSlice({
           action.payload || action.error.message || "Failed to save draft";
         Toast.fire({ icon: "error", title: state.error });
       })
+
+      // .addCase(getEvictionsAsync.pending, (state) => {
+      //       state.loading.getEvictions = true;
+      //       state.error.getEvictions = null;
+      //     })
+      //     .addCase(getEvictionsAsync.fulfilled, (state, action) => {
+      //       state.loading.getEvictions = false;
+      //       state.evictions = action.payload.evictions ?? [];
+      //       state.pagination = action.payload.pagination ?? state.pagination;
+      //     })
+      //     .addCase(getEvictionsAsync.rejected, (state, action) => {
+      //       state.loading.getEvictions = false;
+      //       state.error.getEvictions = action.payload || "Failed to fetch evictions";
+      //     })
+      // ============================================
+      // GET ASSIGNMENTS
+      // ============================================
       .addCase(getAssignmentsAsync.pending, (state) => {
         state.listLoading = true;
         state.listError = "";
+        // ✅ Don't clear list here to prevent flickering
+        console.log("⏳ Loading assignments...");
       })
       .addCase(getAssignmentsAsync.fulfilled, (state, action) => {
+        console.log("✅ getAssignmentsAsync.fulfilled - payload:", action.payload);
+
         state.listLoading = false;
-        state.list = action.payload ?? [];
+
+        state.list = action.payload.assignment ?? [];
+        state.pagination = action.payload.pagination ?? state.pagination;
       })
       .addCase(getAssignmentsAsync.rejected, (state, action) => {
+
         state.listLoading = false;
-        state.listError =
-          action.payload ||
-          action.error.message ||
-          "Failed to fetch assignments";
-        Toast.fire({ icon: "error", title: state.listError });
+        state.listError = action.payload || action.error.message || "Failed to fetch assignments";
+
+        if (Toast?.fire) {
+          Toast.fire({
+            icon: "error",
+            title: state.listError,
+          });
+        }
       })
       .addCase(getAssignmentDetailsAsync.pending, (state) => {
         state.detailsLoading = true;
@@ -182,7 +211,7 @@ export const assignmentSlice = createSlice({
         state.detailsLoading = false;
         const payload = action.payload as AssignmentDetailsResult;
         const assignment = getAssignmentFromResult(payload);
-        console.log("assignment 185",assignment)
+        console.log("assignment 185", assignment)
         state.details = assignment;
         if (assignment) {
           state.current = mapAssignmentApiToFormValues(assignment);

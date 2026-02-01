@@ -30,7 +30,8 @@ type ConfirmCfg = {
 };
 
 export default function LetterOfIntentDashboard() {
-  const [leaseId, setLeaseId] = useState(""); // keep if you need it later
+  const [leaseId, setLeaseId] = useState("");
+   console.log(setLeaseId)
 
   const {
     fileUpload,

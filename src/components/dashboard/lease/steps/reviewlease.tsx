@@ -72,8 +72,8 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
 
   const [savedLeaseId, setSavedLeaseId] = useState<string | null>(null);
   const [values, setValues] = useState<LeaseFormValues | null>(valuesProp ?? null);
-
   // ✅ always prefer route id for this page (because session may be empty)
+   console.log("values", values)
   const effectiveLeaseId = useMemo(() => leaseId || getLeaseIdFromSession(), [leaseId]);
 
   useEffect(() => {
