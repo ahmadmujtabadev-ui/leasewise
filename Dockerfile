@@ -1,11 +1,10 @@
-FROM node:20-slim
+FROM node:20-alpine
 
 WORKDIR /app
 
-RUN npm install -g npm@9 && npm cache clean --force
-
 COPY package.json package-lock.json ./
 
+# Use npm install
 RUN npm install
 
 COPY . .
