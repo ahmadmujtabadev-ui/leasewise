@@ -1,23 +1,21 @@
-FROM node:18-alpine
+FROM node:20-alpine
 
-# Set working directory
 WORKDIR /app
 
-# Copy and install dependencies
+# Fix npm integrity issue
+RUN npm install -g npm@9 && npm cache clean --force
+
 COPY package.json package-lock.json ./
+
+# Use npm install
 RUN npm install 
 
-# Copy source files
 COPY . .
 
-# Set environment variable for Next.js build
 ENV NEXT_PUBLIC_STAGE=stag
 
-# Build the app
 RUN npm run build
 
-# Expose port
 EXPOSE 3000
 
-# Start the app
 CMD ["npm", "start"]
