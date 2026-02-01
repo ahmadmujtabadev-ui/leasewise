@@ -50,7 +50,6 @@ export function FormHeader({
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 mb-6">
       {/* layout: stack on mobile, split on md+ */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        {/* Left: title/subtitle */}
         <div className="flex items-start sm:items-center gap-3">
           <div className="p-2 sm:p-2.5 bg-blue-100 rounded-lg text-blue-600">
             {getIcon()}
