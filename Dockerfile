@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Copy and install dependencies
 COPY package.json package-lock.json ./
-RUN npm install --legacy-peer-deps
+RUN npm install --frozen-lockfile
 
 # Copy source files
 COPY . .
