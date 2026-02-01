@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Copy and install dependencies
 COPY package.json package-lock.json ./
-RUN npm install --frozen-lockfile
+RUN npm install 
 
 # Copy source files
 COPY . .
