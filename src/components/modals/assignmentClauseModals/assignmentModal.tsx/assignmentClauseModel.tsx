@@ -31,7 +31,6 @@ export function AssignmentDetailsModal({
   onClose,
   clause,
   onApprove,
-  onReject,
   onSaveText,
 }: AssignmentDetailsModalProps) {
   useEffect(() => {

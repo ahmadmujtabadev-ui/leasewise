@@ -69,6 +69,7 @@
 // }
 "use client";
 
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import React from "react";
 
 const ORDER = [
@@ -142,7 +143,7 @@ export default function VariablesCard({
         type="button"
         disabled={!canUpdate || isUpdating}
       >
-        {isUpdating ? "Updating..." : "Update Variables"}
+        {isUpdating ? <LoadingOverlay visible/> : "Update Variables"}
       </button>
 
       {!!helperText && (

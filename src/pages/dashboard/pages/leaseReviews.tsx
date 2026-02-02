@@ -3,7 +3,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { ArrowLeft, Upload } from "lucide-react";
+import {  Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layouts";
 import LeasesTable from "@/components/leasesReview/leaseTable";
@@ -80,10 +80,6 @@ export default function LeasesPage() {
     router.push("/dashboard/pages/leaseByDocument");
   }, [gate, router]);
 
-  const onViewCategories = useCallback(() => {
-    router.push("/dashboard/pages/lease/categories");
-  }, [gate, router]);
-
   const onRowClick = useCallback(
     (id: string) => {
       router.push(`/dashboard/pages/lease/view/${id}`);
@@ -98,24 +94,6 @@ export default function LeasesPage() {
       <div className="p-4 bg-white shadow-sm border border-gray-200 rounded mb-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <button
-              onClick={() => router.back()}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
-              type="button"
-            >
-              <ArrowLeft className="h-5 w-5" />
-              <span className="text-sm">Back to Review</span>
-            </button>
-
-            <button
-              onClick={onViewCategories}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-800"
-              type="button"
-            >
-              <ArrowLeft className="h-5 w-5" />
-              <span className="text-sm">View lease categories</span>
-            </button>
-
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-center h-10 w-10 rounded-lg bg-blue-100">
                 <span className="text-blue-600 font-semibold text-lg">D</span>

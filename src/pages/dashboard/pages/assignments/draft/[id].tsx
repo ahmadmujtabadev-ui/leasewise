@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Formik, Form, FormikHelpers } from "formik";
+import { Formik, Form } from "formik";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import {
@@ -115,7 +115,7 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
   );
 
   const handleSubmit = useCallback(
-    async (values: DraftFormValues, helpers: FormikHelpers<DraftFormValues>) => {
+    async (values: DraftFormValues) => {
       if (!id) {
         Toast.fire({ icon: "error", title: "Missing", text: "Assignment ID is missing." });
         return;
@@ -163,9 +163,7 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
               : {}),
           },
         };
-
-        console.log("body",body)
-
+        
         await dispatch(saveAssignmentAsync({ body }) as any).unwrap();
 
         Toast.fire({ icon: "success", title: "Saved", text: "Draft saved successfully." });
@@ -253,9 +251,7 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                   <div className="rounded-lg border border-gray-200 bg-white p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="text-[14px] font-semibold text-gray-900">User Details</h4>
-                      <span className="text-[10px] text-gray-500 bg-blue-50 px-2 py-1 rounded">
-                        From API
-                      </span>
+                  
                     </div>
                     <p className="text-[11px] text-gray-500 mb-4">
                       Review and edit details before saving
@@ -307,7 +303,7 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                         onClick={() => handleSaveUserDetails(values)}
                         disabled={isSaving}
                       >
-                        {isSaving ? <LoadingOverlay visible /> : "Save User Details"}
+                        {isSaving ? <LoadingOverlay visible /> : "Update Variable"}
                       </button>
                     </div>
                   </div>

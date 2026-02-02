@@ -7,6 +7,7 @@ import React, {
   useCallback,
   DragEvent,
   useEffect,
+  useRef,
 } from "react";
 import { useRouter } from "next/router";
 
@@ -74,11 +75,11 @@ const getEvictionId = (eviction: EvictionIdSource | null | undefined) =>
 const getPayloadEvictionIdSafe = (payload: unknown): string => {
   const p = payload as
     | {
-        eviction_id?: string;
-        _id?: string;
-        id?: string;
-        eviction?: { eviction_id?: string; _id?: string; id?: string };
-      }
+      eviction_id?: string;
+      _id?: string;
+      id?: string;
+      eviction?: { eviction_id?: string; _id?: string; id?: string };
+    }
     | null;
 
   return (
@@ -154,6 +155,7 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [legalNoticeServed, setLegalNoticeServed] = useState<any>("");
   const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
+  const proofInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
@@ -231,6 +233,10 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     setDidPrefill(true);
   }, [currentEviction, didPrefill]);
 
+  const resetProofInput = () => {
+    if (proofInputRef.current) proofInputRef.current.value = "";
+  };
+
   const handleInputChange = useCallback(
     (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
       const { name, value, type } = e.target;
@@ -262,13 +268,16 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     });
   }, []);
 
-  const handleProofFileChange = useCallback(
-    (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0] ?? null;
-      setProofOfService(file);
-    },
-    []
-  );
+  const handleProofFileChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) return;
+
+    setProofOfService(file);
+
+    // ✅ allow picking SAME file again later
+    resetProofInput();
+  }, []);
+
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -301,14 +310,14 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     [router]
   );
 
-    const handleLegalNoticeChange = useCallback(
-      (answer: any) => {
-        setLegalNoticeServed(answer);
-        setLegalNoticeError(null);
-      },
-      []
-    );
-  
+  const handleLegalNoticeChange = useCallback(
+    (answer: any) => {
+      setLegalNoticeServed(answer);
+      setLegalNoticeError(null);
+    },
+    []
+  );
+
 
   const handleSubmit = useCallback(async () => {
     setValidationError("");
@@ -507,64 +516,64 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
             </div>
           </div>
 
-               <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div className="text-sm font-medium text-gray-900">
-                Has a legal notice been served?
-              </div>
-              <div className="text-xs text-gray-600 mt-1">
-                Select Yes to continue with eviction intake. Select No to go to Legal Notice.
+          <div className="mb-6 rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <div className="text-sm font-medium text-gray-900">
+                  Has a legal notice been served?
+                </div>
+                <div className="text-xs text-gray-600 mt-1">
+                  Select Yes to continue with eviction intake. Select No to go to Legal Notice.
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="mt-3 flex items-center gap-6">
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={legalNoticeServed === "yes"}
-                onChange={() => handleLegalNoticeChange(legalNoticeServed === "yes" ? "" : "yes")}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-              />
-              Yes
-            </label>
+            <div className="mt-3 flex items-center gap-6">
+              <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={legalNoticeServed === "yes"}
+                  onChange={() => handleLegalNoticeChange(legalNoticeServed === "yes" ? "" : "yes")}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                Yes
+              </label>
 
-            <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={legalNoticeServed === "no"}
-                onChange={() => handleLegalNoticeChange(legalNoticeServed === "no" ? "" : "no")}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-              />
-              No
-            </label>
-          </div>
-
-          {/* If NO -> show guidance + redirect hint */}
-          {legalNoticeServed === "no" && (
-            <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-              <div className="text-sm font-medium text-amber-900">
-                Serving a legal notice is usually the first legal step before proceeding to eviction.
-              </div>
-              <div className="text-sm text-amber-800 mt-1">
-                You’ll be redirected to the Legal Notice page when you click Next.
-              </div>
-
-              <button
-                type="button"
-                onClick={() => router.push("/dashboard/pages/legalNotice")}
-                className="mt-3 inline-flex items-center px-3 py-2 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700"
-              >
-                Go to Legal Notice
-              </button>
+              <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={legalNoticeServed === "no"}
+                  onChange={() => handleLegalNoticeChange(legalNoticeServed === "no" ? "" : "no")}
+                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                />
+                No
+              </label>
             </div>
-          )}
 
-          {legalNoticeError && (
-            <div className="mt-3 text-sm text-red-600">{legalNoticeError}</div>
-          )}
-        </div>
+            {/* If NO -> show guidance + redirect hint */}
+            {legalNoticeServed === "no" && (
+              <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+                <div className="text-sm font-medium text-amber-900">
+                  Serving a legal notice is usually the first legal step before proceeding to eviction.
+                </div>
+                <div className="text-sm text-amber-800 mt-1">
+                  You’ll be redirected to the Legal Notice page when you click Next.
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => router.push("/dashboard/pages/legalNotice")}
+                  className="mt-3 inline-flex items-center px-3 py-2 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700"
+                >
+                  Go to Legal Notice
+                </button>
+              </div>
+            )}
+
+            {legalNoticeError && (
+              <div className="mt-3 text-sm text-red-600">{legalNoticeError}</div>
+            )}
+          </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -575,16 +584,20 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
-              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${
-                isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
-              }`}
+              className={`relative border-2 border-dashed rounded-lg p-6 transition-colors ${isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
+                }`}
             >
               <input
+                ref={proofInputRef}
                 type="file"
                 id="proof-of-service"
                 onChange={handleProofFileChange}
                 className="hidden"
                 accept={ALLOWED_FILE_TYPES}
+                onClick={() => {
+                  // ✅ ensures same-file selection fires change
+                  resetProofInput();
+                }}
               />
 
               {!proofOfService ? (
@@ -597,7 +610,7 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
                     or drag and drop
                   </p>
                   <p className="text-xs text-gray-500">
-                    PDF, DOC, DOCX, JPG, PNG (MAX. 10MB)
+                    PDF
                   </p>
                 </label>
               ) : (

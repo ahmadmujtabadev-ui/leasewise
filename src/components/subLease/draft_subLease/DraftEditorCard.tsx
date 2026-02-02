@@ -2,6 +2,7 @@
 
 "use client";
 
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import React, { useMemo, useState } from "react";
 
 type CommentItem = {
@@ -164,7 +165,7 @@ export default function DraftEditorCard({
             type="button"
             disabled={!onSaveDraft || isSubmittingComment || isUpdatingClauses}
           >
-            {isUpdatingClauses ? "Updating..." : "Update Clauses"}
+            {isUpdatingClauses ? <LoadingOverlay visible/> : "Update Clauses"}
           </button>
         )}
 

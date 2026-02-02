@@ -7,7 +7,7 @@ import { DashboardLayout } from "@/components/layouts";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 import { StepperNavigation } from "@/components/StepperNavigation";
 import Toast from "@/components/Toast";
-import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { useAppDispatch } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
 import { resetAssignment, selectAssignment } from "@/redux/slices/assignmentSlice";
 import {
@@ -118,8 +118,8 @@ const AssignmentStartCreatePage: React.FC = () => {
         setOverlayStatus("loading");
         setOverlayOpen(true);
         const lastCreatedId =
-          typeof window !== "undefined" ? localStorage.getItem("assignmentId") : "";
-      
+          typeof window !== "undefined" ? localStorage.getItem("assignmentId") : null;
+
         const baseBody = toAssignmentApiPayload(lastCreatedId, formValues, undefined);
         const file = formValues.baseLease.uploadFile || undefined;
 
@@ -140,8 +140,10 @@ const AssignmentStartCreatePage: React.FC = () => {
           throw new Error("Assignment ID missing after save.");
         }
 
+        // ✅ 3) after success remove it from localStorage
         if (typeof window !== "undefined") {
           localStorage.setItem("assignmentMapped", "true");
+          localStorage.removeItem("assignmentId");
         }
 
         setOverlayMsg(undefined);
@@ -277,7 +279,7 @@ const AssignmentStartCreatePage: React.FC = () => {
                         await submitForm();
                       }}
                     >
-                      Save & Continue
+                       Continue to Review
                     </button>
                   </div>
                 </section>

@@ -7,7 +7,6 @@ import { DashboardLayout } from '@/components/layouts';
 import { useAppDispatch } from '@/hooks/hooks';
 import { StepperNavigation } from '@/components/StepperNavigation';
 import { FormNavigation } from '@/components/FormNavigation';
-import { AssignmentFormValues } from '@/types/assignments';
 import { useSearchParams } from 'next/navigation';
 import {
   ASSIGNMENT_INITIAL_VALUES,
@@ -109,7 +108,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('assignmentMapped') === 'true';
   };
-  
+
 
   useEffect(() => {
     const mapped = isAssignmentMapped();
@@ -315,13 +314,14 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   ];
 
   const handleSubmit = async (
-    formValues: AssignmentFormValues,
-    helpers?: FormikHelpers<AssignmentFormValues>
+    formValues: any,
+    helpers?: FormikHelpers<any>
   ) => {
     try {
-            nextStep();
+      nextStep();
+      const lastCreatedId = ""
 
-      const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+      const baseBody = toAssignmentApiPayload(lastCreatedId,formValues, effectiveAssignmentId);
       const file = formValues.baseLease.uploadFile || undefined;
 
       const getStatusForStep = (step: number): string => {

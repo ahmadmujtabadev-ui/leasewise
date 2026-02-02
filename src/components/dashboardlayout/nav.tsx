@@ -1,7 +1,6 @@
 import LoiIcon from "@/icons/doc-icon.svg";
 import leaseIcon from "@/icons/leases.svg";
 import uploadLeaseIcon from "@/icons/upload-lease-icon.svg";
-import eSignIcon from "@/icons/e-sign.svg";
 import BillingIcon from "@/icons/billing.svg";
 import StorageIcon from "@/icons/storage.svg";
 import DashboardIcon from "@/icons/dashboard-icon.svg";
@@ -23,7 +22,7 @@ export const NAV_TENANT: NavItem[] = [
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
   { name: "E-Stoppel", href: "/dashboard/pages/estoppel/estoppelpage", icon: EstoppelIcon },
   { name: "Sub-leases", href: "/dashboard/pages/subLease", icon: EstoppelIcon },
-  { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon },
+//   { name: "E-Signature", href: "/dashboard/pages/tenanteSignature", icon: eSignIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon },
 ];

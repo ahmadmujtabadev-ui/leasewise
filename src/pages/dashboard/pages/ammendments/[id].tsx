@@ -426,7 +426,7 @@ useEffect(() => {
           className="mt-4 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
         >
           {clauseUpdateLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {clauseUpdateLoading ? "Updating..." : "Update Clause"}
+          {clauseUpdateLoading ? <LoadingOverlay visible/> : "Update Clause"}
         </button>
       )}
     </div>
@@ -552,7 +552,7 @@ useEffect(() => {
           className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
         >
           {updateLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {updateLoading ? "Updating..." : "Update Amendment"}
+          {updateLoading ? <LoadingOverlay visible/> : "Update Amendment"}
         </button>
       </div>
     </div>
