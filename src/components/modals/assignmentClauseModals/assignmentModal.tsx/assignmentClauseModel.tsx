@@ -1,15 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 // src/components/models/assignmentClauseModel.tsx
 
 import React, { useEffect, useRef, useState } from "react";
 import { X, Check, Pencil } from "lucide-react";
-import { useAppDispatch } from "@/hooks/hooks";
-import { updateClauseTextAsync } from "@/services/assignment/asyncThunk";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
-              
 type AssignmentDetailsModalProps = {
   loading?: boolean;
-  assignmentId?: string;
+  assignmentId?: string; // (kept, but not required anymore)
   onClose: () => void;
   clause: {
     id: string;
@@ -23,16 +21,18 @@ type AssignmentDetailsModalProps = {
   onApprove?: () => void;
   onReject?: () => void;
   onRequestReview?: () => void;
+
+  // ✅ NEW: parent handles saving (updates localValues + thunk)
+  onSaveText?: (clauseId: string, newText: string) => Promise<boolean>;
 };
 
 export function AssignmentDetailsModal({
   loading,
-  assignmentId,
   onClose,
   clause,
   onApprove,
   onReject,
-  // onRequestReview,
+  onSaveText,
 }: AssignmentDetailsModalProps) {
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -41,21 +41,23 @@ export function AssignmentDetailsModal({
     };
   }, []);
 
-  const dispatch = useAppDispatch();
-
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
   const displayStatus = clause.status ?? "pending";
   const displayRisk = clause.risk ?? "LOW RISK";
+
   const initialCurrent = clause.text ?? "";
-  const originalText = clause.originalText
+  const originalText = clause.originalText ?? "";
+
   const [currentText, setCurrentText] = useState<string>(initialCurrent);
 
+  // whenever clause changes (or text updated from parent), reset editor
   useEffect(() => {
     setCurrentText(initialCurrent);
     setIsEditing(false);
     setIsSaving(false);
-  }, [initialCurrent]);
+  }, [clause.id, initialCurrent]);
 
   const initialCurrentRef = useRef(initialCurrent);
   useEffect(() => {
@@ -65,11 +67,13 @@ export function AssignmentDetailsModal({
   const hasUnsaved = currentText !== initialCurrentRef.current;
 
   const handleSaveCurrent = async (): Promise<boolean> => {
-    if (!hasUnsaved) return true;
+    if (!hasUnsaved) {
+      setIsEditing(false);
+      return true;
+    }
 
-    const clauseName = clause.title || clause.id;
-
-    if (!assignmentId || !clauseName) {
+    // If parent didn't provide save function, just treat as local save
+    if (!onSaveText) {
       initialCurrentRef.current = currentText;
       setIsEditing(false);
       return true;
@@ -77,19 +81,14 @@ export function AssignmentDetailsModal({
 
     setIsSaving(true);
     try {
-      await dispatch(
-        updateClauseTextAsync({
-          id: assignmentId,
-          clauseName,
-          text: currentText,
-        })
-      ).unwrap();
-
-      initialCurrentRef.current = currentText;
-      setIsEditing(false);
-      return true;
+      const ok = await onSaveText(clause.id, currentText);
+      if (ok) {
+        // parent will update clause.text -> triggers effect above
+        setIsEditing(false);
+      }
+      return ok;
     } catch (err) {
-      console.error("Failed to update clause text", err);
+      console.error("Failed to save clause text", err);
       return false;
     } finally {
       setIsSaving(false);
@@ -99,9 +98,7 @@ export function AssignmentDetailsModal({
   const handleApprove = async () => {
     if (hasUnsaved) {
       const ok = await handleSaveCurrent();
-      if (!ok) {
-        return;
-      }
+      if (!ok) return;
     }
     onApprove?.();
   };
@@ -110,9 +107,7 @@ export function AssignmentDetailsModal({
 
   return (
     <>
-      {loading && (
-        <LoadingOverlay visible />
-      )}
+      {(loading || isSaving) && <LoadingOverlay visible />}
 
       <div
         className="fixed inset-0 z-40 bg-black/20 backdrop-blur-[1px]"
@@ -127,17 +122,18 @@ export function AssignmentDetailsModal({
           <div className="flex items-start justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
             <div className="flex-1">
               <div className="flex items-center gap-3">
-                <h2 className="text-lg font-semibold text-gray-900">
-                  {title}
-                </h2>
+                <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
+
                 <span
-                  className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${displayStatus === "approved"
-                    ? "bg-emerald-100 text-emerald-800"
-                    : "bg-amber-100 text-amber-800"
-                    }`}
+                  className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                    displayStatus === "approved"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-amber-100 text-amber-800"
+                  }`}
                 >
                   {displayStatus === "approved" ? "✓ Approved" : "Rent"}
                 </span>
+
                 <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
                   {displayRisk}
                 </span>
@@ -180,12 +176,14 @@ export function AssignmentDetailsModal({
                     Current Version
                   </h3>
                 </div>
+
                 <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 min-h-[200px] relative">
                   {!isEditing ? (
                     <>
                       <p className="text-sm text-gray-800 leading-relaxed whitespace-pre-wrap mb-8">
                         {currentText || "—"}
                       </p>
+
                       <button
                         type="button"
                         onClick={() => setIsEditing(true)}
@@ -204,30 +202,33 @@ export function AssignmentDetailsModal({
                         className="w-full p-3 border-2 border-emerald-300 rounded-md resize-y focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white text-sm"
                         placeholder="Edit the clause content..."
                       />
+
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-gray-500">
                           {currentText.length} characters
                         </span>
+
                         <div className="flex gap-2">
                           <button
                             type="button"
                             onClick={() => {
-                              if (hasUnsaved && !confirm("Discard changes?"))
-                                return;
+                              if (hasUnsaved && !confirm("Discard changes?")) return;
                               setCurrentText(initialCurrentRef.current);
                               setIsEditing(false);
                             }}
                             className="px-3 py-1.5 text-xs rounded border border-gray-300 text-gray-700 hover:bg-gray-50"
+                            disabled={isSaving || loading}
                           >
                             Cancel
                           </button>
+
                           <button
                             type="button"
                             onClick={handleSaveCurrent}
                             disabled={isSaving || loading || !hasUnsaved}
                             className="px-3 py-1.5 text-xs rounded bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
                           >
-                            {isSaving ? (<LoadingOverlay visible/>) : "Save"}
+                            {isSaving ? "Saving..." : "Save"}
                           </button>
                         </div>
                       </div>

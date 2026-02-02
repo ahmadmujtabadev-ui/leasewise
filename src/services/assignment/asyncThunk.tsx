@@ -66,9 +66,9 @@ export const uploadAssignmentFileAsync = createAsyncThunk<
     setBearer();
     const form = new FormData();
     form.append("file", file);
-    
+
     const res = (await assignmentBaseService.uploadAssignmentFile(form)) as ApiResponse;
-    
+
     if (isErrorResponse(res)) {
       return rejectWithValue(res.message || "Failed to upload assignment file");
     }
@@ -112,33 +112,52 @@ export const saveAssignmentAsync = createAsyncThunk<
   AssignmentThunkReturn,
   SubmitPayload,
   { rejectValue: string }
->("assignment/saveDraft", async ({ body, file }, { rejectWithValue }) => {
+>
+("assignment/saveDraft", async ({ body, file }, { rejectWithValue }) => {
   try {
     setBearer();
     const form = new FormData();
     form.append("body", JSON.stringify(body));
     if (file) form.append("file", file);
+    
     const res = (await assignmentBaseService.submitAssignment(form)) as ApiResponse;
-    if (isErrorResponse(res)) {
-      return rejectWithValue(res.message || "Failed to save draft");
-    }
-    const raw = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
-    const apiAssignment =
-      (raw.assignment as AssignmentApi) || (raw as unknown as AssignmentApi);
-    console.log("apiAssignment", apiAssignment)
 
+    // Handle error response
+    if (res.status === 400) {
+      Toast.fire({
+        icon: "error",
+        text: res.message || "Validation failed",
+      });
+      return rejectWithValue(res.message || "Validation failed");
+    }
+
+    // Handle success response
+    const raw = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
+    const apiAssignment = (raw.assignment as AssignmentApi) || (raw as unknown as AssignmentApi);
     const assignmentId = raw.assignment_id || apiAssignment?._id || undefined;
     const mapped = mapAssignmentApiToFormValues(apiAssignment);
+    
     if (mapped) {
       localStorage.setItem('assignmentMapped', 'true');
     }
 
+    Toast.fire({
+      icon: "success",
+      text: res.message || "Assignment saved successfully",
+    });
+
     return { form: mapped, assignmentId, message: res.message };
+
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to save draft");
+    Toast.fire({
+      icon: "error",
+      text: msg,
+    });
     return rejectWithValue(msg);
   }
 });
+
 export type AssignmentPagination = {
   current_page: number;
   limit: number;
@@ -187,7 +206,7 @@ export type GetAssignmentsArgs = {
 
 export const getAssignmentsAsync = createAsyncThunk<
   // ✅ what fulfilled action will contain
-  {assignment: any; pagination: any},
+  { assignment: any; pagination: any },
   // ✅ args
   any | undefined,
   { rejectValue: string }
@@ -259,8 +278,8 @@ export const updateClauseStatusAsync = createAsyncThunk<
 
 export interface UpdateClausesPayload {
   id: string;
-  clauses: any[];       
-  draftText?: string;   
+  clauses: any[];
+  draftText?: string;
 }
 
 export const updateUsersDetailsAsync = createAsyncThunk<
@@ -360,6 +379,7 @@ export const updateClauseTextAsync = createAsyncThunk<
         return rejectWithValue(res.message || "Failed to update clause text");
       }
 
+      // Make sure we're returning the updated assignment details
       return normalizeAssignmentDetails(res);
     } catch (err) {
       const msg = extractErrorMessage(err, "Failed to update clause text");
@@ -367,10 +387,9 @@ export const updateClauseTextAsync = createAsyncThunk<
     }
   }
 );
-
 export const downloadAssignmentTemplateAsync = createAsyncThunk<
-  string,              
-  string,             
+  string,
+  string,
   { rejectValue: string }
 >(
   "assignment/downloadTemplate",
@@ -407,8 +426,8 @@ export const downloadAssignmentTemplateAsync = createAsyncThunk<
 );
 
 export const downloadCertificareAssignmentTemplateAsync = createAsyncThunk<
-  string,              
-  string,             
+  string,
+  string,
   { rejectValue: string }
 >(
   "assignment/certificateTemplate",

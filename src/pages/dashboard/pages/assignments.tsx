@@ -51,28 +51,45 @@ const useDebouncedValue = <T,>(value: T, delay = 350) => {
   return debounced;
 };
 
+// ✅ slug routes (like amendments)
+const assignmentRouteMap: Partial<Record<AssignmentStatus, (id: string) => string>> = {
+  Draft: (id) => `/dashboard/pages/assignments/draft/${id}`,
+  "In Internal Review": (id) => `/dashboard/pages/assignments/review/${id}`,
+  "Signature Pending": (id) => `/dashboard/pages/assignments/signature/${id}`,
+  Executed: (id) => `/dashboard/pages/assignments/execute/${id}`,
+  Rejected: (id) => `/dashboard/pages/assignments/draft/${id}`,
+};
+
+const getRouteForStatus = (id: string, status: AssignmentStatus) => {
+  return assignmentRouteMap[status]?.(id) ?? `/dashboard/pages/assignments/startstep/${id}`;
+};
+
 const AssignmentsIndexPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const { list, pagination, listLoading, deleteLoading } = useAppSelector(
-    (state: any) => state.assignment
-  );
+  const { list, pagination, listLoading, deleteLoading } = useAppSelector((state: any) => state.assignment);
 
   const gate = useFeatureGate(FEATURE_IDS.ASSIGNMENT, {
     title: "Assignment is a paid feature",
     redirectTo: "/dashboard/pages/billings",
   });
 
+  // kept same states (even if UI not present yet)
   const [selectedStatus, setSelectedStatus] = useState<(AssignmentStatus | typeof FILTER_ALL)>(FILTER_ALL);
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedQuery = useDebouncedValue(searchQuery.trim(), 350);
   const [range, setRange] = useState<"Last 7 days" | "Last 30 days" | "Last 90 days">("Last 30 days");
+
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(DEFAULT_LIMIT);
+
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedAssignmentId, setSelectedAssignmentId] = useState<string | null>(null);
-  console.log(setSearchQuery, setSelectedStatus, setRange)
+
+  // keep your console pattern
+  console.log(setSearchQuery, setSelectedStatus, setRange);
+
   useEffect(() => {
     setPage(1);
   }, [debouncedQuery, selectedStatus, range, limit]);
@@ -82,6 +99,7 @@ const AssignmentsIndexPage: React.FC = () => {
       getAssignmentsAsync({
         page,
         limit,
+        // keeping your current fetch behavior (no status/q applied here like before)
       }) as any
     );
   }, [dispatch, page, limit, selectedStatus, debouncedQuery, range]);
@@ -101,11 +119,9 @@ const AssignmentsIndexPage: React.FC = () => {
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * perPage + 1;
   const endItem = Math.min(currentPage * perPage, totalItems);
 
-  const handleRowClick = (id: string) => {
-    router.push({
-      pathname: "/dashboard/pages/assignmentform",
-      query: { mode: "edit", assignmentId: id },
-    });
+  // ✅ row click now routes by status (slug-based)
+  const handleRowClick = (row: AssignmentRow) => {
+    router.push(getRouteForStatus(row.id, row.status));
   };
 
   const openDeleteModal = (id: string) => {
@@ -147,7 +163,7 @@ const AssignmentsIndexPage: React.FC = () => {
       setPage(safePage);
       refetch(safePage);
     }
-  }, [dispatch, selectedAssignmentId, closeDeleteModal, totalItems, limit, page, refetch]);
+  }, [dispatch, selectedAssignmentId, totalItems, limit, page, refetch]);
 
   return (
     <DashboardLayout>
@@ -165,7 +181,7 @@ const AssignmentsIndexPage: React.FC = () => {
               type="button"
               onClick={() => {
                 if (!gate.requireAccess()) return;
-                router.push(`/dashboard/pages/assignmentform?mode=new`);
+                router.push(`/dashboard/pages/assignments/startstep`);
               }}
               className="h-10 px-3 rounded-md bg-[#2D8EEF] text-white text-[14px] hover:bg-blue-700"
             >
@@ -175,7 +191,6 @@ const AssignmentsIndexPage: React.FC = () => {
         </div>
 
         <div className="mt-4 rounded-xl bg-white p-4">
-
           <div className="mt-4 overflow-hidden rounded-lg border border-gray-200">
             <table className="min-w-full text-[14px]">
               <thead>
@@ -211,7 +226,7 @@ const AssignmentsIndexPage: React.FC = () => {
                     <tr
                       key={r.id}
                       className="hover:bg-gray-50 cursor-pointer"
-                      onClick={() => handleRowClick(r.id)}
+                      onClick={() => handleRowClick(r)}
                     >
                       <td className="px-4 py-4">
                         <div className="text-gray-900">{r.title}</div>

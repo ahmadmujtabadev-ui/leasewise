@@ -48,8 +48,7 @@ export const ExecutedStep: React.FC<{ onFinish?: () => void }> = () => {
   const ex = values.executed!;
   const signers = values.signature?.signers || [];
 
-  // Separate loading states for each button
-  const [documentLoading, setDocumentLoading] = useState(false);
+    const [documentLoading, setDocumentLoading] = useState(false);
   const [certificateLoading, setCertificateLoading] = useState(false);
 
   const timeline: TimelineItem[] = React.useMemo(() => {

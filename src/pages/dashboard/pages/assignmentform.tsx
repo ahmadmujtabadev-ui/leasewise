@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
-import { Formik, Form } from 'formik';
+import { Formik, Form, FormikHelpers } from 'formik';
 import { useRouter } from 'next/router';
 import { useSelector } from 'react-redux';
 import { DashboardLayout } from '@/components/layouts';
@@ -109,6 +109,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     if (typeof window === 'undefined') return false;
     return localStorage.getItem('assignmentMapped') === 'true';
   };
+  
 
   useEffect(() => {
     const mapped = isAssignmentMapped();
@@ -269,20 +270,41 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     return step < currentStep;
   }, [currentStep]);
 
-  const initialValues = useMemo(() => {
+  // const initialValues = useMemo(() => {
 
-    if (derivedMode === 'create' && isMappedMode && assignmentValue === true) {
+  //   if (derivedMode === 'create' && isMappedMode && assignmentValue === true) {
+  //     return ASSIGNMENT_INITIAL_VALUES;
+  //   }
+  //   if (derivedMode === 'create' && assignmentMapped && assignmentValue === false) {
+  //     return current
+  //   }
+  //   if (derivedMode === 'edit' && details) {
+  //     return mapAssignmentApiToFormValues(details);
+  //   }
+
+  //   return ASSIGNMENT_INITIAL_VALUES;
+  // }, [derivedMode, details, current, isMappedMode]);
+
+  const initialValues = useMemo(() => {
+    if (derivedMode === "create" && isMappedMode && assignmentValue === true) {
       return ASSIGNMENT_INITIAL_VALUES;
     }
-    if (derivedMode === 'create' && assignmentMapped && assignmentValue === false) {
-      return current
+    if (derivedMode === "create" && assignmentMapped && assignmentValue === false) {
+      return current;
     }
-    if (derivedMode === 'edit' && details) {
+    if (derivedMode === "edit" && details) {
       return mapAssignmentApiToFormValues(details);
     }
-
     return ASSIGNMENT_INITIAL_VALUES;
-  }, [derivedMode, details, current, isMappedMode]);
+  }, [
+    derivedMode,
+    details,
+    current,
+    isMappedMode,
+    assignmentMapped,  // ✅ add
+    assignmentValue,   // ✅ add
+  ]);
+
 
   const stepTitles: Step[] = [
     { id: 1, title: 'Start', subtitle: 'Property and party details' },
@@ -292,28 +314,24 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
     { id: 5, title: 'Executed', subtitle: 'Completed assignment' },
   ];
 
-    const handleSubmit = async (formValues: AssignmentFormValues) => {
+  const handleSubmit = async (
+    formValues: AssignmentFormValues,
+    helpers?: FormikHelpers<AssignmentFormValues>
+  ) => {
     try {
-
-      nextStep();
+            nextStep();
 
       const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
       const file = formValues.baseLease.uploadFile || undefined;
 
       const getStatusForStep = (step: number): string => {
         switch (step) {
-          case 1:
-            return 'Draft';
-          case 2:
-            return 'Review';
-          case 3:
-            return 'Signature';
-          case 4:
-            return 'Executed';
-          case 5:
-            return 'Submit';
-          default:
-            return 'Draft';
+          case 1: return "Draft";
+          case 2: return "Review";
+          case 3: return "Signature";
+          case 4: return "Executed";
+          case 5: return "Submit";
+          default: return "Draft";
         }
       };
 
@@ -321,28 +339,95 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
 
       if (isLastStep) {
         setSubmitting(true);
-        const status = 'Submit'
-        const body = { ...baseBody, status };
+        const body = { ...baseBody, status: "Submit" };
         await dispatch(submitAssignmentAsync({ body, file })).unwrap();
 
         router.push({
-          pathname: '/dashboard/pages/mainpage',
-          query: { success: 'assignment_submitted' },
+          pathname: "/dashboard/pages/mainpage",
+          query: { success: "assignment_submitted" },
         });
-      } else {
-        setSaving(true);
-        const status = getStatusForStep(currentStep);
-        const body = { ...baseBody, status };
-        await dispatch(saveAssignmentAsync({ body, file })).unwrap();
-
+        return;
       }
+
+      setSaving(true);
+      const status = getStatusForStep(currentStep);
+      const body = { ...baseBody, status };
+
+      // ✅ your thunk returns { form, assignmentId, message }
+      const saved = await dispatch(saveAssignmentAsync({ body, file }) as any).unwrap();
+
+      // ✅ immediately inject mapped form into Formik state
+      if (saved?.form) {
+        helpers?.setValues(saved.form, false);
+      }
+
+      // ✅ if still empty clauses, refetch (backend might generate clauses async)
+      if (!saved?.form?.clauses?.length && saved?.assignmentId) {
+        const fresh = await dispatch(getAssignmentDetailsAsync(saved.assignmentId) as any).unwrap();
+        helpers?.setValues(mapAssignmentApiToFormValues(fresh), false);
+      }
+
+      // ✅ go next only after values are in Formik
+      setAssignmentValues(false);
     } catch (e) {
-      console.error(' Submit failed', e);
+      console.error("Submit failed", e);
     } finally {
       setSubmitting(false);
       setSaving(false);
     }
   };
+
+  //   const handleSubmit = async (formValues: AssignmentFormValues) => {
+  //   try {
+
+  //     nextStep();
+
+  //     const baseBody = toAssignmentApiPayload(formValues, effectiveAssignmentId);
+  //     const file = formValues.baseLease.uploadFile || undefined;
+
+  //     const getStatusForStep = (step: number): string => {
+  //       switch (step) {
+  //         case 1:
+  //           return 'Draft';
+  //         case 2:
+  //           return 'Review';
+  //         case 3:
+  //           return 'Signature';
+  //         case 4:
+  //           return 'Executed';
+  //         case 5:
+  //           return 'Submit';
+  //         default:
+  //           return 'Draft';
+  //       }
+  //     };
+
+  //     const isLastStep = currentStep === stepTitles.length;
+
+  //     if (isLastStep) {
+  //       setSubmitting(true);
+  //       const status = 'Submit'
+  //       const body = { ...baseBody, status };
+  //       await dispatch(submitAssignmentAsync({ body, file })).unwrap();
+
+  //       router.push({
+  //         pathname: '/dashboard/pages/mainpage',
+  //         query: { success: 'assignment_submitted' },
+  //       });
+  //     } else {
+  //       setSaving(true);
+  //       const status = getStatusForStep(currentStep);
+  //       const body = { ...baseBody, status };
+  //       await dispatch(saveAssignmentAsync({ body, file })).unwrap();
+
+  //     }
+  //   } catch (e) {
+  //     console.error(' Submit failed', e);
+  //   } finally {
+  //     setSubmitting(false);
+  //     setSaving(false);
+  //   }
+  // };
 
   // const handleSubmit = async (formValues: AssignmentFormValues) => {
   //   try {
@@ -543,7 +628,7 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
                 />
 
                 <div className="mt-4 grid grid-cols-12 gap-4">
-                  <aside className="col-span-12 lg:col-span-3"> 
+                  <aside className="col-span-12 lg:col-span-3">
                     <div className="bg-white rounded-lg p-4 border border-gray-200">
                       <h3 className="text-sm font-semibold mb-3">Lease Context</h3>
 
