@@ -5,17 +5,13 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { ArrowLeft, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-
 import { DashboardLayout } from "@/components/layouts";
 import LeasesTable from "@/components/leasesReview/leaseTable";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
 import { getallUserLeasesAsync } from "@/services/lease/asyncThunk";
-
 import { ApiLeaseItem, mapLeaseListToUI, type UILeaseBriefRow } from "@/utils/mappers/leases";
-
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { FEATURE_IDS } from "@/constants/featureIds";
 
@@ -27,8 +23,6 @@ export default function LeasesPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  // ✅ Gate for Lease Review page
-  // NOTE: Replace FEATURE_IDS.REVIEW_LEASE with your exact feature id if different.
   const gate = useFeatureGate(FEATURE_IDS.REVIEW_LEASE ?? FEATURE_IDS.DRAFT_LEASE, {
     title: "Lease Review is a paid feature",
     redirectTo: "/dashboard/pages/billings",
@@ -40,23 +34,9 @@ export default function LeasesPage() {
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
-  // // ✅ Direct-route protection (Sub-Lease style)
-  // useEffect(() => {
-  //   if (!gate.ready) return;
-
-  //   if (!gate.allowed) {
-  //     gate.requireAccess();
-  //     router.replace("/dashboard/pages/leaseReviews"); // change if you want a different safe page
-  //   }
-  // }, [gate.ready, gate.allowed, gate.requireAccess, router]);
-
-  // ✅ Only fetch list if allowed (avoid calling API when locked)
   useEffect(() => {
-    // if (!gate.ready) return;
-    if (!gate.allowed) return;
-
-    void dispatch(getallUserLeasesAsync({ page, limit }));
-  }, [dispatch, page, limit, gate.ready, gate.allowed]);
+     dispatch(getallUserLeasesAsync({ page, limit }));
+  }, [dispatch, page, limit]);
 
   const apiItems: ApiLeaseItem[] = useMemo(() => {
     const src = leaseList as unknown;
@@ -101,13 +81,11 @@ export default function LeasesPage() {
   }, [gate, router]);
 
   const onViewCategories = useCallback(() => {
-    // if (!gate.requireAccess()) return;
     router.push("/dashboard/pages/lease/categories");
   }, [gate, router]);
 
   const onRowClick = useCallback(
     (id: string) => {
-      // if (!gate.requireAccess()) return;
       router.push(`/dashboard/pages/lease/view/${id}`);
     },
     [gate, router]

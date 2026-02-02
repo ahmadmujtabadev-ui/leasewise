@@ -280,7 +280,7 @@ export const getallUserLeasesAsync = createAsyncThunk(
       HttpService.setToken(token);
 
       const res: any = await leaseBaseService.getLeases(params);
-
+      console.log("res lease 283", res)
       if (!res?.success || res?.status === 400) {
         return rejectWithValue(res?.message ?? "Failed to fetch leases");
       }

@@ -116,7 +116,7 @@ const UploadLeaseForm: React.FC = () => {
   );
 
   useEffect(() => {
-    dispatch(getDraftLeasesAsync()).unwrap?.().catch(() => {});
+    dispatch(getDraftLeasesAsync()).unwrap?.().catch(() => { });
   }, [dispatch]);
 
   const rawDrafts: any[] =
@@ -127,33 +127,33 @@ const UploadLeaseForm: React.FC = () => {
 
   const drafts: LeaseDraft[] = Array.isArray(rawDrafts)
     ? rawDrafts.map((row: any) => {
-        const id = row._id ?? row.id ?? row.lease_id;
-        const title =
-          row.BASIC_INFORMATION?.title ??
-          row.lease_title ??
-          row.title ??
-          "Untitled Lease";
+      const id = row._id ?? row.id ?? row.lease_id;
+      const title =
+        row.BASIC_INFORMATION?.title ??
+        row.lease_title ??
+        row.title ??
+        "Untitled Lease";
 
-        const propertyAddressCandidate =
-          row.propertyAddress ?? row.property_address ?? buildAddress(row);
+      const propertyAddressCandidate =
+        row.propertyAddress ?? row.property_address ?? buildAddress(row);
 
-        const updated_at =
-          row.updated_at ??
-          row.updatedAt ??
-          row.modifiedAt ??
-          row.createdAt ??
-          null;
+      const updated_at =
+        row.updated_at ??
+        row.updatedAt ??
+        row.modifiedAt ??
+        row.createdAt ??
+        null;
 
-        const submit_status = row.submit_status ?? row.status ?? "Draft";
+      const submit_status = row.submit_status ?? row.status ?? "Draft";
 
-        return {
-          id,
-          title,
-          propertyAddress: propertyAddressCandidate || "",
-          updated_at,
-          submit_status,
-        };
-      })
+      return {
+        id,
+        title,
+        propertyAddress: propertyAddressCandidate || "",
+        updated_at,
+        submit_status,
+      };
+    })
     : [];
 
   const initialValues: UploadFormValues = {
@@ -190,7 +190,6 @@ const UploadLeaseForm: React.FC = () => {
   };
 
   const setUploadedFileGated = (file: FileData | null) => {
-    if (file) return;
     setUploadedFile(file);
   };
 
