@@ -37,8 +37,6 @@ export const store = configureStore({
     subLease: subLeaseReducer,
     billingCart: billingCartReducer,
     billingSubscription: billingSubscriptionReducer,
-
-    // ✅ FIX: wire the reducer
     docStorage: docStorageReducer,
     billingGate: billingGateReducer,
   },

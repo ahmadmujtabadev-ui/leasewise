@@ -11,6 +11,7 @@ function AppBoot() {
   useEffect(() => {
     const token = ls.get("access_token", { decrypt: true });
     if (token) {
+      console.log("working")
       store.dispatch(billingThunks.fetchPurchasedPlansAsync() );
     }
   }, []);

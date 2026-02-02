@@ -15,9 +15,12 @@ export type EntitlementCheck = {
  */
 const readEntitlements = (s: RootState): PurchasedPlanSummaryItem[] => {
   const fromBilling = s.billingSubscription?.purchasedPlans || [];
+  console.log("s",s)
   if (fromBilling.length) return fromBilling;
 
   const fromUser = (s.user?.profile as Record<string, unknown>)?.purchased_plans || [];
+
+  console.log("fromUser", fromUser)
   return Array.isArray(fromUser) ? fromUser : [];
 };
 
@@ -35,7 +38,7 @@ export const selectEntitlementCheck = (
   const ready = items.length > 0 || !loading;
 
   const it = items.find((x) => x.item_id === featureId) || null;
-
+  
   if (!it) {
     return { ready, allowed: false, remaining: 0, reason: "not_purchased", item: null };
   }

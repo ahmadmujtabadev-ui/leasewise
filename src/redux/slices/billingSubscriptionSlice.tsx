@@ -21,7 +21,7 @@ type State = {
   /** ✅ for feature gating: first active item where kind==="plan" */
   activePlan: PurchasedPlanSummaryItem | null;
 
-  /** request ids (avoid old response overriding new state) */
+  /** request ids (avoid old response Ping new state) */
   req: {
     purchases?: string;
     purchasedPlans?: string;
