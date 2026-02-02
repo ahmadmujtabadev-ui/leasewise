@@ -3,29 +3,24 @@ import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Formik, Form, FormikHelpers } from "formik";
 import { useRouter } from "next/router";
 import { useSelector } from "react-redux";
-
 import { DashboardLayout } from "@/components/layouts";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 import { StepperNavigation } from "@/components/StepperNavigation";
 import Toast from "@/components/Toast";
-
-import { useAppDispatch } from "@/hooks/hooks";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
 import { resetAssignment, selectAssignment } from "@/redux/slices/assignmentSlice";
-
 import {
   ASSIGNMENT_INITIAL_VALUES,
   ASSIGNMENT_VALIDATION_SCHEMAS,
+  stepTitles,
   toAssignmentApiPayload,
 } from "@/constants/assignmentFormData";
-
 import { saveAssignmentAsync } from "@/services/assignment/asyncThunk";
 import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
-
 import { StartStep } from "@/components/dashboard/assignments/steps/StartStep";
 import { ArrowLeft } from "lucide-react";
 import type { AssignmentFormValues } from "@/types/assignments";
-import type { Step } from "@/types/loi";
 import type { LoggedInUser } from "@/types/user";
 
 const flattenErrors = (errs: any, prefix = ""): string[] => {
@@ -71,18 +66,9 @@ const markAllTouched = (errors: any) => {
   return touched;
 };
 
-const stepTitles: Step[] = [
-  { id: 1, title: "Start", subtitle: "Property and party details" },
-  { id: 2, title: "Draft", subtitle: "Assignment document" },
-  { id: 3, title: "Internal Review", subtitle: "Review clauses" },
-  { id: 4, title: "Signature", subtitle: "Collect signatures" },
-  { id: 5, title: "Executed", subtitle: "Completed assignment" },
-];
-
 const AssignmentStartCreatePage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
-
   const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const { current } = useSelector(selectAssignment);
   const [assignmentMapped, setAssignmentMapped] = useState(false);
@@ -131,13 +117,15 @@ const AssignmentStartCreatePage: React.FC = () => {
         setOverlayMsg("Saving start step");
         setOverlayStatus("loading");
         setOverlayOpen(true);
-
-        const baseBody = toAssignmentApiPayload(formValues, undefined);
+        const lastCreatedId =
+          typeof window !== "undefined" ? localStorage.getItem("assignmentId") : "";
+      
+        const baseBody = toAssignmentApiPayload(lastCreatedId, formValues, undefined);
         const file = formValues.baseLease.uploadFile || undefined;
 
-        // ✅ StartStep save status should be Draft, then go to draft step page
         const body = { ...baseBody, status: "Draft" };
 
+        console.log("body 129", body)
         const saved = await dispatch(saveAssignmentAsync({ body, file }) as any).unwrap();
 
         if (saved?.form) helpers.setValues(saved.form, false);
@@ -159,7 +147,6 @@ const AssignmentStartCreatePage: React.FC = () => {
         setOverlayMsg(undefined);
         setOverlayStatus("success");
 
-        // ✅ IMPORTANT: mark we are now using mapped current values in next steps
         setAssignmentValues(false);
 
         setTimeout(() => {
@@ -210,7 +197,7 @@ const AssignmentStartCreatePage: React.FC = () => {
                 currentStep={1}
                 isStepComplete={() => false}
                 values={values}
-                onStepClick={() => null} // ✅ lock navigation on start page
+                onStepClick={() => null}
               />
 
               <div className="mt-4 grid grid-cols-12 gap-4">
@@ -252,7 +239,6 @@ const AssignmentStartCreatePage: React.FC = () => {
                     <StartStep loggedInUser={loggedInUser} />
                   </div>
 
-                  {/* ✅ same behavior as your old FormNavigation submit logic */}
                   <div className="mt-4 flex items-center justify-between">
                     <button
                       type="button"

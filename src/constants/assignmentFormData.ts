@@ -7,6 +7,7 @@ import {
   DepositHandlingOption,
   TimelineEvent,
 } from '@/types/assignments';
+import { Step } from '@/types/loi';
 import * as Yup from 'yup';
 
 const normalize = (v: unknown) => String(v ?? "").toLowerCase().trim();
@@ -276,7 +277,7 @@ export const ASSIGNMENT_VALIDATION_SCHEMAS = {
   5: passthrough,
 };
 
-export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string) => {
+export const toAssignmentApiPayload = (lastCreatedId: any, values: AssignmentFormValues, id?: string) => {
   const toNumberOrNull = (val: string | number | undefined | null): number | null => {
     if (val === undefined || val === null || val === '') return null;
     const num = typeof val === 'number' ? val : Number(String(val).trim());
@@ -291,9 +292,11 @@ export const toAssignmentApiPayload = (values: AssignmentFormValues, id?: string
     : [];
 
   const isAssignor = (values.meta?.userRole ?? '') === 'assignor';
-
+ console.log("295 assignmentid at start step",lastCreatedId)
   const payload: any = {
     doc_id: id,
+    assignment_id: lastCreatedId,
+
     status: values.status || 'Draft',
 
     base_lease_id: values.baseLease.leaseId || null,
@@ -465,7 +468,7 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
   }> = [];
 
   if (assignment.clauses) {
-    console.log("map from api response",assignment.clauses)
+    console.log("map from api response", assignment.clauses)
 
     if (Array.isArray(assignment.clauses)) {
       clausesArray = assignment.clauses.map((clause: any, index: number) => {
@@ -497,7 +500,7 @@ export const mapAssignmentApiToFormValues = (source: any): any => {
     }
   }
 
-console.log("map from api response",clausesArray)
+  console.log("map from api response", clausesArray)
 
   const signers = Object.entries(signersDetails).map(
     ([role, signer]: [string, any]) => ({
@@ -653,3 +656,11 @@ export const mapAssignmentsToRows = (items: any[]): AssignmentRow[] => {
     };
   });
 };
+
+export const stepTitles: Step[] = [
+  { id: 1, title: "Start", subtitle: "Property and party details" },
+  { id: 2, title: "Draft", subtitle: "Assignment document" },
+  { id: 3, title: "Internal Review", subtitle: "Review clauses" },
+  { id: 4, title: "Signature", subtitle: "Collect signatures" },
+  { id: 5, title: "Executed", subtitle: "Completed assignment" },
+];

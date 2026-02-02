@@ -75,8 +75,16 @@ export const uploadAssignmentFileAsync = createAsyncThunk<
 
     const raw = (res.data as { assignment?: AssignmentApi; assignment_id?: string }) ?? {};
     const apiAssignment = raw.assignment as AssignmentApi;
-    const assignmentId = raw.assignment_id || apiAssignment?._id || undefined;
+    const assignmentId = raw.assignment_id;
+
     const mapped = mapAssignmentApiToFormValues(apiAssignment);
+
+    // ✅ Save assignmentId in localStorage
+    if (assignmentId && typeof window !== "undefined") {
+      localStorage.setItem("assignmentId", assignmentId);
+      // optional flag if you already use this pattern
+      localStorage.setItem("assignmentMapped", "true");
+    }
 
     return { form: mapped, assignmentId, message: res.message };
   } catch (err) {
@@ -84,6 +92,7 @@ export const uploadAssignmentFileAsync = createAsyncThunk<
     return rejectWithValue(msg);
   }
 });
+
 
 export const submitAssignmentAsync = createAsyncThunk<
   any,

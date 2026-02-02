@@ -312,3 +312,72 @@ export type UpdateClauseTextPayload = {
   clauseName: string;
   text: string;
 };
+
+// ============================================================================
+// TYPES & INTERFACES for draft step
+// ============================================================================
+
+export interface PartyDetails {
+  name: string;
+  legalName?: string;
+  email: string;
+  addressLine: string;
+  city: string;
+  state: string;
+  zipCode: string;
+}
+
+export interface DraftFormValues {
+  draftText: string;
+  assignor: PartyDetails;
+  assignee: PartyDetails;
+  landlord: PartyDetails;
+  tenant?: PartyDetails | null;
+}
+
+export interface Clause {
+  id?: string;
+  title?: string;
+  text: string;
+  status?: string;
+}
+
+// ============================================================================
+// TYPES & INTERFACES for review step
+// ============================================================================
+
+export interface SelectedClause {
+  id: string;
+  title?: string;
+  text: string;
+  originalText: string;
+  status?: ClauseStatus;
+  original?: string;
+  dueAt?: string;
+  risk: string;
+}
+
+export interface ReviewClause {
+  id: string;
+  title?: string;
+  status: ClauseStatus;
+  original?: string;
+}
+
+export interface InternalReviewStepProps {
+  assignmentId?: string;
+}
+
+// ============================================================================
+// TYPES & INTERFACES
+// ============================================================================
+
+export interface SignatureStepProps {
+  assignmentId?: string;
+}
+
+export interface SignatureData {
+  sign_type: string;
+  sign_text?: string;
+  signature_img?: File;
+}

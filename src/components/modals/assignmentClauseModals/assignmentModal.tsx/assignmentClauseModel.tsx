@@ -72,7 +72,6 @@ export function AssignmentDetailsModal({
       return true;
     }
 
-    // If parent didn't provide save function, just treat as local save
     if (!onSaveText) {
       initialCurrentRef.current = currentText;
       setIsEditing(false);
@@ -83,7 +82,6 @@ export function AssignmentDetailsModal({
     try {
       const ok = await onSaveText(clause.id, currentText);
       if (ok) {
-        // parent will update clause.text -> triggers effect above
         setIsEditing(false);
       }
       return ok;
@@ -241,7 +239,7 @@ export function AssignmentDetailsModal({
 
           <div className="flex items-center justify-between px-6 py-4 border-t border-gray-200 bg-gray-50">
             <div className="flex items-center gap-2">
-              <button
+              {/* <button
                 className="inline-flex items-center gap-1.5 px-4 py-2 border border-red-500 text-red-600 rounded text-sm font-medium hover:bg-red-50 transition-colors"
                 onClick={onReject}
                 type="button"
@@ -249,7 +247,7 @@ export function AssignmentDetailsModal({
               >
                 <X className="w-4 h-4" />
                 Reject
-              </button>
+              </button> */}
 
               <button
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 text-white rounded text-sm font-medium hover:bg-emerald-700 disabled:opacity-50 transition-colors"
