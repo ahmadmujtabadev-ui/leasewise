@@ -1,6 +1,12 @@
 // src/redux/slices/dashboardSlice.ts
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
-import { fetchRealLoiDataAsync, getDashboardStatsAsync, getLoggedInUserAsync, getloiDataAsync, updateLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
+import {
+  fetchRealLoiDataAsync,
+  getDashboardStatsAsync,
+  getLoggedInUserAsync,
+  getloiDataAsync,
+  updateLoggedInUserAsync,
+} from "@/services/dashboard/asyncThunk";
 
 export type LeaseSummary = {
   id?: string;
@@ -24,7 +30,7 @@ export type LoggedInUser = {
   id?: string | Record<string, unknown>;
   _id?: string;
 
-  name?: string;        
+  name?: string;
   fullName?: string;
 
   email?: string;
@@ -73,14 +79,13 @@ export type DashboardData = {
 };
 
 type DashboardState = {
-
   totalLease: number;
   totalLOI: number;
   myLeases: LeaseSummary[] | null;
   myLOIs: LoiSummary[] | null;
 
-  isUpdatingUser: boolean;        
-  updateUserError: DashboardError; 
+  isUpdatingUser: boolean;
+  updateUserError: DashboardError;
 
   leasePage: number;
   loiPage: number;
@@ -91,11 +96,11 @@ type DashboardState = {
   isLoadingUser: boolean;
   userError: DashboardError;
 
-  isLoading: boolean;
+  isLoading: boolean; // overall
   isLoadingLeases: boolean;
   isLoadingLOIs: boolean;
 
-  error: DashboardError;
+  error: DashboardError; // overall
   leaseError: DashboardError;
   loiError: DashboardError;
 
@@ -105,7 +110,7 @@ type DashboardState = {
 
   isDownloadingLoi: boolean;
   downloadLoiError: string | null;
-  lastFetchedLoiData: unknown | null; 
+  lastFetchedLoiData: unknown | null;
 };
 
 const initialState: DashboardState = {
@@ -113,26 +118,34 @@ const initialState: DashboardState = {
   totalLOI: 0,
   myLeases: null,
   myLOIs: null,
+
   isUpdatingUser: false,
   updateUserError: null,
+
   leasePage: 1,
   loiPage: 1,
   leaseLimit: 5,
   loiLimit: 5,
-  isLoading: false,
-  isLoadingLeases: false,
-  isLoadingLOIs: false,
-  error: null,
-  leaseError: null,
+
   loggedInUser: null,
   isLoadingUser: false,
   userError: null,
+
+  isLoading: false,
+  isLoadingLeases: false,
+  isLoadingLOIs: false,
+
+  error: null,
+  leaseError: null,
   loiError: null,
+
   isSuccess: false,
+
+  lastUpdated: null,
+
   isDownloadingLoi: false,
   downloadLoiError: null,
   lastFetchedLoiData: null,
-  lastUpdated: null,
 };
 
 const dashboardSlice = createSlice({
@@ -143,7 +156,7 @@ const dashboardSlice = createSlice({
       state.error = null;
       state.leaseError = null;
       state.loiError = null;
-      state.downloadLoiError = null; 
+      state.downloadLoiError = null;
     },
     clearSuccess(state) {
       state.isSuccess = false;
@@ -151,49 +164,84 @@ const dashboardSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(getDashboardStatsAsync.pending, (state) => {
+      // =========================
+      // ✅ DASHBOARD STATS (paged)
+      // =========================
+      .addCase(getDashboardStatsAsync.pending, (state, action: any) => {
         state.isLoading = true;
-        state.error = null;
         state.isSuccess = false;
+        state.error = null;
+
+        // ✅ determine scope: lease / loi / all
+        const scope = action?.meta?.arg?.scope ?? "all";
+
+        if (scope === "lease") {
+          state.isLoadingLeases = true;
+          state.leaseError = null;
+        } else if (scope === "loi") {
+          state.isLoadingLOIs = true;
+          state.loiError = null;
+        } else {
+          state.isLoadingLeases = true;
+          state.isLoadingLOIs = true;
+          state.leaseError = null;
+          state.loiError = null;
+        }
       })
-      .addCase(
-        getDashboardStatsAsync.fulfilled,
-        (state, action: PayloadAction<DashboardData>) => {
-          state.isLoading = false;
-          state.isSuccess = true;
-          state.error = null;
-          state.lastUpdated = new Date().toISOString();
+      .addCase(getDashboardStatsAsync.fulfilled, (state, action: PayloadAction<DashboardData>) => {
+        state.isLoading = false;
+        state.isLoadingLeases = false;
+        state.isLoadingLOIs = false;
 
-          const data = action.payload;
-          state.totalLease = data?.total_lease ?? 0;
-          state.totalLOI = data?.total_loi ?? 0;
-          state.myLeases = data?.my_lease ?? [];
-          state.myLOIs = data?.my_loi ?? [];
-          state.leasePage = data?.lease_page ?? 1;
-          state.loiPage = data?.loi_page ?? 1;
-          state.leaseLimit = data?.lease_limit ?? 5;
-          state.loiLimit = data?.loi_limit ?? 5;
-        }
-      )
-      .addCase(
-        getDashboardStatsAsync.rejected,
-        (state, action: PayloadAction<string | undefined>) => {
-          state.isLoading = false;
-          state.isSuccess = false;
-          state.error = action.payload ?? "Failed to fetch dashboard data";
-        }
-      )
+        state.isSuccess = true;
+        state.error = null;
+        state.lastUpdated = new Date().toISOString();
 
+        const data = action.payload;
+
+        state.totalLease = data?.total_lease ?? 0;
+        state.totalLOI = data?.total_loi ?? 0;
+
+        state.myLeases = data?.my_lease ?? [];
+        state.myLOIs = data?.my_loi ?? [];
+
+        state.leasePage = data?.lease_page ?? 1;
+        state.loiPage = data?.loi_page ?? 1;
+
+        state.leaseLimit = data?.lease_limit ?? 5;
+        state.loiLimit = data?.loi_limit ?? 5;
+      })
+      .addCase(getDashboardStatsAsync.rejected, (state, action: any) => {
+        state.isLoading = false;
+        state.isLoadingLeases = false;
+        state.isLoadingLOIs = false;
+        state.isSuccess = false;
+
+        const msg = action.payload ?? "Failed to fetch dashboard data";
+
+        // ✅ put error into correct bucket
+        const scope = action?.meta?.arg?.scope ?? "all";
+        if (scope === "lease") {
+          state.leaseError = msg;
+        } else if (scope === "loi") {
+          state.loiError = msg;
+        } else {
+          state.error = msg;
+          state.leaseError = msg;
+          state.loiError = msg;
+        }
+      })
+
+      // =========================
+      // LOI LIST (old flow)
+      // =========================
       .addCase(getloiDataAsync.pending, (state) => {
         state.isLoading = true;
         state.loiError = null;
       })
       .addCase(
         getloiDataAsync.fulfilled,
-        (
-          state,
-          action: PayloadAction<{ my_loi?: LoiSummary[] } | LoiSummary[]>
-        ) => {
+        (state, action: PayloadAction<{ my_loi?: LoiSummary[] } | LoiSummary[]>) => {
           state.isLoading = false;
           state.loiError = null;
 
@@ -201,14 +249,14 @@ const dashboardSlice = createSlice({
           state.myLOIs = Array.isArray(payload) ? payload : payload?.my_loi ?? [];
         }
       )
-      .addCase(
-        getloiDataAsync.rejected,
-        (state, action: PayloadAction<string | undefined>) => {
-          state.isLoading = false;
-          state.loiError = action.payload ?? "Failed to fetch LOI data";
-        }
-      )
+      .addCase(getloiDataAsync.rejected, (state, action: PayloadAction<string | undefined>) => {
+        state.isLoading = false;
+        state.loiError = action.payload ?? "Failed to fetch LOI data";
+      })
 
+      // =========================
+      // LOGGED IN USER
+      // =========================
       .addCase(getLoggedInUserAsync.pending, (state) => {
         state.isLoadingUser = true;
         state.userError = null;
@@ -222,6 +270,9 @@ const dashboardSlice = createSlice({
         state.userError = action.payload ?? "Failed to fetch logged-in user";
       })
 
+      // =========================
+      // UPDATE USER
+      // =========================
       .addCase(updateLoggedInUserAsync.pending, (state) => {
         state.isUpdatingUser = true;
         state.updateUserError = null;
@@ -230,7 +281,7 @@ const dashboardSlice = createSlice({
         state.isUpdatingUser = false;
         state.loggedInUser = {
           ...state.loggedInUser,
-          ...action.payload, 
+          ...action.payload,
         };
       })
       .addCase(updateLoggedInUserAsync.rejected, (state, action: PayloadAction<string | undefined>) => {
@@ -238,6 +289,9 @@ const dashboardSlice = createSlice({
         state.updateUserError = action.payload ?? "Failed to update profile";
       })
 
+      // =========================
+      // DOWNLOAD LOI
+      // =========================
       .addCase(fetchRealLoiDataAsync.pending, (state) => {
         state.isDownloadingLoi = true;
         state.downloadLoiError = null;
@@ -250,9 +304,7 @@ const dashboardSlice = createSlice({
         state.isDownloadingLoi = false;
         state.downloadLoiError = action.payload ?? "Failed to prepare LOI for download";
       });
-
-  }
-
+  },
 });
 
 export const { clearErrors, clearSuccess } = dashboardSlice.actions;

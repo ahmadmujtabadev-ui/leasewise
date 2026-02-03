@@ -18,10 +18,8 @@ type State = {
   purchasedPlans: PurchasedPlanSummaryItem[];
   summary: PurchasedPlansSummary | null;
 
-  /** ✅ for feature gating: first active item where kind==="plan" */
   activePlan: PurchasedPlanSummaryItem | null;
 
-  /** request ids (avoid old response Ping new state) */
   req: {
     purchases?: string;
     purchasedPlans?: string;
