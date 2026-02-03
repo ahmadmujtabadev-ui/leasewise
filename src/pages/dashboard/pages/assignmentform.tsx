@@ -63,15 +63,6 @@ const AssignmentsForm: React.FC<Props> = ({ mode = 'create', assignmentId }) => 
   console.log(setOverlayTitle)
   const [overlayMsg, setOverlayMsg] = useState<string | undefined>(undefined);
 
-  // const isSubmittingRef = useRef(false);
-  // const isSavingRef = useRef(false);
-
-  // const openOverlay = (title: string, message?: string) => {
-  //   setOverlayTitle(title);
-  //   setOverlayMsg(message);
-  //   setOverlayStatus("loading");
-  //   setOverlayOpen(true);
-  // };
 
   const closeOverlay = () => {
     setOverlayOpen(false);
