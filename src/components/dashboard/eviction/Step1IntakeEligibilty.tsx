@@ -723,7 +723,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                       <span className="text-blue-600 font-medium">
                         Click to upload
                       </span>{" "}
-                      or drag and drop
+                      or drag and drop 30 MB
                     </p>
                     <p className="text-xs text-gray-500">PDF, DOC, DOCX</p>
 
@@ -960,7 +960,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                     />
                   </svg>
                   <p className="text-sm text-gray-600 mb-1">
-                    <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
+                    <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop 30 MB
                   </p>
                   <p className="text-xs text-gray-500">
                     PDF

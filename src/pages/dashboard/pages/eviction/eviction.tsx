@@ -15,6 +15,7 @@ import { DashboardLayout } from "@/components/layouts";
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { FEATURE_IDS } from "@/constants/featureIds";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 const parseStep = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
@@ -116,9 +117,7 @@ const EvictionFlowPage: React.FC = () => {
       default:
         return (
           <div className="max-w-4xl mx-auto p-8">
-            <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-              <div className="text-sm text-gray-600">Please complete Step 1 and Step 2 first.</div>
-            </div>
+        <LoadingOverlay visible/>
           </div>
         );
     }

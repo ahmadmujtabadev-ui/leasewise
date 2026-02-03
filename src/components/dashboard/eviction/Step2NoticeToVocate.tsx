@@ -318,7 +318,6 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
     []
   );
 
-
   const handleSubmit = useCallback(async () => {
     setValidationError("");
 
@@ -595,7 +594,6 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
                 className="hidden"
                 accept={ALLOWED_FILE_TYPES}
                 onClick={() => {
-                  // ✅ ensures same-file selection fires change
                   resetProofInput();
                 }}
               />
@@ -607,7 +605,7 @@ export const Step2NoticeToVacate: React.FC<Step2NoticeToVacateProps> = ({
                 >
                   <p className="text-sm text-gray-600 mb-1">
                     <span className="text-blue-600 font-medium">Click to upload</span>{" "}
-                    or drag and drop
+                    or drag and drop 30 MB
                   </p>
                   <p className="text-xs text-gray-500">
                     PDF
