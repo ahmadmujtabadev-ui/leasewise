@@ -20,7 +20,6 @@ import {
   uploadPossessionAsync,
   submitEvictionStep7Async,
   cureAsync,
-  // downloadWritAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
