@@ -36,8 +36,6 @@ const EvictionFlowSlugPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentStep } = useAppSelector((s) => s.eviction);
-   console.log("currentStep 39", currentStep)
-  // ✅ confirm modal hook
   const { confirm, ConfirmModal } = useConfirmDeduction();
 
   const evictionId = useMemo(
@@ -78,7 +76,6 @@ const EvictionFlowSlugPage: React.FC = () => {
       return;
     }
 
-    // ✅ max step is 8
     if (currentStep < 8) goStep(currentStep + 1);
   }, [currentStep, confirm, goStep]);
 

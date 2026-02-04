@@ -46,14 +46,14 @@ const EvictionFlowPage: React.FC = () => {
   const gateReady = (gate as any).ready ?? true;
 
   useEffect(() => {
-  if (!router.isReady) return;
-  if (!isNew) return;
+    if (!router.isReady) return;
+    if (!isNew) return;
 
-  // ✅ If someone sets step > 1 while we're in new flow, force back to 1
-  if (currentStep !== 1) {
-    dispatch(setCurrentStep(1));
-  }
-}, [router.isReady, isNew, currentStep, dispatch]);
+    // ✅ If someone sets step > 1 while we're in new flow, force back to 1
+    if (currentStep !== 1) {
+      dispatch(setCurrentStep(1));
+    }
+  }, [router.isReady, isNew, currentStep, dispatch]);
 
 
   useEffect(() => {
@@ -78,6 +78,26 @@ const EvictionFlowPage: React.FC = () => {
     // Normal case: follow step query
     dispatch(setCurrentStep(stepFromQuery));
   }, [dispatch, router.isReady, gateReady, gate.allowed, isNew, stepFromQuery, router]);
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    if (!isNew) return;
+
+    const id =
+      (currentEviction as any)?.eviction_id ||
+      (currentEviction as any)?._id ||
+      (currentEviction as any)?.id;
+
+    // ✅ once new eviction exists, clean URL
+    if (id) {
+      router.replace(
+        { pathname: router.pathname, query: { step: "1" } },
+        undefined,
+        { shallow: true }
+      );
+    }
+  }, [router.isReady, isNew, currentEviction, router]);
+
 
   useEffect(() => {
     return () => {
