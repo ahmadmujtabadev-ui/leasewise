@@ -38,18 +38,9 @@ const EvictionFlowPage: React.FC = () => {
   const isNew = useMemo(() => parseBool(router.query.new), [router.query.new]);
   const stepFromQuery = useMemo(() => parseStep(router.query.step), [router.query.step]);
 
-
-  const gate = useFeatureGate(FEATURE_IDS.ASSIGNMENT, {
-    title: "Assignments is a paid feature",
-    redirectTo: "/dashboard/pages/billings",
-  });
-  const gateReady = (gate as any).ready ?? true;
-
   useEffect(() => {
     if (!router.isReady) return;
     if (!isNew) return;
-
-    // ✅ If someone sets step > 1 while we're in new flow, force back to 1
     if (currentStep !== 1) {
       dispatch(setCurrentStep(1));
     }
@@ -57,29 +48,29 @@ const EvictionFlowPage: React.FC = () => {
 
 
   useEffect(() => {
-    if (!router.isReady) return;
-    if (!gateReady) return;
-    if (!gate.allowed) return;
+        console.log("2rd is running")
 
-    // ✅ if new=1, ALWAYS start from step 1
+    if (!router.isReady) return;
     if (isNew) {
       dispatch(resetEvictionFlow());
       dispatch(setCurrentStep(1));
 
-      // Optional: clean the URL so refresh won't re-reset
       router.replace(
-        { pathname: router.pathname, query: { step: "1" } }, // remove `new`
+        { pathname: router.pathname, query: { step: "1" } },
         undefined,
         { shallow: true }
       );
       return;
     }
-
-    // Normal case: follow step query
+    console.log("2rd is running")
     dispatch(setCurrentStep(stepFromQuery));
-  }, [dispatch, router.isReady, gateReady, gate.allowed, isNew, stepFromQuery, router]);
+  }, [dispatch, router.isReady, stepFromQuery, router]);
+
+
+  /// JIRECTLY FROM EVICTION LIST, WHEN THE ROUTER HAS ID 
 
   useEffect(() => {
+    console.log("3rd is running")
     if (!router.isReady) return;
     if (!isNew) return;
 
@@ -88,7 +79,6 @@ const EvictionFlowPage: React.FC = () => {
       (currentEviction as any)?._id ||
       (currentEviction as any)?.id;
 
-    // ✅ once new eviction exists, clean URL
     if (id) {
       router.replace(
         { pathname: router.pathname, query: { step: "1" } },
@@ -96,6 +86,8 @@ const EvictionFlowPage: React.FC = () => {
         { shallow: true }
       );
     }
+    console.log("3rd is running")
+
   }, [router.isReady, isNew, currentEviction, router]);
 
 
@@ -112,8 +104,6 @@ const EvictionFlowPage: React.FC = () => {
     "";
 
   const goToSlugStep = (step: number) => {
-    if (!gate.requireAccess()) return;
-
     const id = getEvictionId();
     if (!id) return;
     router.push(`/dashboard/pages/eviction/eviction/?step=${step}`);
@@ -148,7 +138,6 @@ const EvictionFlowPage: React.FC = () => {
   };
 
   const handleBack = () => {
-    if (!gate.requireAccess()) return;
 
     if (currentStep > 1) {
       dispatch(setCurrentStep(currentStep - 1));
