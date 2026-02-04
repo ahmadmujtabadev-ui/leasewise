@@ -152,11 +152,6 @@ const Step7PostJudgment: React.FC<Props> = ({  onNext }) => {
         }
     };
 
-    // const handleBack = () => {
-    //     if (onBack) return onBack();
-    //     router.back();
-    // };
-
     const handleRequestOrDownloadWrit = async () => {
         if (!evictionId) return safeToast("Eviction id not found.");
 

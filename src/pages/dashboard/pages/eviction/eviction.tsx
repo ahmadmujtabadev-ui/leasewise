@@ -30,7 +30,6 @@ const EvictionFlowPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentStep, currentEviction } = useAppSelector((s) => s.eviction);
-  console.log("currentStep", currentStep)
   const { ConfirmModal } = useConfirmDeduction();
   const isNew = useMemo(() => parseBool(router.query.new), [router.query.new]);
   const stepFromQuery = useMemo(() => parseStep(router.query.step), [router.query.step]);
@@ -42,7 +41,6 @@ const EvictionFlowPage: React.FC = () => {
       dispatch(setCurrentStep(1));
     }
   }, [router.isReady, isNew, currentStep, dispatch]);
-
 
   useEffect(() => {
     if (!router.isReady) return;
