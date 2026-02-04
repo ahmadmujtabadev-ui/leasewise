@@ -46,6 +46,17 @@ const EvictionFlowPage: React.FC = () => {
   const gateReady = (gate as any).ready ?? true;
 
   useEffect(() => {
+  if (!router.isReady) return;
+  if (!isNew) return;
+
+  // ✅ If someone sets step > 1 while we're in new flow, force back to 1
+  if (currentStep !== 1) {
+    dispatch(setCurrentStep(1));
+  }
+}, [router.isReady, isNew, currentStep, dispatch]);
+
+
+  useEffect(() => {
     if (!router.isReady) return;
     if (!gateReady) return;
     if (!gate.allowed) return;
