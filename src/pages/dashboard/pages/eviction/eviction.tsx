@@ -48,8 +48,6 @@ const EvictionFlowPage: React.FC = () => {
 
 
   useEffect(() => {
-        console.log("2rd is running")
-
     if (!router.isReady) return;
     if (isNew) {
       dispatch(resetEvictionFlow());
