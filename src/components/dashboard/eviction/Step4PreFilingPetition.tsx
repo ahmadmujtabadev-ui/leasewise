@@ -276,10 +276,10 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
     }
   }, [selectedFilingMethod, evictionId, dispatch, onNext]);
 
-  const handleStartEdit = useCallback(() => {
-    setIsEditing(true);
-    setPlainTextForEdit("");
-  }, []);
+  // const handleStartEdit = useCallback(() => {
+  //   setIsEditing(true);
+  //   setPlainTextForEdit("");
+  // }, []);
 
   const handleSavePetition = useCallback(async () => {
     if (!evictionId || !plainTextForEdit.trim()) return;
