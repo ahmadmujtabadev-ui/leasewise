@@ -1,21 +1,24 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useRouter } from 'next/router';
-import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
+import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { useRouter } from "next/router";
+import DOMPurify from "dompurify";
+
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import {
   getEvictionByIdAsync,
   submitEvictionStep4Async,
   updatePetitionTextAsync,
-  downloadPetitionAsync
-} from '@/services/evicton/asyncthunk';
-import { FilingMethod } from '@/services/evicton/endpoints';
-import { LoadingOverlay } from '@/components/loaders/overlayloader';
-import { clearReceipt } from '@/redux/slices/evictionSlice';
+  downloadPetitionAsync,
+} from "@/services/evicton/asyncthunk";
+import { FilingMethod } from "@/services/evicton/endpoints";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { clearReceipt } from "@/redux/slices/evictionSlice";
 
 interface Step4PreFilingPetitionProps {
   onNext: () => void;
-  onBack: () => void;
+  onBack?: () => void;
 }
 
 interface EvictionStep2Data {
@@ -26,6 +29,8 @@ interface EvictionStep2Data {
 
 interface EvictionData {
   eviction_petition_html?: string;
+  // ✅ optional: allow backend to send custom CSS for preview
+  eviction_petition_css?: string;
 }
 
 interface CurrentEviction {
@@ -33,8 +38,10 @@ interface CurrentEviction {
   eviction_reason?: string;
   petition_url?: string;
   evictions?: EvictionData;
-  eviction?: any
-  eviction_petition_html: string
+  eviction?: any;
+  eviction_petition_html?: string;
+  // ✅ optional: allow backend to send custom CSS for preview
+  eviction_petition_css?: string;
 }
 
 interface Petition {
@@ -56,19 +63,120 @@ interface EvictionState {
     downloadPetition: string | null;
   };
   petition: Petition | null;
-
 }
 
-const PLACEHOLDER_NAME = '[Name]';
-const PLACEHOLDER_ADDRESS = '[Address]';
-const PLACEHOLDER_REASON = '[Reason]';
+const PLACEHOLDER_NAME = "[Name]";
+const PLACEHOLDER_ADDRESS = "[Address]";
+const PLACEHOLDER_REASON = "[Reason]";
 
-const plainTextToHtml = (text: string): string => {
+/**
+ * WHY iframe?
+ * - petition HTML often includes <style> or body-level rules.
+ * - Rendering via dangerouslySetInnerHTML can break the whole dashboard layout.
+ * - sandboxed iframe isolates CSS + HTML.
+ */
+
+const escapeHtml = (s: string) =>
+  s
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+
+const plainTextToSafeHtml = (text: string): string => {
   return text
-    .split('\n')
-    .map(line => `<p>${line || '<br>'}</p>`)
-    .join('');
+    .split("\n")
+    .map((line) => `<p>${line ? escapeHtml(line) : "<br>"}</p>`)
+    .join("");
 };
+
+const sanitizeHtmlForPreview = (raw: string): string => {
+  return DOMPurify.sanitize(raw, {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ["script"],
+  });
+};
+
+// ✅ Optional: basic CSS sanitizer if backend CSS can be user-controlled.
+// If only admin controls backend CSS, you can simplify this.
+const sanitizeCss = (css: string): string => {
+  if (!css) return "";
+
+  // remove comments
+  let safe = css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  // block common layout hijack / remote loads
+  const blocked = [
+    /@import/gi,
+    /url\(/gi,
+    /position\s*:\s*fixed/gi,
+    /position\s*:\s*sticky/gi,
+    /z-index\s*:/gi,
+    /behavior\s*:/gi,
+    /expression\s*\(/gi,
+  ];
+
+  blocked.forEach((re) => (safe = safe.replace(re, "")));
+
+  // hard cap
+  if (safe.length > 30_000) safe = safe.slice(0, 30_000);
+
+  return safe;
+};
+
+const BASE_CSS = `
+  /* Safe defaults so it looks like a document */
+  html, body { padding: 0; margin: 0; }
+  body { padding: 24px; font-family: ui-serif, Georgia, "Times New Roman", Times, serif; color: #111827; }
+  img, table { max-width: 100%; }
+  table { width: 100%; border-collapse: collapse; }
+  p { margin: 0 0 10px 0; }
+`;
+
+const buildIframeSrcDoc = (rawHtml: string, backendCss?: string): string => {
+  const cleanHtml = sanitizeHtmlForPreview(rawHtml);
+  const safeBackendCss = sanitizeCss(backendCss ?? "");
+
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    ${BASE_CSS}
+    ${safeBackendCss}
+  </style>
+</head>
+<body>
+  ${cleanHtml}
+</body>
+</html>`;
+};
+
+function PetitionPreviewIframe({
+  html,
+  css,
+  height = 800,
+}: {
+  html: string;
+  css?: string;
+  height?: number;
+}) {
+  const srcDoc = useMemo(() => buildIframeSrcDoc(html, css), [html, css]);
+
+  return (
+    <div className="bg-gray-50 border border-gray-200 rounded-lg p-2">
+      <iframe
+        title="Petition Preview"
+        sandbox=""
+        srcDoc={srcDoc}
+        className="w-full bg-white rounded-md"
+        style={{ height }}
+      />
+    </div>
+  );
+}
 
 export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   onNext,
@@ -76,44 +184,77 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const currentEviction = useAppSelector((state) => (state.eviction as EvictionState).currentEviction);
-  const loading = useAppSelector((state) => (state.eviction as EvictionState).loading);
-  const error = useAppSelector((state) => (state.eviction as EvictionState).error);
-  const petition = useAppSelector((state) => (state.eviction as EvictionState).petition);
-
-  const [selectedFilingMethod, setSelectedFilingMethod] = useState<string>('');
-  const [isEditing, setIsEditing] = useState(false);
-  const [editedPetitionText, setEditedPetitionText] = useState('');
-  console.log(editedPetitionText)
-  const [plainTextForEdit, setPlainTextForEdit] = useState('');
-  const [hasPetition, setHasPetition] = useState(false);
+  const { currentEviction, loading, error, petition } = useAppSelector(
+    (state) => state.eviction as unknown as EvictionState
+  );
 
   const evictionId = router.query.eviction_id as string;
 
+  const [selectedFilingMethod, setSelectedFilingMethod] = useState<string>("");
+  const [isEditing, setIsEditing] = useState(false);
+
+  // ✅ HTML used for preview
+  const [editedPetitionHtml, setEditedPetitionHtml] = useState<string>("");
+
+  // ✅ optional: CSS used for preview (from backend)
+  const [editedPetitionCss, setEditedPetitionCss] = useState<string>("");
+
+  // Plain-text editor state
+  const [plainTextForEdit, setPlainTextForEdit] = useState<string>("");
+
+  const [hasPetition, setHasPetition] = useState(false);
+
   useEffect(() => {
-    if (evictionId) {
-      dispatch(getEvictionByIdAsync(evictionId));
-    }
+    if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
   }, [evictionId, dispatch]);
 
+  // ✅ pick petition html + css from multiple possible shapes
+  const petitionHtmlFromApi = useMemo(() => {
+    return (
+      currentEviction?.evictions?.eviction_petition_html ||
+      currentEviction?.eviction?.eviction_petition_html ||
+      currentEviction?.eviction_petition_html ||
+      ""
+    );
+  }, [currentEviction]);
+
+  const petitionCssFromApi = useMemo(() => {
+    return (
+      currentEviction?.evictions?.eviction_petition_css ||
+      currentEviction?.eviction?.eviction_petition_css ||
+      currentEviction?.eviction_petition_css ||
+      ""
+    );
+  }, [currentEviction]);
+
   useEffect(() => {
-    const petitionHtml = currentEviction?.evictions?.eviction_petition_html || currentEviction?.eviction?.eviction_petition_html || currentEviction?.eviction_petition_html;
-
-    if (petitionHtml) {
+    // If backend returns HTML petition, use it
+    if (petitionHtmlFromApi) {
       setHasPetition(true);
-      setEditedPetitionText(petitionHtml);
-    } else if (petition?.petition_text) {
-      setHasPetition(true);
-      setEditedPetitionText(petitionHtml || '');
+      setEditedPetitionHtml(petitionHtmlFromApi);
+      setEditedPetitionCss(petitionCssFromApi || "");
+      return;
     }
-  }, [currentEviction, petition]);
 
-  const evictionDetails = useMemo(() => ({
-    landlordName: currentEviction?.step_2_data?.landlord_name || PLACEHOLDER_NAME,
-    tenantName: currentEviction?.step_2_data?.tenant_name || PLACEHOLDER_NAME,
-    propertyAddress: currentEviction?.step_2_data?.property_address || PLACEHOLDER_ADDRESS,
-    evictionReason: currentEviction?.eviction_reason || PLACEHOLDER_REASON,
-  }), [currentEviction]);
+    // fallback: petition_text (if your api returns it)
+    if (petition?.petition_text) {
+      setHasPetition(true);
+      setEditedPetitionHtml(petition.petition_text);
+      setEditedPetitionCss(petitionCssFromApi || "");
+    }
+  }, [petitionHtmlFromApi, petitionCssFromApi, petition]);
+
+  const evictionDetails = useMemo(
+    () => ({
+      landlordName:
+        currentEviction?.step_2_data?.landlord_name || PLACEHOLDER_NAME,
+      tenantName: currentEviction?.step_2_data?.tenant_name || PLACEHOLDER_NAME,
+      propertyAddress:
+        currentEviction?.step_2_data?.property_address || PLACEHOLDER_ADDRESS,
+      evictionReason: currentEviction?.eviction_reason || PLACEHOLDER_REASON,
+    }),
+    [currentEviction]
+  );
 
   const handleNextGeneratePetition = useCallback(async () => {
     if (!selectedFilingMethod || !evictionId) return;
@@ -124,7 +265,9 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
         filling_method: selectedFilingMethod,
       })
     );
-    clearReceipt()
+
+    // ✅ must dispatch slice action
+    dispatch(clearReceipt());
 
     if (submitEvictionStep4Async.fulfilled.match(result)) {
       await dispatch(getEvictionByIdAsync(evictionId));
@@ -133,10 +276,16 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
     }
   }, [selectedFilingMethod, evictionId, dispatch, onNext]);
 
-  const handleSavePetition = useCallback(async () => {
-    if (!evictionId || !plainTextForEdit) return;
+  const handleStartEdit = useCallback(() => {
+    setIsEditing(true);
+    setPlainTextForEdit("");
+  }, []);
 
-    const htmlContent = plainTextToHtml(plainTextForEdit);
+  const handleSavePetition = useCallback(async () => {
+    if (!evictionId || !plainTextForEdit.trim()) return;
+
+    // Convert plain text -> SAFE HTML (escaped)
+    const htmlContent = plainTextToSafeHtml(plainTextForEdit);
 
     const result = await dispatch(
       updatePetitionTextAsync({
@@ -147,48 +296,49 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
 
     if (updatePetitionTextAsync.fulfilled.match(result)) {
       await dispatch(getEvictionByIdAsync(evictionId));
-      setEditedPetitionText(htmlContent);
+      setEditedPetitionHtml(htmlContent);
+      // keep css same
       setIsEditing(false);
     }
   }, [evictionId, plainTextForEdit, dispatch]);
 
   const handleCancelEdit = useCallback(() => {
     setIsEditing(false);
-    setPlainTextForEdit('');
+    setPlainTextForEdit("");
   }, []);
 
   const handleDownloadPetition = useCallback(async () => {
     if (!evictionId) return;
 
-    const result = await dispatch(
-      downloadPetitionAsync({
-        eviction_id: evictionId,
-      })
-    );
+    const result = await dispatch(downloadPetitionAsync({ eviction_id: evictionId }));
 
     if (downloadPetitionAsync.fulfilled.match(result)) {
-      const petitionUrl = result.payload.petition_url || currentEviction?.petition_url;
-      if (petitionUrl) {
-        window.open(petitionUrl, '_blank');
-      }
+      const petitionUrl =
+        (result.payload as any)?.petition_url || currentEviction?.petition_url;
+      if (petitionUrl) window.open(petitionUrl, "_blank");
     }
   }, [evictionId, dispatch, currentEviction]);
 
-  if (loading.getEvictionById) {
-    return <LoadingOverlay visible />;
-  }
+  if (loading.getEvictionById) return <LoadingOverlay visible />;
 
   return (
     <div className="w-full mx-auto p-8">
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <h2 className="text-xl font-semibold text-gray-900 mb-2">Eviction Petition</h2>
+        <h2 className="text-xl font-semibold text-gray-900 mb-2">
+          Eviction Petition
+        </h2>
         <p className="text-sm text-gray-600 mb-6">
-          {hasPetition ? 'Review and manage your petition' : 'Generate petition by selecting filing method'}
+          {hasPetition
+            ? "Review and manage your petition"
+            : "Generate petition by selecting filing method"}
         </p>
 
         <div className="space-y-8">
           <div className="border-b border-gray-200 pb-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Filing Methods</h3>
+            <h3 className="text-lg font-semibold text-gray-900 mb-4">
+              Filing Methods
+            </h3>
+
             <div className="space-y-3">
               {Object.values(FilingMethod).map((method) => (
                 <label key={method} className="flex items-center">
@@ -204,7 +354,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                 </label>
               ))}
             </div>
-  
+
             {error.submitStep4 && (
               <div className="mt-4 text-sm text-red-600">{error.submitStep4}</div>
             )}
@@ -212,16 +362,29 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
 
           <div className="pt-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-semibold text-gray-900">Eviction Petition Preview</h3>
+              <h3 className="text-lg font-semibold text-gray-900">
+                Eviction Petition Preview
+              </h3>
+
               <div className="flex space-x-3">
                 {!isEditing ? (
-                  <button
-                    onClick={handleDownloadPetition}
-                    disabled={loading.downloadPetition || !hasPetition}
-                    className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                  >
-                    {loading.downloadPetition ? <LoadingOverlay visible /> : 'Download'}
-                  </button>
+                  <>
+                    <button
+                      onClick={handleStartEdit}
+                      disabled={!hasPetition && !selectedFilingMethod}
+                      className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      onClick={handleDownloadPetition}
+                      disabled={loading.downloadPetition || !hasPetition}
+                      className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                    >
+                      {loading.downloadPetition ? "Downloading..." : "Download"}
+                    </button>
+                  </>
                 ) : (
                   <>
                     <button
@@ -235,7 +398,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                       disabled={loading.updatePetitionText}
                       className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
                     >
-                      {loading.updatePetitionText ? <LoadingOverlay visible /> : 'Save'}
+                      {loading.updatePetitionText ? "Saving..." : "Save"}
                     </button>
                   </>
                 )}
@@ -252,34 +415,41 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                   placeholder="Edit your petition text here..."
                 />
                 {error.updatePetitionText && (
-                  <div className="mt-2 text-sm text-red-600">{error.updatePetitionText}</div>
+                  <div className="mt-2 text-sm text-red-600">
+                    {error.updatePetitionText}
+                  </div>
                 )}
               </div>
             ) : (
-              <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
-                {editedPetitionText ? (
-                  <div
-                    className="prose prose-sm max-w-none"
-                    dangerouslySetInnerHTML={{
-                      __html: editedPetitionText,
-                    }}
+              <>
+                {editedPetitionHtml ? (
+                  <PetitionPreviewIframe
+                    html={editedPetitionHtml}
+                    css={editedPetitionCss}
+                    height={800}
                   />
                 ) : (
                   <div className="bg-white border border-gray-300 rounded p-6 space-y-4">
-                    <h4 className="text-lg font-bold text-gray-900">PETITION FOR EVICTION</h4>
+                    <h4 className="text-lg font-bold text-gray-900">
+                      PETITION FOR EVICTION
+                    </h4>
 
                     <div className="space-y-2 text-sm">
                       <p>
-                        <span className="font-medium">Landlord:</span> {evictionDetails.landlordName}
+                        <span className="font-medium">Landlord:</span>{" "}
+                        {evictionDetails.landlordName}
                       </p>
                       <p>
-                        <span className="font-medium">Tenant:</span> {evictionDetails.tenantName}
+                        <span className="font-medium">Tenant:</span>{" "}
+                        {evictionDetails.tenantName}
                       </p>
                       <p>
-                        <span className="font-medium">Property:</span> {evictionDetails.propertyAddress}
+                        <span className="font-medium">Property:</span>{" "}
+                        {evictionDetails.propertyAddress}
                       </p>
                       <p>
-                        <span className="font-medium">Reason:</span> {evictionDetails.evictionReason}
+                        <span className="font-medium">Reason:</span>{" "}
+                        {evictionDetails.evictionReason}
                       </p>
                     </div>
 
@@ -288,7 +458,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                     </div>
                   </div>
                 )}
-              </div>
+              </>
             )}
 
             {error.downloadPetition && (
@@ -308,9 +478,19 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
           disabled={!selectedFilingMethod || loading.submitStep4}
           className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
-          {loading.submitStep4 ? <LoadingOverlay visible/> :"Next"}
+          {loading.submitStep4 ? "Generating..." : "Next"}
         </button>
       </div>
     </div>
   );
 };
+
+/**
+ * INSTALL REQUIRED:
+ *   npm i dompurify
+ *   // If you get TS issues:
+ *   npm i -D @types/dompurify
+ *
+ * BACKEND OPTIONAL:
+ *   return eviction_petition_css in eviction object (or nested under evictions)
+ */

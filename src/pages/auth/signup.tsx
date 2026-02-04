@@ -83,10 +83,9 @@ const SignUp = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [authError, setAuthError] = useState('');
-  const emailRef = useRef<string>("");
+    const emailRef = useRef<string>("");
 
     const roles = [
-        'admin',
         'tenant',
         'landlord',
     ];
@@ -120,7 +119,7 @@ const SignUp = () => {
         console.log("response", response);
 
         const signUpResponse = response as SignUpResponse;
-    const email = emailRef.current;               // ← get the email here
+        const email = emailRef.current;               // ← get the email here
 
         Toast.fire({
             icon: "success",
@@ -158,9 +157,8 @@ const SignUp = () => {
     return (
         <AuthLayout>
             <PageContainer
-                backgroundImage='/Frame.png'
-            >
-                <Card>
+                backgroundImage="/Frame.png" containerClassName="w-full max-w-3xl"            >
+                <Card className="w-full">
                     <AuthHeader
                         title="Sign Up"
                     />
@@ -183,9 +181,9 @@ const SignUp = () => {
                         validationSchema={SignupSchema}
                         onSubmit={handleSubmit}
                     >
-                        {({ isSubmitting ,values }) => (
+                        {({ isSubmitting, values }) => (
                             emailRef.current = values.email || "",
-                            
+
                             <Form className="space-y-4">
                                 <FormikInput
                                     label="First Name"
