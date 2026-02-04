@@ -369,13 +369,13 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
               <div className="flex space-x-3">
                 {!isEditing ? (
                   <>
-                    <button
+                    {/* <button
                       onClick={handleStartEdit}
                       disabled={!hasPetition && !selectedFilingMethod}
                       className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed"
                     >
                       Edit
-                    </button>
+                    </button> */}
 
                     <button
                       onClick={handleDownloadPetition}
