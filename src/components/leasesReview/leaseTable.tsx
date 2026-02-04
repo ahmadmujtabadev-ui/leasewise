@@ -46,12 +46,14 @@ export default function LeasesTable({
   isLoading = false,
   page,
   limit,
+  totalPages, // ✅ add this
   total,
   onPageChange,
   onLimitChange,
   onRowClick,
   onFiltersChange,
 }: Props) {
+  console.log("total pages", totalPages)
   const [typeFilter, setTypeFilter] = React.useState("__all");
   const [dateFilter, setDateFilter] = React.useState("__all");
   const [tagFilter, setTagFilter] = React.useState("__all");
@@ -100,9 +102,15 @@ export default function LeasesTable({
 
   const effectiveLimit = hasActiveFilters ? localLimit : limit;
   const effectivePage = hasActiveFilters ? localPage : page;
-  const effectiveTotal = hasActiveFilters ? filtered.length : total;
-  const effectiveTotalPages = Math.max(1, Math.ceil(effectiveTotal / effectiveLimit));
 
+  // use filtered length only for client-side filtering
+  const effectiveTotal = hasActiveFilters ? filtered.length : total;
+
+  // ✅ IMPORTANT: when no filters, trust the server/parent totalPages
+  const effectiveTotalPages = hasActiveFilters
+    ? Math.max(1, Math.ceil(effectiveTotal / effectiveLimit))
+    : Math.max(1, totalPages);
+ console.log("effectiveTotal", effectiveTotalPages)
   const startIdx = (effectivePage - 1) * effectiveLimit;
   const endIdx = Math.min(startIdx + effectiveLimit, effectiveTotal);
   const rows: UILeaseBrief[] = hasActiveFilters ? filtered.slice(startIdx, endIdx) : leases;

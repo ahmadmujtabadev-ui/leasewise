@@ -24,28 +24,49 @@ const parseStep = (v: unknown) => {
   return Math.min(7, Math.max(1, n));
 };
 
+const parseBool = (v: unknown) => {
+  const raw = Array.isArray(v) ? v[0] : v;
+  return raw === "1" || raw === "true";
+};
+
 const EvictionFlowPage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentStep, currentEviction } = useAppSelector((s) => s.eviction);
   console.log("currentStep", currentStep)
-  const {  ConfirmModal } = useConfirmDeduction();
-  
+  const { ConfirmModal } = useConfirmDeduction();
+  const isNew = useMemo(() => parseBool(router.query.new), [router.query.new]);
+  const stepFromQuery = useMemo(() => parseStep(router.query.step), [router.query.step]);
+
+
   const gate = useFeatureGate(FEATURE_IDS.ASSIGNMENT, {
     title: "Assignments is a paid feature",
     redirectTo: "/dashboard/pages/billings",
   });
   const gateReady = (gate as any).ready ?? true;
 
-  const stepFromQuery = useMemo(() => parseStep(router.query.step), [router.query.step]);
-
   useEffect(() => {
     if (!router.isReady) return;
     if (!gateReady) return;
     if (!gate.allowed) return;
 
+    // ✅ if new=1, ALWAYS start from step 1
+    if (isNew) {
+      dispatch(resetEvictionFlow());
+      dispatch(setCurrentStep(1));
+
+      // Optional: clean the URL so refresh won't re-reset
+      router.replace(
+        { pathname: router.pathname, query: { step: "1" } }, // remove `new`
+        undefined,
+        { shallow: true }
+      );
+      return;
+    }
+
+    // Normal case: follow step query
     dispatch(setCurrentStep(stepFromQuery));
-  }, [dispatch, stepFromQuery, router.isReady, gateReady, gate.allowed]);
+  }, [dispatch, router.isReady, gateReady, gate.allowed, isNew, stepFromQuery, router]);
 
   useEffect(() => {
     return () => {
@@ -69,7 +90,7 @@ const EvictionFlowPage: React.FC = () => {
 
   const handleNext = () => {
 
-  if (currentStep === 1) {
+    if (currentStep === 1) {
       const id = getEvictionId();
       if (id) {
         goToSlugStep(2);
@@ -117,7 +138,7 @@ const EvictionFlowPage: React.FC = () => {
       default:
         return (
           <div className="max-w-4xl mx-auto p-8">
-        <LoadingOverlay visible/>
+            <LoadingOverlay visible />
           </div>
         );
     }

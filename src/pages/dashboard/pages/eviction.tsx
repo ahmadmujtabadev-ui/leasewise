@@ -74,7 +74,7 @@ const EvictionsListPage: React.FC = () => {
   const [limit, setLimit] = useState<number>(DEFAULT_LIMIT);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [evictionToDelete, setEvictionToDelete] = useState<string | null>(null);
-  console.log(setSearchQuery,setSelectedStatus)
+  console.log(setSearchQuery, setSelectedStatus)
   const gate = useFeatureGate(FEATURE_IDS.EVICTION, {
     title: "Eviction is a paid feature",
     redirectTo: "/dashboard/pages/billings",
@@ -115,10 +115,14 @@ const EvictionsListPage: React.FC = () => {
     },
     [router]
   );
+  const params = new URLSearchParams({
+    step: "1",
+    new: "1", // or whatever value you need
+  });
 
   const handleRegisterDefault = useCallback(() => {
     if (!gate.requireAccess()) return;
-    router.push(`/dashboard/pages/eviction/eviction?step=1`);
+    router.push(`/dashboard/pages/eviction/eviction?${params.toString()}`);
   }, [router, gate]);
 
   const openDeleteModal = useCallback((id: string) => {
@@ -333,7 +337,7 @@ const EvictionsListPage: React.FC = () => {
             Showing <span className="font-medium">{evictions.length}</span> of{" "}
             <span className="font-medium">{totalItems}</span>
           </div>
-          
+
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {/* Page controls */}
             <div className="flex items-center gap-2 w-full sm:w-auto">

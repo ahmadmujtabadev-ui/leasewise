@@ -3,7 +3,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
-import {  Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DashboardLayout } from "@/components/layouts";
 import LeasesTable from "@/components/leasesReview/leaseTable";
@@ -11,13 +11,9 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
 import { getallUserLeasesAsync } from "@/services/lease/asyncThunk";
-import { ApiLeaseItem, mapLeaseListToUI, type UILeaseBriefRow } from "@/utils/mappers/leases";
+import {  mapLeaseListToUI, type UILeaseBriefRow } from "@/utils/mappers/leases";
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { FEATURE_IDS } from "@/constants/featureIds";
-
-function hasArrayField<K extends string>(obj: unknown, key: K): obj is Record<K, ApiLeaseItem[]> {
-  return !!obj && typeof obj === "object" && Array.isArray((obj as any)[key]);
-}
 
 export default function LeasesPage() {
   const router = useRouter();
@@ -29,46 +25,32 @@ export default function LeasesPage() {
   });
 
   const { leaseList, isLoading } = useAppSelector(selectLease);
+  console.log("api item", leaseList)
+
   const showLoader = isLoading || leaseList === null;
 
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(10);
 
   useEffect(() => {
-     dispatch(getallUserLeasesAsync({ page, limit }));
+    dispatch(getallUserLeasesAsync({ page, limit }));
   }, [dispatch, page, limit]);
 
-  const apiItems: ApiLeaseItem[] = useMemo(() => {
-    const src = leaseList as unknown;
-    if (!src) return [];
+  const leases: UILeaseBriefRow[] = useMemo(
+  () => mapLeaseListToUI(leaseList?.leases ?? []),
+  [leaseList?.leases]
+);
 
-    if (Array.isArray(src)) return src as ApiLeaseItem[];
+const apiEnvelope = leaseList?.pagination;
 
-    if (hasArrayField(src, "my_lease")) return src.my_lease;
-    if (hasArrayField(src, "leases")) return src.leases;
-    if (hasArrayField(src, "results")) return src.results;
-    if (hasArrayField(src, "items")) return src.items;
-    if (hasArrayField(src, "data")) return src.data;
+const totalItems = typeof apiEnvelope?.total_items === "number" ? apiEnvelope.total_items : 0;
+const limitFromApi = typeof apiEnvelope?.limit === "number" ? apiEnvelope.limit : limit;
+const pagesFromApi = typeof apiEnvelope?.total_pages === "number" ? apiEnvelope.total_pages : undefined;
 
-    const inner = (src as any)?.data;
-    if (inner && Array.isArray(inner.data)) return inner.data as ApiLeaseItem[];
+const total = totalItems;
+const effectiveLimit = limitFromApi;
 
-    if (typeof src === "object" && (src as any)?._id) return [src as ApiLeaseItem];
-    if (typeof src === "object" && (src as any)?.id) return [src as ApiLeaseItem];
-
-    return [];
-  }, [leaseList]);
-
-  const leases: UILeaseBriefRow[] = useMemo(() => mapLeaseListToUI(apiItems), [apiItems]);
-
-  const apiEnvelope = (leaseList as any)?.data;
-  const totalFromApi = typeof apiEnvelope?.total === "number" ? apiEnvelope.total : undefined;
-  const limitFromApi = typeof apiEnvelope?.limit === "number" ? apiEnvelope.limit : undefined;
-
-  const total = totalFromApi ?? leases.length;
-  const effectiveLimit = limitFromApi ?? limit;
-  const totalPages = Math.max(1, Math.ceil(total / effectiveLimit));
-
+const totalPages = pagesFromApi ?? Math.max(1, Math.ceil(total / effectiveLimit));
   const handlePageChange = (newPage: number) => setPage(newPage);
   const handleLimitChange = (newLimit: number) => {
     setLimit(newLimit);
