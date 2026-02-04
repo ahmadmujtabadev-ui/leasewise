@@ -11,9 +11,6 @@ import { Step2NoticeToVacate } from "@/components/dashboard/eviction/Step2Notice
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { resetEvictionFlow, setCurrentStep } from "@/redux/slices/evictionSlice";
 import { DashboardLayout } from "@/components/layouts";
-
-import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
-import { FEATURE_IDS } from "@/constants/featureIds";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
