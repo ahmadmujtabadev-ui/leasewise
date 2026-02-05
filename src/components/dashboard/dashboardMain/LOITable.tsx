@@ -1,27 +1,51 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useRef, useState } from "react";
-import { Eye, FileDown } from "lucide-react";
 import { useRouter } from "next/router";
-import { formatDate } from "@/utils/dateFormatter";
-import { LoadingOverlay } from "../../loaders/overlayloader";
+import axios from "axios";
+import ls from "localstorage-slim";
+
+import Config from "@/config/index";
 import Toast from "../../Toast";
-import { getDashboardStatsAsync} from "@/services/dashboard/asyncThunk";
+import { LoadingOverlay } from "../../loaders/overlayloader";
+import { DeleteLoiModal } from "../../modals/LOIModals.tsx/loiDeleteModel";
+
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { RootState } from "@/redux/store";
+import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
+import { deleteLOIAsync } from "@/services/loi/asyncThunk";
+
 import { exportLoiToDocx } from "@/utils/exportDocx";
 import { normalizeLoiResponse } from "@/pages/dashboard/pages/loi/view/[id]";
-import ls from "localstorage-slim";
-import { Letter } from "@/types/loi";
-import axios from "axios";
-import Config from "@/config/index";
-import { DeleteLoiModal } from "../../modals/LOIModals.tsx/loiDeleteModel";
-import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { deleteLOIAsync } from "@/services/loi/asyncThunk";
-import ViewIcon from '@/icons/view.svg';
-import DownloadIcon from '@/icons/download.svg';
-import DeleteIcon from '@/icons/delete.svg';
-import { RootState } from "@/redux/store";
+
+import ViewIcon from "@/icons/view.svg";
+import DownloadIcon from "@/icons/download.svg";
+import DeleteIcon from "@/icons/delete.svg";
+
 import { useRowActionMenu } from "../loi/shared/RowActionMenu";
 import { MenuAction, RowActionButton, RowActionMenu } from "../loi/shared/RowSection";
-import { LoggedInUser, LoiServerData } from "@/types/user";
+
+import type { LoggedInUser, LoiServerData } from "@/types/user";
+
+// ✅ If you already have this util in LeaseTable, keep importing it.
+// Otherwise (recommended), keep this local copy (no cross-file dependency).
+export const formatDateTimeCompact = (iso?: string) => {
+  if (!iso) return { date: "—", time: "" };
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return { date: "—", time: "" };
+
+  const date = d.toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }); // 04 Feb 2026
+  const time = d.toLocaleTimeString(undefined, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }); // 10:53 PM
+
+  return { date, time };
+};
 
 type UserRole = "tenant" | "landlord";
 type ClauseBlock = { status?: string };
@@ -34,8 +58,10 @@ export type LoiItem = {
   status?: string;
   updated_at?: string;
   relatedUser?: UserRole;
+
   Clauses?: unknown;
   clauses?: Record<string, ClauseBlock> | string | null | undefined;
+
   Clauses_id?: string;
   clauses_id?: string;
 };
@@ -59,6 +85,7 @@ type SanitizableKeys =
   | "updated_at"
   | "clauses";
 
+// ✅ remove big fields from row before sending to API
 const sanitizeLoiPayload = <T extends object>(row: T): Omit<T, SanitizableKeys> => {
   if (!row) return row as Omit<T, SanitizableKeys>;
   const safe = { ...(row as Record<string, unknown>) };
@@ -71,12 +98,11 @@ const sanitizeLoiPayload = <T extends object>(row: T): Omit<T, SanitizableKeys> 
     "clauses",
   ];
 
-  const working = safe as { [key: string]: unknown };
   keys.forEach((k) => {
-    if (k in working) delete working[k];
+    if (k in safe) delete (safe as any)[k];
   });
 
-  return working as Omit<T, SanitizableKeys>;
+  return safe as Omit<T, SanitizableKeys>;
 };
 
 const deriveStatusFromClauses = (row: LoiItem) => {
@@ -90,9 +116,11 @@ const deriveStatusFromClauses = (row: LoiItem) => {
 
   const statuses = blocks.map((b) => norm(b?.status)).filter(Boolean);
   if (!statuses.length) return norm(row?.status) || "pending";
+
   const allApproved = statuses.every((s) => s === "approved");
   const anyInProgress = statuses.some((s) => s === "in progress");
   const allPending = statuses.every((s) => s === "pending");
+
   if (allApproved) return "approved";
   if (anyInProgress) return "in progress";
   if (allPending) return "pending";
@@ -113,28 +141,29 @@ const getStatusPill = (status?: string) => {
 };
 
 const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : "");
+
 const truncateWords = (text: string | undefined, limit: number) => {
   if (!text) return "—";
-  const words = text.trim().split(" ");
+  const words = text.trim().split(/\s+/);
   return words.length > limit ? words.slice(0, limit).join(" ") + "..." : text;
 };
 
-export const LOITable: React.FC<LOITableProps> = ({
-  lois,
-  isLoading,
-  onViewAll,
-}) => {
+export const LOITable: React.FC<LOITableProps> = ({ lois, isLoading, onViewAll }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
   const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const downloadingRef = useRef(false);
+  const isMountedRef = useRef(true);
+
   const { menuState, toggleMenu, closeMenu } = useRowActionMenu();
+
   const [deleteModal, setDeleteModal] = useState<{ open: boolean; id: string | null }>({
     open: false,
     id: null,
   });
-  const downloadingRef = useRef(false);
-  const isMountedRef = useRef(true);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -148,15 +177,9 @@ export const LOITable: React.FC<LOITableProps> = ({
     const me = userRole ?? "tenant";
     const other = (relatedUser ?? "tenant") as UserRole;
 
-    if (me === "tenant" && other === "tenant") {
-      return `/dashboard/pages/loi/view/${id}`;
-    }
-    if (me === "landlord" && other === "tenant") {
-      return `/landlordDashboard/view/${id}`;
-    }
-    if (me === "landlord" && other === "landlord") {
-      return `/dashboard/pages/loi/view/${id}`;
-    }
+    if (me === "tenant" && other === "tenant") return `/dashboard/pages/loi/view/${id}`;
+    if (me === "landlord" && other === "tenant") return `/landlordDashboard/view/${id}`;
+    if (me === "landlord" && other === "landlord") return `/dashboard/pages/loi/view/${id}`;
     return `/dashboard/pages/loi/view/${id}`;
   };
 
@@ -169,9 +192,10 @@ export const LOITable: React.FC<LOITableProps> = ({
     router.push(url);
   };
 
-  const handleDownload = async (row: Letter) => {
+  const handleDownload = async (row: LoiItem) => {
     if (downloadingRef.current) return;
-    const rowId = row?.id || "";
+
+    const rowId = row?._id || row?.id || "";
     if (!rowId) {
       Toast.fire({ icon: "error", title: "Missing LOI ID" });
       return;
@@ -184,11 +208,11 @@ export const LOITable: React.FC<LOITableProps> = ({
       const token = ls.get("access_token", { decrypt: true });
       if (!token) throw new Error("Authentication token not found");
 
-      const payload = sanitizeLoiPayload(row);
+      const payload = sanitizeLoiPayload(row as any);
 
       const resp = await axios.post(
         `${Config.API_ENDPOINT}/dashboard/download_template_data`,
-        { ...payload, doc_id: rowId },
+        { ...(payload as any), doc_id: rowId },
         {
           headers: {
             "Content-Type": "application/json",
@@ -199,34 +223,41 @@ export const LOITable: React.FC<LOITableProps> = ({
 
       const body = resp.data;
 
-      if (body.success === false) throw new Error(body.message || "Failed to fetch LOI");
-      if (body.message) Toast.fire({ icon: "success", title: body.message });
+      if (body?.success === false) throw new Error(body?.message || "Failed to fetch LOI");
+      if (body?.message) Toast.fire({ icon: "success", title: body.message });
 
       const data: LoiServerData = normalizeLoiResponse(body as any);
-      const isTemp = !!body.data?.temp;
+      const isTemp = !!body?.data?.temp;
+
       await exportLoiToDocx(data, undefined, isTemp);
 
-      if (isMountedRef.current) {
-        Toast.fire({ icon: "success", title: "LOI exported successfully" });
-      }
+      if (isMountedRef.current) Toast.fire({ icon: "success", title: "LOI exported successfully" });
     } catch (err) {
-      const status = (axios.isAxiosError(err) && err.response?.status)
-        ? err.response!.status
-        : undefined;
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
 
       const msg =
-        status === 401 ? "Session expired. Please log in again."
-          : status === 403 ? "You don't have permission to perform this action."
-            : status === 404 ? "Download endpoint not found."
-              : typeof status === "number" && status >= 500 ? "Server error. Please try again later."
-                : (axios.isAxiosError(err) && (err.response?.data as { message?: string } | undefined)?.message)
-                || (err instanceof Error ? err.message : "Failed to export LOI");
+        status === 401
+          ? "Session expired. Please log in again."
+          : status === 403
+            ? "You don't have permission to perform this action."
+            : status === 404
+              ? "Download endpoint not found."
+              : typeof status === "number" && status >= 500
+                ? "Server error. Please try again later."
+                : (axios.isAxiosError(err) && (err.response?.data as { message?: string } | undefined)?.message) ||
+                  (err instanceof Error ? err.message : "Failed to export LOI");
 
       if (isMountedRef.current) Toast.fire({ icon: "error", title: msg });
     } finally {
       downloadingRef.current = false;
       setDownloadingId(null);
     }
+  };
+
+  const openDelete = (row: LoiItem) => {
+    const rowId = row._id || row.id;
+    if (!rowId) return;
+    setDeleteModal({ open: true, id: rowId });
   };
 
   const getRowActions = (row: LoiItem): MenuAction[] => {
@@ -237,23 +268,21 @@ export const LOITable: React.FC<LOITableProps> = ({
         label: "View",
         icon: ViewIcon,
         onClick: () => view(row),
-        show: !!rowId
+        show: !!rowId,
       },
       {
         label: "Download",
         icon: DownloadIcon,
-        onClick: () => handleDownload(row as Letter),
-        show: !!rowId
+        onClick: () => handleDownload(row),
+        show: !!rowId,
       },
       {
         label: "Delete",
         icon: DeleteIcon,
-        onClick: () => {
-          if (rowId) setDeleteModal({ open: true, id: rowId });
-        },
-        variant: 'danger',
-        show: !!rowId
-      }
+        onClick: () => openDelete(row),
+        variant: "danger",
+        show: !!rowId,
+      },
     ];
   };
 
@@ -265,26 +294,25 @@ export const LOITable: React.FC<LOITableProps> = ({
         <div className="flex items-center gap-2">
           <h2 className="text-lg font-semibold text-gray-900">My LOIs</h2>
         </div>
-        <div className="flex items-center gap-2">
-          {onViewAll && (
-            <button
-              onClick={onViewAll}
-              className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md border border-gray-300 shadow-sm bg-white hover:bg-gray-50 transition"
-            >
-              View All
-            </button>
-          )}
-        </div>
+
+        {onViewAll ? (
+          <button
+            onClick={onViewAll}
+            className="flex items-center gap-1 text-sm px-3 py-1.5 rounded-md border border-gray-300 shadow-sm bg-white hover:bg-gray-50 transition"
+          >
+            View All
+          </button>
+        ) : null}
       </div>
 
       {(isLoading || downloadingId) && <LoadingOverlay visible />}
 
       <div className="p-6">
-        {/* Desktop */}
-        <div className="hidden lg:block">
-          <table className="min-w-full divide-y divide-gray-100 table-fixed">
-            <thead>
-              <tr>
+        <div className="w-full">
+          <table className="w-full">
+            {/* Header only visible on lg+ */}
+            <thead className="hidden lg:table-header-group">
+              <tr className="border-b border-gray-100">
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/4">
                   LOI Title
                 </th>
@@ -294,10 +322,10 @@ export const LOITable: React.FC<LOITableProps> = ({
                 <th className="px-2 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
                   Status
                 </th>
-                <th className="py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
+                <th className="px-2 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
                   Upload By
                 </th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th className="px-2 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-[160px]">
                   Last Updated
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
@@ -306,39 +334,53 @@ export const LOITable: React.FC<LOITableProps> = ({
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            {/* Body becomes "cards" on mobile */}
+            <tbody className="block lg:table-row-group">
+              {/* Loading skeleton */}
               {showLoading &&
                 Array.from({ length: 3 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td className="px-5 py-4">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-2 py-4">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-2 py-4">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-2 py-4">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-0 py-2">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="h-8 w-24 bg-gray-100 rounded animate-pulse" />
-                    </td>
+                  <tr
+                    key={`sk-${i}`}
+                    className="
+                      block lg:table-row
+                      mb-3 lg:mb-0
+                      rounded-xl lg:rounded-none
+                      border border-gray-200 lg:border-0 lg:border-b lg:border-gray-100
+                      bg-white
+                    "
+                  >
+                    {["LOI Title", "Property Address", "Status", "Upload By", "Last Updated", "Action"].map(
+                      (label) => (
+                        <td
+                          key={label}
+                          data-label={label}
+                          className="
+                            block lg:table-cell
+                            px-4 py-3 lg:px-5 lg:py-4
+                            border-b border-gray-100 last:border-b-0 lg:border-b-0
+                            lg:align-middle
+                            before:content-[attr(data-label)]
+                            before:block lg:before:hidden
+                            before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                          "
+                        >
+                          <div className="mt-2 lg:mt-0 h-4 bg-gray-100 rounded animate-pulse" />
+                        </td>
+                      )
+                    )}
                   </tr>
                 ))}
 
+              {/* Empty */}
               {!showLoading && Array.isArray(lois) && lois.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="text-center text-sm text-gray-500 py-6">
+                <tr className="block lg:table-row">
+                  <td className="block lg:table-cell px-4 py-6 text-center text-sm text-gray-500" colSpan={6}>
                     No records found
                   </td>
                 </tr>
               )}
 
+              {/* Rows */}
               {!showLoading &&
                 Array.isArray(lois) &&
                 lois.length > 0 &&
@@ -346,30 +388,121 @@ export const LOITable: React.FC<LOITableProps> = ({
                   const derived = deriveStatusFromClauses(row);
                   const rowId = row._id || row.id;
 
+                  const dt = row.updated_at ? formatDateTimeCompact(row.updated_at) : { date: "—", time: "" };
+
                   return (
-                    <tr key={rowId} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-5 py-4 text-sm font-medium text-gray-900">
-                        {truncateWords(row.title, 3)}
+                    <tr
+                      key={rowId}
+                      className="
+                        block lg:table-row
+                        mb-3 lg:mb-0
+                        rounded-xl lg:rounded-none
+                        border border-gray-200 lg:border-0 lg:border-b lg:border-gray-100
+                        bg-white
+                        hover:bg-gray-50 transition-colors
+                      "
+                    >
+                      <td
+                        data-label="LOI Title"
+                        className="
+                          block lg:table-cell
+                          px-4 py-3 lg:px-5 lg:py-4
+                          border-b border-gray-100 lg:border-b-0
+                          before:content-[attr(data-label)]
+                          before:block lg:before:hidden
+                          before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                        "
+                      >
+                        <div className="mt-1 lg:mt-0 text-sm font-medium text-gray-900">
+                          {truncateWords(row.title, 3)}
+                        </div>
                       </td>
-                      <td className="px-2 py-4 text-sm text-gray-500">
-                        {truncateWords(row.property_address_S1, 3)}
+
+                      <td
+                        data-label="Property Address"
+                        className="
+                          block lg:table-cell
+                          px-4 py-3 lg:px-2 lg:py-4
+                          border-b border-gray-100 lg:border-b-0
+                          before:content-[attr(data-label)]
+                          before:block lg:before:hidden
+                          before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                        "
+                      >
+                        <div className="mt-1 lg:mt-0 text-sm text-gray-500">
+                          {truncateWords(row.property_address_S1, 3)}
+                        </div>
                       </td>
-                      <td className="px-2 py-4">
-                        <span className={getStatusPill(derived)}>{capitalize(derived)}</span>
+
+                      <td
+                        data-label="Status"
+                        className="
+                          block lg:table-cell
+                          px-4 py-3 lg:px-2 lg:py-4
+                          border-b border-gray-100 lg:border-b-0
+                          before:content-[attr(data-label)]
+                          before:block lg:before:hidden
+                          before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                        "
+                      >
+                        <div className="mt-1 lg:mt-0">
+                          <span className={getStatusPill(derived)}>{capitalize(derived)}</span>
+                        </div>
                       </td>
-                      <td className="py-2 text-sm text-gray-700">
-                        {truncateWords(row.relatedUser, 3)}
+
+                      <td
+                        data-label="Upload By"
+                        className="
+                          block lg:table-cell
+                          px-4 py-3 lg:px-2 lg:py-4
+                          border-b border-gray-100 lg:border-b-0
+                          before:content-[attr(data-label)]
+                          before:block lg:before:hidden
+                          before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                        "
+                      >
+                        <div className="mt-1 lg:mt-0 text-sm text-gray-700">
+                          {truncateWords(row.relatedUser, 3)}
+                        </div>
                       </td>
-                      <td className="py-2 text-sm text-gray-700 w-1/2">
-                        {row?.updated_at ? formatDate(row.updated_at) : "—"}
+
+                      <td
+                        data-label="Last Updated"
+                        className="
+                          block lg:table-cell
+                          px-4 py-3 lg:px-2 lg:py-4
+                          border-b border-gray-100 lg:border-b-0
+                          before:content-[attr(data-label)]
+                          before:block lg:before:hidden
+                          before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                          w-full sm:w-[140px] md:w-[160px] lg:w-[180px]
+                        "
+                      >
+                        <div className="mt-1 lg:mt-0 leading-tight tabular-nums">
+                          <div className="font-medium text-gray-900 text-[13px] sm:text-sm">{dt.date}</div>
+                          {dt.time ? (
+                            <div className="text-[11px] sm:text-xs text-gray-500 mt-0.5">{dt.time}</div>
+                          ) : null}
+                        </div>
                       </td>
-                      <td className="px-0 py-4">
-                        <div className="flex items-center gap-2">
+
+                      <td
+                        data-label="Action"
+                        className="
+                          block lg:table-cell
+                          px-4 py-3 lg:px-4 lg:py-4
+                          before:content-[attr(data-label)]
+                          before:block lg:before:hidden
+                          before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                        "
+                      >
+                        <div className="mt-2 lg:mt-0 flex justify-end lg:justify-start">
                           <RowActionButton
                             rowId={rowId!}
                             isMenuOpen={menuState.id === rowId}
                             onToggleMenu={(e) => toggleMenu(rowId!, e)}
                           />
+
                           <RowActionMenu
                             open={menuState.id === rowId}
                             x={menuState.x}
@@ -395,66 +528,21 @@ export const LOITable: React.FC<LOITableProps> = ({
             try {
               await dispatch(deleteLOIAsync(deleteModal.id)).unwrap();
               await dispatch(getDashboardStatsAsync());
+              Toast.fire({ icon: "success", title: "LOI deleted successfully" });
+            } catch (err) {
+              const msg = err instanceof Error ? err.message : "Failed to delete LOI";
+              Toast.fire({ icon: "error", title: msg });
             } finally {
               setDeleteModal({ open: false, id: null });
+              closeMenu();
             }
           }}
           title="Delete this LOI?"
           message="This will permanently remove the LOI and cannot be undone."
         />
-
-        {/* Mobile */}
-        <div className="lg:hidden space-y-3">
-          {showLoading &&
-            Array.from({ length: 3 }).map((_, i) => (
-              <div key={`msk-${i}`} className="p-4 border border-gray-100 rounded-lg">
-                <div className="h-4 bg-gray-100 rounded animate-pulse mb-2" />
-                <div className="h-4 bg-gray-100 rounded animate-pulse w-1/2" />
-              </div>
-            ))}
-
-          {!showLoading &&
-            Array.isArray(lois) &&
-            lois.length > 0 &&
-            lois.map((row) => {
-              const rowId = row._id || row.id;
-              const isRowDownloading = downloadingId === rowId;
-
-              return (
-                <div key={rowId} className="p-4 border border-gray-100 rounded-lg">
-                  <div className="flex items-start justify-between mb-1">
-                    <h3 className="text-sm font-medium text-gray-900">
-                      {truncateWords(row.title, 3)}
-                    </h3>
-                    <span className={getStatusPill(row.status)}>{row.status}</span>
-                  </div>
-                  <div className="text-sm text-gray-500 mb-2">
-                    {truncateWords(row.property_address_S1, 4)}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => view(row)}
-                      className="flex items-center gap-1 px-3 py-1 border rounded-md text-sm"
-                      disabled={!rowId}
-                    >
-                      <Eye className="w-4 h-4" />
-                      View
-                    </button>
-                    <button
-                      onClick={() => handleDownload(row as Letter)}
-                      className="flex items-center gap-1 px-3 py-1 border rounded-md text-sm disabled:opacity-60"
-                      disabled={!rowId || isRowDownloading}
-                      title={!rowId ? "Missing ID" : "Download DOCX"}
-                    >
-                      <FileDown className="w-4 h-4" />
-                      {isRowDownloading ? "Downloading..." : "Download"}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-        </div>
       </div>
     </div>
   );
 };
+
+export default LOITable;

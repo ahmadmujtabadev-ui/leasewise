@@ -56,17 +56,12 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
   }, [currentEviction, router.query.eviction_id]);
 
   const [file, setFile] = useState<File | null>(null);
-
-  // Editable fields
   const [hearingDate, setHearingDate] = useState<string>("");
   const [hearingTime, setHearingTime] = useState<string>("");
   const [caseNumber, setCaseNumber] = useState<string>("");
-
-  // Dirty flags (so receipt updates don't overwrite manual edits)
   const [dirtyDate, setDirtyDate] = useState(false);
   const [dirtyTime, setDirtyTime] = useState(false);
   const [dirtyCase, setDirtyCase] = useState(false);
-
   const [confirmHearingDate, setConfirmHearingDate] = useState<boolean>(false);
   const [confirmHearingTime, setConfirmHearingTime] = useState<boolean>(false);
   const [confirmCaseNumber, setConfirmCaseNumber] = useState<boolean>(false);

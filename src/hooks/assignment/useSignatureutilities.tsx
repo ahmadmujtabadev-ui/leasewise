@@ -83,8 +83,6 @@ export const openBlobOrUrl = (result: any, filename: string) => {
     window.URL.revokeObjectURL(url);
     return;
   }
-
-  console.error("Unexpected download format:", result);
 };
 
 /**

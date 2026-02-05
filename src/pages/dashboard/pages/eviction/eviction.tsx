@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// pages/eviction/index.tsx
 "use client";
 
 import React, { useEffect, useMemo } from "react";

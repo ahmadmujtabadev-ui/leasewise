@@ -6,7 +6,6 @@ export interface StatusConfig {
   route: (id: string) => string;
 }
 
-
 export const STATUS_CONFIG: Record<string, StatusConfig> = {
   initial: {
     label: "Initial",
@@ -40,7 +39,6 @@ export const STATUS_CONFIG: Record<string, StatusConfig> = {
     route: (id) => `/dashboard/pages/estoppel/execute/${id}`,
   },
 };
-
 
 export function getStatusConfig(status?: string): StatusConfig {
   const normalized = (status || "draft").toLowerCase().trim();

@@ -5,7 +5,6 @@ import React, { useRef, useState } from "react";
 import { MoreVertical, ViewIcon, DownloadIcon, DeleteIcon } from "lucide-react";
 import { useRouter } from "next/router";
 import axios from "axios";
-import { formatDate } from "@/utils/dateFormatter";
 import Config from "@/config/index";
 import ls from "localstorage-slim";
 import { useAppDispatch } from "@/hooks/hooks";
@@ -68,11 +67,20 @@ const formatOriginalStatus = (raw?: string) => {
     .join(" ");
 };
 
+export const formatDateTimeCompact = (iso?: string) => {
+  if (!iso) return { date: "—", time: "" };
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return { date: "—", time: "" };
+
+  const date = d.toLocaleDateString(undefined, { month: "short", day: "2-digit", year: "numeric" }); // Feb 04, 2026
+  const time = d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }); // 11:32 PM
+  return { date, time };
+};
+
 const getOriginalStatusPill = (raw?: string) => {
   const s = norm(raw);
   const base = "inline-flex px-3 py-1 text-xs font-medium rounded-full border";
 
-  // ✅ tweak these to exactly match backend values if needed
   if (s === "submitted") return `${base} bg-blue-50 text-blue-700 border-blue-200`;
   if (s.includes("signature") || s.includes("sign"))
     return `${base} bg-purple-50 text-purple-700 border-purple-200`;
@@ -308,11 +316,11 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
       {(isLoading || downloadingId) && <LoadingOverlay visible />}
 
       <div className="p-6">
-        {/* Desktop table */}
-        <div className="hidden lg:block">
-          <table className="min-w-full divide-y divide-gray-100 table-fixed">
-            <thead>
-              <tr>
+        <div className="w-full">
+          <table className="w-full">
+            {/* header only visible on lg+ */}
+            <thead className="hidden lg:table-header-group">
+              <tr className="border-b border-gray-100">
                 <th className="px-5 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/4">
                   Lease Title
                 </th>
@@ -322,51 +330,57 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
                 <th className="px-2 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
                   Status
                 </th>
-                <th className="py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
+                <th className="px-2 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
                   Upload By
                 </th>
-                <th className="text-left text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <th className="px-2 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-[160px]">
                   Last Updated
                 </th>
+
                 <th className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wide w-1/6">
                   Action
                 </th>
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="block lg:table-row-group">
+              {/* LOADING SKELETON */}
               {showLoading &&
                 Array.from({ length: 3 }).map((_, i) => (
-                  <tr key={`sk-${i}`}>
-                    <td className="px-5 py-4">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-2 py-4">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-2 py-4">
-                      <div className="h-4 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="h-4 w-24 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="h-8 w-20 bg-gray-100 rounded animate-pulse" />
-                    </td>
-                    <td className="px-4 py-4">
-                      <div className="h-8 w-20 bg-gray-100 rounded animate-pulse" />
-                    </td>
+                  <tr
+                    key={`sk-${i}`}
+                    className="block lg:table-row mb-3 lg:mb-0 rounded-xl lg:rounded-none border border-gray-200 lg:border-0 lg:border-b lg:border-gray-100 bg-white"
+                  >
+                    {["Lease Title", "Property Address", "Status", "Upload By", "Last Updated", "Action"].map((label) => (
+                      <td
+                        key={label}
+                        data-label={label}
+                        className="
+                  block lg:table-cell
+                  px-4 py-3 lg:px-5 lg:py-4
+                  border-b border-gray-100 last:border-b-0 lg:border-b-0
+                  lg:align-middle
+                  before:content-[attr(data-label)]
+                  before:block lg:before:hidden
+                  before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                "
+                      >
+                        <div className="mt-2 lg:mt-0 h-4 bg-gray-100 rounded animate-pulse" />
+                      </td>
+                    ))}
                   </tr>
                 ))}
 
+              {/* EMPTY */}
               {!showLoading && Array.isArray(leases) && leases.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="text-center text-sm text-gray-500 py-6">
+                <tr className="block lg:table-row">
+                  <td className="block lg:table-cell px-4 py-6 text-center text-sm text-gray-500" colSpan={6}>
                     No records found
                   </td>
                 </tr>
               )}
 
+              {/* DATA */}
               {!showLoading &&
                 leases?.map((row) => {
                   const id = row._id || row.id || `${getTitle(row)}-${getAddress(row)}`;
@@ -374,34 +388,129 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
                   const addr = getAddress(row);
                   const updated = getUpdated(row);
                   const rowId = row._id || row.id;
-
                   const originalStatus = row.submit_status;
 
                   return (
-                    <tr key={id} className="hover:bg-gray-50 transition-colors">
-                      <td className="px-5 py-4 text-sm font-medium text-gray-900" title={title || "N/A"}>
-                        {truncateWords(title, 3)}
+                    <tr
+                      key={id}
+                      className="
+                block lg:table-row
+                mb-3 lg:mb-0
+                rounded-xl lg:rounded-none
+                border border-gray-200 lg:border-0 lg:border-b lg:border-gray-100
+                bg-white
+                hover:bg-gray-50 transition-colors
+              "
+                    >
+                      <td
+                        data-label="Lease Title"
+                        className="
+                  block lg:table-cell
+                  px-4 py-3 lg:px-5 lg:py-4
+                  border-b border-gray-100 lg:border-b-0
+                  before:content-[attr(data-label)]
+                  before:block lg:before:hidden
+                  before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                "
+                      >
+                        <div className="mt-1 lg:mt-0 text-sm font-medium text-gray-900">
+                          {truncateWords(title, 3)}
+                        </div>
                       </td>
 
-                      <td className="px-2 py-4 text-sm text-gray-500" title={addr}>
-                        {truncateWords(addr, 3)}
+                      <td
+                        data-label="Property Address"
+                        className="
+                  block lg:table-cell
+                  px-4 py-3 lg:px-2 lg:py-4
+                  border-b border-gray-100 lg:border-b-0
+                  before:content-[attr(data-label)]
+                  before:block lg:before:hidden
+                  before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                "
+                      >
+                        <div className="mt-1 lg:mt-0 text-sm text-gray-500">
+                          {truncateWords(addr, 3)}
+                        </div>
                       </td>
 
-                      {/* ✅ ORIGINAL STATUS */}
-                      <td className="px-2 py-4">
-                        <span className={getOriginalStatusPill(originalStatus)}>
-                          {formatOriginalStatus(originalStatus)}
-                        </span>
+                      <td
+                        data-label="Status"
+                        className="
+                  block lg:table-cell
+                  px-4 py-3 lg:px-2 lg:py-4
+                  border-b border-gray-100 lg:border-b-0
+                  before:content-[attr(data-label)]
+                  before:block lg:before:hidden
+                  before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                "
+                      >
+                        <div className="mt-1 lg:mt-0">
+                          <span className={getOriginalStatusPill(originalStatus)}>
+                            {formatOriginalStatus(originalStatus)}
+                          </span>
+                        </div>
                       </td>
 
-                      <td className="px-2 py-4 text-sm text-gray-700">{truncateWords(row?.relatedUser, 3)}</td>
+                      <td
+                        data-label="Upload By"
+                        className="
+                  block lg:table-cell
+                  px-4 py-3 lg:px-2 lg:py-4
+                  border-b border-gray-100 lg:border-b-0
+                  before:content-[attr(data-label)]
+                  before:block lg:before:hidden
+                  before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                "
+                      >
+                        <div className="mt-1 lg:mt-0 text-sm text-gray-700">
+                          {truncateWords(row?.relatedUser, 3)}
+                        </div>
+                      </td>
 
-                      <td className="py-4 text-sm text-gray-700 w-1/2">{updated ? formatDate(updated) : "—"}</td>
+                      <td
+                        data-label="Last Updated"
+                        className="
+    block lg:table-cell
+    px-4 py-3 lg:px-2 lg:py-4
+    border-b border-gray-100 lg:border-b-0
+    before:content-[attr(data-label)]
+    before:block lg:before:hidden
+    before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+    w-full sm:w-[140px] md:w-[160px] lg:w-[180px]
+  "
+                      >
+                        {(() => {
+                          const v = updated ? formatDateTimeCompact(updated) : { date: "—", time: "" };
 
-                      <td className="px-4 py-4">
-                        <div className="flex items-center gap-2">
+                          return (
+                            <div className="mt-1 lg:mt-0 leading-tight tabular-nums">
+                              <div className="font-medium text-gray-900 text-[13px] sm:text-sm">
+                                {v.date}
+                              </div>
+                              {v.time ? (
+                                <div className="text-[11px] sm:text-xs text-gray-500 mt-0.5">
+                                  {v.time}
+                                </div>
+                              ) : null}
+                            </div>
+                          );
+                        })()}
+                      </td>
+
+                      <td
+                        data-label="Action"
+                        className="
+                  block lg:table-cell
+                  px-4 py-3 lg:px-4 lg:py-4
+                  before:content-[attr(data-label)]
+                  before:block lg:before:hidden
+                  before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                "
+                      >
+                        <div className="mt-2 lg:mt-0 flex justify-end lg:justify-start">
                           <button
-                            className="h-9 w-9 inline-flex items-center justify-center border-slate-200 hover:bg-slate-50"
+                            className="h-9 w-9 inline-flex items-center justify-center rounded-md border border-slate-200 hover:bg-slate-50"
                             aria-haspopup="menu"
                             aria-expanded={menuState.id === rowId}
                             onClick={(e) => {
@@ -439,7 +548,6 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
             </tbody>
           </table>
         </div>
-
         <DeleteLoiModal
           isOpen={deleteModal.open}
           onCancel={() => setDeleteModal({ open: false, id: null })}
@@ -453,8 +561,8 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
               setDeleteModal({ open: false, id: null });
             }
           }}
-          title="Delete this LOI?"
-          message="This will permanently remove the LOI and cannot be undone."
+          title="Delete this Lease?"
+          message="This will permanently remove the Lease and cannot be undone."
         />
       </div>
     </div>

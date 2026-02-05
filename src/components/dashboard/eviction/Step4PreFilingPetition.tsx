@@ -69,12 +69,6 @@ const PLACEHOLDER_NAME = "[Name]";
 const PLACEHOLDER_ADDRESS = "[Address]";
 const PLACEHOLDER_REASON = "[Reason]";
 
-/**
- * WHY iframe?
- * - petition HTML often includes <style> or body-level rules.
- * - Rendering via dangerouslySetInnerHTML can break the whole dashboard layout.
- * - sandboxed iframe isolates CSS + HTML.
- */
 
 const escapeHtml = (s: string) =>
   s
@@ -98,15 +92,11 @@ const sanitizeHtmlForPreview = (raw: string): string => {
   });
 };
 
-// ✅ Optional: basic CSS sanitizer if backend CSS can be user-controlled.
-// If only admin controls backend CSS, you can simplify this.
 const sanitizeCss = (css: string): string => {
   if (!css) return "";
 
-  // remove comments
   let safe = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-  // block common layout hijack / remote loads
   const blocked = [
     /@import/gi,
     /url\(/gi,
@@ -193,13 +183,10 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   const [selectedFilingMethod, setSelectedFilingMethod] = useState<string>("");
   const [isEditing, setIsEditing] = useState(false);
 
-  // ✅ HTML used for preview
   const [editedPetitionHtml, setEditedPetitionHtml] = useState<string>("");
 
-  // ✅ optional: CSS used for preview (from backend)
   const [editedPetitionCss, setEditedPetitionCss] = useState<string>("");
 
-  // Plain-text editor state
   const [plainTextForEdit, setPlainTextForEdit] = useState<string>("");
 
   const [hasPetition, setHasPetition] = useState(false);
@@ -208,7 +195,6 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
     if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
   }, [evictionId, dispatch]);
 
-  // ✅ pick petition html + css from multiple possible shapes
   const petitionHtmlFromApi = useMemo(() => {
     return (
       currentEviction?.evictions?.eviction_petition_html ||
@@ -228,7 +214,6 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   }, [currentEviction]);
 
   useEffect(() => {
-    // If backend returns HTML petition, use it
     if (petitionHtmlFromApi) {
       setHasPetition(true);
       setEditedPetitionHtml(petitionHtmlFromApi);
@@ -236,7 +221,6 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
       return;
     }
 
-    // fallback: petition_text (if your api returns it)
     if (petition?.petition_text) {
       setHasPetition(true);
       setEditedPetitionHtml(petition.petition_text);
@@ -484,13 +468,3 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
     </div>
   );
 };
-
-/**
- * INSTALL REQUIRED:
- *   npm i dompurify
- *   // If you get TS issues:
- *   npm i -D @types/dompurify
- *
- * BACKEND OPTIONAL:
- *   return eviction_petition_css in eviction object (or nested under evictions)
- */
