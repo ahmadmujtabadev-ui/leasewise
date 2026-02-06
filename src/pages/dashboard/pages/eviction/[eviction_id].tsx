@@ -6,7 +6,6 @@ import React, { useEffect, useMemo, useCallback } from "react";
 import { useRouter } from "next/router";
 import { EvictionStepper } from "@/components/dashboard/eviction/evictionStepper";
 import { Step1IntakeEligibility } from "@/components/dashboard/eviction/Step1IntakeEligibilty";
-import { Step2NoticeToVacate } from "@/components/dashboard/eviction/Step2NoticeToVocate";
 import { Step3CureVacateTimer } from "@/components/dashboard/eviction/Step3CureVocateTimer";
 import { Step4PreFilingPetition } from "@/components/dashboard/eviction/Step4PreFilingPetition";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -19,6 +18,7 @@ import Step8Reviews from "@/components/dashboard/eviction/Step8Reviews";
 
 // ✅ add this
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction"; // adjust path if different
+import Step2NoticeToVacateContainer from "@/components/dashboard/eviction/Step2NoticeToVocate";
 
 const parseStep = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
@@ -88,7 +88,7 @@ const EvictionFlowSlugPage: React.FC = () => {
       case 1:
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
       case 2:
-        return <Step2NoticeToVacate onNext={handleNext} onBack={handleBack} />;
+        return <Step2NoticeToVacateContainer onNext={handleNext}  />;
       case 3:
         return <Step3CureVacateTimer onNext={handleNext} onBack={handleBack} />;
       case 4:

@@ -21,7 +21,7 @@ export interface DownloadWritResponse {
   status?: number;
   data?: {
     eviction_id: string;
-    writ_of_possession?: string; 
+    writ_of_possession?: string;
     eviction?: any;
   };
   message?: string;
@@ -261,11 +261,29 @@ export type GetEvictionsParams = {
   q?: string;      // search query
 };
 
+export type CreateEvictionCheckoutPayload = {
+  eviction_id: string;
+  success_url: string;
+  cancel_url: string;
+};
+
+export type CreateEvictionCheckoutResponse = {
+  success: boolean;
+  status?: number;
+  message?: string;
+  data?: {
+    url?: string;        // common
+    checkout_url?: string; // common alt
+    session_url?: string;  // common alt
+    session_id?: string;
+  };
+};
+
 class EvictionService extends HttpService {
   private readonly prefix = "eviction";
 
- getEvictions = (params?: GetEvictionsParams): Promise<EvictionListResponse> =>
-  this.get(`/${this.prefix}`, { params });
+  getEvictions = (params?: GetEvictionsParams): Promise<EvictionListResponse> =>
+    this.get(`/${this.prefix}`, { params });
 
   getEvictionById = (evictionId: string): Promise<EvictionResponse> =>
     this.get(`/${this.prefix}/${encodeURIComponent(evictionId)}`, {});
@@ -306,8 +324,17 @@ class EvictionService extends HttpService {
   appeal = (formData: FormData, options = {}): Promise<AppealResponse> =>
     this.post(`/${this.prefix}/appeal`, formData, options);
 
-   cure = (formData: FormData, options = {}): Promise<AppealResponse> =>
+  cure = (formData: FormData, options = {}): Promise<AppealResponse> =>
     this.post(`/${this.prefix}/cure`, formData, options);
+
+  createEvictionCheckoutSession = (
+    payload: CreateEvictionCheckoutPayload,
+    options = {}
+  ): Promise<CreateEvictionCheckoutResponse> =>
+    this.post(`/checkout/create-session-eviction`, payload, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
 
   rescheduleConstable = (formData: FormData, options = {}): Promise<RescheduleConstableResponse> =>
     this.post(`/${this.prefix}/reschedule_constable`, formData, options);

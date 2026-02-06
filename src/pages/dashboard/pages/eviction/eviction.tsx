@@ -6,12 +6,12 @@ import React, { useEffect, useMemo } from "react";
 import { useRouter } from "next/router";
 import { EvictionStepper } from "@/components/dashboard/eviction/evictionStepper";
 import { Step1IntakeEligibility } from "@/components/dashboard/eviction/Step1IntakeEligibilty";
-import { Step2NoticeToVacate } from "@/components/dashboard/eviction/Step2NoticeToVocate";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { resetEvictionFlow, setCurrentStep } from "@/redux/slices/evictionSlice";
 import { DashboardLayout } from "@/components/layouts";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import Step2NoticeToVacateContainer from "@/components/dashboard/eviction/Step2NoticeToVocate";
 
 const parseStep = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
@@ -146,7 +146,7 @@ const EvictionFlowPage: React.FC = () => {
       case 1:
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
       case 2:
-        return <Step2NoticeToVacate onNext={handleNext} onBack={handleBack} />;
+        return <Step2NoticeToVacateContainer onNext={handleNext} />;
       default:
         return (
           <div className="max-w-4xl mx-auto p-8">

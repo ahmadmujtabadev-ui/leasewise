@@ -21,6 +21,8 @@ import {
   HearingOutcome,
   DeliveryMethod,
   GetEvictionsParams,
+  CreateEvictionCheckoutPayload,
+  CreateEvictionCheckoutResponse,
 } from "./endpoints";
 
 
@@ -108,9 +110,7 @@ const setAuthToken = () => {
 };
 
 export const getEvictionsAsync = createAsyncThunk<
-  // ✅ what fulfilled action will contain
-  { evictions: any; pagination: any},
-  // ✅ args
+  { evictions: any; pagination: any },
   GetEvictionsParams | undefined,
   { rejectValue: string }
 >("eviction/getEvictions", async (params, { rejectWithValue }) => {
@@ -615,7 +615,7 @@ export const cureAsync = createAsyncThunk<
       headers: { "Content-Type": "multipart/form-data" },
     });
 
-    const envelope = res?.data ?? res; 
+    const envelope = res?.data ?? res;
     console.log("envelope at cure", envelope)
 
     const ok = envelope?.success !== false && envelope?.status !== 400;
@@ -675,57 +675,37 @@ export const rescheduleConstableAsync = createAsyncThunk<
   }
 });
 
-//   { eviction_id: string; writ_url?: string; eviction?: Eviction },
-//   DownloadWritPayload,
-//   { rejectValue: string }
-// >("eviction/downloadWrit", async (payload, { rejectWithValue }) => {
-//   try {
-//     setAuthToken();
+export const createEvictionCheckoutSessionAsync = createAsyncThunk<
+  { url: string; session_id?: string },
+  CreateEvictionCheckoutPayload,
+  { rejectValue: string }
+>("eviction/createCheckoutSession", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
 
-//     const formData = new FormData();
-//     formData.append("eviction_id", payload.eviction_id);
+    const response: CreateEvictionCheckoutResponse =
+      await evictionService.createEvictionCheckoutSession(payload);
 
-//     const resp: any = await evictionService.downloadWrit(formData, {
-//       headers: { "Content-Type": "multipart/form-data" },
-//       responseType: "blob",
-//     });
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to create checkout session");
+    }
 
-//     const maybeBlob = resp instanceof Blob ? resp : resp?.data instanceof Blob ? resp.data : null;
-//     console.log(maybeBlob)
-//     if (maybeBlob) {
-//       const url = window.URL.createObjectURL(maybeBlob);
-//       const a = document.createElement("a");
-//       a.href = url;
-//       a.download = `writ_of_possession_${payload.eviction_id}.pdf`;
-//       document.body.appendChild(a);
-//       a.click();
-//       a.remove();
-//       return { eviction_id: payload.eviction_id, writ_url: url };
-//     }
+    const url =
+      response?.data?.url ||
+      response?.data?.checkout_url ||
+      response?.data?.session_url ||
+      "";
 
-//     const json: DownloadWritResponse = resp;
+    if (!url) {
+      return rejectWithValue("Checkout URL not returned by server");
+    }
 
-//     if (!json?.success || json?.status === 400) {
-//       return rejectWithValue(json?.message || "Failed to download writ");
-//     }
-
-//     return {
-//       eviction_id: json.data?.eviction_id || payload.eviction_id,
-//       writ_url: json.data?.evictions.writ_of_possession,
-//       eviction: json.data?.eviction,
-//     };
-//   } catch (error: any) {
-//     try {
-//       const blob = error?.response?.data;
-//       if (blob instanceof Blob) {
-//         const txt = await blob.text();
-//         const parsed = JSON.parse(txt);
-//         return rejectWithValue(parsed?.message || "Failed to download writ");
-//       }
-//     } catch { }
-
-//     return rejectWithValue(
-//       error?.response?.data?.message || error?.message || "Failed to download writ"
-//     );
-//   }
-// });
+    return { url, session_id: response?.data?.session_id };
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message ||
+      error?.message ||
+      "Failed to create checkout session"
+    );
+  }
+});

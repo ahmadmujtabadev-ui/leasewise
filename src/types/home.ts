@@ -11,3 +11,42 @@ export interface AnalystCardProps {
 }
 
 export type View = 'list' | 'detail' | 'ai-detection' | 'signature' | 'final-signature';
+
+import { DeliveryMethod } from "@/services/evicton/endpoints";
+
+export type LegalNoticeServed = "yes" | "no" | "";
+
+export interface Step2FormValues {
+  landlord_name: string;
+  tenant_name: string;
+  landlord_email: string;
+  tenant_email: string;
+  property_address: string;
+  service_address: string;
+
+  delivery_method: DeliveryMethod[];
+
+  rent_a_mailbox: boolean;
+  days: number;
+
+  court_venue: string;
+  court_tel_no: string;
+  court_govt_fee: number;
+
+  verify_tel_court_number: boolean;
+  verify_court_vanue: boolean;
+  date: string;
+  paid: boolean;
+  proof_of_service: File | null;
+}
+
+export type EvictionIdSource = { eviction_id?: string; _id?: string; id?: string };
+
+export type EvictionRecord = Partial<
+  Omit<Step2FormValues, "proof_of_service"> & {
+    even_date?: string;
+    leaseData?: Partial<Omit<Step2FormValues, "proof_of_service">>;
+    evictions?: unknown;
+    eviction?: unknown;
+  }
+>;

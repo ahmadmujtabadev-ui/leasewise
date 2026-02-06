@@ -20,6 +20,7 @@ import {
   uploadPossessionAsync,
   submitEvictionStep7Async,
   cureAsync,
+  createEvictionCheckoutSessionAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
@@ -39,6 +40,7 @@ interface LoadingState {
   uploadReceipt: boolean;
   downloadWrit: boolean,
   cureload: boolean,
+  createCheckoutSession: boolean;
 }
 
 interface ErrorState {
@@ -58,7 +60,7 @@ interface ErrorState {
   uploadReceipt: string | null;
   downloadWrit: string,
   cure: string | null,
-
+  createCheckoutSession: string | null;
 }
 
 interface PetitionState {
@@ -84,7 +86,10 @@ interface EvictionState {
   currentStep: number;
   petition: PetitionState;
   pagination: EvictionApiPagination;
-
+  checkout: {
+    url: string | null;
+    session_id?: string | null;
+  };
   receipt: ReceiptState;
   step3Data: {
     countdown_days?: number;
@@ -113,6 +118,7 @@ const initialState: EvictionState = {
     updatePetitionText: false,
     downloadPetition: false,
     uploadReceipt: false,
+    createCheckoutSession: false,
   },
   error: {
     getEvictions: null,
@@ -131,6 +137,8 @@ const initialState: EvictionState = {
     updatePetitionText: null,
     downloadPetition: null,
     uploadReceipt: null,
+    createCheckoutSession: null,
+
   },
   currentStep: 1,
   petition: {
@@ -142,6 +150,7 @@ const initialState: EvictionState = {
     appeal_petition_html: null,
     appeal_petition_url: null,
   },
+  checkout: { url: null, session_id: null },
 
   receipt: {
     hearing_date: null,
@@ -200,6 +209,22 @@ const evictionSlice = createSlice({
         state.loading.getEvictions = false;
         state.error.getEvictions = action.payload || "Failed to fetch evictions";
       })
+
+      .addCase(createEvictionCheckoutSessionAsync.pending, (state) => {
+        state.loading.createCheckoutSession = true;
+        state.error.createCheckoutSession = null;
+      })
+      .addCase(createEvictionCheckoutSessionAsync.fulfilled, (state, action) => {
+        state.loading.createCheckoutSession = false;
+        state.checkout.url = action.payload.url;
+        state.checkout.session_id = action.payload.session_id ?? null;
+      })
+      .addCase(createEvictionCheckoutSessionAsync.rejected, (state, action) => {
+        state.loading.createCheckoutSession = false;
+        state.error.createCheckoutSession =
+          action.payload || "Failed to create checkout session";
+      })
+
 
       // Get Eviction By ID
       .addCase(getEvictionByIdAsync.pending, (state) => {
