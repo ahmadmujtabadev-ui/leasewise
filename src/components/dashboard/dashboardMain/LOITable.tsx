@@ -159,7 +159,6 @@ export const LOITable: React.FC<LOITableProps> = ({ lois, isLoading, onViewAll }
   const isMountedRef = useRef(true);
 
   const { menuState, toggleMenu, closeMenu } = useRowActionMenu();
-
   const [deleteModal, setDeleteModal] = useState<{ open: boolean; id: string | null }>({
     open: false,
     id: null,
@@ -245,7 +244,7 @@ export const LOITable: React.FC<LOITableProps> = ({ lois, isLoading, onViewAll }
               : typeof status === "number" && status >= 500
                 ? "Server error. Please try again later."
                 : (axios.isAxiosError(err) && (err.response?.data as { message?: string } | undefined)?.message) ||
-                  (err instanceof Error ? err.message : "Failed to export LOI");
+                (err instanceof Error ? err.message : "Failed to export LOI");
 
       if (isMountedRef.current) Toast.fire({ icon: "error", title: msg });
     } finally {

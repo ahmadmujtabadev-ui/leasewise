@@ -38,19 +38,18 @@ const DEPOSIT_HANDLING_REVERSE_MAP: Record<string, DepositHandlingOption> = {
 };
 
 export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
+  const dispatch = useAppDispatch();
+  const { current, uploadedAssignment, uploadLoading, lastCreatedId } =
+    useAppSelector((s) => s.assignment);
+  const { leaseList: leases } = useAppSelector((s) => s.lease);
 
   const [uploadOverlayOpen, setUploadOverlayOpen] = useState(false);
   const [uploadOverlayStatus, setUploadOverlayStatus] = useState<any>("idle");
   const [uploadOverlayTitle, setUploadOverlayTitle] = useState("Uploading Assignment…");
   const [uploadOverlayMsg, setUploadOverlayMsg] = useState<string | undefined>(undefined);
-  const dispatch = useAppDispatch();
   const { values, setFieldValue } = useFormikContext<AssignmentFormValues>();
   const [userRole, setUserRole] = useState<"assignor" | "assignee" | "">("");
   console.log(userRole)
-
-  const { leaseList: leases } = useAppSelector((s) => s.lease);
-  const { current, uploadedAssignment, uploadLoading, lastCreatedId } =
-    useAppSelector((s) => s.assignment);
   const assignmentUploadInputRef = useRef<HTMLInputElement | null>(null);
   const leaseUploadInputRef = useRef<HTMLInputElement | null>(null);
   const attachmentsInputRef = useRef<HTMLInputElement | null>(null);
@@ -107,7 +106,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
   useEffect(() => {
     dispatch(getUserLeasesAsync());
   }, [dispatch]);
-  
 
   useEffect(() => {
     if (uploadAssignmentChecked) return;
@@ -124,7 +122,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     const a: any = current || uploadedAssignment;
     if (!a) return;
 
-    // ✅ set role so UI sections appear
     const role =
       a?.meta?.userRole ||
       (typeof a?.assignor === "boolean" ? (a.assignor ? "assignor" : "assignee") : "");
@@ -134,15 +131,13 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       setFieldValue("meta.userRole", role);
     }
 
-    // ✅ assignment id (optional)
     if (lastCreatedId) setFieldValue("meta.assignmentId", lastCreatedId);
     else if (a?.assignmentId) setFieldValue("meta.assignmentId", a.assignmentId);
 
-    // ✅ base lease (support both shapes)
     const baseLeaseId = a?.baseLease?.leaseId ?? a?.base_lease_id ?? "";
     if (baseLeaseId) {
       setFieldValue("baseLease.leaseId", baseLeaseId);
-      setFieldValue("base_lease_id", baseLeaseId); // keep only if your backend needs it
+      setFieldValue("base_lease_id", baseLeaseId);
     }
 
     const mapParty = (prefix: string, src: any) => {
@@ -155,13 +150,10 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       setFieldValue(`${prefix}.zipCode`, src.zip_code ?? src.zipCode ?? "");
     };
 
-    // ✅ parties (support *_details and direct objects)
     mapParty("tenant", a?.tenant_details ?? a?.tenant);
 
-    // 🚫 IMPORTANT: do NOT setFieldValue("assignor", ...)
     mapParty("assignor", a?.assignor_details ?? a?.assignor);
 
-    // assignee has "legalName" in form; API might send name
     const assigneeSrc = a?.assignee_details ?? a?.assignee;
     if (assigneeSrc && typeof assigneeSrc === "object") {
       setFieldValue("assignee.legalName", assigneeSrc.legalName ?? assigneeSrc.name ?? "");
@@ -172,10 +164,8 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       setFieldValue("assignee.zipCode", assigneeSrc.zip_code ?? assigneeSrc.zipCode ?? "");
     }
 
-    // ✅ landlord mapping FIX (write to landlord.*, not assignee.*)
     mapParty("landlord", a?.landlord_details ?? a?.landlord);
 
-    // ✅ assignment structure (support both shapes + normalize depositHandling)
     const structure = a?.assignmentStructure ?? a?.assignment_structure ?? a?.assignment_structure_data ?? null;
     console.log("structure", structure)
     if (structure) {
@@ -486,7 +476,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
             onReasonChange={handleAmendmentReasonChange}
             onOtherReasonChange={handleOtherReasonChange}
           />
-
 
           <ConsentAndAttachments
             requiresLandlordConsent={values.requiresLandlordConsent}

@@ -71,7 +71,6 @@ const AssignmentStartCreatePage: React.FC = () => {
   const dispatch = useAppDispatch();
   const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const { current } = useSelector(selectAssignment);
-  const [assignmentMapped, setAssignmentMapped] = useState(false);
   const [assignmentValue, setAssignmentValues] = useState(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayStatus, setOverlayStatus] = useState<any>("idle");
@@ -93,32 +92,31 @@ const AssignmentStartCreatePage: React.FC = () => {
     dispatch(getLoggedInUserAsync());
   }, [dispatch]);
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setAssignmentMapped(localStorage.getItem("assignmentMapped") === "true");
-  }, []);
-
+  // useEffect(() => {
+  //   if (typeof window === "undefined") return;
+  //   setAssignmentMapped(localStorage.getItem("assignmentMapped") === "true");
+  // }, []);
 
   const initialValues = useMemo(() => {
-    const qMode = (router.query.mode as string | undefined) ?? "";
-    const isMappedMode = qMode === "new";
+    // const qMode = (router.query.mode as string | undefined) ?? "";
+    // const isMappedMode = qMode === "new";
 
-    if (isMappedMode && assignmentValue === true) return ASSIGNMENT_INITIAL_VALUES;
+    // if (isMappedMode && assignmentValue === true) return ASSIGNMENT_INITIAL_VALUES;
 
-    if (assignmentMapped && assignmentValue === false && current) return current as any;
-
+    // if (assignmentMapped && assignmentValue === false && current) return current as any;
     return ASSIGNMENT_INITIAL_VALUES;
-  }, [router.query.mode, assignmentMapped, assignmentValue, current]);
+  }, [router.query.mode, assignmentValue, current]);
 
   const handleSubmit = useCallback(
     async (formValues: AssignmentFormValues, helpers: FormikHelpers<AssignmentFormValues>) => {
       try {
+        console.log("formValues OF ASSIGNMENT", formValues)
         setOverlayTitle("Saving Assignment…");
         setOverlayMsg("Saving start step");
         setOverlayStatus("loading");
         setOverlayOpen(true);
         const lastCreatedId =
-          typeof window !== "undefined" ? localStorage.getItem("assignmentId") : null;
+        typeof window !== "undefined" ? localStorage.getItem("assignmentId") : null;
 
         const baseBody = toAssignmentApiPayload(lastCreatedId, formValues, undefined);
         const file = formValues.baseLease.uploadFile || undefined;
@@ -140,11 +138,11 @@ const AssignmentStartCreatePage: React.FC = () => {
           throw new Error("Assignment ID missing after save.");
         }
 
-        // ✅ 3) after success remove it from localStorage
-        if (typeof window !== "undefined") {
-          localStorage.setItem("assignmentMapped", "true");
-          localStorage.removeItem("assignmentId");
-        }
+        // // ✅ 3) after success remove it from localStorage
+        // if (typeof window !== "undefined") {
+        //   localStorage.setItem("assignmentMapped", "true");
+        //   localStorage.removeItem("assignmentId");
+        // }
 
         setOverlayMsg(undefined);
         setOverlayStatus("success");
@@ -279,7 +277,7 @@ const AssignmentStartCreatePage: React.FC = () => {
                         await submitForm();
                       }}
                     >
-                       Continue to Review
+                      Continue to Review
                     </button>
                   </div>
                 </section>

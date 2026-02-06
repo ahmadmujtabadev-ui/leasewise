@@ -31,12 +31,10 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  // ---- Get logged-in user from Redux ----
   const loggedInUser = useSelector(
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
 
-  // ---- Determine assignment ID ----
   const id = useMemo(() => {
     return (
       assignmentId ||
@@ -46,38 +44,31 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
     );
   }, [assignmentId, router.query.id, router.query.assignmentId]);
 
-  // ---- Redux state ----
   const assignmentState = useAppSelector((s: any) => s.assignment);
   const rawDetails = assignmentState?.details ?? assignmentState?.current ?? null;
   const detailsLoading = assignmentState?.detailsLoading ?? false;
-
-  // ---- Get logged-in user's email ----
   const loggedInUserEmail = useMemo(() => {
     const email = loggedInUser?.email?.toLowerCase()?.trim() || "";
     return email;
   }, [loggedInUser]);
 
-  // ---- Use custom hook for utilities ----
   const { initialSigners, canUserActOnSigner } = useSignatureUtilities(
     rawDetails,
     loggedInUserEmail
   );
 
-  // ---- Local state ----
   const [bootLoading, setBootLoading] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedSigner, setSelectedSigner] = useState<Signer | null>(null);
   const [signers, setSigners] = useState<Signer[]>([]);
-
   const loading = Boolean(detailsLoading || bootLoading);
 
   useEffect(() => {
     dispatch(getLoggedInUserAsync());
   }, [dispatch]);
 
-  // ---- Fetch assignment details ----
   useEffect(() => {
     if (!router.isReady || !id) return;
 
@@ -94,16 +85,10 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
       .finally(() => setBootLoading(false));
   }, [dispatch, router.isReady, id]);
 
-  // ---- Update signers when initial signers change ----
   useEffect(() => {
     setSigners(initialSigners);
   }, [initialSigners]);
 
-  // HANDLERS
-
-  /**
-   * Download assignment document
-   */
   const handleViewDocument = useCallback(async () => {
     if (!id) {
       console.error("Missing assignmentId for document download");
@@ -126,9 +111,6 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
     }
   }, [dispatch, id]);
 
-  /**
-   * Send signature to API
-   */
   const sendForSignature = useCallback(
     async (signatureData: SignatureData) => {
       if (!selectedSigner) return;
@@ -154,12 +136,12 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
           const updated = signers.map((s) =>
             s.id === selectedSigner.id
               ? {
-                  ...s,
-                  status: "signed" as SignerStatus,
-                  signed: true,
-                  sentAt: new Date().toISOString(),
-                  signedAt: new Date().toISOString(),
-                }
+                ...s,
+                status: "signed" as SignerStatus,
+                signed: true,
+                sentAt: new Date().toISOString(),
+                signedAt: new Date().toISOString(),
+              }
               : s
           );
           setSigners(updated);
@@ -194,9 +176,6 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
     [selectedSigner, signers, dispatch, id]
   );
 
-  /**
-   * Open signature modal
-   */
   const openSignatureModal = useCallback(
     (signer: Signer) => {
       if (!canUserActOnSigner(signer)) {
@@ -214,19 +193,16 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
     [canUserActOnSigner]
   );
 
-  /**
-   * Mark a signer as signed (manually)
-   */
   const markSigned = useCallback(
     (signerId: string) => {
       const updated = signers.map((s) =>
         s.id === signerId
           ? {
-              ...s,
-              status: "signed" as SignerStatus,
-              signed: true,
-              signedAt: new Date().toISOString(),
-            }
+            ...s,
+            status: "signed" as SignerStatus,
+            signed: true,
+            signedAt: new Date().toISOString(),
+          }
           : s
       );
       setSigners(updated);
@@ -234,9 +210,6 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
     [signers]
   );
 
-  /**
-   * Submit to execute step
-   */
   const handleSubmitToExecute = useCallback(async () => {
     if (!id) {
       Toast.fire({ icon: "error", title: "Missing", text: "Assignment ID is missing." });
@@ -280,18 +253,13 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
     }
   }, [dispatch, router, id, signers]);
 
-  // ---- Derived state ----
+
   const waitingOnLandlord = signers.some(
     (s) => s.role === "landlord" && !(s.status === "signed" || s.signed === true)
   );
 
   const canExecute =
     signers.length > 0 && signers.every((s) => s.status === "signed" || s.signed === true);
-
-  // ============================================================================
-  // RENDER
-  // ============================================================================
-
   if (loading) {
     return (
       <DashboardLayout>
@@ -304,7 +272,6 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
 
   return (
     <DashboardLayout>
-      {/* Stepper Navigation */}
       <StepperNavigation
         steps={stepTitles}
         currentStep={4}
@@ -314,7 +281,6 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
       />
 
       <div className="space-y-4 mt-6">
-        {/* Header */}
         <div className={`${CARD_CLASS} p-4`}>
           <div className="flex items-start justify-between">
             <div>
@@ -328,7 +294,6 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
           </div>
         </div>
 
-        {/* Signers List */}
         <SignersList
           signers={signers}
           canUserActOnSigner={canUserActOnSigner}
@@ -336,7 +301,6 @@ const SignatureStep: React.FC<SignatureStepProps> = ({ assignmentId }) => {
           onMarkSigned={markSigned}
         />
 
-        {/* Document Preview */}
         <DocumentPreview onViewDocument={handleViewDocument} isDownloading={isDownloading} />
 
         {/* Submit Button */}

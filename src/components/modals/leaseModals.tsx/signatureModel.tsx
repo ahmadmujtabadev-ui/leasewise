@@ -7,12 +7,6 @@ export interface Signer {
   name: string;
 }
 
-/**
- * ✅ Export this so pages can type the onSubmit payload
- * Note:
- * - sign_type is "text" or "image"
- * - draw is converted into "image" (with generated PNG file)
- */
 export type SignatureModalSubmitPayload = {
   sign_type: "text" | "image";
   sign_text?: string;

@@ -7,7 +7,6 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { getClauseDetailsAsync } from "@/services/lease/asyncThunk";
-
 import { HistoryMap } from "@/types/loi";
 import { Card, getRiskLevel } from "@/components/clauses/ui";
 import ClauseList from "@/components/clauses/ClauseList";

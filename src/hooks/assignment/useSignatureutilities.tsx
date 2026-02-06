@@ -43,6 +43,21 @@ export const normalizeSigners = (details: any): Signer[] => {
     });
   }
 
+   if (signersDetails.tenant) {
+    signers.push({
+      id: "tenant",
+      name: signersDetails.tenant.name || "",
+      email: signersDetails.tenant.email || "",
+      role: "landlord",
+      status: (signersDetails.tenant.signed
+        ? "signed"
+        : signersDetails.tenant.status || "pending") as SignerStatus,
+      signed: signersDetails.tenant.signed || false,
+      signedAt: signersDetails.tenant.assignment_sign_time || undefined,
+      sentAt: signersDetails.tenant.assignment_deliver_time || undefined,
+    });
+  }
+
   // Extract landlord
   if (signersDetails.landlord) {
     signers.push({

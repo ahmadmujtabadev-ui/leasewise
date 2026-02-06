@@ -4,7 +4,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
-
 import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -12,11 +11,8 @@ import ls from "localstorage-slim";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
 import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import type { RootState } from "@/redux/store";
-
 import { addLeaseSignAsync } from "@/services/clause/asyncThunk";
 import SignatureModal from "@/components/modals/leaseModals.tsx/signatureModel";
-
-// ✅ add these imports (adjust paths if different in your project)
 import Config from "@/config";
 import Toast from "@/components/Toast";
 
@@ -119,26 +115,18 @@ export default function LeaseClauseSignature() {
     const router = useRouter();
     const params = useParams();
     const leaseId = (params?.id as string) || "";
-
     const leaseState = useAppSelector((s: any) => s.lease);
     const currentLease = leaseState?.currentLease;
-
     const leaseBasic = useMemo(() => unwrapLeaseBasicInfo(currentLease), [currentLease]);
-
     const loadingLease =
         Boolean(leaseState?.isLoading) || Boolean(leaseState?.loading?.getLeaseDetailsById);
-
     const addingSign = Boolean(leaseState?.loading?.addLeaseSign) || Boolean(leaseState?.loading?.addSign);
-
     const loggedInUser = useAppSelector((s: RootState) => (s as any).dashboard?.loggedInUser);
-
     const [modalOpen, setModalOpen] = useState(false);
     const [selectedSigner, setSelectedSigner] = useState<SignatureSigner | null>(null);
     const [localSignatureData, setLocalSignatureData] = useState<LeaseSignatureData | null>(null);
-
-    // ✅ Download states
-    const downloadingRef = useRef(false);
     const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
+    const downloadingRef = useRef(false);
 
     useEffect(() => {
         if (!leaseId) return;

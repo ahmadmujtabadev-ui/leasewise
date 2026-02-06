@@ -278,6 +278,8 @@ export const ASSIGNMENT_VALIDATION_SCHEMAS = {
 };
 
 export const toAssignmentApiPayload = (lastCreatedId: any, values: AssignmentFormValues, id?: string) => {
+  console.log("values at assignment to payload", values)
+
   const toNumberOrNull = (val: string | number | undefined | null): number | null => {
     if (val === undefined || val === null || val === '') return null;
     const num = typeof val === 'number' ? val : Number(String(val).trim());
@@ -292,7 +294,7 @@ export const toAssignmentApiPayload = (lastCreatedId: any, values: AssignmentFor
     : [];
 
   const isAssignor = (values.meta?.userRole ?? '') === 'assignor';
- console.log("295 assignmentid at start step",lastCreatedId)
+
   const payload: any = {
     doc_id: id,
     assignment_id: lastCreatedId,
@@ -330,24 +332,16 @@ export const toAssignmentApiPayload = (lastCreatedId: any, values: AssignmentFor
       }
       : null,
 
-    tenant_details: isAssignor
+    tenant_details: values.tenant
       ? {
-        name: values.assignor.name || '',
-        email: values.assignor.email || '',
-        address_line: values.assignor.addressLine || '',
-        city: values.assignor.city || '',
-        zip_code: toNumberOrNull(values.assignor.zipCode),
-        state: values.assignor.state || '',
+        name: values.tenant.name || '',
+        email: values.tenant.email || '',
+        address_line: values.tenant.addressLine || '',
+        city: values.tenant.city || '',
+        zip_code: toNumberOrNull(values.tenant.zipCode),
+        state: values.tenant.state || '',
       }
-      : {
-        name: values.assignee.legalName || '',
-        email: values.assignee.email || '',
-        address_line: values.assignee.addressLine || '',
-        city: values.assignee.city || '',
-        zip_code: toNumberOrNull(values.assignee.zipCode),
-        state: values.assignee.state || '',
-      },
-
+      : null,
 
     assignment_structure: {
       effective_date: values.assignmentStructure.effectiveDate,
