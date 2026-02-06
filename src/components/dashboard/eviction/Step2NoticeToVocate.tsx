@@ -22,11 +22,12 @@ export default function Step2NoticeToVacateContainer({
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { loading, error, currentEviction} = useAppSelector((s) => s.eviction) as any;
+  console.log("currentEviction ", currentEviction)
   const evictionId = useMemo(() => {
-    const fromStore = getParam(router.query.eviction_id);
+    const fromStore =currentEviction?.eviction_id|| getParam(router.query.eviction_id);
     return fromStore;
   }, [currentEviction, router.query.eviction_id]);
-
+   
   const didPrefillRef = useRef(false);
   const [initialValues, setInitialValues] = useState<Step2FormValues>(defaultValues);
   const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeServed>("");
