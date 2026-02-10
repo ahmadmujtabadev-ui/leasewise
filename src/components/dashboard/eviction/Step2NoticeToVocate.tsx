@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { createEvictionCheckoutSessionAsync, getEvictionByIdAsync, submitEvictionStep2Async } from "@/services/evicton/asyncthunk";
@@ -21,31 +21,31 @@ export default function Step2NoticeToVacateContainer({
 }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { loading, error, currentEviction} = useAppSelector((s) => s.eviction) as any;
+  const { loading, error, currentEviction } = useAppSelector((s) => s.eviction) as any;
   console.log("currentEviction ", currentEviction)
   const evictionId = useMemo(() => {
-    const fromStore =currentEviction?.eviction_id|| getParam(router.query.eviction_id);
+    const fromStore = currentEviction?.eviction_id || getParam(router.query.eviction_id) || currentEviction?._id;
     return fromStore;
   }, [currentEviction, router.query.eviction_id]);
-   
-  const didPrefillRef = useRef(false);
+
+  // const didPrefillRef = useRef(false);
   const [initialValues, setInitialValues] = useState<Step2FormValues>(defaultValues);
   const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeServed>("");
   const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
-  }, [evictionId, dispatch]);
+    if (!evictionId) return;
+    dispatch(getEvictionByIdAsync(evictionId));
+    // Re-fetch after returning from Stripe
+  }, [evictionId, dispatch, router.query.paid]);
 
   useEffect(() => {
-    if (didPrefillRef.current) return;
     if (!currentEviction) return;
 
     const base = pickEvictionBase(currentEviction);
     if (!base) return;
 
     setInitialValues(buildPrefilledValues(base));
-    didPrefillRef.current = true;
   }, [currentEviction]);
 
   const onGoLegalNotice = useCallback(() => {
@@ -94,7 +94,7 @@ export default function Step2NoticeToVacateContainer({
     );
 
     if (createEvictionCheckoutSessionAsync.fulfilled.match(res)) {
-      window.location.href = res.payload.url; // ✅ redirect to stripe
+      window.location.href = res.payload.url;
     }
   };
 

@@ -360,7 +360,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       checkboxLabel: <span>I understand and agree to proceed.</span>,
       confirmText: "I Agree",
       cancelText: "Cancel",
-      variant: "primary",
+      variant: "danger",
       lockBackdrop: true,
     });
     confirmInFlightRef.current = false;
@@ -458,108 +458,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     supportingDocs,
     onNext,
     loading.submitStep1,
-    overlay, // ✅ include overlay object
+    overlay,
   ]);
-
-
-  //   setLeaseSourceError(null);
-  //   setLegalNoticeError(null);
-
-  //   // if (!legalNoticeServed) {
-  //   //   setLegalNoticeError("Please select Yes or No to continue.");
-  //   //   return;
-  //   // }
-
-  //   // if (legalNoticeServed === "no") {
-  //   //   router.push("/dashboard/pages/legalNotice");
-  //   //   return;
-  //   // }
-
-  //   if (
-  //     !formData.title ||
-  //     !formData.juridiction ||
-  //     !formData.county ||
-  //     !formData.eviction_reason ||
-  //     !formData.event_date
-  //   ) {
-  //     return;
-  //   }
-
-  //   if (!formData.base_lease_id && !leaseFile) {
-  //     setLeaseSourceError("Please select a base lease or upload a lease agreement file.");
-  //     return;
-  //   }
-
-  //   let months_in_defected: Record<string, number> | undefined = undefined;
-
-  //   if (requiresMonthsInDefected) {
-  //     const cleaned = monthsRows
-  //       .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
-  //       .filter((r) => r.month && r.rent !== "");
-
-  //     if (!cleaned.length) {
-  //       setMonthsError("Please add at least one month and rent amount.");
-  //       return;
-  //     }
-
-  //     const seen = new Set<string>();
-  //     const map: Record<string, number> = {};
-
-  //     for (const r of cleaned) {
-  //       if (seen.has(r.month)) {
-  //         setMonthsError(`Duplicate month found: ${r.month}. Please select each month only once.`);
-  //         return;
-  //       }
-  //       seen.add(r.month);
-
-  //       const rentNum = Number(r.rent);
-  //       // if (!Number.isFinite(rentNum) || rentNum <= 0) {
-  //       //   setMonthsError("Rent amount must be a positive number.");
-  //       //   return;
-  //       // }
-
-  //       map[r.month] = rentNum;
-  //     }
-
-  //     months_in_defected = map;
-  //     setMonthsError(null);
-  //   } else {
-  //     setMonthsError(null);
-  //   }
-
-  //   const supportingFiles: File[] =
-  //     supportingDocs.length > 0
-  //       ? supportingDocs.map((it) => renameFileWithTitle(it.file, it.title))
-  //       : [];
-
-  //   const result = await dispatch(
-  //     submitEvictionStep1Async({
-  //       ...formData,
-  //       months_in_defected,
-  //       lease_file: leaseFile || undefined,
-  //       supporting_documents: supportingFiles.length > 0 ? supportingFiles : undefined,
-  //     })
-  //   );
-
-  //   if (submitEvictionStep1Async.fulfilled.match(result)) {
-  //     const eligibilityStatus = result.payload?.step_1_data?.eligibility_status;
-  //     if (eligibilityStatus === false) {
-  //       setShowNotEligible(true);
-  //     } else {
-  //       onNext();
-  //     }
-  //   }
-  // }, [
-  //   legalNoticeServed,
-  //   router,
-  //   formData,
-  //   leaseFile,
-  //   supportingDocs,
-  //   monthsRows,
-  //   requiresMonthsInDefected,
-  //   dispatch,
-  //   onNext,
-  // ]);
 
   return (
     <div className="w-full mx-auto">

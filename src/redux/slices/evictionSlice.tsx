@@ -21,6 +21,7 @@ import {
   submitEvictionStep7Async,
   cureAsync,
   createEvictionCheckoutSessionAsync,
+  filingFeeByCourtVenueAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
@@ -41,6 +42,7 @@ interface LoadingState {
   downloadWrit: boolean,
   cureload: boolean,
   createCheckoutSession: boolean;
+    filingFeeByCourtVenue: boolean;
 }
 
 interface ErrorState {
@@ -61,6 +63,7 @@ interface ErrorState {
   downloadWrit: string,
   cure: string | null,
   createCheckoutSession: string | null;
+    filingFeeByCourtVenue: string | null;
 }
 
 interface PetitionState {
@@ -119,6 +122,7 @@ const initialState: EvictionState = {
     downloadPetition: false,
     uploadReceipt: false,
     createCheckoutSession: false,
+    filingFeeByCourtVenue: false
   },
   error: {
     getEvictions: null,
@@ -138,6 +142,7 @@ const initialState: EvictionState = {
     downloadPetition: null,
     uploadReceipt: null,
     createCheckoutSession: null,
+    filingFeeByCourtVenue:  null
 
   },
   currentStep: 1,
@@ -458,6 +463,23 @@ const evictionSlice = createSlice({
         state.loading.submitStep6 = false;
         state.currentEviction = action.payload.eviction;
         state.currentStep = 7;
+      })
+      .addCase(filingFeeByCourtVenueAsync.pending, (state) => {
+        state.loading.filingFeeByCourtVenue = true;
+        state.error.filingFeeByCourtVenue = null;
+      })
+      .addCase(filingFeeByCourtVenueAsync.fulfilled, (state, action) => {
+        state.loading.filingFeeByCourtVenue = false;
+
+        // Prefer updated eviction from API
+        if (action.payload?.eviction) {
+          state.currentEviction = action.payload.eviction;
+        }
+      })
+      .addCase(filingFeeByCourtVenueAsync.rejected, (state, action) => {
+        state.loading.filingFeeByCourtVenue = false;
+        state.error.filingFeeByCourtVenue =
+          action.payload || "Failed to submit court venue";
       })
 
       .addCase(uploadPossessionAsync.rejected, (state, action) => {

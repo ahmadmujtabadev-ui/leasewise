@@ -58,11 +58,7 @@ const EvictionFlowPage: React.FC = () => {
     dispatch(setCurrentStep(stepFromQuery));
   }, [dispatch, router.isReady, stepFromQuery, router]);
 
-
-  /// JIRECTLY FROM EVICTION LIST, WHEN THE ROUTER HAS ID 
-
   useEffect(() => {
-    console.log("3rd is running")
     if (!router.isReady) return;
     if (!isNew) return;
 
@@ -78,8 +74,6 @@ const EvictionFlowPage: React.FC = () => {
         { shallow: true }
       );
     }
-    console.log("3rd is running")
-
   }, [router.isReady, isNew, currentEviction, router]);
 
 

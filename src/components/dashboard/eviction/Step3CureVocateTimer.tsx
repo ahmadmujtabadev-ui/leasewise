@@ -1,10 +1,20 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
 
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/router";
+
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { cureAsync, getEvictionByIdAsync, submitEvictionStep3Async } from "@/services/evicton/asyncthunk";
+import {
+  cureAsync,
+  getEvictionByIdAsync,
+  submitEvictionStep3Async,
+} from "@/services/evicton/asyncthunk";
+
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { useOverlayLoader } from "@/hooks/userOverlayloader";
+import { LeaseProcessingOverlay } from "../lease/loaders/LeaseProcesssingOverlay";
+
 
 interface Step3CureVacateTimerProps {
   onNext: () => void;
@@ -24,10 +34,10 @@ type EvictionApi = {
 
   remaining_days?: number | null;
   days_counter?: string | null; // served date anchor
-  date?: string | null;         // served date (fallback)
-  even_date?: string | null;    // fallback
+  date?: string | null; // served date (fallback)
+  even_date?: string | null; // fallback
 
-  days?: number | null;         // fallback notice days
+  days?: number | null; // fallback notice days
   leaseData?: LeaseData | null; // ✅ Notice_days moved here
 };
 
@@ -70,11 +80,16 @@ const pickEviction = (raw: unknown): EvictionApi | null => {
 
 export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   onNext,
+  // onBack,
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const { loading, error, currentEviction, step3Data } = useAppSelector((state) => state.eviction);
+  const overlay = useOverlayLoader();
+
+  const { loading, error, currentEviction, step3Data } = useAppSelector(
+    (state) => state.eviction
+  );
 
   const evictionId = useMemo(
     () => getParam(router.query.eviction_id),
@@ -96,19 +111,14 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   useEffect(() => {
     if (!eviction) return;
 
-    const servedIso =
-      eviction.days_counter ||
-      eviction.date ||
-      eviction.even_date ||
-      "";
-
+    const servedIso = eviction.days_counter || eviction.date || eviction.even_date || "";
     setNoticeServedDate(toUSDate(servedIso));
 
     const noticeDays =
-      toNumberSafe(eviction.leaseData?.Notice_days, NaN) ||
-      toNumberSafe(eviction.days, 0);
+      toNumberSafe(eviction.leaseData?.Notice_days, NaN) || toNumberSafe(eviction.days, 0);
 
     const end = servedIso ? addDays(servedIso, noticeDays) : null;
+
     if (end) {
       setCurePeriodEnd(end.toLocaleDateString("en-US"));
 
@@ -132,8 +142,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     }
 
     const status = (eviction.status || "").toLowerCase();
-    if (status === "cured" || status === "resolved") setIsCured(true);
-    else setIsCured(false);
+    setIsCured(status === "cured" || status === "resolved");
   }, [eviction]);
 
   useEffect(() => {
@@ -143,15 +152,30 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     }
   }, [step3Data]);
 
-  const handleRecordCure = useCallback(() => {
+  const handleRecordCure = useCallback(async () => {
     if (!evictionId) return;
-    dispatch(cureAsync({ eviction_id: evictionId }));
-    router.push(`/dashboard/pages/eviction/cure/${evictionId}`);
-  }, [dispatch, evictionId, router]);
 
+    overlay.openOverlay("Recording cure...", "Saving cure status");
+
+    const result = await dispatch(cureAsync({ eviction_id: evictionId }));
+
+    if (cureAsync.fulfilled.match(result)) {
+      overlay.succeedOverlay();
+      router.push(`/dashboard/pages/eviction/cure/${evictionId}`);
+      return;
+    }
+
+    const msg =
+      (result as any)?.payload?.message ||
+      (result as any)?.error?.message ||
+      "Failed to record cure";
+    overlay.failOverlay(msg);
+  }, [dispatch, evictionId, router, overlay]);
 
   const handleProceedToFiling = useCallback(async () => {
     if (!evictionId) return;
+
+    overlay.openOverlay("Proceeding to filing...", "Submitting Step 3");
 
     const result = await dispatch(
       submitEvictionStep3Async({
@@ -160,9 +184,17 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     );
 
     if (submitEvictionStep3Async.fulfilled.match(result)) {
+      overlay.succeedOverlay();
       onNext();
+      return;
     }
-  }, [dispatch, evictionId, onNext]);
+
+    const msg =
+      (result as any)?.payload?.message ||
+      (result as any)?.error?.message ||
+      "Failed to proceed to filing";
+    overlay.failOverlay(msg);
+  }, [dispatch, evictionId, onNext, overlay]);
 
   const isProceedDisabled = countdownDays > 0 && !isCured;
 
@@ -176,6 +208,15 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
 
   return (
     <div className="w-full mx-auto p-8">
+      {/* ✅ Overlay loader */}
+      <LeaseProcessingOverlay
+        open={overlay.open}
+        status={overlay.status}
+        title={overlay.title}
+        overrideMessage={overlay.msg}
+        onAutoClose={overlay.closeOverlay}
+      />
+
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <h2 className="text-xl font-semibold text-gray-900 mb-2">Cure / Vacate Timer</h2>
         <p className="text-sm text-gray-600 mb-6">Monitor the tenant compliance period</p>
@@ -183,10 +224,21 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
           <div className="flex items-start">
             <div className="flex-shrink-0">
-              <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="w-6 h-6 text-blue-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             </div>
+
             <div className="ml-4 flex-1">
               <h3 className="text-sm font-medium text-blue-900">Countdown Active</h3>
               <p className="text-3xl font-bold text-blue-900 mt-2">
@@ -202,17 +254,18 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
         <div className="flex space-x-4 mb-8">
           <button
             onClick={handleRecordCure}
-            className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400"
+            disabled={loading.cureload || overlay.open}
+            className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed"
           >
-            {loading.cureload ? <LoadingOverlay visible /> : "Cure record"}
+            {loading.cureload ? "Recording..." : "Cure record"}
           </button>
 
           <button
             onClick={handleProceedToFiling}
-            disabled={isProceedDisabled || loading.submitStep3}
-            className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+            disabled={isProceedDisabled || loading.submitStep3 || overlay.open}
+            className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
-            {loading.submitStep3 ? <LoadingOverlay visible /> : "Proceed to Filing"}
+            {loading.submitStep3 ? "Submitting..." : "Proceed to Filing"}
           </button>
         </div>
 
@@ -220,7 +273,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
           <h3 className="text-lg font-semibold text-gray-900 mb-4">Timeline</h3>
           <ul className="space-y-3">
             <li className="flex items-start">
-              <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full mt-1.5 mr-3"></span>
+              <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full mt-1.5 mr-3" />
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">
                   Notice served: {noticeServedDate || "N/A"}
@@ -229,7 +282,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
             </li>
 
             <li className="flex items-start">
-              <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full mt-1.5 mr-3"></span>
+              <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full mt-1.5 mr-3" />
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">
                   Cure period ends: {curePeriodEnd || "N/A"}
@@ -238,7 +291,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
             </li>
 
             <li className="flex items-start">
-              <span className="flex-shrink-0 w-2 h-2 bg-gray-400 rounded-full mt-1.5 mr-3"></span>
+              <span className="flex-shrink-0 w-2 h-2 bg-gray-400 rounded-full mt-1.5 mr-3" />
               <div className="flex-1">
                 <p className="text-sm text-gray-600">
                   Next action: File petition if no cure by deadline
@@ -269,24 +322,20 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
           </div>
         )}
 
-        {error.submitStep3 && <div className="mt-6 text-sm text-red-600">{error.submitStep3}</div>}
-        {error.getEvictionById && <div className="mt-6 text-sm text-red-600">{error.getEvictionById}</div>}
+        {error?.submitStep3 && <div className="mt-6 text-sm text-red-600">{error.submitStep3}</div>}
+        {error?.getEvictionById && (
+          <div className="mt-6 text-sm text-red-600">{error.getEvictionById}</div>
+        )}
       </div>
 
       <div className="flex justify-between mt-6">
-        {/* <button
-          onClick={onBack}
-          className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
-        >
-          Back
-        </button> */}
-
+        {/* Keep only one action button to avoid double submit from two places */}
         <button
           onClick={handleProceedToFiling}
-          disabled={isProceedDisabled || loading.submitStep3}
-          className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
+          disabled={isProceedDisabled || loading.submitStep3 || overlay.open}
+          className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
-          {loading.submitStep3 ? <LoadingOverlay visible /> : "Next"}
+          {loading.submitStep3 ? "Submitting..." : "Next"}
         </button>
       </div>
     </div>

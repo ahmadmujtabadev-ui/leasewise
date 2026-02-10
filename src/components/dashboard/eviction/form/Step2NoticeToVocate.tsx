@@ -49,7 +49,7 @@ export default function Step2NoticeToVacateForm({
                 await onSubmit(values);
             }}
         >
-            {({ handleSubmit, status, values, setFieldTouched, setFieldError, setStatus }) => {
+            {({ handleSubmit, status, values, setFieldTouched, setFieldError, setStatus, setFieldValue }) => {
                 const handlePayFee = async () => {
                     if (payLoading) return;
                     setStatus(undefined);
@@ -138,7 +138,21 @@ export default function Step2NoticeToVacateForm({
                                     error={legalNoticeError}
                                 />
 
-                                <ProofUpload accept={ALLOWED_FILE_TYPES} />
+                                <ProofUpload
+                                    accept={ALLOWED_FILE_TYPES}
+                                    value={values.proof_of_service}
+                                    onChange={(fileOrFiles: any) => {
+                                        setFieldValue("proof_of_service", fileOrFiles);
+
+                                        // clear the validation message immediately
+                                        setFieldTouched("proof_of_service", true, false);
+                                        setFieldError("proof_of_service", undefined as any);
+                                    }}
+                                    onRemove={() => {
+                                        setFieldValue("proof_of_service", null);
+                                        setFieldTouched("proof_of_service", true, false);
+                                    }}
+                                />
 
                                 <div className="grid grid-cols-2 gap-4">
                                     <TextField name="court_venue" label="Court Venue" placeholder="Enter court venue" />
@@ -150,15 +164,39 @@ export default function Step2NoticeToVacateForm({
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-4 items-end">
-                                    <TextField name="court_govt_fee" label="Court Govt Fee" type="number" placeholder="54" />
+                                    {!values.paid ? (
+                                        <div className="space-y-1">
+                                            <label className="block text-sm font-medium text-gray-700">
+                                                Court Govt Fee $
+                                            </label>
+
+                                            <input
+                                                type="hidden"
+                                                name="court_govt_fee"
+                                                value={values.court_govt_fee ?? ""}
+                                            />
+
+                                            <div className="h-[42px] w-full rounded-md border border-gray-300 bg-gray-50 px-3 flex items-center text-sm text-gray-900">
+                                                {values.court_govt_fee ?? "-"}
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="h-[42px] flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-3 text-sm text-emerald-800">
+                                            Court fee paid
+                                        </div>
+                                    )}
 
                                     <button
                                         type="button"
                                         onClick={handlePayFee}
-                                        disabled={payLoading}
-                                        className="h-[42px] px-6 py-2 text-white bg-emerald-600 rounded-md hover:bg-emerald-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+                                        disabled={payLoading || values.paid}
+                                        className={[
+                                            "h-[42px] px-6 py-2 text-white rounded-md",
+                                            values.paid ? "bg-emerald-300 cursor-not-allowed" : "bg-emerald-600 hover:bg-emerald-700",
+                                            "disabled:bg-gray-400 disabled:cursor-not-allowed",
+                                        ].join(" ")}
                                     >
-                                        {payLoading ? <LoadingOverlay visible /> : "Pay Court Fee"}
+                                        {values.paid ? "Paid" : payLoading ? <LoadingOverlay visible /> : "Pay Court Fee"}
                                     </button>
                                 </div>
 

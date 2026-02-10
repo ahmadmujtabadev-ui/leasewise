@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { ApiResponse } from "@/types/assignments";
 import { HttpService } from "../index";
 
 export enum EvictionReason {
@@ -254,6 +255,22 @@ export type EvictionListResponse = {
   };
 };
 
+export type FilingFeeByCourtVenuePayload = {
+  eviction_id: string;
+  court_venue: string;
+};
+
+export type FilingFeeByCourtVenueResponse = {
+  success: boolean;
+  status?: number;
+  message?: string;
+  data?: {
+    eviction_id: string;
+    court_govt_fee?: number | string;
+    eviction?: Eviction;
+  };
+};
+
 export type GetEvictionsParams = {
   page?: number;
   limit?: number;
@@ -272,9 +289,9 @@ export type CreateEvictionCheckoutResponse = {
   status?: number;
   message?: string;
   data?: {
-    url?: string;        // common
-    checkout_url?: string; // common alt
-    session_url?: string;  // common alt
+    url?: string;       
+    checkout_url?: string;
+    session_url?: string;  
     session_id?: string;
   };
 };
@@ -282,8 +299,15 @@ export type CreateEvictionCheckoutResponse = {
 class EvictionService extends HttpService {
   private readonly prefix = "eviction";
 
-  getEvictions = (params?: GetEvictionsParams): Promise<EvictionListResponse> =>
-    this.get(`/${this.prefix}`, { params });
+  getEvictions(params: { page?: number; limit?: number; status?: string } = {}): Promise<ApiResponse<any>> {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set("page", String(params.page));
+    if (params.limit) qs.set("limit", String(params.limit));
+    if (params.status) qs.set("status", String(params.status));
+
+    const url = `/eviction${qs.toString() ? `?${qs.toString()}` : ""}`;
+    return this.get(url, {});
+  }
 
   getEvictionById = (evictionId: string): Promise<EvictionResponse> =>
     this.get(`/${this.prefix}/${encodeURIComponent(evictionId)}`, {});
@@ -344,6 +368,15 @@ class EvictionService extends HttpService {
 
   uploadPossession = (formData: FormData, options = {}): Promise<any> =>
     this.post(`/${this.prefix}/upload_writ_of_possession`, formData, options);
+
+  filingFeeByCourtVenue = (
+    payload: FilingFeeByCourtVenuePayload,
+    options = {}
+  ): Promise<FilingFeeByCourtVenueResponse> =>
+    this.post(`/${this.prefix}/filing_fee_by_cort_venu`, payload, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
 
 }
 

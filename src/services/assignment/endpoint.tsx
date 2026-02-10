@@ -44,7 +44,6 @@ class AssignmentBaseService extends HttpService {
     return this.get(url, {});
   }
 
-
   getAssignmentById(id: string): Promise<ApiResponse<AssignmentApi>> {
     return this.get(`/${this.prefix}/${id}`, {});
   }

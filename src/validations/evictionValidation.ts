@@ -1,11 +1,9 @@
 import * as Yup from "yup";
 import { DeliveryMethod } from "@/services/evicton/endpoints";
 
-export const Step2Schema= Yup.object({
+export const Step2Schema = Yup.object({
   landlord_name: Yup.string().trim().required("Landlord name is required"),
   tenant_name: Yup.string().trim().required("Tenant name is required"),
-  landlord_email: Yup.string().trim().email("Invalid email").required("Landlord email is required"),
-  tenant_email: Yup.string().trim().email("Invalid email").required("Tenant email is required"),
   property_address: Yup.string().trim().required("Property address is required"),
   service_address: Yup.string().trim(),
 
@@ -25,5 +23,5 @@ export const Step2Schema= Yup.object({
 
   date: Yup.string().trim().required("Notice served date is required"),
 
-  proof_of_service: Yup.mixed<File>().nullable().required("Please upload proof of service"),
+  proof_of_service: Yup.mixed().required("Please upload proof of service"),
 });

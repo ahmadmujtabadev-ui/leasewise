@@ -6,7 +6,6 @@ import { HttpService } from "../index";
 import {
   evictionService,
   Eviction,
-  EvictionListResponse,
   EvictionResponse,
   Step3Response,
   Step4Response,
@@ -23,6 +22,8 @@ import {
   GetEvictionsParams,
   CreateEvictionCheckoutPayload,
   CreateEvictionCheckoutResponse,
+  FilingFeeByCourtVenuePayload,
+  FilingFeeByCourtVenueResponse,
 } from "./endpoints";
 
 
@@ -111,12 +112,12 @@ const setAuthToken = () => {
 
 export const getEvictionsAsync = createAsyncThunk<
   { evictions: any; pagination: any },
-  GetEvictionsParams | undefined,
+  GetEvictionsParams ,
   { rejectValue: string }
 >("eviction/getEvictions", async (params, { rejectWithValue }) => {
   try {
-    setAuthToken();
-    const response: EvictionListResponse = await evictionService.getEvictions(params);
+
+    const response: any = await evictionService.getEvictions(params);
 
     if (!response?.success) {
       return rejectWithValue(response?.message || "Failed to fetch evictions");
@@ -136,7 +137,7 @@ export const getEvictionsAsync = createAsyncThunk<
       error?.response?.data?.message || error?.message || "Failed to fetch evictions"
     );
   }
-});
+})
 
 export const getEvictionByIdAsync = createAsyncThunk<
   Eviction,
@@ -154,6 +155,29 @@ export const getEvictionByIdAsync = createAsyncThunk<
     return response.data.evictions;
   } catch (error: any) {
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to fetch eviction");
+  }
+});
+
+export const filingFeeByCourtVenueAsync = createAsyncThunk<
+  { eviction_id: string; court_govt_fee?: number | string; eviction?: Eviction },
+  FilingFeeByCourtVenuePayload,
+  { rejectValue: string }
+>("eviction/filingFeeByCourtVenue", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const response: FilingFeeByCourtVenueResponse =
+      await evictionService.filingFeeByCourtVenue(payload);
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to submit court venue");
+    }
+
+    return response.data as any;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to submit court venue"
+    );
   }
 });
 
