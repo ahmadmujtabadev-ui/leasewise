@@ -13,6 +13,7 @@ import {
 import type { HearingOutcome } from "@/services/evicton/endpoints";
 import Toast from "@/components/Toast";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+// import { REACT_LOADABLE_MANIFEST } from "next/dist/shared/lib/constants";
 
 type Props = {
     onBack?: () => void;
@@ -164,11 +165,11 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                 cancel_url: cancelUrl,
             }) as any
         );
-
+    console.log("res",res)
         if (createEvictionCheckoutSessionAsync.fulfilled.match(res)) {
             window.location.href = res.payload.url;
         } else {
-            Toast.fire("Failed to start payment.");
+            Toast.fire(res.payload);
         }
     };
 
@@ -324,7 +325,6 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
             ) : null}
 
             {wantsAppeal && canAppeal &&
-
                 <div className="border border-gray-200 rounded-md p-4 mt-6 mb-6">
                     <div className="flex items-start justify-between gap-4">
                         <div>
@@ -393,7 +393,7 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                         <button
                             type="button"
                             onClick={handlePayFilingFee}
-                            disabled={effectivePaid || loadingPay || !feeFetched || courtGovtFee === "" || courtGovtFee === null || courtGovtFee === undefined}
+                            disabled={ loadingPay  }
                             className={[
                                 "h-[42px] px-6 py-2 text-white rounded-md",
                                 effectivePaid ? "bg-emerald-300 cursor-not-allowed" : "bg-emerald-600 hover:bg-emerald-700",

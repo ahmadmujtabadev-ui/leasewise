@@ -46,12 +46,12 @@ const getParam = (v: unknown) => {
   return typeof raw === "string" ? raw : "";
 };
 
-const toUSDate = (value?: string | null) => {
-  if (!value) return "";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleDateString("en-US");
-};
+// const toUSDate = (value?: string | null) => {
+//   if (!value) return "";
+//   const d = new Date(value);
+//   if (Number.isNaN(d.getTime())) return "";
+//   return d.toLocaleDateString("en-US");
+// };
 
 const addDays = (iso: string, days: number) => {
   const base = new Date(iso);
@@ -101,8 +101,8 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   const [countdownDays, setCountdownDays] = useState<number>(0);
   const [isCured, setIsCured] = useState(false);
 
-  const [noticeServedDate, setNoticeServedDate] = useState<string>("");
-  const [curePeriodEnd, setCurePeriodEnd] = useState<string>("");
+  // const [noticeServedDate, setNoticeServedDate] = useState<string>("");
+  // const [curePeriodEnd, setCurePeriodEnd] = useState<string>("");
 
   useEffect(() => {
     if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
@@ -111,8 +111,8 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   useEffect(() => {
     if (!eviction) return;
 
-    const servedIso = eviction.days_counter || eviction.date || eviction.even_date || "";
-    setNoticeServedDate(toUSDate(servedIso));
+      const servedIso = eviction.days_counter || eviction.date || eviction.even_date || "";
+      // setNoticeServedDate(toUSDate(servedIso));
 
     const noticeDays =
       toNumberSafe(eviction.leaseData?.Notice_days, NaN) || toNumberSafe(eviction.days, 0);
@@ -120,7 +120,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
     const end = servedIso ? addDays(servedIso, noticeDays) : null;
 
     if (end) {
-      setCurePeriodEnd(end.toLocaleDateString("en-US"));
+      // setCurePeriodEnd(end.toLocaleDateString("en-US"));
 
       const remainingFromApi =
         typeof eviction.remaining_days === "number" && Number.isFinite(eviction.remaining_days)
@@ -137,7 +137,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
         setCountdownDays(Math.max(0, computed));
       }
     } else {
-      setCurePeriodEnd("");
+      // setCurePeriodEnd("");
       setCountdownDays(0);
     }
 
@@ -269,37 +269,37 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
           </button>
         </div>
 
-        <div className="border-t border-gray-200 pt-6">
-          <h3 className="text-lg font-semibold text-gray-900 mb-4">Timeline</h3>
+        {/* <div className="border-t border-gray-200 pt-6"> */}
+          {/* <h3 className="text-lg font-semibold text-gray-900 mb-4">Timeline</h3> */}
           <ul className="space-y-3">
-            <li className="flex items-start">
+            {/* <li className="flex items-start">
               <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full mt-1.5 mr-3" />
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">
                   Notice served: {noticeServedDate || "N/A"}
                 </p>
               </div>
-            </li>
+            </li> */}
 
-            <li className="flex items-start">
+            {/* <li className="flex items-start">
               <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full mt-1.5 mr-3" />
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">
                   Cure period ends: {curePeriodEnd || "N/A"}
                 </p>
               </div>
-            </li>
+            </li> */}
 
-            <li className="flex items-start">
+            {/* <li className="flex items-start">
               <span className="flex-shrink-0 w-2 h-2 bg-gray-400 rounded-full mt-1.5 mr-3" />
               <div className="flex-1">
                 <p className="text-sm text-gray-600">
                   Next action: File petition if no cure by deadline
                 </p>
               </div>
-            </li>
+            </li> */}
           </ul>
-        </div>
+        {/* </div> */}
 
         {isCured && (
           <div className="mt-6 bg-green-50 border border-green-200 rounded-md p-4">

@@ -21,7 +21,7 @@ export function DesktopSidebar({
     <aside className="hidden md:fixed md:inset-y-0 md:left-0 md:flex md:w-64 md:flex-col bg-[#FAFAFA] border-r border-gray-200">
       <div className="shrink-0 flex items-center justify-center pt-4 pb-2">
         <Link href="/dashboard/pages/mainpage" className="flex items-center gap-2">
-          <div className="px-5 flex justify-center">
+          <div className="px-5 flex justify-center"> 
             <Image src="/logo.png" alt="Fair" width={220} height={80} priority className="h-[98px] w-auto object-contain" />
           </div>
         </Link>
