@@ -150,10 +150,10 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
         const venue = (courtVenue ?? "").trim();
         if (!venue) return Toast.fire("Court venue is required.");
 
-        if (!feeFetched || courtGovtFee === "" || courtGovtFee === null || courtGovtFee === undefined) {
-            Toast.fire("Please submit court venue to calculate filing fee first.");
-            return;
-        }
+        // if (!feeFetched || courtGovtFee === "" || courtGovtFee === null || courtGovtFee === undefined) {
+        //     Toast.fire("Please submit court venue to calculate filing fee first.");
+        //     return;
+        // }
 
         const successUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=6&paid=1`;
         const cancelUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=6&paid=0`;
@@ -165,7 +165,7 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                 cancel_url: cancelUrl,
             }) as any
         );
-    console.log("res",res)
+
         if (createEvictionCheckoutSessionAsync.fulfilled.match(res)) {
             window.location.href = res.payload.url;
         } else {
