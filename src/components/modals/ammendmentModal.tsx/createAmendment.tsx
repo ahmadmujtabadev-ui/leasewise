@@ -31,23 +31,18 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
 }) => {
   const modal = useCreateAmendmentModal(isOpen, onClose, onSuccess);
 
-  // ✅ disclaimer modal hook
   const { confirm, ConfirmModal } = useConfirmDeduction();
 
-  // ✅ ensures disclaimer shows only once per open (handles StrictMode double-effect)
   const disclaimerShownRef = useRef(false);
 
   useEffect(() => {
-    // reset when modal closes
     if (!isOpen) {
       disclaimerShownRef.current = false;
       return;
     }
 
-    // show only on step 0
     if (modal.step !== 0) return;
 
-    // show once
     if (disclaimerShownRef.current) return;
     disclaimerShownRef.current = true;
 
@@ -79,7 +74,7 @@ export const CreateAmendmentModal: React.FC<CreateAmendmentModalProps> = ({
         ),
         confirmText: "I Agree",
         cancelText: "Cancel",
-        variant: "primary",
+        variant: "danger",
         lockBackdrop: true, // ✅ prevents click-out to bypass
       });
 

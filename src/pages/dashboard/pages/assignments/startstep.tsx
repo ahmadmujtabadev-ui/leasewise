@@ -116,7 +116,7 @@ const AssignmentStartCreatePage: React.FC = () => {
         setOverlayStatus("loading");
         setOverlayOpen(true);
         const lastCreatedId =
-        typeof window !== "undefined" ? localStorage.getItem("assignmentId") : null;
+          typeof window !== "undefined" ? localStorage.getItem("assignmentId") : null;
 
         const baseBody = toAssignmentApiPayload(lastCreatedId, formValues, undefined);
         const file = formValues.baseLease.uploadFile || undefined;
@@ -139,19 +139,17 @@ const AssignmentStartCreatePage: React.FC = () => {
         }
 
         // // ✅ 3) after success remove it from localStorage
-        // if (typeof window !== "undefined") {
-        //   localStorage.setItem("assignmentMapped", "true");
-        //   localStorage.removeItem("assignmentId");
-        // }
+
+        localStorage.removeItem("assignmentId");
 
         setOverlayMsg(undefined);
         setOverlayStatus("success");
 
         setAssignmentValues(false);
 
-        setTimeout(() => {
-          router.push(`/dashboard/pages/assignments/draft/${newId}`);
-        }, 350);
+        // setTimeout(() => {
+        //   router.push(`/dashboard/pages/assignments/draft/${newId}`);
+        // }, 350);
       } catch (err: any) {
         console.error("StartStep save failed:", err);
 
