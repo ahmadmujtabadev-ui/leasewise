@@ -488,14 +488,6 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
       )}
 
       <div className="flex justify-between pt-2">
-        <button
-          type="button"
-          onClick={() => window.history.back()}
-          className="px-4 h-10 rounded-md border border-gray-300 bg-white text-[14px] hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-
       </div>
 
       <LeaseProcessingOverlay

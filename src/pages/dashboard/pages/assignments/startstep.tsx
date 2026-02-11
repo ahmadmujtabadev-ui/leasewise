@@ -138,8 +138,6 @@ const AssignmentStartCreatePage: React.FC = () => {
           throw new Error("Assignment ID missing after save.");
         }
 
-        // // ✅ 3) after success remove it from localStorage
-
         localStorage.removeItem("assignmentId");
 
         setOverlayMsg(undefined);
@@ -147,9 +145,9 @@ const AssignmentStartCreatePage: React.FC = () => {
 
         setAssignmentValues(false);
 
-        // setTimeout(() => {
-        //   router.push(`/dashboard/pages/assignments/draft/${newId}`);
-        // }, 350);
+        setTimeout(() => {
+          router.push(`/dashboard/pages/assignments/draft/${newId}`);
+        }, 350);
       } catch (err: any) {
         console.error("StartStep save failed:", err);
 
