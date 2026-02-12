@@ -260,8 +260,7 @@ const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
       setIsDownloading(false);
     }
   };
-
-
+  
   return (
     <div className="fixed inset-0 z-40 bg-black/20 flex items-center justify-center backdrop-blur-[1px]">
       <div className="bg-white rounded-lg max-w-3xl w-full shadow-xl max-h-[90vh] overflow-hidden flex flex-col">

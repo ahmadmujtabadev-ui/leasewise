@@ -103,7 +103,7 @@ export const submitAmendmentAsync = createAsyncThunk<
       form
     )) as ApiResponse<unknown>;
 
-    console.log("res", res)
+    // console.log("res", res)
 
     if (res.status === 400) {
       Toast.fire({ icon: "error", title: res.message })

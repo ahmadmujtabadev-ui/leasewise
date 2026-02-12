@@ -160,10 +160,10 @@ export const assignmentSlice = createSlice({
         state.listLoading = true;
         state.listError = "";
         // ✅ Don't clear list here to prevent flickering
-        console.log("⏳ Loading assignments...");
+        // console.log("⏳ Loading assignments...");
       })
       .addCase(getAssignmentsAsync.fulfilled, (state, action) => {
-        console.log("✅ getAssignmentsAsync.fulfilled - payload:", action.payload);
+        // console.log("✅ getAssignmentsAsync.fulfilled - payload:", action.payload);
 
         state.listLoading = false;
 

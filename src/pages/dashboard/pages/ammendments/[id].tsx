@@ -47,6 +47,41 @@ type SidebarTabType = (typeof TAB_OPTIONS.SIDEBAR)[keyof typeof TAB_OPTIONS.SIDE
 // ============================================================================
 // UTILITY FUNCTIONS
 // ============================================================================
+const money = (v?: string) => (v ? `$${Number(v).toLocaleString()}` : "—");
+
+const getClauseBadges = (key: string, clause: any, amendment?: any) => {
+  const badges: { label: string; tone?: "gray" | "blue" | "green" | "yellow" }[] = [];
+
+  const vars = amendment?.variables?.data ?? {};
+  const commentsCount = Array.isArray(clause?.comment) ? clause.comment.length : 0;
+
+  // Always useful
+  if (commentsCount > 0) badges.push({ label: `Comments: ${commentsCount}`, tone: "yellow" });
+
+  // Clause-specific useful info (example)
+  if (key === "Rent") {
+    badges.push({ label: `Old: ${money(vars.old_rent)}`, tone: "gray" });
+    badges.push({ label: `New: ${money(vars.new_rent)}`, tone: "green" });
+  }
+
+  // Global amendment info (only if you want it in every clause card)
+  if (vars.EFFECTIVEDATE) badges.push({ label: `Effective: ${vars.EFFECTIVEDATE}`, tone: "blue" });
+
+  return badges.slice(0, 3); // keep it short
+};
+
+const badgeCls = (tone?: string) => {
+  switch (tone) {
+    case "blue":
+      return "bg-blue-100 text-blue-700";
+    case "green":
+      return "bg-green-100 text-green-700";
+    case "yellow":
+      return "bg-yellow-100 text-yellow-700";
+    default:
+      return "bg-gray-100 text-gray-700";
+  }
+};
 
 const formatVariableLabel = (key: string): string => {
   return key
@@ -145,43 +180,43 @@ const AmendmentDetailsPage: React.FC = () => {
     }
   }, [amendment]);
 
- // ✅ After selecting a clause (or switching tab), auto-scroll + focus editor WITHOUT highlighting
-useEffect(() => {
-  if (activeTab !== TAB_OPTIONS.MAIN.EDITOR) return;
-  if (!pendingEditorJumpRef.current) return;
+  // ✅ After selecting a clause (or switching tab), auto-scroll + focus editor WITHOUT highlighting
+  useEffect(() => {
+    if (activeTab !== TAB_OPTIONS.MAIN.EDITOR) return;
+    if (!pendingEditorJumpRef.current) return;
 
-  const highlight = pendingEditorJumpRef.current.highlight;
-  pendingEditorJumpRef.current = null;
+    const highlight = pendingEditorJumpRef.current.highlight;
+    pendingEditorJumpRef.current = null;
 
-  requestAnimationFrame(() => {
-    editorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    requestAnimationFrame(() => {
+      editorSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
 
-    const el = textareaRef.current;
-    if (!el) return;
+      const el = textareaRef.current;
+      if (!el) return;
 
-    el.focus();
+      el.focus();
 
-    if (!highlight) return;
+      if (!highlight) return;
 
-    const val = el.value || "";
-    const idx = val.indexOf(highlight);
+      const val = el.value || "";
+      const idx = val.indexOf(highlight);
 
-    if (idx >= 0) {
-      // Scroll to the position WITHOUT selecting the text
-      const before = val.slice(0, idx);
-      const line = before.split("\n").length;
-      const lh = toLineHeightPx(el);
-      el.scrollTop = Math.max(0, (line - 3) * lh);
+      if (idx >= 0) {
+        // Scroll to the position WITHOUT selecting the text
+        const before = val.slice(0, idx);
+        const line = before.split("\n").length;
+        const lh = toLineHeightPx(el);
+        el.scrollTop = Math.max(0, (line - 3) * lh);
 
-      // Set cursor position at the start of the found text WITHOUT selecting
-      el.setSelectionRange(idx, idx); // ← Changed: both start and end are the same (no selection)
-    } else {
-      // fallback: start of textarea
-      el.setSelectionRange(0, 0);
-      el.scrollTop = 0;
-    }
-  });
-}, [activeTab, selectedClause, clauseText, editorContent]);
+        // Set cursor position at the start of the found text WITHOUT selecting
+        el.setSelectionRange(idx, idx); // ← Changed: both start and end are the same (no selection)
+      } else {
+        // fallback: start of textarea
+        el.setSelectionRange(0, 0);
+        el.scrollTop = 0;
+      }
+    });
+  }, [activeTab, selectedClause, clauseText, editorContent]);
 
   // ========================================================================
   // HANDLERS - Navigation
@@ -352,26 +387,43 @@ useEffect(() => {
           )}
         </div>
 
-        {clauseEntries.length === 0 ? (
-          <div className="text-gray-500 text-xs">No clauses available</div>
-        ) : (
-          <div className="grid gap-3 md:grid-cols-2">
-            {clauseEntries.map(([key, clause]: any) => (
-              <button
-                type="button"
-                key={key}
-                onClick={() => handleClauseSelect(key)}
-                className={`text-left p-6 border rounded-lg cursor-pointer transition-colors ${
-                  selectedClause === key
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
-                }`}
-              >
-                <div className="font-medium text-xs mb-1">{clause.title}</div>
-              </button>
-            ))}
-          </div>
-        )}
+        {
+          clauseEntries.length === 0 ? (
+            <div className="text-gray-500 text-xs">No clauses available</div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {clauseEntries.map(([key, clause]: any) => {
+                const badges = getClauseBadges(key, clause, amendment); // <-- your API response root
+
+                return (
+                  <button
+                    type="button"
+                    key={key}
+                    onClick={() => handleClauseSelect(key)}
+                    className={`text-left p-6 border rounded-lg cursor-pointer transition-colors ${selectedClause === key
+                        ? "border-blue-500 bg-blue-50"
+                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
+                      }`}
+                  >
+                    <div className="font-medium text-xs mb-2">{clause?.title}</div>
+
+                    {/* ✅ short important info */}
+                    <div className="flex flex-wrap gap-2">
+                      {badges.map((b, i) => (
+                        <span
+                          key={i}
+                          className={`text-[10px] px-2 py-0.5 rounded-full ${badgeCls(b.tone)}`}
+                        >
+                          {b.label}
+                        </span>
+                      ))}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          )
+        }
       </div>
     </div>
   );
@@ -383,11 +435,10 @@ useEffect(() => {
           <button
             key={value}
             onClick={() => setActiveTab(value as MainTabType)}
-            className={`py-3 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === value
-                ? "border-blue-600 text-blue-600"
-                : "border-transparent text-gray-600 hover:text-gray-900"
-            }`}
+            className={`py-3 text-sm font-medium border-b-2 transition-colors ${activeTab === value
+              ? "border-blue-600 text-blue-600"
+              : "border-transparent text-gray-600 hover:text-gray-900"
+              }`}
           >
             {key.charAt(0) + key.slice(1).toLowerCase()}
           </button>
@@ -399,7 +450,7 @@ useEffect(() => {
   const renderEditorTab = () => (
     <div ref={editorSectionRef} className="h-full flex flex-col">
       {isEditingClause && (
-        <div className="mb-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2">
+        <div className="mb-2 rounded-lg border border-gray-200 bg-blue-50 px-3 py-2">
           <div className="text-xs font-semibold text-blue-700">Editing Clause</div>
           <div className="text-sm font-medium text-gray-900">{clauseHeading}</div>
         </div>
@@ -413,7 +464,13 @@ useEffect(() => {
             if (isEditingClause) setClauseText(e.target.value);
             else setEditorContent(e.target.value);
           }}
-          className="w-full h-full min-h-[300px] p-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none text-sm bg-white"
+          className="
+  w-full h-full min-h-[300px] p-4 resize-none text-sm bg-white
+  border border-gray-300
+  focus:outline-none focus:ring-2 focus:ring-[#2D8EEF]
+  focus:border-gray-300
+"
+
           placeholder="Start drafting your lease amendment here..."
         />
       </div>
@@ -426,7 +483,7 @@ useEffect(() => {
           className="mt-4 w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
         >
           {clauseUpdateLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {clauseUpdateLoading ? <LoadingOverlay visible/> : "Update Clause"}
+          {clauseUpdateLoading ? <LoadingOverlay visible /> : "Update Clause"}
         </button>
       )}
     </div>
@@ -526,9 +583,8 @@ useEffect(() => {
                 value={value}
                 readOnly={isOld}
                 onChange={(e) => handleVariableChange(key, e.target.value)}
-                className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm ${
-                  isOld ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
-                }`}
+                className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm ${isOld ? "bg-gray-100 text-gray-500 cursor-not-allowed" : ""
+                  }`}
                 placeholder={`Enter ${formatVariableLabel(key).toLowerCase()}`}
               />
             </div>
@@ -552,7 +608,7 @@ useEffect(() => {
           className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
         >
           {updateLoading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {updateLoading ? <LoadingOverlay visible/> : "Update Amendment"}
+          {updateLoading ? <LoadingOverlay visible /> : "Update Amendment"}
         </button>
       </div>
     </div>
@@ -596,11 +652,10 @@ useEffect(() => {
           <button
             key={value}
             onClick={() => setActiveRightTab(value as SidebarTabType)}
-            className={`flex-1 py-3 px-2 text-xs font-medium ${
-              activeRightTab === value
-                ? "border-b-2 border-blue-600 text-blue-600"
-                : "text-gray-600 hover:text-gray-900"
-            }`}
+            className={`flex-1 py-3 px-2 text-xs font-medium ${activeRightTab === value
+              ? "border-b-2 border-blue-600 text-blue-600"
+              : "text-gray-600 hover:text-gray-900"
+              }`}
           >
             {key.charAt(0) + key.slice(1).toLowerCase()}
           </button>
@@ -647,11 +702,11 @@ useEffect(() => {
         <ClausePreviewModal
           onClose={() => setShowPreviewModal(false)}
           clauses={getClausesArray()}
-          // OPTIONAL (if your modal supports it):
-          // onSelectClause={(id: string) => {
-          //   setShowPreviewModal(false);
-          //   handleClauseSelect(id);
-          // }}
+        // OPTIONAL (if your modal supports it):
+        // onSelectClause={(id: string) => {
+        //   setShowPreviewModal(false);
+        //   handleClauseSelect(id);
+        // }}
         />
       )}
     </DashboardLayout>

@@ -73,7 +73,7 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
   const [savedLeaseId, setSavedLeaseId] = useState<string | null>(null);
   const [values, setValues] = useState<LeaseFormValues | null>(valuesProp ?? null);
   // ✅ always prefer route id for this page (because session may be empty)
-   console.log("values", values)
+  //  console.log("values", values)
   const effectiveLeaseId = useMemo(() => leaseId || getLeaseIdFromSession(), [leaseId]);
 
   useEffect(() => {
@@ -110,11 +110,11 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
         const resultAction = await dispatch(getLeaseDetailsById(effectiveLeaseId));
         const payload = unwrapResult(resultAction);
 
-        // ✅ debug: see exact api payload + id
-        // eslint-disable-next-line no-console
-        console.log("getLeaseDetailsById payload:", payload);
-        // eslint-disable-next-line no-console
-        console.log("leaseId used:", effectiveLeaseId);
+        // // ✅ debug: see exact api payload + id
+        // // eslint-disable-next-line no-console
+        // console.log("getLeaseDetailsById payload:", payload);
+        // // eslint-disable-next-line no-console
+        // console.log("leaseId used:", effectiveLeaseId);
 
 
         const formValues = mapLeaseApiToForm(payload);
@@ -182,8 +182,8 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
       // ✅ Use full payload from fetched lease details + include id
       const clientPayload = normalizeLease(safeValues, id);
 
-      // eslint-disable-next-line no-console
-      console.log("DOWNLOAD payload:", clientPayload);
+      // // eslint-disable-next-line no-console
+      // console.log("DOWNLOAD payload:", clientPayload);
 
       const response = await axios.post(`${Config.API_ENDPOINT}/leases/download`, clientPayload, {
         headers: {
@@ -262,7 +262,7 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
       const safeValues = requireValuesOrThrow();
       const payload = normalizeLease(safeValues, id);
 
-      console.log("SUBMIT payload:", { ...payload, submit_status: "Submitted" });
+      // console.log("SUBMIT payload:", { ...payload, submit_status: "Submitted" });
 
       const res = await axios.post(
         `${Config.API_ENDPOINT}/leases/submit`,

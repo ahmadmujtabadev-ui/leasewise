@@ -28,8 +28,7 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
     if (!documentBlob || !downloadType || documentLoading) {
       return;
     }
-
-    console.log("📥 Starting download from URL:", documentBlob);
+    // console.log("📥 Starting download from URL:", documentBlob);
 
     const performDownload = async () => {
       try {
@@ -41,7 +40,7 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
         }
         
         const blob = await response.blob();
-        console.log("📦 Blob size:", blob.size);
+        // console.log("📦 Blob size:", blob.size);
         
         // Create download link
         const url = window.URL.createObjectURL(blob);
@@ -58,7 +57,7 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
         // Cleanup
         setTimeout(() => {
           window.URL.revokeObjectURL(url);
-          console.log("✅ Download complete");
+          // console.log("✅ Download complete");
         }, 100);
         
       } catch (err) {

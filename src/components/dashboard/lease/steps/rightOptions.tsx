@@ -207,7 +207,7 @@ export const UseHoursExclusivesSection = () => {
       setIsUploadingExhibits(true);
 
       const res = await dispatch(uploadExhibitsAsync(fd)).unwrap();
-      console.log(res, "res of exhibits");
+      // console.log(res, "res of exhibits");
 
       const exhibitId =
         res?.data?.exhibit_data_id ||

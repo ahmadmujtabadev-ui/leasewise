@@ -57,37 +57,88 @@ export const formatDate = (value?: string | null): string => {
 
 
 export const deriveStatus = (legal: any, tracking: any): StatusInfo => {
-  if (legal?.status) {
-    const status = legal.status.toLowerCase();
-
-    if (status === "delivered") {
-      return { label: "Delivered", color: "bg-green-100 text-green-700", rawStatus: "delivered" };
+  // 1) Tracking-driven truth (most accurate)
+  if (tracking) {
+    if (tracking?.opened) {
+      return {
+        label: "Mail Opened",
+        color: "bg-green-100 text-green-700",
+        rawStatus: "opened",
+      };
     }
 
-    if (status === "open" || status === "opened") {
-      return { label: "Mail Opened", color: "bg-green-100 text-green-700", rawStatus: "opened" };
+    if (tracking?.deliver) {
+      return {
+        label: "Delivered",
+        color: "bg-green-100 text-green-700",
+        rawStatus: "delivered",
+      };
     }
 
-    if (status === "processed") {
-      return { label: "Processed", color: "bg-blue-100 text-blue-700", rawStatus: "processed" };
+    if (tracking?.process) {
+      return {
+        label: "In Transit",
+        color: "bg-yellow-100 text-yellow-700",
+        rawStatus: "in_transit",
+      };
     }
 
-    if (status === "not sent") {
-      return { label: "Not Sent", color: "bg-gray-100 text-gray-700", rawStatus: "not_sent" };
-    }
+    // tracking exists but no flags yet
+    return {
+      label: "Sent",
+      color: "bg-blue-100 text-blue-700",
+      rawStatus: "sent",
+    };
   }
 
-  if (tracking?.deliver) {
-    return { label: "Delivered", color: "bg-green-100 text-green-700", rawStatus: "delivered" };
+  // 2) No tracking => use legal.status carefully
+  const status = String(legal?.status ?? "").trim().toLowerCase();
+
+  if (status === "not sent") {
+    return {
+      label: "Not Sent",
+      color: "bg-gray-100 text-gray-700",
+      rawStatus: "not_sent",
+    };
   }
 
-  if (tracking?.process) {
-    return { label: "In Transit", color: "bg-yellow-100 text-yellow-700", rawStatus: "in_transit" };
+  if (status === "delivered") {
+    return {
+      label: "Delivered",
+      color: "bg-green-100 text-green-700",
+      rawStatus: "delivered",
+    };
   }
 
+  // IMPORTANT: in your API "open" should NOT mean mail opened (tracking is null)
+  if (status === "open" || status === "opened") {
+    return {
+      label: "Sent",
+      color: "bg-blue-100 text-blue-700",
+      rawStatus: "sent",
+    };
+  }
+
+  if (status === "processed") {
+    return {
+      label: "In Transit",
+      color: "bg-yellow-100 text-yellow-700",
+      rawStatus: "in_transit",
+    };
+  }
+
+  // 3) Fallbacks
   if (legal?.mail_type) {
-    return { label: "Sent", color: "bg-blue-100 text-blue-700", rawStatus: "sent" };
+    return {
+      label: "Sent",
+      color: "bg-blue-100 text-blue-700",
+      rawStatus: "sent",
+    };
   }
 
-  return { label: "Draft", color: "bg-gray-100 text-gray-700", rawStatus: "draft" };
+  return {
+    label: "Draft",
+    color: "bg-gray-100 text-gray-700",
+    rawStatus: "draft",
+  };
 };

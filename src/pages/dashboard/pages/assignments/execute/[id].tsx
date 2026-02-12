@@ -10,6 +10,7 @@ import {
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import Toast from "@/components/Toast";
 import { DashboardLayout } from "@/components/layouts";
+import { LeaseContextCard } from "@/components/dashboard/assignments/shared/leaseContextCard";
 
 const card = "rounded-xl border border-gray-200 bg-white";
 
@@ -160,7 +161,6 @@ const buildTimeline = (details: any) => {
     }
   });
 
-  // merge + dedupe by title + timestamp
   const all = [...base, ...signerEvents].filter((t) => t.at);
   const seen = new Map<string, TimelineItem>();
 
@@ -188,11 +188,9 @@ const ExecutedStep: React.FC<{ onFinish?: () => void }> = () => {
   }, [router.query.id, router.query.assignmentId]);
 
   const { details, detailsLoading } = useAppSelector((s: any) => s.assignment);
-
+  const lease = details?.Lease_data;
   const [bootLoading, setBootLoading] = useState(false);
   const loading = Boolean(detailsLoading || bootLoading);
-
-  // downloads loading
   const [documentLoading, setDocumentLoading] = useState(false);
   const [certificateLoading, setCertificateLoading] = useState(false);
 
@@ -210,7 +208,6 @@ const ExecutedStep: React.FC<{ onFinish?: () => void }> = () => {
       .finally(() => setBootLoading(false));
   }, [dispatch, router.isReady, id]);
 
-  // ---- derived fields from API details ----
   const responsibilityTransferDate = useMemo(() => {
     const d: any = details || {};
     return (
@@ -294,121 +291,112 @@ const ExecutedStep: React.FC<{ onFinish?: () => void }> = () => {
 
   return (
     <DashboardLayout>
-    <div className="space-y-4">
-      {/* Title + Executed pill */}
-      <div className={`${card} p-4`}>
-        <div className="flex items-start justify-between">
-          <div>
-            <h3 className="text-[16px] font-semibold text-gray-900">Executed Assignment</h3>
-            <p className="text-[13px] text-gray-600">
-              Download the executed agreement and certificate. Lease version bumped automatically and
-              stored in <span className="font-medium">Lease Folder → Assignments</span>.
-            </p>
+      <div className="mt-6 grid grid-cols-12 gap-4">
+        {/* LEFT: Lease Context */}
+        <aside className="col-span-12 lg:col-span-3 space-y-4">
+          <LeaseContextCard lease={lease} />
+          {/* if you also have RiskFlagsCard later, put it here */}
+        </aside>
+
+        {/* RIGHT: Your existing Executed UI */}
+        <section className="col-span-12 lg:col-span-9">
+          <div className="space-y-4">
+            <div className={`${card} p-4`}>
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-[16px] font-semibold text-gray-900">Executed Assignment</h3>
+                  <p className="text-[13px] text-gray-600">
+                    Download the executed agreement and certificate. Lease version bumped automatically and
+                    stored in <span className="font-medium">Lease Folder → Assignments</span>.
+                  </p>
+                </div>
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Executed
+                </span>
+              </div>
+            </div>
+
+            <div className={`${card} p-0`}>
+              <div className="p-3 border-b border-gray-200">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={handleViewDocument}
+                    disabled={documentLoading}
+                    className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-300 bg-white text-[14px] hover:bg-gray-50 transition-colors ${documentLoading ? "opacity-60 cursor-not-allowed" : ""
+                      }`}
+                  >
+                    {documentLoading ? <LoadingOverlay visible /> : "Executed Assignment PDF"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleViewCertificate}
+                    disabled={certificateLoading}
+                    className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-300 bg-white text-[14px] hover:bg-gray-50 transition-colors ${certificateLoading ? "opacity-60 cursor-not-allowed" : ""
+                      }`}
+                  >
+                    {certificateLoading ? <LoadingOverlay visible /> : "Completion Certificate"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="p-4">
+                <div className="flex items-start gap-2 text-[14px] text-gray-800">
+                  <svg width="16" height="16" viewBox="0 0 24 24" className="mt-0.5 text-blue-600">
+                    <path
+                      d="M7 3v3M17 3v3M3 9h18M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                    />
+                  </svg>
+                  <span>
+                    <span className="text-gray-700">Responsibility Transfer Date:</span>{" "}
+                    <span className="font-medium">{formatDate(responsibilityTransferDate)}</span>
+                  </span>
+                </div>
+
+                <div className="mt-2 flex items-start gap-2 text-[14px] text-gray-800">
+                  <svg width="16" height="16" viewBox="0 0 24 24" className="mt-0.5 text-blue-600">
+                    <path d="M4 7h16M4 12h10M4 17h16" stroke="currentColor" strokeWidth="1.4" />
+                  </svg>
+                  <span>
+                    <span className="text-gray-700">Notice Addresses Updated For All Parties:</span>{" "}
+                    <span className="font-medium">{noticeUpdated ? "Yes" : "No"}</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className={`${card} p-0`}>
+              <div className="px-4 py-3 border-b border-gray-200 text-[14px] font-medium text-gray-900">
+                Timeline &amp; Audit
+              </div>
+              <div className="p-4">
+                {timeline.length === 0 ? (
+                  <div className="text-[13px] text-gray-500">No timeline available.</div>
+                ) : (
+                  <ul className="space-y-2">
+                    {timeline.map((t) => (
+                      <li key={t.id}>
+                        <div className="text-[14px] font-semibold text-gray-800">{t.title}</div>
+                        <div className="text-[13px] text-gray-600">
+                          {formatDT(t.at)} • {t.actor}
+                          {t.detail ? ` — ${t.detail}` : ""}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="border-t border-gray-200 px-4 py-3 text-[13px] text-gray-500">
+                Lease version incremented. View history in{" "}
+                <span className="font-medium">Lease Folder → Assignments</span>.
+              </div>
+            </div>
           </div>
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-            Executed
-          </span>
-        </div>
+        </section>
       </div>
-
-      {/* Downloads + notes */}
-      <div className={`${card} p-0`}>
-        <div className="p-3 border-b border-gray-200">
-          <div className="flex flex-wrap gap-2">
-            {/* Executed assignment PDF */}
-            <button
-              type="button"
-              onClick={handleViewDocument}
-              disabled={documentLoading}
-              className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-300 bg-white text-[14px] hover:bg-gray-50 transition-colors ${
-                documentLoading ? "opacity-60 cursor-not-allowed" : ""
-              }`}
-            >
-              {documentLoading ? <LoadingOverlay visible /> : "Executed Assignment PDF"}
-            </button>
-
-            {/* Completion certificate PDF */}
-            <button
-              type="button"
-              onClick={handleViewCertificate}
-              disabled={certificateLoading}
-              className={`inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-gray-300 bg-white text-[14px] hover:bg-gray-50 transition-colors ${
-                certificateLoading ? "opacity-60 cursor-not-allowed" : ""
-              }`}
-            >
-              {certificateLoading ? <LoadingOverlay visible /> : "Completion Certificate"}
-            </button>
-          </div>
-        </div>
-
-        <div className="p-4">
-          <div className="flex items-start gap-2 text-[14px] text-gray-800">
-            <svg width="16" height="16" viewBox="0 0 24 24" className="mt-0.5 text-blue-600">
-              <path
-                d="M7 3v3M17 3v3M3 9h18M5 7h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"
-                stroke="currentColor"
-                strokeWidth="1.4"
-              />
-            </svg>
-            <span>
-              <span className="text-gray-700">Responsibility Transfer Date:</span>{" "}
-              <span className="font-medium">{formatDate(responsibilityTransferDate)}</span>
-            </span>
-          </div>
-
-          <div className="mt-2 flex items-start gap-2 text-[14px] text-gray-800">
-            <svg width="16" height="16" viewBox="0 0 24 24" className="mt-0.5 text-blue-600">
-              <path d="M4 7h16M4 12h10M4 17h16" stroke="currentColor" strokeWidth="1.4" />
-            </svg>
-            <span>
-              <span className="text-gray-700">
-                Notice Addresses Updated For All Parties:
-              </span>{" "}
-              <span className="font-medium">{noticeUpdated ? "Yes" : "No"}</span>
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Timeline & Audit */}
-      <div className={`${card} p-0`}>
-        <div className="px-4 py-3 border-b border-gray-200 text-[14px] font-medium text-gray-900">
-          Timeline &amp; Audit
-        </div>
-        <div className="p-4">
-          {timeline.length === 0 ? (
-            <div className="text-[13px] text-gray-500">No timeline available.</div>
-          ) : (
-            <ul className="space-y-2">
-              {timeline.map((t) => (
-                <li key={t.id}>
-                  <div className="text-[14px] font-semibold text-gray-800">{t.title}</div>
-                  <div className="text-[13px] text-gray-600">
-                    {formatDT(t.at)} • {t.actor}
-                    {t.detail ? ` — ${t.detail}` : ""}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="border-t border-gray-200 px-4 py-3 text-[13px] text-gray-500">
-          Lease version incremented. View history in{" "}
-          <span className="font-medium">Lease Folder → Assignments</span>.
-        </div>
-      </div>
-
-      {/* Footer actions (optional) */}
-      {/* <div className="flex justify-end">
-        <button
-          type="button"
-          className="h-10 px-4 rounded-md bg-blue-600 text-white text-[14px] hover:bg-blue-700"
-          onClick={onFinish}
-        >
-          Finish
-        </button>
-      </div> */}
-    </div>
     </DashboardLayout>
   );
 };

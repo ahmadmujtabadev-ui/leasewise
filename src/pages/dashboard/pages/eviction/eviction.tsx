@@ -54,7 +54,7 @@ const EvictionFlowPage: React.FC = () => {
       );
       return;
     }
-    console.log("2rd is running")
+    // console.log("2rd is running")
     dispatch(setCurrentStep(stepFromQuery));
   }, [dispatch, router.isReady, stepFromQuery, router]);
 

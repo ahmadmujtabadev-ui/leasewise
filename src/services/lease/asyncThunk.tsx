@@ -90,15 +90,15 @@ export const getUserLeasesAsync = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
-      console.log("async running");
+      // console.log("async running");
       HttpService.setToken(token);
 
       const response = await leaseBaseService.userleasedetails();
-      console.log(response)
+      // console.log(response)
       if (response?.success || response?.status === 200) {
         // Toast.fire({ icon: "success", title: response.message as string });
       }
-      console.log("response", response)
+      // console.log("response", response)
       if (!response.success || response.status === 400) {
         return rejectWithValue(response.message);
       }
@@ -160,9 +160,9 @@ export const getClauseDetailsAsync = createAsyncThunk(
     try {
       const token = `${ls.get('access_token', { decrypt: true })}`;
       HttpService.setToken(token);
-      console.log("running")
+      // console.log("running")
       const response = await leaseBaseService.getClauseDetails(leaseId, clauseDocId);
-      console.log("response", response)
+      // console.log("response", response)
 
       if (!response?.success || response?.status === 400) {
         return rejectWithValue(response?.message ?? 'Failed to fetch clause details');
@@ -214,7 +214,7 @@ export const getLeaseDetailsById = createAsyncThunk(
       HttpService.setToken(token);
 
       const response = await leaseBaseService.getSingleLeaseDetail(leaseId);
-      console.log("response 140", response);
+      // console.log("response 140", response);
 
       if (response.status !== 200 || !response.success) {
         return rejectWithValue(response.message || "Failed to fetch lease");
@@ -280,7 +280,7 @@ export const getallUserLeasesAsync = createAsyncThunk(
       HttpService.setToken(token);
 
       const res: any = await leaseBaseService.getLeases(params);
-      console.log("res lease 283", res)
+      // console.log("res lease 283", res)
       if (!res?.success || res?.status === 400) {
         return rejectWithValue(res?.message ?? "Failed to fetch leases");
       }
@@ -298,7 +298,7 @@ export const updateClauseCurrentVersionAsync = createAsyncThunk(
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      console.log("clauseid", clauseId)
+      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.updateClauseDetailOrCurrentVersion(clauseId, {
         clause_id: clauseId,
         clause_key,
@@ -323,7 +323,7 @@ export const updateLandlordClauseCurrentVersionAsync = createAsyncThunk(
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      console.log("clauseid", clauseId)
+      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.updateLandlordClauseDetailOrCurrentVersion(clauseId, {
         clause_id: clauseId,
         clause_key,
@@ -348,7 +348,7 @@ export const approveLoiClauseApi = createAsyncThunk(
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      console.log("clauseid", clauseId)
+      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.approveLOIclause(clauseId, {
         clause_id: clauseId,
         clause_key,
@@ -372,7 +372,7 @@ export const rejectLoiClauseApi = createAsyncThunk(
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      console.log("clauseid", clauseId)
+      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.rejectLOIclause(clauseId, {
         clause_id: clauseId,
         clause_key,

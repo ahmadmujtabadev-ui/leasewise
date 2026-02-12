@@ -33,7 +33,7 @@ export default function EmailModal({
 }: EmailModalProps) {
   const [email, setEmail] = useState(defaultEmail);
   const [message, setMessage] = useState("");
-  console.log("loader",loading)
+  // console.log("loader",loading)
 
   const modalTitle = useMemo(() => {
     if (title) return title;

@@ -43,11 +43,11 @@ export const SignatureStep: React.FC<SignatureStepProps> = ({ loggedInUser }) =>
     }
     const signerEmail = signer.email.toLowerCase().trim();
     const matches = signerEmail === loggedInUserEmail;
-    console.log("🔍 Email match check:", {
-      signerEmail,
-      loggedInUserEmail,
-      matches
-    });
+    // console.log("🔍 Email match check:", {
+    //   signerEmail,
+    //   loggedInUserEmail,
+    //   matches
+    // });
     return matches;
   };
 

@@ -95,7 +95,7 @@ export const userSlice = createSlice({
       })
       .addCase(userSignInAsync.fulfilled, (state: any, action: any) => {
         state.isLoading = false;
-        console.log("payload", action.payload)
+        // console.log("payload", action.payload)
         ls?.set("access_token", action.payload.access_token, {
           encrypt: true,
         });

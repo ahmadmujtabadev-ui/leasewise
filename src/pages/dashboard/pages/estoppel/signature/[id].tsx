@@ -13,9 +13,8 @@ import { DashboardLayout } from "@/components/layouts";
 import EstoppelStepper from "@/components/dashboard/estoppels/wizard/EstoppelStepper";
 import { useEstoppelStepFromRoute } from "@/hooks/useEstoppalRoute";
 import SignatureModal from "@/components/modals/leaseModals.tsx/signatureModel";
-import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
-import { FEATURE_IDS } from "@/constants/featureIds";
 import { LoggedInUser } from "@/types/user";
+import Toast from "@/components/Toast";
 
 interface SignatureSigner {
   id: string;
@@ -137,10 +136,6 @@ export default function EstoppelSignaturePage() {
   const { currentEstoppel, loading } = useAppSelector((state: RootState) => state.estoppel);
   const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
   const estoppelId = params?.id as string;
-  const gate = useFeatureGate(FEATURE_IDS.ESTOPPEL, {
-    title: "Execute is a paid feature",
-    redirectTo: "/dashboard/pages/billings",
-  });
 
   useEffect(() => {
     const normalized = normalizeSignatureData(currentEstoppel);
@@ -156,17 +151,6 @@ export default function EstoppelSignaturePage() {
   useEffect(() => {
     dispatch(getLoggedInUserAsync());
   }, [dispatch]);
-
-  const gateReady = (gate as any).ready ?? true;
-
-  useEffect(() => {
-    if (!gateReady) return;
-
-    if (!gate.allowed) {
-      gate.requireAccess();
-      router.replace("/dashboard/pages/estoppel");
-    }
-  }, [gateReady, gate.allowed, gate.requireAccess, router]);
 
 
   const canUserActOnSigner = (signer: SignatureSigner): boolean => {
@@ -190,13 +174,6 @@ export default function EstoppelSignaturePage() {
   }) => {
 
     if (!selectedSigner || !estoppelId) return;
-
-    console.log("sign payload", {
-      sign_type: signatureDataPayload.sign_type,
-      sign_text: signatureDataPayload.sign_text,
-      signature_img: signatureDataPayload.signature_img,
-      isFile: signatureDataPayload.signature_img instanceof File,
-    });
 
     try {
       await dispatch(
@@ -240,7 +217,7 @@ export default function EstoppelSignaturePage() {
   const openSignatureModal = (signer: SignatureSigner) => {
 
     if (!canUserActOnSigner(signer)) {
-      alert("You can only sign for yourself.");
+      Toast.fire("You can only sign for yourself.");
       return;
     }
 

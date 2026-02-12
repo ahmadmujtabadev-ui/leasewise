@@ -50,7 +50,7 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
 
     // ✅ your reducer stores "response.data.evictions" in currentEviction
     const currentEviction = useAppSelector((s) => s.eviction.currentEviction) as any;
-    console.log("currentEviction", currentEviction)
+    // console.log("currentEviction", currentEviction)
     // loading flags (your slice should have these; if not, set them in slice)
     const loadingSubmit = useAppSelector((s) => s.eviction.loading.submitStep6);
     const loadingAppeal = useAppSelector((s) => s.eviction.loading.appeal);
@@ -77,7 +77,7 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
     const [judgmentDate, setJudgmentDate] = useState<string>("");
     const [wantsAppeal, setWantsAppeal] = useState(false);
     const [courtVenue, setCourtVenue] = useState<string>("");
-    console.log("courtVenue", courtVenue)
+    // console.log("courtVenue", courtVenue)
     const [feeFetched, setFeeFetched] = useState(false);
     const [courtGovtFee, setCourtGovtFee] = useState<number | string>("");
 

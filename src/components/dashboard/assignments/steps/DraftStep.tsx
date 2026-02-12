@@ -14,7 +14,7 @@ export const DraftStep = () => {
   const dispatch = useAppDispatch();
   const formik = useFormikContext<AssignmentFormValues>();
   const { values, setFieldValue } = formik;
-  console.log("values", values)
+  // console.log("values", values)
   const [isSaving, setIsSaving] = useState(false);
 
   const generateDraftFromClauses = () => {
@@ -61,7 +61,7 @@ export const DraftStep = () => {
         draftText: values.draftText
       })).unwrap();
 
-      console.log('User details saved successfully');
+      // console.log('User details saved successfully');
     } catch (error) {
       console.error('Failed to save user details:', error);
     } finally {

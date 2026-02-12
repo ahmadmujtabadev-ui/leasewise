@@ -55,7 +55,7 @@ function writeValuesToStorage(values: FormValues) {
 function normalizeLoiResponse(response: any): LoiServerData {
   const payload = response?.data;
   const loi = payload ? (payload as any).data : payload;
-  console.log("loi", loi)
+  // console.log("loi", loi)
   return loi as LoiServerData;
 }
 
@@ -74,7 +74,7 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
   const isMountedRef = useRef(true);
   const [savedLoiId, setSavedLoiId] = useState<string | null>(null);
   const [values, setValues] = useState<FormValues | null>(valuesProp ?? null);
-  console.log("avalues", values)
+  // console.log("avalues", values)
   const effectiveLoiId = useMemo(() => loiId || getLoiIdFromSession(), [loiId]);
 
   useEffect(() => {
@@ -235,7 +235,7 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
       }
 
       if (res.data.status === 200 && res.data.success === true) {
-        console.log("running")
+        // console.log("running")
         Toast.fire({ icon: "success", title: res.data.message })
         succeedOverlay(res.data.message);
         setTimeout(() => {

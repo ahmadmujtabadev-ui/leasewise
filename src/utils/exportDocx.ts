@@ -87,7 +87,7 @@ const loadLogo = async (): Promise<string | undefined> => {
     // Put it in /public/icons/fair.svg so it can be fetched like this:
     const response = await fetch("/icons/fair.svg");
     if (!response.ok) return undefined;
-    console.log("logo response",response)
+    // console.log("logo response",response)
     const svgText = await response.text();
 
     // Make sure SVG has width/height; if missing, Word rendering can be weird.
@@ -183,7 +183,7 @@ const normalizeResponse = (raw: LOIResponse): NormalizedData => {
     nestedData = raw;
   }
 
-  console.log("nestedData", nestedData)
+  // console.log("nestedData", nestedData)
 
   let header: LOIHeader = {};
   if (hasProp(raw, "data") && hasProp(raw.data, "header") && isLOIHeader(raw.data.header)) {
@@ -263,7 +263,7 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
 
     if (isRecord(data) && hasProp(data, 'data')) {
       const d = data;
-      console.log("d", d)
+      // console.log("d", d)
       if (isRecord(d) && hasProp(d, 'text')) {
         disclaimerText = String(d.text);
         console.log("Found text from API:", disclaimerText.substring(0, 100) + "...");
@@ -274,11 +274,11 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
 
     if (isRecord(data) && hasProp(data, "data")) {
       const d = data.data;
-      console.log("36", d)
+      // console.log("36", d)
 
       if (d) {
         const inner = d;
-        console.log("inner 40", inner)
+        // console.log("inner 40", inner)
         if (isRecord(inner)) {
           clauseMap = Object.fromEntries(
             Object.entries(inner).map(([k, v]) => [k, (v as ClauseEntry)])
@@ -288,7 +288,7 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
 
       if (isRecord(d) && hasProp(d, "data")) {
         const inner = d.data;
-        console.log("inner 40", inner)
+        // console.log("inner 40", inner)
         if (isRecord(inner)) {
           clauseMap = Object.fromEntries(
             Object.entries(inner).map(([k, v]) => [k, (v as ClauseEntry)])
@@ -671,8 +671,8 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
 
     const createClauseReviewTable = () => {
       if (!clauseMap || Object.keys(clauseMap).length === 0) {
-        console.log("clauseMap", clauseMap)
-        console.log("thins is running")
+        // console.log("clauseMap", clauseMap)
+        // console.log("thins is running")
         return new Table({
           width: { size: 100, type: WidthType.PERCENTAGE },
           layout: TableLayoutType.FIXED,
@@ -692,7 +692,7 @@ export const exportLoiToDocx = async (data: LOIResponse, logoBase64?: string, is
 
       // Data rows
       for (const [name, entry] of Object.entries(clauseMap)) {
-        console.log("this is runnig")
+        // console.log("this is runnig")
         rows.push(
           new TableRow({
             children: [

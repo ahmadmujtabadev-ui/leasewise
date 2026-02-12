@@ -167,7 +167,7 @@ export const StartStep: React.FC<StartStepProps> = ({ loggedInUser }) => {
     mapParty("landlord", a?.landlord_details ?? a?.landlord);
 
     const structure = a?.assignmentStructure ?? a?.assignment_structure ?? a?.assignment_structure_data ?? null;
-    console.log("structure", structure)
+    // console.log("structure", structure)
     if (structure) {
       const rawEffectiveDate = structure.effectiveDate ?? structure.effective_date ?? "";
       const rawDepositHandling = structure.depositHandling ?? structure.security_deposit_handling ?? "";

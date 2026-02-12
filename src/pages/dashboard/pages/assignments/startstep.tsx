@@ -110,7 +110,7 @@ const AssignmentStartCreatePage: React.FC = () => {
   const handleSubmit = useCallback(
     async (formValues: AssignmentFormValues, helpers: FormikHelpers<AssignmentFormValues>) => {
       try {
-        console.log("formValues OF ASSIGNMENT", formValues)
+        // console.log("formValues OF ASSIGNMENT", formValues)
         setOverlayTitle("Saving Assignment…");
         setOverlayMsg("Saving start step");
         setOverlayStatus("loading");
@@ -123,7 +123,7 @@ const AssignmentStartCreatePage: React.FC = () => {
 
         const body = { ...baseBody, status: "Draft" };
 
-        console.log("body 129", body)
+        // console.log("body 129", body)
         const saved = await dispatch(saveAssignmentAsync({ body, file }) as any).unwrap();
 
         if (saved?.form) helpers.setValues(saved.form, false);

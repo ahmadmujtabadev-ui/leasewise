@@ -25,7 +25,7 @@ export default function LeasesPage() {
   });
 
   const { leaseList, isLoading } = useAppSelector(selectLease);
-  console.log("api item", leaseList)
+  // console.log("api item", leaseList)
 
   const showLoader = isLoading || leaseList === null;
 

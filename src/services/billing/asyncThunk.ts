@@ -83,7 +83,7 @@ export const fetchPurchasedPlansAsync = createAsyncThunk<
     setAuthToken();
 
     const res = (await billingService.getPurchasedPlans()) as ApiEnvelope<PurchasedPlansResponse>;
-    console.log("res", res)
+    // console.log("res", res)
     if (!res?.success || res?.status !== 200) {
       return rejectWithValue(res?.message || "Failed to fetch purchased plans");
     }

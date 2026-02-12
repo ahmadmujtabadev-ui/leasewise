@@ -58,8 +58,8 @@ export default function SectionClausesPage() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsHistory, setDetailsHistory] = useState<ClauseHistoryEntry | undefined>();
   const [previewOpen, setPreviewOpen] = useState(false);
-  const [recipient, setRecipient] = useState<any>({ email: "", recipientId: null });
-  console.log(recipient)
+  // const [recipient, setRecipient] = useState<any>({ email: "", recipientId: null });
+  // console.log(recipient)
   const [signatureOpen, setSignatureOpen] = useState(false);
   const submittingLoi = useRef(false);
   const downloadingRef = useRef(false);
@@ -350,7 +350,7 @@ export default function SectionClausesPage() {
         return;
       }
 
-      setRecipient(r);
+      // setRecipient(r);
 
       const res = await dispatch(
         sendToLandlordAsync({

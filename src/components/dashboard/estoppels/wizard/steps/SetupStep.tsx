@@ -352,7 +352,7 @@ export default function SetupStep({
             }}
             onRemove={() => {
               formik.setFieldValue("existing_estoppel_file", null, true);
-              setLeaseContext(null);
+              // setLeaseContext(null);
             }}
             hint="Uploads document and maps fields + lease context"
             activeClassName="border-green-500 bg-green-50"
@@ -372,7 +372,7 @@ export default function SetupStep({
             }}
             onRemove={() => {
               formik.setFieldValue("template_file", null, true);
-              setLeaseContext(null);
+              // setLeaseContext(null);
             }}
             hint="Uploads template with temp:true and maps lease context"
             activeClassName="border-purple-500 bg-purple-50"

@@ -159,7 +159,7 @@ export const leaseSlice = createSlice({
         state.deleteSuccess = true;
 
         const id = action.payload?.id;
-        console.log("id", id);
+        // console.log("id", id);
         if (id && state.leaseList) {
           state.leaseList.my_lease = state.leaseList.my_lease.filter((r: any) => r.id !== id);
         }

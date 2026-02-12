@@ -377,7 +377,7 @@ export default function LeaseListPage() {
 
               {!isLoading &&
                 rows.map((row) => {
-                  console.log("row",row)
+                  // console.log("row",row)
                   const id = getId(row);
                   const title = row?.BASIC_INFORMATION.lease_title || row?.BASIC_INFORMATION.title
                   const submitStatus = getSubmitStatus(row);

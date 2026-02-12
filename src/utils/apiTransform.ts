@@ -70,11 +70,11 @@ const buildEscalationPieces = (v: any): EscalationPieces => {
 };
 
 export const transformToApiPayload = (values: any, loiId?: string, isDownload?: boolean): any => {
-  console.log("isDownload 65", isDownload);
-  console.log("values", values);
+  // console.log("isDownload 65", isDownload);
+  // console.log("values", values);
 
   const effectiveDocId = loiId ?? values?.doc_id;
-  console.log("effectiveDocId", effectiveDocId);
+  // console.log("effectiveDocId", effectiveDocId);
 
 const rawUtilities = values?.propertyDetails?.utilities ?? values?.utilities;
 const selectedUtilities = mapUtilitiesToLabels(rawUtilities);
@@ -86,7 +86,7 @@ const selectedUtilities = mapUtilitiesToLabels(rawUtilities);
   values;
 
 const contingencies = buildContingencies(rawContingencies);
-console.log("cont", contingencies)
+// console.log("cont", contingencies)
   const miscItems = buildMiscList(values);
 
   const tenantImprovement =
@@ -97,9 +97,9 @@ console.log("cont", contingencies)
 
   const propertyAddress = propertyAddressFrom(values);
   const landlordAddress = landlordAddressFrom(values);
-  console.log(landlordAddress);
+  // console.log(landlordAddress);
   const tenantAddress = tenantAddressFrom(values);
-  console.log(tenantAddress);
+  // console.log(tenantAddress);
 
   const escalationPieces = buildEscalationPieces(values);
 

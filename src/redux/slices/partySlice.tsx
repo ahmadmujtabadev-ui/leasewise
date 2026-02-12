@@ -61,7 +61,7 @@ const partySlice = createSlice({
       .addCase(fetchTenantsAsync.fulfilled, (state, action) => {
         state.loadingTenants = false;
         const list = Array.isArray(action.payload) ? action.payload : [];
-        console.log("list", list)
+        // console.log("list", list)
         state.tenants = list.map(normalize);
       })
       .addCase(fetchTenantsAsync.rejected, (state, action) => {

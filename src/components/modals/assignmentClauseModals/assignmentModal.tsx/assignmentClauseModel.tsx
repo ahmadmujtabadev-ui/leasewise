@@ -7,7 +7,7 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 type AssignmentDetailsModalProps = {
   loading?: boolean;
-  assignmentId?: string; // (kept, but not required anymore)
+  assignmentId?: string;
   onClose: () => void;
   clause: {
     id: string;
@@ -22,7 +22,6 @@ type AssignmentDetailsModalProps = {
   onReject?: () => void;
   onRequestReview?: () => void;
 
-  // ✅ NEW: parent handles saving (updates localValues + thunk)
   onSaveText?: (clauseId: string, newText: string) => Promise<boolean>;
 };
 
@@ -51,7 +50,6 @@ export function AssignmentDetailsModal({
 
   const [currentText, setCurrentText] = useState<string>(initialCurrent);
 
-  // whenever clause changes (or text updated from parent), reset editor
   useEffect(() => {
     setCurrentText(initialCurrent);
     setIsEditing(false);
@@ -131,8 +129,9 @@ export function AssignmentDetailsModal({
                   {displayStatus === "approved" ? "✓ Approved" : "Rent"}
                 </span>
 
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
+                <span className="inline-fplex items-center px-2 py-0.5 rounded text-xs font-medium bg-gray-100 text-gray-700">
                   {displayRisk}
+                  
                 </span>
               </div>
             </div>

@@ -34,7 +34,7 @@ export const fetchTenantsAsync = createAsyncThunk<
   try {
     const res = await authBaseService.getAllTenants();
     const list = res?.data?.tenants ?? [];
-    console.log("list", list)
+    // console.log("list", list)
     return Array.isArray(list) ? list : [];
   } catch (err: any) {
     const msg =

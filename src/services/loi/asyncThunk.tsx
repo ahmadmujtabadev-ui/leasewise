@@ -309,7 +309,7 @@ export const approveLoillApi = createAsyncThunk(
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      console.log("clauseid", clauseId)
+      // console.log("clauseid", clauseId)
       const res = await loiBaseService.approveLOIclause(clauseId, {
         clause_id: clauseId,
         clause_key,
@@ -333,7 +333,7 @@ export const rejectLoillApi = createAsyncThunk(
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      console.log("clauseid", clauseId)
+      // console.log("clauseid", clauseId)
       const res = await loiBaseService.rejectLOIclause(clauseId, {
         clause_id: clauseId,
         clause_key,

@@ -23,7 +23,7 @@ export const addBulletCommentAsync = createAsyncThunk<
 >("clause/bullet/comment", async ({ leaseId, ...payload }, { rejectWithValue }) => {
   try {
     setToken();
-    console.log("payload", payload)
+    // console.log("payload", payload)
     const res = await clauseBaseService.addBulletComment(leaseId, payload);
     if (res?.status === 200 || res?.success) return payload;
     return rejectWithValue(res?.message || "Failed to add comment");
@@ -55,9 +55,9 @@ export const approveRejectBulletAsync = createAsyncThunk<
   try {
     setToken();
     const res = await clauseBaseService.approveOrRejectBullet(leaseId, payload);
-    console.log("Res of clause", res)
+    // console.log("Res of clause", res)
     if (res.status == 400) {
-      console.log("running inside the ")
+// /      console.log("running inside the ")
       Toast.fire({ icon: "error", title: res.message });
     }
     if (res?.status === 200) {

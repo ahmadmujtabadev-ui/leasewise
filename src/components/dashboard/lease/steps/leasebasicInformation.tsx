@@ -41,7 +41,7 @@ const inputClass =
 
 export const BasicInformationStep: React.FC = () => {
   const { values } = useFormikContext<LeaseFormValues>();
-  console.log("values",values)
+  // console.log("values",values)
 
   return (
     <div className="space-y-6">

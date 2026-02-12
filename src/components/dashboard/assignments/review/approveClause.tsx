@@ -10,7 +10,7 @@ interface ApprovedActionsProps {
  */
 export const ApprovedActions: React.FC<ApprovedActionsProps> = ({ status, onEdit }) => (
   <div className="flex items-center gap-2">
-    <span className="text-[13px] font-medium text-emerald-700">{status}</span>
+    <span className="text-[13px] rounded-full p-2 bg-[#DCFCE7] font-medium text-[#166534]">{status}</span>
     <button
       type="button"
       onClick={(e) => {

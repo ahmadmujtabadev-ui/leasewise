@@ -371,7 +371,7 @@ export const submitEvictionStep4Async = createAsyncThunk<
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to submit step 4");
     }
-    console.log("responseData", response.data)
+    // console.log("responseData", response.data)
     return response.data;
   } catch (error: any) {
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 4");
@@ -402,7 +402,7 @@ export const updatePetitionTextAsync = createAsyncThunk<
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to update petition text");
     }
-    console.log("responseData", response.data)
+    // console.log("responseData", response.data)
 
     return response.data;
   } catch (error: any) {
@@ -517,7 +517,7 @@ export const submitEvictionStep5Async = createAsyncThunk<
       return rejectWithValue(response?.message || "Failed to submit step 5");
     }
 
-    console.log("Step 5 Response Data:", response.data);
+    // console.log("Step 5 Response Data:", response.data);
     return response.data;
   } catch (error: any) {
     return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to submit step 5");
@@ -610,7 +610,7 @@ export const appealAsync = createAsyncThunk<
     const response: AppealResponse = await evictionService.appeal(formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
-    console.log("response 477", response)
+    // console.log("response 477", response)
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to generate appeal petition");
     }
@@ -640,7 +640,7 @@ export const cureAsync = createAsyncThunk<
     });
 
     const envelope = res?.data ?? res;
-    console.log("envelope at cure", envelope)
+    // console.log("envelope at cure", envelope)
 
     const ok = envelope?.success !== false && envelope?.status !== 400;
 

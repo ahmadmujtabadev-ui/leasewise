@@ -22,7 +22,7 @@ export default function Step2NoticeToVacateContainer({
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { loading, error, currentEviction } = useAppSelector((s) => s.eviction) as any;
-  console.log("currentEviction ", currentEviction)
+  // console.log("currentEviction ", currentEviction)
   const evictionId = useMemo(() => {
     const fromStore = currentEviction?.eviction_id || getParam(router.query.eviction_id) || currentEviction?._id;
     return fromStore;

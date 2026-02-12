@@ -14,34 +14,39 @@ import type { AssignmentFormValues, InternalReviewStepProps, ReviewClause, Selec
 import { setByPath, useReviewUtilities } from "@/hooks/assignment/useReviewutilites";
 import { EmptyState } from "@/components/dashboard/assignments/review/empty";
 import { ClausesList } from "@/components/dashboard/assignments/review/ClausesList";
+import { LeaseContextCard } from "@/components/dashboard/assignments/shared/leaseContextCard";
 
 
-// MAIN COMPONENT
+export const money = (v: any) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "N/A";
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(n);
+};
+
+export const asText = (v: any) => {
+  const s = String(v ?? "").trim();
+  return s && s !== "null" && s !== "undefined" ? s : "N/A";
+};
+
+export const clampClause = (text: any) => {
+  const s = asText(text);
+  if (s === "N/A") return s;
+  return s.length > 380 ? `${s.slice(0, 380)}…` : s;
+};
 
 const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  // ---- Determine assignment ID ----
   const id = useMemo(() => {
     return (
-      assignmentId ||
-      (router.query.id as string | undefined) ||
-      (router.query.assignmentId as string | undefined) ||
-      ""
+      (router.query.id as string | undefined) || ""
     );
-  }, [assignmentId, router.query.id, router.query.assignmentId]);
+  }, [assignmentId, router.query.id]);
 
-  // ---- Redux state ----
   const assignmentState = useAppSelector((s: any) => s.assignment);
   const rawDetails = assignmentState?.details ?? assignmentState?.current ?? null;
-  const detailsLoading =
-    assignmentState?.detailsLoading ??
-    assignmentState?.loadingDetails ??
-    assignmentState?.detailLoading ??
-    false;
-
-  // ---- Local state ----
+  const detailsLoading = assignmentState?.detailsLoading ?? false
   const [bootLoading, setBootLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedClauseId, setSelectedClauseId] = useState<string | null>(null);
@@ -49,15 +54,14 @@ const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId })
 
   const loadingPage = Boolean(detailsLoading || bootLoading);
 
-  // ---- Use custom hook for utilities ----
   const { assignment, normalizedClauses } = useReviewUtilities(rawDetails);
 
-  // ---- Custom setter for field values ----
+  const lease = rawDetails?.Lease_data;
+
   const setFieldValue = useCallback((path: string, value: any) => {
     setLocalValues((prev) => setByPath(prev, path, value));
   }, []);
 
-  // ---- Fetch assignment details ----
   useEffect(() => {
     if (!router.isReady || !id) return;
 
@@ -74,7 +78,6 @@ const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId })
       .finally(() => setBootLoading(false));
   }, [dispatch, router.isReady, id]);
 
-  // ---- Update local values when assignment changes ----
   useEffect(() => {
     if (!assignment) return;
 
@@ -109,11 +112,10 @@ const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId })
     });
   }, [assignment, id, normalizedClauses]);
 
-  // ---- Derived data ----
   const reviewClauses: ReviewClause[] = (localValues as any)?.internalReview?.clauses || [];
   const clausesData = (localValues as any)?.clauses || [];
 
-  const selectedClause = useMemo<SelectedClause   | null>(() => {
+  const selectedClause = useMemo<SelectedClause | null>(() => {
     if (!selectedClauseId) return null;
 
     const reviewClause = reviewClauses.find((c: any) => c.id === selectedClauseId);
@@ -131,7 +133,6 @@ const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId })
     };
   }, [selectedClauseId, reviewClauses, clausesData]);
 
-  // ---- Use clause review actions hook ----
   const { approveClause, rejectClause, saveClauseText, loading: actionLoading } =
     useClauseReviewActions({
       assignmentId: id,
@@ -139,7 +140,6 @@ const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId })
       setFieldValue,
     });
 
-  // HANDLERS
 
   const openClauseModal = useCallback((reviewClause: ReviewClause) => {
     setSelectedClauseId(reviewClause.id);
@@ -195,14 +195,12 @@ const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId })
     } catch (err: any) {
       const msg =
         err.message
-        console.log("error", msg)
+      // console.log("error", msg)
       Toast.fire({ icon: "error", title: "Submit Failed", text: msg });
     } finally {
       setIsSubmitting(false);
     }
   }, [dispatch, router, id, reviewClauses]);
-
-  // RENDER
 
   if (loadingPage) {
     return (
@@ -228,61 +226,73 @@ const InternalReviewStep: React.FC<InternalReviewStepProps> = ({ assignmentId })
         onStepClick={() => null}
       />
 
-      <div className="space-y-4 mt-6">
-        {selectedClause && (
-          <AssignmentDetailsModal
-            loading={actionLoading}
-            assignmentId={id}
-            onClose={() => setSelectedClauseId(null)}
-            clause={selectedClause}
-            onApprove={async () => {
-              await handleApprove(selectedClause.id, selectedClause.title);
-              setSelectedClauseId(null);
-            }}
-            onReject={async () => {
-              await handleReject(selectedClause.id, selectedClause.title);
-              setSelectedClauseId(null);
-            }}
-            onSaveText={async (clauseId, newText) => {
-              return await saveClauseText(clauseId, newText);
-            }}
-          />
-        )}
+      <div className="mt-6 grid grid-cols-12 gap-4">
+        <aside className="col-span-12 lg:col-span-3 space-y-4">
+          <LeaseContextCard lease={lease} />
+        </aside>
+        <section className="col-span-12 lg:col-span-9">
+          <div className="rounded-lg border border-gray-200 bg-white p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-[16px] font-semibold text-[#09090B]">Internal Review</h3>
+                <p className="mt-1 text-[12px] leading-[18px] text-gray-600">
+                  History updates in Timeline & Audit automatically once approvals are logged.
+                </p>
+              </div>
 
-        <div className="flex items-start justify-between bg-white rounded-lg border border-gray-200 p-4">
-          <div className="flex-1">
-            <h3 className="text-[16px] font-semibold text-gray-900">Internal Review</h3>
-            <p className="text-[13px] text-gray-600 mt-1">
-              Review each clause for accuracy and compliance. All clauses must be approved before
-              proceeding to signature.
-            </p>
+              <div className="inline-flex items-center px-3 py-1 text-[12px] font-medium leading-[20px] bg-[#3B82F626] text-blue-700 border border-blue-200 rounded-md">
+                In Internal Review
+              </div>
+            </div>
           </div>
-        </div>
 
-        {reviewClauses.length === 0 ? (
-          <EmptyState />
-        ) : (
-          <ClausesList
-            reviewClauses={reviewClauses}
-            onOpenModal={openClauseModal}
-            onApprove={handleApprove}
-            loading={actionLoading}
-          />
-        )}
+          {selectedClause && (
+            <AssignmentDetailsModal
+              loading={actionLoading}
+              assignmentId={id}
+              onClose={() => setSelectedClauseId(null)}
+              clause={selectedClause}
+              onApprove={async () => {
+                await handleApprove(selectedClause.id, selectedClause.title);
+                setSelectedClauseId(null);
+              }}
+              onReject={async () => {
+                await handleReject(selectedClause.id, selectedClause.title);
+                setSelectedClauseId(null);
+              }}
+              onSaveText={async (clauseId, newText) => {
+                return await saveClauseText(clauseId, newText);
+              }}
+            />
+          )}
+          <div className="mt-3">
+            {reviewClauses.length === 0 ? (
+              <EmptyState />
+            ) : (
+              <ClausesList
+                reviewClauses={reviewClauses}
+                onOpenModal={openClauseModal}
+                onApprove={handleApprove}
+                loading={actionLoading}
+              />
+            )}
+          </div>
 
-        <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-gray-200">
-          <button
-            type="button"
-            className="h-10 px-6 rounded-md bg-blue-600 text-white text-[14px] font-medium hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center min-w-[180px]"
-            onClick={handleSubmitToSignature}
-            disabled={!allClausesApproved || isSubmitting || reviewClauses.length === 0}
-          >
-            {isSubmitting ? "Submitting..." : "Submit to Signature"}
-          </button>
-        </div>
+          <div className="mt-6 flex justify-end">
+            <button
+              type="button"
+              className="h-10 px-6 rounded-md bg-blue-600 text-white text-[12px] font-medium hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed inline-flex items-center justify-center min-w-[140px]"
+              onClick={handleSubmitToSignature}
+              disabled={!allClausesApproved || isSubmitting || reviewClauses.length === 0}
+            >
+              {isSubmitting ? <LoadingOverlay visible /> : "Approve"}
+            </button>
+          </div>
+        </section>
       </div>
     </DashboardLayout>
   );
+
 };
 
 export default InternalReviewStep;

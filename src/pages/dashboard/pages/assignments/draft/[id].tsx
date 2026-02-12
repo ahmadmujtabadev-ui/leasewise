@@ -17,27 +17,26 @@ import { TEXTAREA_BASE_CLASS } from "@/constants/assignment/draft";
 import { DraftFormValues } from "@/types/assignments";
 import { PartySection } from "@/components/dashboard/assignments/draft/partdetails";
 import { useDraftUtilities } from "@/hooks/assignment/useDraftutilities";
+import { LeaseContextCard } from "@/components/dashboard/assignments/shared/leaseContextCard";
 
 const DraftStep: React.FC<{ assignmentId?: string }> = () => {
-    const { lastCreatedId } =
-      useAppSelector((s) => s.assignment);
-      console.log("lastCreated", lastCreatedId)
+  const { lastCreatedId } =
+    useAppSelector((s) => s.assignment);
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  // ---- Determine assignment ID ----
   const id = useMemo(() => {
     return (
- 
+
       (router.query.id as string | undefined) ||
       (router.query.assignmentId as string | undefined) ||
       ""
     );
-  }, [ router.query.id, router.query.assignmentId]);
+  }, [router.query.id, router.query.assignmentId]);
 
   // ---- Redux state ----
   const { details, detailsLoading } = useAppSelector((s: any) => s.assignment);
-
+  const lease = details?.Lease_data;
   // ---- Local state ----
   const [bootLoading, setBootLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -155,15 +154,15 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
             },
             ...(values.tenant
               ? {
-                  tenant: {
-                    name: values.tenant?.name || "",
-                    email: values.tenant?.email || "",
-                  },
-                }
+                tenant: {
+                  name: values.tenant?.name || "",
+                  email: values.tenant?.email || "",
+                },
+              }
               : {}),
           },
         };
-        
+
         await dispatch(saveAssignmentAsync({ body }) as any).unwrap();
 
         Toast.fire({ icon: "success", title: "Saved", text: "Draft saved successfully." });
@@ -197,11 +196,7 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
 
   return (
     <DashboardLayout>
-      <Formik
-        initialValues={initialValues}
-        enableReinitialize
-        onSubmit={handleSubmit}
-      >
+      <Formik initialValues={initialValues} enableReinitialize onSubmit={handleSubmit}>
         {({ values, setFieldValue, submitForm }) => (
           <Form>
             {/* Stepper Navigation */}
@@ -218,20 +213,16 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                 {/* Main Content Area */}
                 <div className="col-span-12 xl:col-span-9 space-y-4">
                   <div>
-                    <h3 className="text-[16px] font-semibold text-gray-900">
-                      Assignment Draft
-                    </h3>
-                    <p className="text-[13px] text-gray-600 mt-1">
+                    <h3 className="text-[16px] font-semibold text-gray-900">Assignment Draft</h3>
+                    {/* <p className="text-[13px] text-gray-600 mt-1">
                       Draft is generated from clauses returned by the API. You can edit it before
                       saving.
-                    </p>
+                    </p> */}
                   </div>
 
                   {noClauses && (
                     <div className="bg-yellow-50 border border-yellow-200 rounded p-3 mt-2">
-                      <p className="text-[12px] text-yellow-800 font-medium">
-                        No clauses found!
-                      </p>
+                      <p className="text-[12px] text-yellow-800 font-medium">No clauses found!</p>
                       <p className="text-[11px] text-yellow-700 mt-1">
                         Complete Start step first so clauses can be generated on backend.
                       </p>
@@ -246,12 +237,12 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                   />
                 </div>
 
-                {/* Sidebar - User Details */}
                 <aside className="col-span-12 xl:col-span-3 space-y-4">
+                  <LeaseContextCard lease={lease} />
+
                   <div className="rounded-lg border border-gray-200 bg-white p-4">
                     <div className="flex items-center justify-between mb-2">
                       <h4 className="text-[14px] font-semibold text-gray-900">User Details</h4>
-                  
                     </div>
                     <p className="text-[11px] text-gray-500 mb-4">
                       Review and edit details before saving

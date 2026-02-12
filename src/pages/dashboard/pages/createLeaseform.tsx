@@ -374,11 +374,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
           enableReinitialize
           validationSchema={LEASE_VALIDATION_SCHEMAS[currentStep as keyof typeof LEASE_VALIDATION_SCHEMAS]}
           onSubmit={(values) => {
-            console.log("values", values)
+            // console.log("values", values)
             if (currentStep < EFFECTIVE_TOTAL_STEPS) nextStep();
             else {
               void values;
-              console.log("void values", values)
+              // console.log("void values", values)
 
             }
           }}
@@ -435,7 +435,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                     }
 
                     if (isSubmittingRef.current) {
-                      console.log("Already submitting, ignoring button click");
+                      // console.log("Already submitting, ignoring button click");
                       return;
                     }
 
@@ -463,7 +463,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                     }
 
                     if (Object.keys(validationErrors).length === 0) {
-                      console.log("ruuning before continew")
+                      // console.log("ruuning before continew")
                       await continueToReview(values);
                       return;
                     }

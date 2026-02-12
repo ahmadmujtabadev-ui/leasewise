@@ -24,11 +24,11 @@ const formatDate = (iso: string) => {
 };
 
 const tone: Record<AssignmentStatus, string> = {
-  Draft: "bg-gray-50 text-gray-700 border border-gray-200",
-  "In Internal Review": "bg-blue-50 text-blue-700 border border-blue-200",
-  "Signature Pending": "bg-amber-50 text-amber-700 border border-amber-200",
-  Executed: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-  Rejected: "bg-rose-50 text-rose-700 border border-rose-200",
+  Draft: "bg-gray-50 text-gray-700 border border-gray-200 rounded-md",
+  "In Internal Review": "bg-[#3B82F626] text-blue-700 border border-blue-200 rounded-md",
+  "Signature Pending": "bg-amber-50 text-amber-700 border border-amber-200 rounded-md",
+  Executed: "bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md",
+  Rejected: "bg-rose-50 text-rose-700 border border-rose-200 rounded-md",
 };
 
 const StatusPill = ({ status }: { status: AssignmentStatus }) => (
@@ -51,7 +51,6 @@ const useDebouncedValue = <T,>(value: T, delay = 350) => {
   return debounced;
 };
 
-// ✅ slug routes (like amendments)
 const assignmentRouteMap: Partial<Record<AssignmentStatus, (id: string) => string>> = {
   Draft: (id) => `/dashboard/pages/assignments/draft/${id}`,
   "In Internal Review": (id) => `/dashboard/pages/assignments/review/${id}`,
@@ -194,7 +193,7 @@ const AssignmentsIndexPage: React.FC = () => {
           <div className="mt-4 overflow-hidden rounded-lg border border-gray-200">
             <table className="min-w-full text-[14px]">
               <thead>
-                <tr className="bg-gray-50 text-gray-600">
+                <tr className="bg-[#E2E8F0] text-[#64748B]">
                   <th className="px-4 py-3 text-left font-medium">Title</th>
                   <th className="px-4 py-3 text-left font-medium">Base lease</th>
                   <th className="px-4 py-3 text-left font-medium">Assignee</th>
@@ -225,28 +224,76 @@ const AssignmentsIndexPage: React.FC = () => {
                   rows.map((r) => (
                     <tr
                       key={r.id}
+                      className="cursor-pointer hover:bg-gray-50"
+                      onClick={() => handleRowClick(r)}
+                    >
+                      <td className="px-4 py-4 align-middle">
+                        <div className="text-[#09090B] font-medium text-[12px] leading-[20px]">
+                          {r.title}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-4 align-middle">
+                        <div className="text-[#09090B] font-medium text-[12px] leading-[20px]">
+                          {r.baseLeaseTitle}
+                        </div>
+                        <div className="text-[12px] leading-[20px] text-[#09090B]">
+                          {r.baseLeaseSub}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-4 align-middle">
+                        <div className="text-[#09090B] font-medium text-[12px] leading-[20px]">
+                          {r.assigneeName}
+                        </div>
+                        <div className="text-[12px] leading-[20px] text-[#09090B]">
+                          {r.assigneeEmail}
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-4 align-middle">
+                        <StatusPill status={r.status} />
+                      </td>
+
+                      <td className="px-4 py-4 align-middle">
+                        <div className="text-[#09090B] font-medium text-[12px] leading-[20px]">
+                          {formatDate(r.updatedAt)}
+                        </div>
+                      </td>
+
+                      <td className="px-3 py-4 align-middle" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex justify-end">
+                          <ActionsDropdown onDelete={() => openDeleteModal(r.id)} showEdit={false} />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                {!listLoading &&
+                  rows.map((r) => (
+                    <tr
+                      key={r.id}
                       className="hover:bg-gray-50 cursor-pointer"
                       onClick={() => handleRowClick(r)}
                     >
                       <td className="px-4 py-4">
-                        <div className="text-gray-900">{r.title}</div>
+                        <div className="text-[#09090B]">{r.title}</div>
                       </td>
 
                       <td className="px-4 py-4">
-                        <div className="text-gray-900">{r.baseLeaseTitle}</div>
-                        <div className="text-[12px] text-gray-500">{r.baseLeaseSub}</div>
+                        <div className="text-[#09090B]">{r.baseLeaseTitle}</div>
+                        <div className="text-[12px] text-[#09090B]">{r.baseLeaseSub}</div>
                       </td>
 
                       <td className="px-4 py-4">
-                        <div className="text-gray-900">{r.assigneeName}</div>
-                        <div className="text-[12px] text-gray-500">{r.assigneeEmail}</div>
+                        <div className="text-[#09090B] ">{r.assigneeName}</div>
+                        <div className="text-[12px] text-[#09090B]">{r.assigneeEmail}</div>
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-4 inline-flex items-center px-3 py-1 text-[12px] font-medium leading-[20px]">
                         <StatusPill status={r.status} />
                       </td>
 
-                      <td className="px-4 py-4 text-gray-900">{formatDate(r.updatedAt)}</td>
+                      <td className="px-4 py-4 text-[#09090B]">{formatDate(r.updatedAt)}</td>
 
                       <td className="px-3 py-4" onClick={(e) => e.stopPropagation()}>
                         <div className="flex justify-end">

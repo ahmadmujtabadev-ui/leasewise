@@ -16,7 +16,7 @@ export const ClauseContent: React.FC<ClauseContentProps> = ({
   editedText,
   onEditChange,
 }) => {
-  console.log("clause", clause)
+  // console.log("clause", clause)
   return (
     <div className="mb-6">
       {isEditing ? (

@@ -405,9 +405,9 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
     setErrors(nextErrors);
 
-    if (Object.keys(nextErrors).length > 0) {
-      console.log("[LegalNotice Modal] Blocking errors:", nextErrors);
-    }
+    // if (Object.keys(nextErrors).length > 0) {
+    //   console.log("[LegalNotice Modal] Blocking errors:", nextErrors);
+    // }
 
     // block if monthsError exists (when non-payment)
     if (requiresMonthsInDefected && monthsError) return false;

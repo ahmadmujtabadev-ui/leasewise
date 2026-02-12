@@ -35,7 +35,7 @@ export const ClauseCard: React.FC<ClauseCardProps> = ({
     }
   };
 
-  console.log("clause", clause)
+  // console.log("clause", clause)
 
   return (
     <div onClick={handleClick} className="border hover:border-[#EFF6FF] border-gray-200 rounded-lg p-4 hover:shadow-md hover:bg-[#EFF6FF] transition-all cursor-pointer">

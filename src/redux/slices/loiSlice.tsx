@@ -256,7 +256,7 @@ export const loiSlice = createSlice({
       .addCase(getLOIDetailsById.fulfilled, (state, action) => {
         state.isLoading = false;
         state.currentLOI = action.payload;
-        console.log("action.payload", action.payload)
+        // console.log("action.payload", action.payload)
       })
       .addCase(getLOIDetailsById.rejected, (state) => {
         state.isLoading = false;
@@ -346,7 +346,7 @@ export const loiSlice = createSlice({
         state.deleteSuccess = true;
 
         const id = action.payload?.id;
-        console.log("id", id)
+        // console.log("id", id)
         if (id && state.loiList?.my_loi) {
           state.loiList.my_loi = state.loiList.my_loi.filter((r: any) => r.id !== id);
         }

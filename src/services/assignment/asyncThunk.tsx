@@ -100,7 +100,7 @@ export const submitAssignmentAsync = createAsyncThunk<
   { rejectValue: string }
 >("assignment/submit", async ({ body, file }, { rejectWithValue }) => {
   try {
-    console.log("test working ")
+    // console.log("test working ")
     setBearer();
     const form = new FormData();
     form.append("body", JSON.stringify(body));
@@ -109,7 +109,7 @@ export const submitAssignmentAsync = createAsyncThunk<
     if (isErrorResponse(res)) {
       return rejectWithValue(res.message || "Failed to submit assignment");
     }
-    console.log(res)
+    // console.log(res)
     return null
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to submit assignment");
@@ -223,7 +223,7 @@ export const getAssignmentsAsync = createAsyncThunk<
   try {
     setBearer();
     const response: any = await assignmentBaseService.getAssignments(params);
-    console.log("response", response.data.assignments)
+    // console.log("response", response.data.assignments)
     if (!response?.success) {
       return rejectWithValue(response?.message || "Failed to fetch evictions");
     }

@@ -94,13 +94,12 @@ export const getEstoppelsAsync = createAsyncThunk<
       Toast.fire({ icon: "success", title: response.message });
     }
 
-
     if (response?.status === 400) {
      Toast.fire({ icon: "error", title: response.message });
     }
 
     const payload: any = response.data;
-    console.log("payload", payload)
+    // console.log("payload", payload)
     const list =
       Array.isArray(payload)
         ? payload
@@ -125,7 +124,7 @@ export const getEstoppelByIdAsync = createAsyncThunk<
     const response: EstoppelResponse = await estoppelService.getEstoppelById(estoppelId);
 
   if (response?.status === 200) {
-      Toast.fire({ icon: "success", title: response.message });
+      // Toast.fire({ icon :"success", title: response.message });
     }
 
 
@@ -335,7 +334,7 @@ export const downloadEstoppelAsync = createAsyncThunk<
 >("estoppel/download", async ({ estoppel_id, certificate = false }, { rejectWithValue }) => {
   try {
     setAuthToken();
-    console.log("estoppel_id:", estoppel_id, "certificate:", certificate);
+    // console.log("estoppel_id:", estoppel_id, "certificate:", certificate);
 
     const resp: any = await estoppelService.downloadEstoppel(estoppel_id, { certificate });
 
@@ -372,13 +371,13 @@ export const downloadEstoppelAsync = createAsyncThunk<
     }
 
     if (!url) {
-      console.error("Response data:", data);
+      // console.error("Response data:", data);
       return rejectWithValue("Download link not found in response");
     }
 
     return { estoppel_id, download_url: url };
   } catch (error: any) {
-    console.error("Download error:", error);
+    // console.error("Download error:", error);
     return rejectWithValue(
       error?.response?.data?.message || error?.message || "Failed to download estoppel"
     );
@@ -391,7 +390,7 @@ export const updateVariablesAsync = createAsyncThunk<
   UpdateVariablesPayload,
   { rejectValue: string }
 >("estoppel/updateVariables", async ({ id, variables }, { rejectWithValue }) => {
-  console.log("id", id);
+  // console.log("id", id);
   try {
     setAuthToken();
 

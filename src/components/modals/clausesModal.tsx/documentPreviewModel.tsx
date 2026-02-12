@@ -26,7 +26,7 @@ export default function DocumentPreviewModal({
   clauses,
 }: DocumentPreviewModalProps) {
   const captureRef = useRef<HTMLDivElement>(null);
-  console.log("clauses", clauses)
+  // console.log("clauses", clauses)
   const getStatusBadge = (status: 'approved' | 'pending' | 'rejected') => {
     switch (status) {
       case 'approved':

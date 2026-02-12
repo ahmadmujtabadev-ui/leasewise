@@ -136,8 +136,8 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   const leases: any[] = leaseList?.my_lease ?? [];
   const { confirm, ConfirmModal } = useConfirmDeduction();
   const overlay = useOverlayLoader();
-  const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
-  console.log(legalNoticeError, setLegalNoticeError)
+  // const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
+  // // console.log(legalNoticeError, setLegalNoticeError)
 
   const [formData, setFormData] = useState<Step1FormData>({
     title: "",
@@ -317,7 +317,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     if (confirmInFlightRef.current || loading.submitStep1) return;
 
     setLeaseSourceError(null);
-    setLegalNoticeError(null);
+    // setLegalNoticeError(null);
 
     // Basic required checks first
     if (

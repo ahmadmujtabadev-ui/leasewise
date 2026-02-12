@@ -12,8 +12,6 @@ import { LoadingOverlay } from '@/components/loaders/overlayloader';
 import EstoppelStepper from '@/components/dashboard/estoppels/wizard/EstoppelStepper';
 import { useEstoppelStepFromRoute } from '@/hooks/useEstoppalRoute';
 import { useRouter } from 'next/router';
-import { useFeatureGate } from '@/hooks/useFeatureGate.ts';
-import { FEATURE_IDS } from '@/constants/featureIds';
 
 function Execute() {
   const router = useRouter();
@@ -21,23 +19,9 @@ function Execute() {
   const params = useParams();
   const estoppelId = params?.id as string;
   const currentStep = useEstoppelStepFromRoute();
-  const gate = useFeatureGate(FEATURE_IDS.ESTOPPEL, {
-    title: "Execute is a paid feature",
-    redirectTo: "/dashboard/pages/billings",
-  });
   const [isDownloadingEstoppel, setIsDownloadingEstoppel] = useState(false);
   const [isDownloadingCertificate, setIsDownloadingCertificate] = useState(false);
   const estoppelData = useSelector((state: any) => state.estoppel?.data?.estoppel);
-  const gateReady = (gate as any).ready ?? true;
-
-  useEffect(() => {
-    if (!gateReady) return;
-
-    if (!gate.allowed) {
-      gate.requireAccess();
-      router.replace("/dashboard/pages/estoppel");
-    }
-  }, [gateReady, gate.allowed, gate.requireAccess, router]);
 
   useEffect(() => {
     if (estoppelId) {

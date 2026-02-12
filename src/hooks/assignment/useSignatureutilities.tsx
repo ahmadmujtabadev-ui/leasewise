@@ -48,7 +48,7 @@ export const normalizeSigners = (details: any): Signer[] => {
       id: "tenant",
       name: signersDetails.tenant.name || "",
       email: signersDetails.tenant.email || "",
-      role: "landlord",
+      role: "tenant",
       status: (signersDetails.tenant.signed
         ? "signed"
         : signersDetails.tenant.status || "pending") as SignerStatus,

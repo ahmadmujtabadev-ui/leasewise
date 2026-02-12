@@ -15,12 +15,12 @@ export type EntitlementCheck = {
  */
 const readEntitlements = (s: RootState): PurchasedPlanSummaryItem[] => {
   const fromBilling = s.billingSubscription?.purchasedPlans || [];
-  console.log("s",s)
+  // console.log("s",s)
   if (fromBilling.length) return fromBilling;
 
   const fromUser = (s.user?.profile as Record<string, unknown>)?.purchased_plans || [];
 
-  console.log("fromUser", fromUser)
+  // console.log("fromUser", fromUser)
   return Array.isArray(fromUser) ? fromUser : [];
 };
 

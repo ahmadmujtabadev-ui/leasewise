@@ -64,14 +64,8 @@ export const userSignInAsync = createAsyncThunk(
   async (data: LoginUserData, { rejectWithValue }) => {
     try {
       const res = await authBaseService.signIn(data);
-      console.log(res)
 
-      // If your service returns Axios' response, res.data is the body.
-      // If it already returns the body, the ?? keeps it working.
-
-      // Handle API-level errors even when HTTP status is 200
       if (res?.success === false) {
-        console.log(res.message)
         return rejectWithValue(res?.message || "Sign in failed");
       }
 
@@ -114,7 +108,7 @@ export const userForgetRequestAsync = createAsyncThunk(
 
 
       if (res?.success === false) {
-        console.log(res.message)
+        // console.log(res.message)
         return rejectWithValue(res?.message || "Sign in failed");
       }
 

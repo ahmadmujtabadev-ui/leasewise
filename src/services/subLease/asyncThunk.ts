@@ -717,9 +717,9 @@ export const downloadSubLeaseAsync = createAsyncThunk<
       d?.subleaseId?.template_url || 
       null;
 
-    // helpful debug (optional)
-    console.log("downloadSubLeaseAsync data:", d);
-    console.log("pdfUrl resolved:", pdfUrl);
+    // // helpful debug (optional)
+    // console.log("downloadSubLeaseAsync data:", d);
+    // console.log("pdfUrl resolved:", pdfUrl);
 
     if (!pdfUrl) return rejectWithValue("No PDF URL returned from server");
 

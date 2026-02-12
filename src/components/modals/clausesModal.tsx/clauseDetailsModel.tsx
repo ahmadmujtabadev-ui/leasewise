@@ -130,7 +130,7 @@ export default function ClauseDetailsModel({
       document.body.style.overflow = "auto";
     };
   }, []);
-  console.log("history", history)
+  // console.log("history", history)
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
