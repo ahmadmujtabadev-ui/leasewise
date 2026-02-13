@@ -388,7 +388,7 @@ export default function LeaseListPage() {
                   const summary = extractClauseSummary(row);
 
                   return (
-                    <div key={String(id)} className="p-4 border rounded-lg">
+                    <div key={String(id)} className="p-4 border border-gray-100 rounded-lg">
                       <div className="flex items-start justify-between gap-2">
                         <div className="font-medium text-gray-900">{truncateWords(title, 10)}</div>
                         <div className="text-xs px-2 py-1 rounded-full bg-gray-100 text-gray-700">

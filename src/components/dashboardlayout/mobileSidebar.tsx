@@ -39,7 +39,7 @@ export function MobileSidebar({
         </div>
 
         <nav className="flex-1 overflow-y-auto p-4 overscroll-contain sidebar-scroll">
-          <div className="space-y-3 pr-1">
+          <div className="space-y-3  pr-1">
             {nav.map((item) => {
               const active = isActive(item.href);
               return (
@@ -47,11 +47,11 @@ export function MobileSidebar({
                   key={item.name}
                   href={item.href}
                   onClick={onClose}
-                  className={`flex items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors ${
+                  className={`flex items-center gap-6 mt-1 rounded-md px-3 py-1 text-sm transition-colors ${
                     active ? "bg-[#2D8EEF] text-white font-medium" : "text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  <SidebarIcon icon={item.icon} active={active} size={22} className="shrink-0 mb-5" />
+                  <SidebarIcon icon={item.icon} active={active} size={27} className="shrink-0 mb-5" />
                   <span>{item.name}</span>
                 </Link>
               );
@@ -77,7 +77,7 @@ export function MobileSidebar({
                   onClose();
                   onLogout();
                 }}
-                className="w-full flex items-center gap-3 rounded-md px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center gap-6 rounded-md px-3 py-2.5 text-sm text-gray-600 hover:bg-gray-50 transition-colors"
               >
                 <SidebarIcon icon={LIcon} active={false} size={20} className="shrink-0" />
                 <span>Logout</span>

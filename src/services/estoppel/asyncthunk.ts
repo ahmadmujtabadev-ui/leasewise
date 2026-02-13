@@ -91,7 +91,7 @@ export const getEstoppelsAsync = createAsyncThunk<
     const response: EstoppelListResponse = await estoppelService.getEstoppels();
 
      if (response?.status === 200) {
-      Toast.fire({ icon: "success", title: response.message });
+      // Toast.fire({ icon: "success", title: response.message });
     }
 
     if (response?.status === 400) {

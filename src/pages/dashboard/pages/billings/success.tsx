@@ -44,7 +44,7 @@ export default function BillingSuccessPage() {
                   <div className="text-sm font-semibold text-slate-900">Reference</div>
                   <div className="mt-2 space-y-1 text-xs text-gray-600">
                     {purchaseId ? <div>Purchase ID: <span className="font-semibold">{purchaseId}</span></div> : null}
-                    {sessionId ? <div>Stripe Session: <span className="font-semibold">{sessionId}</span></div> : null}
+                    {/* {sessionId ? <div>Stripe Session: <span className="font-semibold">{sessionId}</span></div> : null} */}
                   </div>
                 </div>
               ) : null}

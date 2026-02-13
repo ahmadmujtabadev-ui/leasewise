@@ -53,7 +53,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
         <DesktopSidebar nav={nav} isActive={isActive} onLogout={() => setShowLogoutModal(true)} />
 
         <div className="flex-1 flex flex-col w-full md:ml-64">
-          <MobileTopBar  onOpenSidebar={() => setSidebarOpen(true)} loggedInUser={loggedInUser} />
+          <MobileTopBar onOpenSidebar={() => setSidebarOpen(true)} loggedInUser={loggedInUser} />
           <DesktopHeader title={pageTitle} loggedInUser={loggedInUser} />
 
           <main className="flex-1 overflow-y-auto bg-[#FAFAFA] p-3">{children}</main>
@@ -69,20 +69,37 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
       </div>
 
       <style jsx global>{`
-        .sidebar-scroll::-webkit-scrollbar {
-          width: 4px;
-        }
-        .sidebar-scroll::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .sidebar-scroll::-webkit-scrollbar-thumb {
-          background: #d1d5db;
-          border-radius: 2px;
-        }
-        .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-          background: #9ca3af;
-        }
-      `}</style>
+  /* Firefox */
+  .sidebar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #2D8EEF transparent; /* blue thumb */
+  }
+
+  /* Chrome / Edge / Safari */
+  .sidebar-scroll::-webkit-scrollbar {
+    width: 0.5px;      /* super slim */
+    height: 1px;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar-thumb {
+    background-color: #2D8EEF; /* same blue */
+    border-radius: 999px;
+
+    /* makes it look like a thin line (not a fat pill) */
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: #1d4ed8;
+  }
+`}</style>
+
+
     </ProtectedRoute>
   );
 };
