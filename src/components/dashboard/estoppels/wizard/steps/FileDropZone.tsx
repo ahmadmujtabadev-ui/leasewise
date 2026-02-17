@@ -1,11 +1,22 @@
 // src/components/dashboard/estoppels/wizard/steps/FileDropZone.tsx
-import React, { useState } from "react";
+import React, { useMemo, useRef } from "react";
 import { FileText, Upload, X } from "lucide-react";
+import Toast from "@/components/Toast";
+import { FILE_RULES, validateFile } from "@/utils/fileValidation";
+import { useDragAndDrop } from "@/hooks/useDragAndDrop";
+
+type FileRule = typeof FILE_RULES.PDF_ONLY | typeof FILE_RULES.PDF_DOCX;
 
 type Props = {
   id: string;
   label: string;
-  accept: string;
+
+  // ✅ Prefer rule over raw accept (keeps validation + accept in sync)
+  rule?: FileRule;
+
+  // Optional: keep for legacy/custom use-cases
+  accept?: string;
+
   disabled?: boolean;
 
   file: File | null;
@@ -20,6 +31,7 @@ type Props = {
 export default function FileDropZone({
   id,
   label,
+  rule,
   accept,
   disabled = false,
   file,
@@ -29,37 +41,39 @@ export default function FileDropZone({
   iconVariant = "upload",
   activeClassName = "border-blue-500 bg-blue-50",
 }: Props) {
-  const [dragActive, setDragActive] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleDrag = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (disabled) return;
+  const computedAccept = useMemo(() => {
+    if (accept) return accept;
+    if (rule) return rule.exts.map((e) => `.${e}`).join(",");
+    return ".pdf"; // safe default
+  }, [accept, rule]);
 
-    const active = e.type === "dragenter" || e.type === "dragover";
-    setDragActive(active);
-    if (e.type === "dragleave") setDragActive(false);
-  };
+  const pickFile = (f?: File | null) => {
+    if (!f || disabled) return;
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (disabled) return;
+    if (rule) {
+      const res = validateFile(f, rule);
+      if (!res.ok) {
+        Toast.fire({ icon: "error", title: res.message });
+        if (inputRef.current) inputRef.current.value = "";
+        return;
+      }
+    }
 
-    setDragActive(false);
-    const f = e.dataTransfer.files?.[0];
-    if (!f) return;
     onFile(f);
+    if (inputRef.current) inputRef.current.value = "";
   };
 
-  const handleInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    onFile(f);
-  };
+  const { dragActive, dragProps } = useDragAndDrop({
+    disabled,
+    onPick: (f) => pickFile(f), // ✅ validates on drop
+  });
 
   const borderCls = dragActive ? activeClassName : "border-gray-300";
-  const clickableCls = disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:border-gray-400";
+  const clickableCls = disabled
+    ? "opacity-50 cursor-not-allowed"
+    : "cursor-pointer hover:border-gray-400";
 
   return (
     <div className="space-y-2">
@@ -67,11 +81,23 @@ export default function FileDropZone({
 
       <div
         className={`relative border-2 border-dashed rounded-lg p-6 text-center transition-colors ${borderCls} ${clickableCls}`}
-        onDragEnter={handleDrag}
-        onDragLeave={handleDrag}
-        onDragOver={handleDrag}
-        onDrop={handleDrop}
-        onClick={() => !disabled && document.getElementById(id)?.click()}
+        {...dragProps} // ✅ global drag/drop handlers
+        onClick={() => {
+          if (disabled) return;
+          if (inputRef.current) inputRef.current.value = "";
+          inputRef.current?.click();
+        }}
+        role="button"
+        tabIndex={0}
+        aria-disabled={disabled}
+        onKeyDown={(e) => {
+          if (disabled) return;
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            if (inputRef.current) inputRef.current.value = "";
+            inputRef.current?.click();
+          }
+        }}
       >
         {iconVariant === "upload" ? (
           <Upload className="w-8 h-8 mx-auto mb-2 text-gray-400" />
@@ -105,7 +131,19 @@ export default function FileDropZone({
 
         {hint ? <div className="text-xs text-gray-500">{hint}</div> : null}
 
-        <input id={id} type="file" className="hidden" accept={accept} onChange={handleInput} disabled={disabled} />
+        <input
+          ref={inputRef}
+          id={id}
+          type="file"
+          className="hidden"
+          accept={computedAccept}
+          disabled={disabled}
+          onClick={(e) => {
+            // allow selecting same file again
+            (e.currentTarget as HTMLInputElement).value = "";
+          }}
+          onChange={(e) => pickFile(e.currentTarget.files?.[0] ?? null)}
+        />
       </div>
     </div>
   );

@@ -14,6 +14,8 @@ import { uploadExistingEstoppelAsync } from "@/services/estoppel/asyncthunk";
 import type { Props, SetupValue } from "@/types/estoppel";
 import { validationSchema } from "@/validations/estoppelValidation";
 import FileDropZone from "./FileDropZone";
+import { FILE_RULES } from "@/utils/fileValidation";
+import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 
 type LeaseContext = {
   tenant?: string;
@@ -97,6 +99,7 @@ export default function SetupStep({
 }: Props) {
   const dispatch = useDispatch();
   const { uploadedEstoppelData, loading: estoppelLoading } = useSelector((state: RootState) => state.estoppel);
+  const { confirm, ConfirmModal } = useConfirmDeduction();
 
   const [leaseContext, setLeaseContext] = useState<LeaseContext | null>(null);
   console.log(leaseContext)
@@ -106,7 +109,7 @@ export default function SetupStep({
     enableReinitialize: true,
     initialValues: {
       base_lease_id: value?.base_lease_id ?? "",
-      lease_file: value?.lease_file ?? null,
+      base_lease_file: value?.base_lease_file ?? null,
 
       existing_estoppel_file: value?.existing_estoppel_file ?? null,
       template_file: value?.template_file ?? null,
@@ -171,7 +174,7 @@ export default function SetupStep({
       true
     );
   }, [user]);
- 
+
   useEffect(() => {
     if (!uploadedEstoppelData) return;
 
@@ -258,6 +261,18 @@ export default function SetupStep({
     }
   };
 
+  // const handleContinueClick = async () => {
+  //   const errors = await formik.validateForm();
+  //   formik.setTouched(touchAllFields(formik.values), true);
+
+  //   const first = getFirstError(errors as any);
+  //   if (first) {
+  //     Toast.fire(first);
+  //     return;
+  //   }
+  //   formik.submitForm();
+  // };
+
   const handleContinueClick = async () => {
     const errors = await formik.validateForm();
     formik.setTouched(touchAllFields(formik.values), true);
@@ -267,6 +282,30 @@ export default function SetupStep({
       Toast.fire(first);
       return;
     }
+
+    // ✅ show confirm modal before continue
+    const ok = await confirm({
+      title: "Continue to Draft?",
+      description: (
+        <div className="space-y-2">
+          <p>This will save your current setup and proceed to the Draft step.</p>
+          <p className="text-sm text-gray-600">
+            Make sure your uploaded files and basic details are correct.
+          </p>
+        </div>
+      ),
+      bullets: [
+        <span key="b1">Your current data will be saved as draft.</span>,
+        <span key="b2">You can edit details later before final submission.</span>,
+      ],
+      cancelText: "Cancel",
+      confirmText: "Continue",
+      variant: "danger",
+      lockBackdrop: true,
+    });
+
+    if (!ok) return;
+
     formik.submitForm();
   };
 
@@ -281,6 +320,8 @@ export default function SetupStep({
 
   return (
     <div className="w-full mx-auto p-6">
+      {ConfirmModal}
+
       <div className="border border-gray-200 rounded-lg bg-white shadow-sm">
         <div className="p-6 space-y-6">
           {/* Base lease */}
@@ -293,10 +334,10 @@ export default function SetupStep({
               onChange={formik.handleChange}
               onBlur={formik.handleBlur}
               name="base_lease_id"
-              disabled={!!leaseLoading || !!formik.values.lease_file}
+              disabled={!!leaseLoading || !!formik.values.base_lease_file}
               style={{
-                opacity: formik.values.lease_file ? 0.5 : 1,
-                cursor: formik.values.lease_file ? "not-allowed" : "pointer",
+                opacity: formik.values.base_lease_file ? 0.5 : 1,
+                cursor: formik.values.base_lease_file ? "not-allowed" : "pointer",
               }}
             >
               <option value="">{leaseLoading ? "Loading..." : "Select base lease"}</option>
@@ -318,15 +359,15 @@ export default function SetupStep({
             <FileDropZone
               id="lease_file_input"
               label="Upload lease file"
-              accept=".pdf,.doc,.docx"
+              rule={FILE_RULES.PDF_DOCX}          // ✅ only pdf + docx
               disabled={!!formik.values.base_lease_id}
-              file={formik.values.lease_file}
+              file={formik.values.base_lease_file}
               onFile={(file) => {
-                formik.setFieldValue("lease_file", file, true);
+                formik.setFieldValue("base_lease_file", file, true);
                 formik.setFieldValue("base_lease_id", "", true);
               }}
-              onRemove={() => formik.setFieldValue("lease_file", null, true)}
-              hint="PDF, DOC, DOCX up to 10MB"
+              onRemove={() => formik.setFieldValue("base_lease_file", null, true)}
+              hint="PDF, DOCX up to 30MB"
               activeClassName="border-blue-500 bg-blue-50"
               iconVariant="upload"
             />
@@ -334,16 +375,15 @@ export default function SetupStep({
             {(formik.touched.base_lease_id && formik.errors.base_lease_id) && (
               <div className={errorCls}>{String(formik.errors.base_lease_id)}</div>
             )}
-            {(formik.touched.lease_file && formik.errors.lease_file) && (
-              <div className={errorCls}>{String(formik.errors.lease_file)}</div>
+            {(formik.touched.base_lease_file && formik.errors.base_lease_file) && (
+              <div className={errorCls}>{String(formik.errors.base_lease_file)}</div>
             )}
           </div>
 
-          {/* Existing Estoppel upload (API) */}
           <FileDropZone
             id="estoppel_file_input"
-            label="Upload Existing Estoppel (Optional)"
-            accept=".pdf,.jpg,.jpeg,.png"
+            label="Upload Existing Estoppel"
+            rule={FILE_RULES.PDF_DOCX}
             disabled={isUploading}
             file={formik.values.existing_estoppel_file}
             onFile={(file) => {
@@ -354,17 +394,16 @@ export default function SetupStep({
               formik.setFieldValue("existing_estoppel_file", null, true);
               // setLeaseContext(null);
             }}
-            hint="Uploads document and maps fields + lease context"
+            hint="PDF, DOCX up to 30MB"
             activeClassName="border-green-500 bg-green-50"
             iconVariant="file"
           />
 
-          {/* Template upload (API temp:true) */}
           <FileDropZone
             id="template_file_input"
-            label="Upload Template (Optional)"
-            accept=".pdf,.doc,.docx"
+            label="Upload Template"
             disabled={isUploading}
+            rule={FILE_RULES.PDF_DOCX}
             file={formik.values.template_file}
             onFile={(file) => {
               formik.setFieldValue("template_file", file, true);
@@ -374,7 +413,7 @@ export default function SetupStep({
               formik.setFieldValue("template_file", null, true);
               // setLeaseContext(null);
             }}
-            hint="Uploads template with temp:true and maps lease context"
+            hint="PDF, DOCX up to 30MB"
             activeClassName="border-purple-500 bg-purple-50"
             iconVariant="file"
           />
@@ -405,7 +444,7 @@ export default function SetupStep({
             >
               <option value="Landlord">Landlord</option>
               <option value="Tenant">Tenant</option>
-        
+
             </select>
             {formik.touched.requested_by && formik.errors.requested_by && (
               <div className={errorCls}>{String(formik.errors.requested_by)}</div>

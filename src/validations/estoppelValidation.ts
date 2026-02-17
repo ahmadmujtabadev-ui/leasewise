@@ -21,7 +21,7 @@ const emailListSchema = (label: string) =>
 
 export const validationSchema = Yup.object({
   base_lease_id: Yup.string().nullable(),
-  lease_file: Yup.mixed<File>().nullable(),
+  base_lease_file: Yup.mixed<File>().nullable(),
 
   existing_estoppel_file: Yup.mixed<File>().nullable(),
   template_file: Yup.mixed<File>().nullable(),
@@ -44,7 +44,7 @@ export const validationSchema = Yup.object({
   cc_recipients: emailListSchema("CC recipients"),
 }).test("base-lease-or-file", "Select a base lease or upload a lease file", function (values) {
   const hasBaseLease = !!values?.base_lease_id;
-  const hasFile = !!values?.lease_file;
+  const hasFile = !!values?.base_lease_file;
   if (hasBaseLease || hasFile) return true;
 
   return this.createError({

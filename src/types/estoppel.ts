@@ -25,7 +25,7 @@ export interface User {
 // src/types/estoppel.ts
 export type SetupValue = {
   base_lease_id: string;
-  lease_file: File | null;
+  base_lease_file: File | null;
 
   // existing estoppel upload (auto populate)
   existing_estoppel_file: File | null;
@@ -56,7 +56,7 @@ export type SetupValue = {
 
 export type Props = {
   value: any;
-  onChange: (v: SetupValue) => void;
+  onChange: (v: any) => void;
   onContinue: (v: SetupValue) => void | Promise<void>;
   loading: boolean;
   leases: any[];

@@ -6,7 +6,6 @@ import { submitEstoppelAsync } from "@/services/estoppel/asyncthunk";
 import { useAppDispatch, useAppSelector } from "./hooks";
 import { EstoppelVariables } from "@/components/dashboard/estoppels/draft/VariablesPanel";
 import { DEFAULT_TEMPLATE } from "@/utils/estoppels/template";
-import { SetupValue } from "@/types/estoppel";
 
 export function useEstoppelWizard() {
     const dispatch = useAppDispatch();
@@ -62,7 +61,7 @@ export function useEstoppelWizard() {
 
     const loadingSubmit = loading.submitEstoppel || loading.uploadEstoppel;
 
-    async function handleContinueToDraft(values: SetupValue) {
+    async function handleContinueToDraft(values: any) {
         setSetup(values);
 
         const payload: any = {
@@ -81,7 +80,7 @@ export function useEstoppelWizard() {
             SignerTitle: values.signer_title,
             SignerCompany: values.signer_company,
             CCRecipients: values.cc_recipients || undefined,
-            lease_file: values.lease_file || undefined,
+            base_lease_file: values.base_lease_file || undefined,
             status: "Draft",
         };
 
