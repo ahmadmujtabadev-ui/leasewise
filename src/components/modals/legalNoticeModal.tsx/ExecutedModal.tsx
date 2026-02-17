@@ -23,16 +23,13 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
 
   const [downloadType, setDownloadType] = useState<"executed" | "certificate" | null>(null);
 
-  // Download when documentBlob is available
   useEffect(() => {
     if (!documentBlob || !downloadType || documentLoading) {
       return;
     }
-    // console.log("📥 Starting download from URL:", documentBlob);
 
     const performDownload = async () => {
       try {
-        // Fetch the PDF
         const response = await fetch(documentBlob);
         
         if (!response.ok) {
@@ -40,9 +37,7 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
         }
         
         const blob = await response.blob();
-        // console.log("📦 Blob size:", blob.size);
-        
-        // Create download link
+
         const url = window.URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
@@ -57,12 +52,10 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
         // Cleanup
         setTimeout(() => {
           window.URL.revokeObjectURL(url);
-          // console.log("✅ Download complete");
         }, 100);
         
       } catch (err) {
         console.error("❌ Download failed:", err);
-        // Fallback - open in new tab
         window.open(documentBlob, "_blank");
       } finally {
         setDownloadType(null);
@@ -95,10 +88,8 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
     });
   };
 
-  // Build dynamic timeline based on actual data
   const timeline = [];
   
-  // Only add events that have actual timestamps
   if (legalData?.created_at) {
     timeline.push({
       title: "Legal Notice Created",
@@ -131,7 +122,6 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
     });
   }
 
-  // Sort timeline by timestamp (most recent first)
   timeline.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
 
   const handleDownloadExecutedPdf = async () => {
@@ -279,7 +269,6 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
             )}
           </div>
 
-          {/* Details */}
           <div className="space-y-2">
             <div className="flex items-start gap-2 text-sm">
               <CheckCircle size={16} className="text-blue-600 mt-0.5" />
@@ -319,14 +308,12 @@ const ExecutedAssignmentModal: React.FC<ExecutedAssignmentModalProps> = ({
             </div>
           )}
 
-          {/* Footer Note */}
           <div className="text-sm text-gray-500">
             Lease version incremented. View history in Lease Folder →
             Assignments.
           </div>
         </div>
 
-        {/* Footer */}
         <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50">
           <button
             onClick={onClose}

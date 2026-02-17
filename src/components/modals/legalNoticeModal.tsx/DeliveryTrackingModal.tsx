@@ -16,10 +16,6 @@ interface DeliveryTrackingModalProps {
   isLoading?: boolean;
 }
 
-// function sanitizeFilename(name: string) {
-//   return name.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").slice(0, 120);
-// }
-
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -28,19 +24,8 @@ function downloadBlob(blob: Blob, filename: string) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  // Cleanup
   window.setTimeout(() => URL.revokeObjectURL(url), 500);
 }
-
-// function pickExtension(contentType?: string) {
-//   if (!contentType) return "txt";
-//   if (contentType.includes("pdf")) return "pdf";
-//   if (contentType.includes("msword")) return "doc";
-//   if (contentType.includes("wordprocessingml")) return "docx";
-//   if (contentType.includes("json")) return "json";
-//   if (contentType.includes("html")) return "html";
-//   return "txt";
-// }
 
 const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
   isOpen,
@@ -124,108 +109,6 @@ const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
     );
   };
 
-  // const handleDownloadMailText = async () => {
-  //   if (isDownloading || isLoading) return;
-
-  //   const legalNoticeId =
-  //     legalData?._id ||
-  //     legalData?.id ||
-  //     legalData?.legal_notice_id ||
-  //     legalData?.Legal_notice_id;
-
-  //   // If API ID not available, fallback to mail_text only
-  //   if (!legalNoticeId) {
-  //     const fallbackText = legalData?.mail_text?.trim();
-  //     if (!fallbackText) return;
-  //     const blob = new Blob([fallbackText], { type: "text/plain;charset=utf-8" });
-  //     downloadBlob(blob, sanitizeFilename("legal-notice.txt"));
-  //     return;
-  //   }
-
-  //   setIsDownloading(true);
-  //   try {
-  //     // Prefer unwrap for RTK thunks (throws on reject)
-  //     const res: any = await dispatch(downloadLNTemplateAsync(legalNoticeId)).unwrap();
-
-  //     /**
-  //      * Handle possible payload shapes:
-  //      * 1) Blob
-  //      * 2) ArrayBuffer / Uint8Array
-  //      * 3) string (template/mail text)
-  //      * 4) { data, fileName, contentType }
-  //      */
-  //     const contentType: string | undefined =
-  //       res?.contentType || res?.headers?.["content-type"] || res?.type;
-
-  //     const fileNameFromApi: string | undefined = res?.fileName || res?.filename;
-
-  //     const baseName =
-  //       fileNameFromApi ||
-  //       `legal-notice-${String(legalNoticeId).slice(0, 8)}.${pickExtension(contentType)}`;
-
-  //     const safeName = sanitizeFilename(baseName);
-
-  //     // Blob
-  //     if (res instanceof Blob) {
-  //       downloadBlob(res, safeName);
-  //       return;
-  //     }
-
-  //     // { data: Blob }
-  //     if (res?.data instanceof Blob) {
-  //       downloadBlob(res.data, safeName);
-  //       return;
-  //     }
-
-  //     // ArrayBuffer / TypedArray
-  //     if (res instanceof ArrayBuffer) {
-  //       const blob = new Blob([res], { type: contentType || "application/octet-stream" });
-  //       downloadBlob(blob, safeName);
-  //       return;
-  //     }
-  //     if (res?.data instanceof ArrayBuffer) {
-  //       const blob = new Blob([res.data], { type: contentType || "application/octet-stream" });
-  //       downloadBlob(blob, safeName);
-  //       return;
-  //     }
-  //     if (res?.data?.buffer instanceof ArrayBuffer) {
-  //       const blob = new Blob([res.data.buffer], {
-  //         type: contentType || "application/octet-stream",
-  //       });
-  //       downloadBlob(blob, safeName);
-  //       return;
-  //     }
-
-  //     // string mail/template
-  //     if (typeof res === "string") {
-  //       const blob = new Blob([res], { type: "text/plain;charset=utf-8" });
-  //       downloadBlob(blob, safeName.endsWith(".txt") ? safeName : `${safeName}.txt`);
-  //       return;
-  //     }
-  //     if (typeof res?.data === "string") {
-  //       const blob = new Blob([res.data], { type: "text/plain;charset=utf-8" });
-  //       downloadBlob(blob, safeName.endsWith(".txt") ? safeName : `${safeName}.txt`);
-  //       return;
-  //     }
-
-  //     // Fallback: if API didn’t return usable payload, download local mail_text
-  //     const fallbackText = legalData?.mail_text?.trim();
-  //     if (fallbackText) {
-  //       const blob = new Blob([fallbackText], { type: "text/plain;charset=utf-8" });
-  //       downloadBlob(blob, sanitizeFilename(`legal-notice-${String(legalNoticeId).slice(0, 8)}.txt`));
-  //     }
-  //   } catch (e) {
-  //     // fallback if API fails
-  //     const fallbackText = legalData?.mail_text?.trim();
-  //     if (fallbackText) {
-  //       const blob = new Blob([fallbackText], { type: "text/plain;charset=utf-8" });
-  //       downloadBlob(blob, sanitizeFilename("legal-notice.txt"));
-  //     }
-  //   } finally {
-  //     setIsDownloading(false);
-  //   }
-  // };
-
   function filenameFromUrl(url: string, fallback = "legal-notice.pdf") {
   try {
     const pathname = new URL(url).pathname;
@@ -242,10 +125,8 @@ const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
 
     setIsDownloading(true);
     try {
-      // your thunk returns the public pdf_url string
       const pdfUrl = await dispatch(downloadLNTemplateAsync(legalData._id)).unwrap();
 
-      // Fetch as Blob so we can force-download
       const resp = await fetch(pdfUrl, { method: "GET" });
       if (!resp.ok) throw new Error("Failed to fetch PDF file");
 
@@ -254,7 +135,6 @@ const DeliveryTrackingModal: React.FC<DeliveryTrackingModalProps> = ({
 
       downloadBlob(blob, filename);
     } catch (e) {
-      // optionally toast here
       console.error(e);
     } finally {
       setIsDownloading(false);
@@ -576,7 +456,6 @@ const DetailsSection: React.FC<DetailsSectionProps> = ({
         </div>
       </div>
 
-      {/* Resend Button */}
       <div className="flex justify-end pt-4 border-t border-gray-200">
         <button
           onClick={onResend}

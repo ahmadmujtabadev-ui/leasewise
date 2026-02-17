@@ -17,11 +17,6 @@ type Props = {
 export function UploadDropzone({ dragActive, onPick, dragHandlers }: Props) {
   return (
     <div className="rounded-xl border border-[#E5E7EB] bg-white p-4 sm:p-5">
-      <h3 className="mb-3 flex items-center justify-center gap-2 text-sm font-medium text-gray-900">
-        {/* <UploadCloud className="h-4 w-4 text-blue-600" /> */}
-        {/* LOI Document Upload */}
-      </h3>
-
       <div
         {...dragHandlers}
         className={`rounded-xl border-2 border-dashed p-7 sm:p-9 text-center transition-all ${dragActive ? "border-blue-400 bg-blue-50/60" : "border-gray-300 bg-white"
@@ -31,7 +26,7 @@ export function UploadDropzone({ dragActive, onPick, dragHandlers }: Props) {
           <UploadCloud className="h-9 w-9 text-blue-600" />
         </div>
 
-        <div className="text-sm font-medium text-gray-900">Drag and drop your loi documents</div>
+        <div className="text-sm font-medium text-gray-900">Drag and drop your LOI documents</div>
         <div className="mb-4 text-xs text-gray-500">or click to browse and select files</div>
 
         <button
@@ -44,7 +39,7 @@ export function UploadDropzone({ dragActive, onPick, dragHandlers }: Props) {
 
         <div className="mt-4 space-y-1 text-xs font-semibold text-gray-500">
           <p>Supported formats: PDF, DOCX</p>
-          <p>Maximum file size: 10MB</p>
+          <p>Maximum file size: 30MB</p>
         </div>
       </div>
     </div>
