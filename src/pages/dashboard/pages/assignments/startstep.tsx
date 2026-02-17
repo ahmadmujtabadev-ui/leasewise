@@ -22,6 +22,7 @@ import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { StartStep } from "@/components/dashboard/assignments/steps/StartStep";
 import { ArrowLeft } from "lucide-react";
 import type { AssignmentFormValues } from "@/types/assignments";
+import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 
 const flattenErrors = (errs: any, prefix = ""): string[] => {
   if (!errs) return [];
@@ -71,6 +72,7 @@ const AssignmentStartCreatePage: React.FC = () => {
   const dispatch = useAppDispatch();
   const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as any | null;
   const { current } = useSelector(selectAssignment);
+  const { confirm, ConfirmModal } = useConfirmDeduction();
   const [assignmentValue, setAssignmentValues] = useState(true);
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [overlayStatus, setOverlayStatus] = useState<any>("idle");
@@ -90,27 +92,16 @@ const AssignmentStartCreatePage: React.FC = () => {
 
   useEffect(() => {
     dispatch(getLoggedInUserAsync());
-  }, [dispatch]);
-
-  // useEffect(() => {
-  //   if (typeof window === "undefined") return;
-  //   setAssignmentMapped(localStorage.getItem("assignmentMapped") === "true");
-  // }, []);
+  }, [dispatch])
 
   const initialValues = useMemo(() => {
-    // const qMode = (router.query.mode as string | undefined) ?? "";
-    // const isMappedMode = qMode === "new";
 
-    // if (isMappedMode && assignmentValue === true) return ASSIGNMENT_INITIAL_VALUES;
-
-    // if (assignmentMapped && assignmentValue === false && current) return current as any;
     return ASSIGNMENT_INITIAL_VALUES;
   }, [router.query.mode, assignmentValue, current]);
 
   const handleSubmit = useCallback(
     async (formValues: AssignmentFormValues, helpers: FormikHelpers<AssignmentFormValues>) => {
       try {
-        // console.log("formValues OF ASSIGNMENT", formValues)
         setOverlayTitle("Saving Assignment…");
         setOverlayMsg("Saving start step");
         setOverlayStatus("loading");
@@ -123,7 +114,6 @@ const AssignmentStartCreatePage: React.FC = () => {
 
         const body = { ...baseBody, status: "Draft" };
 
-        // console.log("body 129", body)
         const saved = await dispatch(saveAssignmentAsync({ body, file }) as any).unwrap();
 
         if (saved?.form) helpers.setValues(saved.form, false);
@@ -171,6 +161,8 @@ const AssignmentStartCreatePage: React.FC = () => {
 
   return (
     <DashboardLayout>
+      {ConfirmModal}
+
       <button
         onClick={() => router.back()}
         className="flex items-center text-gray-600 hover:text-gray-900 disabled:opacity-50"
@@ -269,6 +261,33 @@ const AssignmentStartCreatePage: React.FC = () => {
 
                           return;
                         }
+
+                        const ok = await confirm({
+                          title: "Disclaimer",
+                          description: (
+                            <div className="space-y-2">
+                              <p className="text-sm text-gray-700">
+                                By continuing, you confirm that the information provided is accurate.
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                This will save your Assignment in <b>Draft</b> status and proceed to the next step.
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                Saving this will deduct your amount and this will never be undo.Make sure you add correct information before saving.
+                              </p>
+                            </div>
+                          ),
+                          bullets: [
+                            <span key="b1">Uploaded documents will processed by AI to extract key details.</span>,
+                            <span key="b3">You can review and edit the draft before final execution.</span>,
+                          ],
+                          cancelText: "Cancel",
+                          confirmText: "I Agree & Continue",
+                          variant: "danger",
+                          lockBackdrop: true,
+
+                        });
+                        if (!ok) return;
 
                         await submitForm();
                       }}
