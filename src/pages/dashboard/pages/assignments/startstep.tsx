@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { Formik, Form, FormikHelpers } from "formik";
 import { useRouter } from "next/router";
@@ -21,7 +22,6 @@ import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { StartStep } from "@/components/dashboard/assignments/steps/StartStep";
 import { ArrowLeft } from "lucide-react";
 import type { AssignmentFormValues } from "@/types/assignments";
-import type { LoggedInUser } from "@/types/user";
 
 const flattenErrors = (errs: any, prefix = ""): string[] => {
   if (!errs) return [];
@@ -69,7 +69,7 @@ const markAllTouched = (errors: any) => {
 const AssignmentStartCreatePage: React.FC = () => {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+  const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as any | null;
   const { current } = useSelector(selectAssignment);
   const [assignmentValue, setAssignmentValues] = useState(true);
   const [overlayOpen, setOverlayOpen] = useState(false);

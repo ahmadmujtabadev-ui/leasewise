@@ -6,6 +6,7 @@ import EstoppelStatusBadge from "./EstoppelStatusBadge";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
 import { getEstoppelRoute } from "@/utils/estoppels/estoppelRouting";
+import { clampText } from "@/utils/text";
 
 type Row = any;
 
@@ -80,9 +81,13 @@ export default function EstoppelsTable({ rows, loading, onDelete }: Props) {
 
                   {/* Base lease */}
                   <td className="px-6 py-4">
-                    <div className="font-medium text-slate-900">
-                      {r?.baseLease?.name ?? r?.leaseData?.lease_title ?? "—"}
+                    <div
+                      className="font-medium text-slate-900"
+                      title={String(r?.baseLease?.name ?? r?.leaseData?.lease_title ?? "")}
+                    >
+                      {clampText(r?.baseLease?.name ?? r?.leaseData?.lease_title, 20)}
                     </div>
+
                     <div className="mt-0.5 text-xs text-slate-500">
                       {r?.baseLease?.address ?? r?.leaseData?.Property ?? ""}
                     </div>

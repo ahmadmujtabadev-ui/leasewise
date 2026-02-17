@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, Calendar, ChevronDown } from "lucide-react";
+import { Search, ChevronDown } from "lucide-react";
 
 type Props = {
   value: {
@@ -26,7 +26,6 @@ export default function EstoppelsFilters({ value, onChange, statusOptions }: Pro
         />
       </div>
 
-      {/* Status */}
       <div className="relative w-full md:w-[180px]">
         <select
           className="h-10 w-full appearance-none rounded-md border border-slate-200 bg-white px-3 pr-10 text-sm text-slate-700 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
@@ -43,31 +42,6 @@ export default function EstoppelsFilters({ value, onChange, statusOptions }: Pro
             ))}
         </select>
         <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-      </div>
-
-      {/* From */}
-      <div className="relative w-full md:w-[170px]">
-        <input
-          className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-10 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-          placeholder="dd-mm-yyyy"
-          value={value.from}
-          onChange={(e) => onChange({ ...value, from: e.target.value })}
-        />
-        <Calendar className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-      </div>
-
-      {/* to */}
-      <div className="hidden text-sm text-slate-500 md:block">to</div>
-
-      {/* To */}
-      <div className="relative w-full md:w-[170px]">
-        <input
-          className="h-10 w-full rounded-md border border-slate-200 bg-white px-3 pr-10 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-          placeholder="dd-mm-yyyy"
-          value={value.to}
-          onChange={(e) => onChange({ ...value, to: e.target.value })}
-        />
-        <Calendar className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
       </div>
     </div>
   );

@@ -11,6 +11,7 @@ import { ActionsDropdown } from "@/components/ui/ActionsDropdown";
 import { DeleteConfirmationModal } from "@/components/modals/leaseModals.tsx/DeleteConfirmationModal";
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { FEATURE_IDS } from "@/constants/featureIds";
+import { clampText } from "@/utils/text";
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);
@@ -118,7 +119,6 @@ const AssignmentsIndexPage: React.FC = () => {
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * perPage + 1;
   const endItem = Math.min(currentPage * perPage, totalItems);
 
-  // ✅ row click now routes by status (slug-based)
   const handleRowClick = (row: AssignmentRow) => {
     router.push(getRouteForStatus(row.id, row.status));
   };
@@ -212,14 +212,6 @@ const AssignmentsIndexPage: React.FC = () => {
                   </tr>
                 )}
 
-                {!listLoading && rows.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="py-12 text-center text-gray-500">
-                      No assignments found.
-                    </td>
-                  </tr>
-                )}
-
                 {!listLoading &&
                   rows.map((r) => (
                     <tr
@@ -234,8 +226,11 @@ const AssignmentsIndexPage: React.FC = () => {
                       </td>
 
                       <td className="px-4 py-4 align-middle">
-                        <div className="text-[#09090B] font-medium text-[12px] leading-[20px]">
-                          {r.baseLeaseTitle}
+                        <div
+                          className="text-[#09090B] font-medium text-[12px] leading-[20px]"
+                          title={r.baseLeaseTitle || ""}
+                        >
+                          {clampText(r.baseLeaseTitle, 20)}
                         </div>
                         <div className="text-[12px] leading-[20px] text-[#09090B]">
                           {r.baseLeaseSub}
@@ -268,40 +263,7 @@ const AssignmentsIndexPage: React.FC = () => {
                       </td>
                     </tr>
                   ))}
-                {!listLoading &&
-                  rows.map((r) => (
-                    <tr
-                      key={r.id}
-                      className="hover:bg-gray-50 cursor-pointer"
-                      onClick={() => handleRowClick(r)}
-                    >
-                      <td className="px-4 py-4">
-                        <div className="text-[#09090B]">{r.title}</div>
-                      </td>
 
-                      <td className="px-4 py-4">
-                        <div className="text-[#09090B]">{r.baseLeaseTitle}</div>
-                        <div className="text-[12px] text-[#09090B]">{r.baseLeaseSub}</div>
-                      </td>
-
-                      <td className="px-4 py-4">
-                        <div className="text-[#09090B] ">{r.assigneeName}</div>
-                        <div className="text-[12px] text-[#09090B]">{r.assigneeEmail}</div>
-                      </td>
-
-                      <td className="px-4 py-4 inline-flex items-center px-3 py-1 text-[12px] font-medium leading-[20px]">
-                        <StatusPill status={r.status} />
-                      </td>
-
-                      <td className="px-4 py-4 text-[#09090B]">{formatDate(r.updatedAt)}</td>
-
-                      <td className="px-3 py-4" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex justify-end">
-                          <ActionsDropdown onDelete={() => openDeleteModal(r.id)} showEdit={false} />
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
               </tbody>
             </table>
           </div>
