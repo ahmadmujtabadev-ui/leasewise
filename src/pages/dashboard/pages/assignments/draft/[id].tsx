@@ -18,6 +18,7 @@ import { DraftFormValues } from "@/types/assignments";
 import { PartySection } from "@/components/dashboard/assignments/draft/partdetails";
 import { useDraftUtilities } from "@/hooks/assignment/useDraftutilities";
 import { LeaseContextCard } from "@/components/dashboard/assignments/shared/leaseContextCard";
+import { toIntOrUndefined } from "@/utils/number";
 
 const DraftStep: React.FC<{ assignmentId?: string }> = () => {
   const { lastCreatedId } =
@@ -34,20 +35,16 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
     );
   }, [router.query.id, router.query.assignmentId]);
 
-  // ---- Redux state ----
   const { details, detailsLoading } = useAppSelector((s: any) => s.assignment);
   const lease = details?.Lease_data;
-  // ---- Local state ----
   const [bootLoading, setBootLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
 
   const loading = Boolean(detailsLoading || bootLoading);
 
-  // ---- Use custom hook for utilities ----
   const { clauses, initialValues } = useDraftUtilities(details);
 
-  // ---- Fetch assignment details ----
   useEffect(() => {
     if (!router.isReady || !id) return;
 
@@ -66,13 +63,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
 
   const noClauses = clauses.length === 0 && !loading;
 
-  // ============================================================================
-  // HANDLERS
-  // ============================================================================
-
-  /**
-   * Save user details only (without changing status)
-   */
   const handleSaveUserDetails = useCallback(
     async (values: DraftFormValues) => {
       if (!id) {
@@ -83,9 +73,18 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
       setIsSaving(true);
       try {
         const userDetails = {
-          assignor: values.assignor,
-          assignee: values.assignee,
-          landlord: values.landlord,
+          assignor: {
+            ...values.assignor,
+            zipCode: toIntOrUndefined(values.assignor?.zipCode) as any, 
+          },
+          assignee: {
+            ...values.assignee,
+            zipCode: toIntOrUndefined(values.assignee?.zipCode) as any,
+          },
+          landlord: {
+            ...values.landlord,
+            zipCode: toIntOrUndefined(values.landlord?.zipCode) as any,
+          },
           ...(values.tenant ? { tenant: values.tenant } : {}),
         };
 
@@ -97,14 +96,9 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
           }) as any
         ).unwrap();
 
-        Toast.fire({
-          icon: "success",
-          title: "Saved",
-          text: "User details updated successfully.",
-        });
+        Toast.fire({ icon: "success", title: "Saved", text: "User details updated successfully." });
       } catch (err: any) {
-        const msg =
-          err?.response?.data?.message || err?.message || "Failed to save user details.";
+        const msg = err?.response?.data?.message || err?.message || "Failed to save user details.";
         Toast.fire({ icon: "error", title: "Save Failed", text: msg });
       } finally {
         setIsSaving(false);
@@ -112,7 +106,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
     },
     [dispatch, id]
   );
-
   const handleSubmit = useCallback(
     async (values: DraftFormValues) => {
       if (!id) {
@@ -180,10 +173,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
     [dispatch, router, id]
   );
 
-  // ============================================================================
-  // RENDER
-  // ============================================================================
-
   if (loading) {
     return (
       <DashboardLayout>
@@ -210,14 +199,9 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
 
             <div className="space-y-4 mt-6">
               <div className="grid grid-cols-12 gap-6">
-                {/* Main Content Area */}
                 <div className="col-span-12 xl:col-span-9 space-y-4">
                   <div>
                     <h3 className="text-[16px] font-semibold text-gray-900">Assignment Draft</h3>
-                    {/* <p className="text-[13px] text-gray-600 mt-1">
-                      Draft is generated from clauses returned by the API. You can edit it before
-                      saving.
-                    </p> */}
                   </div>
 
                   {noClauses && (
@@ -232,7 +216,7 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                   <textarea
                     className={TEXTAREA_BASE_CLASS}
                     value={values.draftText}
-                    onChange={(e) => setFieldValue("draftText", e.target.value)}
+                    readOnly
                     placeholder="Assignment clauses will appear here..."
                   />
                 </div>
@@ -249,7 +233,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                     </p>
 
                     <div className="max-h-[500px] overflow-y-auto pr-2 space-y-4">
-                      {/* Assignor Section */}
                       <PartySection
                         title="Assignor"
                         party={values.assignor}
@@ -257,7 +240,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                         setFieldValue={setFieldValue}
                       />
 
-                      {/* Assignee Section */}
                       <PartySection
                         title="Assignee"
                         party={values.assignee}
@@ -266,7 +248,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                         useLegalName
                       />
 
-                      {/* Landlord Section */}
                       <PartySection
                         title="Landlord"
                         party={values.landlord}
@@ -274,7 +255,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                         setFieldValue={setFieldValue}
                       />
 
-                      {/* Tenant Section (Optional) */}
                       {values.tenant && (
                         <PartySection
                           title="Tenant"
@@ -286,7 +266,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                       )}
                     </div>
 
-                    {/* Save User Details Button */}
                     <div className="mt-4 pt-4 border-t border-gray-200">
                       <button
                         type="button"
@@ -301,7 +280,6 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                 </aside>
               </div>
 
-              {/* Action Buttons */}
               <div className="flex justify-end gap-3 mt-6">
                 <button
                   type="button"
@@ -310,29 +288,8 @@ const DraftStep: React.FC<{ assignmentId?: string }> = () => {
                   disabled={isSavingDraft || isSaving}
                 >
                   {isSavingDraft ? (
-                    <>
-                      <svg
-                        className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                      Saving...
-                    </>
+                    <LoadingOverlay visible />
+
                   ) : (
                     "Save Draft & Next"
                   )}

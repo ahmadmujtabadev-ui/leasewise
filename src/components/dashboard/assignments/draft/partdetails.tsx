@@ -51,7 +51,6 @@ export const PartySection: React.FC<PartySectionProps> = ({
           placeholder={`${title.toLowerCase()}@example.com`}
         />
 
-        {/* Full address fields (skip for simplified mode) */}
         {!simplified && (
           <>
             <InputField
@@ -80,7 +79,10 @@ export const PartySection: React.FC<PartySectionProps> = ({
               value={party.zipCode || ""}
               onChange={(value) => setFieldValue(`${fieldPrefix}.zipCode`, value)}
               placeholder="10001"
+              numericOnly
+              maxLength={10} // optional (e.g., US ZIP+4 can be 9 digits; pick your rule)
             />
+
           </>
         )}
       </div>
