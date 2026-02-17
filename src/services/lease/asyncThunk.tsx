@@ -36,7 +36,6 @@ export type AcceptSuggestionArgs = {
   details: string;
 };
 
-// ✅ NEW: Upload Exhibits Async Thunk
 export const uploadExhibitsAsync = createAsyncThunk<
   any,
   FormData,

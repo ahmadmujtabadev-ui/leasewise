@@ -17,7 +17,6 @@ interface DocumentPreviewModalProps {
   onClose: () => void;
   onDownload?: () => void;
   clauses?: PreviewClause[];
-
 }
 
 export default function DocumentPreviewModal({

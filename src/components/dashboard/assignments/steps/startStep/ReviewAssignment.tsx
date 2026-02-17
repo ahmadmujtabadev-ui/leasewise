@@ -4,6 +4,7 @@ import React from "react";
 import { Field } from "formik";
 import { Dropzone } from "./Dropzone";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { FILE_RULES } from "@/utils/fileValidation";
 
 interface ReviewAssignmentProps {
   uploadAssignmentChecked: boolean;
@@ -48,7 +49,7 @@ export const ReviewAssignment: React.FC<ReviewAssignmentProps> = ({
               title="Upload Assignment Document"
               subtitle="Upload the assignment document to extract and prefill details"
               helper="Drag & drop files here, or use the file picker."
-              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              rule={FILE_RULES.PDF_DOCX} // ✅ enforce PDF+DOCX
               multiple={false}
               disabled={uploadLoading}
               fileName={selectedAssignmentFileName}

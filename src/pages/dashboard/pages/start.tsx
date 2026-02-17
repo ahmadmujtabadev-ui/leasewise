@@ -22,6 +22,7 @@ import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import { useOverlayLoader } from "@/hooks/userOverlayloader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
+import { FILE_RULES } from "@/utils/fileValidation";
 
 type ConfirmCfg = {
   title: string;
@@ -46,7 +47,9 @@ export default function LetterOfIntentDashboard() {
     fileInputRef,
     pick,
     drag,
-  } = useFileUpload();
+  } = useFileUpload({
+    rule: FILE_RULES.PDF_DOCX,
+  });;
 
   const { loiList, isLoading, goCreate, submitFile, router } = useLoiDashboard();
 
@@ -136,7 +139,7 @@ export default function LetterOfIntentDashboard() {
   return (
     <DashboardLayout>
       {ConfirmModal}
-      
+
       <LeaseProcessingOverlay
         open={overlay.open}
         status={overlay.status}
@@ -195,7 +198,7 @@ export default function LetterOfIntentDashboard() {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".pdf,.docx,.doc"
+                    accept=".pdf,.docx"
                     onChange={(e) => handlePickFile(e.target.files?.[0])}
                     className="hidden"
                     id="file-upload"

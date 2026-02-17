@@ -527,7 +527,7 @@ export default function UploadLeasePage() {
                           </div>
                           <p className="mt-4 text-sm font-medium text-gray-900">Drag and drop your lease documents</p>
                           <p className="mt-1 text-xs text-gray-500">or click to browse and select files</p>
-
+                          <p className="mt-1 text-xs text-gray-500">Only PDF/ 30 MB MAX</p>
                           <div className="mt-4">
                             <label
                               className={[

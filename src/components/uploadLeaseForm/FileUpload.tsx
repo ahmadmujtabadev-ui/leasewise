@@ -1,95 +1,86 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
 import Image from "next/image";
 import { FileData, SetFieldValue } from "@/types/loi";
+import { FILE_RULES, validateFile } from "@/utils/fileValidation";
+import Toast from "../Toast";
+import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 
 interface FileUploadProps {
   uploadedFile: FileData | null;
   setUploadedFile: (file: FileData | null) => void;
   setFieldValue: SetFieldValue;
   isLOISelected?: boolean;
+  rule?: typeof FILE_RULES.PDF_ONLY | typeof FILE_RULES.PDF_DOCX;
 }
 
 export const FileUpload: React.FC<FileUploadProps> = ({
   setUploadedFile,
   setFieldValue,
   isLOISelected,
+  rule = FILE_RULES.PDF_DOCX,
 }) => {
-  const [dragActive, setDragActive] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleFileUpload = (file: File): void => {
+  const handleFileUpload = (file?: File): void => {
     if (!file) return;
 
+    const res = validateFile(file, rule);
+    if (!res.ok) {
+      Toast.fire(res.message);
+      setUploadedFile(null);
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
+
+    const sizeKB = file.size / 1024;
     const fileData: FileData = {
       name: file.name,
-      size: (file.size / 1024).toFixed(2) + " KB",
+      size: sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(2)} MB` : `${sizeKB.toFixed(2)} KB`,
       type: file.type,
       file,
     };
 
     setUploadedFile(fileData);
-
-    // ✅ keep your type (2 args)
     setFieldValue("document", file);
 
-    // ✅ IMPORTANT: reset input so selecting same file triggers onChange
     if (inputRef.current) inputRef.current.value = "";
   };
 
-  const handleDrag = (e: React.DragEvent<HTMLDivElement>): void => {
-    e.preventDefault();
-    e.stopPropagation();
-
-    if (e.type === "dragenter" || e.type === "dragover") {
-      setDragActive(true);
-    } else if (e.type === "dragleave") {
-      setDragActive(false);
-    }
-  };
-
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>): void => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileUpload(e.dataTransfer.files[0]);
-    }
-  };
+  const { dragActive, dragProps } = useDragAndDrop({
+    disabled: isLOISelected,
+    onPick: (file) => handleFileUpload(file),
+  });
 
   const openFilePicker = () => {
-    // ✅ IMPORTANT: reset BEFORE click too (some browsers)
+    if (isLOISelected) return;
     if (inputRef.current) inputRef.current.value = "";
     inputRef.current?.click();
   };
+
+  const accept = rule.exts.map((e) => `.${e}`).join(",");
 
   return (
     <div>
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.doc,.docx"
-        onClick={() => {
-          // ✅ ensures same-file selection fires change
-          if (inputRef.current) inputRef.current.value = "";
-        }}
+        accept={accept}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
           const file = e.target.files?.[0];
-          if (file) handleFileUpload(file);
+          handleFileUpload(file);
+          e.currentTarget.value = "";
         }}
         className="hidden"
       />
 
       <div
         onClick={openFilePicker}
-        onDragEnter={handleDrag}
-        onDragLeave={handleDrag}
-        onDragOver={handleDrag}
-        onDrop={handleDrop}
-        className={`mt-1 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center text-sm transition-all sm:px-10 sm:py-12 ${dragActive
+        {...dragProps}
+        className={`mt-1 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-10 text-center text-sm transition-all sm:px-10 sm:py-12 ${
+          dragActive
             ? "border-blue-500 bg-blue-50"
             : "border-slate-200 bg-slate-50/70 hover:border-blue-300 hover:bg-slate-50"
-          }`}
+        }`}
       >
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white shadow-sm">
           <Image alt="upload" src="/file.png" height={60} width={60} />
@@ -107,7 +98,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (!isLOISelected) openFilePicker();
+            openFilePicker();
           }}
           disabled={isLOISelected}
           className={[
@@ -122,10 +113,10 @@ export const FileUpload: React.FC<FileUploadProps> = ({
           Choose Files
         </button>
 
-
         <div className="mt-4 space-y-1 text-xs text-slate-500 sm:text-sm">
           <p>
-            <span className="font-semibold">Supported formats:</span> PDF, DOCX
+            <span className="font-semibold">Supported formats:</span>{" "}
+            {rule.label ?? "PDF / DOCX"}
           </p>
           <p>
             <span className="font-semibold">Maximum file size:</span> 30MB

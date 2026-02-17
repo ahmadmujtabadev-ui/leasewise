@@ -59,7 +59,6 @@ export const BaseLease: React.FC<BaseLeaseProps> = ({
           title="Upload Lease Document"
           subtitle="Drag and drop your lease documents"
           helper="or click to browse and select files"
-          accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           multiple={false}
           disabled={baseLeaseSelected} // ✅ disable properly (no pointer-events hacks)
           fileName={selectedLeaseFileName}

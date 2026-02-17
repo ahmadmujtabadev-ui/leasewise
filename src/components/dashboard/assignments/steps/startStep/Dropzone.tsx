@@ -1,10 +1,13 @@
-import React, { useRef, useState } from "react";
+import React, { useRef } from "react";
+import Toast from "@/components/Toast";
+import { validateFile, FILE_RULES } from "@/utils/fileValidation";
+import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 
 type DropzoneProps = {
   title: string;
   subtitle?: string;
   helper?: string;
-  accept?: string;
+  rule?: typeof FILE_RULES.PDF_ONLY | typeof FILE_RULES.PDF_DOCX;
   multiple?: boolean;
   disabled?: boolean;
   fileName?: string;
@@ -16,7 +19,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
   title,
   subtitle = "Drag and drop your documents",
   helper = "or click to browse and select files",
-  accept,
+  rule = FILE_RULES.PDF_DOCX,
   multiple = false,
   disabled = false,
   fileName,
@@ -25,30 +28,46 @@ export const Dropzone: React.FC<DropzoneProps> = ({
 }) => {
   const localInputRef = useRef<HTMLInputElement | null>(null);
   const ref = inputRef ?? localInputRef;
-  const [isDragging, setIsDragging] = useState(false);
+
+  const accept = rule.exts.map((e) => `.${e}`).join(",");
+
+  const resetInputValue = () => {
+    if (ref.current) ref.current.value = "";
+  };
+
+  const handlePickedFiles = (files: File[]) => {
+    if (disabled) return;
+    if (!files.length) return;
+
+    const picked = multiple ? files : [files[0]];
+
+    for (const f of picked) {
+      const res = validateFile(f, rule);
+      if (!res.ok) {
+        Toast.fire({ icon: "error", title: res.message });
+        resetInputValue();
+        return;
+      }
+    }
+
+    onFiles(picked);
+    resetInputValue();
+  };
+
+  const handleFiles = (fileList: FileList | null) => {
+    if (!fileList) return;
+    handlePickedFiles(Array.from(fileList));
+  };
 
   const openPicker = () => {
     if (disabled) return;
     ref.current?.click();
   };
 
-  const resetInputValue = () => {
-    // ✅ allows selecting the same file again (otherwise onChange may not fire)
-    if (ref.current) ref.current.value = "";
-  };
-
-  const handleFiles = (fileList: FileList | null) => {
-    if (disabled) return;
-    if (!fileList) return;
-
-    const files = Array.from(fileList);
-    if (!files.length) return;
-
-    onFiles(files);
-
-    // ✅ important
-    resetInputValue();
-  };
+  const { dragActive: isDragging, dragProps } = useDragAndDrop({
+    disabled,
+    onPick: (file) => handlePickedFiles([file]),
+  });
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4">
@@ -86,33 +105,10 @@ export const Dropzone: React.FC<DropzoneProps> = ({
             openPicker();
           }
         }}
-        onDragEnter={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (disabled) return;
-          setIsDragging(true);
-        }}
-        onDragOver={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          if (disabled) return;
-          setIsDragging(true);
-        }}
-        onDragLeave={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsDragging(false);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsDragging(false);
-          if (disabled) return;
-          handleFiles(e.dataTransfer.files);
-        }}
         role="button"
         tabIndex={0}
         aria-disabled={disabled}
+        {...dragProps}
       >
         <div className="flex flex-col items-center text-center">
           <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-blue-50 text-blue-600">
@@ -136,6 +132,7 @@ export const Dropzone: React.FC<DropzoneProps> = ({
 
           <div className="text-[14px] font-medium text-gray-900">{subtitle}</div>
           <div className="mt-1 text-[12px] text-gray-500">{helper}</div>
+          <p className="mt-1 text-[12px] text-gray-500">Only PDF and Docx / Max Size 30MB</p>
 
           <button
             type="button"
@@ -155,7 +152,6 @@ export const Dropzone: React.FC<DropzoneProps> = ({
             Choose Files
           </button>
 
-
           {!!fileName && (
             <div className="mt-3 text-[12px] text-gray-600">
               Selected: <span className="font-medium">{fileName}</span>
@@ -170,7 +166,6 @@ export const Dropzone: React.FC<DropzoneProps> = ({
             disabled={disabled}
             className="hidden"
             onClick={(e) => {
-              // ✅ some browsers keep old selection; this forces change to fire
               (e.currentTarget as HTMLInputElement).value = "";
             }}
             onChange={(e) => handleFiles(e.currentTarget.files)}

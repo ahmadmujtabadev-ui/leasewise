@@ -47,7 +47,7 @@ export const ConsentAndAttachments: React.FC<ConsentAndAttachmentsProps> = ({
           title="Attachments (Optional)"
           subtitle="Drag and drop your supporting documents"
           helper="or click to browse and select files"
-          accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          // accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           multiple
           disabled={false}
           fileName={selectedAttachmentsLabel}
