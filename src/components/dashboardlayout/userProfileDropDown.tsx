@@ -107,31 +107,31 @@ export function UserProfileDropdown({ loggedInUser }: { loggedInUser: LoggedInUs
                     <div key={idx} className="bg-white border border-gray-200 rounded-lg p-3 hover:border-blue-300 transition-colors">
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex-1 min-w-0">
-                          <h5 className="text-sm font-semibold text-gray-900 truncate">{plan.name}</h5>
-                          <p className="text-xs text-gray-500 capitalize">{plan.kind}</p>
+                          <h5 className="text-sm font-semibold text-gray-900 truncate">{plan?.name}</h5>
+                          <p className="text-xs text-gray-500 capitalize">{plan?.kind}</p>
                         </div>
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 ml-2">
-                          {plan.status}
+                          {plan?.status}
                         </span>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div>
                           <span className="text-gray-500">Quantity:</span>
-                          <span className="font-semibold text-gray-900 ml-1">{plan.quantity}</span>
+                          <span className="font-semibold text-gray-900 ml-1">{plan?.quantity}</span>
                         </div>
                         <div>
                           <span className="text-gray-500">Unit Price:</span>
-                          <span className="font-semibold text-gray-900 ml-1">${plan.unit_price}</span>
+                          <span className="font-semibold text-gray-900 ml-1">${plan?.unit_price}</span>
                         </div>
                       </div>
 
                       <div className="mt-2 pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-1 text-gray-600">
                           <Clock className="h-3 w-3" />
-                          <span>{formatDateShort(plan.last_purchased_at)}</span>
+                          <span>{formatDateShort(plan?.last_purchased_at)}</span>
                         </div>
-                        <div className="font-semibold text-blue-600">${plan.total_spent.toFixed(2)}</div>
+                        <div className="font-semibold text-blue-600">${plan?.total_spent?.toFixed(2)}</div>
                       </div>
                     </div>
                   ))}

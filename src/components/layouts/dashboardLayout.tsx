@@ -42,66 +42,70 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   return (
-    <ProtectedRoute>
-      <div className="min-h-screen bg-gray-50 flex">
-        <LogoutModal
-          isOpen={showLogoutModal}
-          onConfirm={confirmLogout}
-          onCancel={() => setShowLogoutModal(false)}
-        />
+  <ProtectedRoute>
+    <div className="min-h-screen bg-gray-50 md:grid md:grid-cols-[14rem_1fr] lg:grid-cols-[15rem_1fr]">
+      <LogoutModal
+        isOpen={showLogoutModal}
+        onConfirm={confirmLogout}
+        onCancel={() => setShowLogoutModal(false)}
+      />
 
-        <DesktopSidebar nav={nav} isActive={isActive} onLogout={() => setShowLogoutModal(true)} />
+      <DesktopSidebar nav={nav} isActive={isActive} onLogout={() => setShowLogoutModal(true)} />
 
-        <div className="flex-1 flex flex-col w-full md:ml-64">
-          <MobileTopBar onOpenSidebar={() => setSidebarOpen(true)} loggedInUser={loggedInUser} />
-          <DesktopHeader title={pageTitle} loggedInUser={loggedInUser} />
+      {/* ✅ no margin-left needed */}
+      <div className="min-w-0 flex flex-col">
+        <MobileTopBar onOpenSidebar={() => setSidebarOpen(true)} loggedInUser={loggedInUser} />
+        <DesktopHeader title={pageTitle} loggedInUser={loggedInUser} />
 
-          <main className="flex-1 overflow-y-auto bg-[#FAFAFA] p-3">{children}</main>
-        </div>
-
-        <MobileSidebar
-          open={sidebarOpen}
-          nav={nav}
-          isActive={isActive}
-          onClose={() => setSidebarOpen(false)}
-          onLogout={() => setShowLogoutModal(true)}
-        />
+        <main className="flex-1 min-w-0 overflow-y-auto bg-[#FAFAFA] p-3">{children}</main>
       </div>
 
-      <style jsx global>{`
-  /* Firefox */
-  .sidebar-scroll {
-    scrollbar-width: thin;
-    scrollbar-color: #2D8EEF transparent; /* blue thumb */
-  }
+      <MobileSidebar
+        open={sidebarOpen}
+        nav={nav}
+        isActive={isActive}
+        onClose={() => setSidebarOpen(false)}
+        onLogout={() => setShowLogoutModal(true)}
+      />
+    </div>
 
-  /* Chrome / Edge / Safari */
-  .sidebar-scroll::-webkit-scrollbar {
-    width: 0.5px;      /* super slim */
-    height: 1px;
-  }
+    <style jsx global>{`
+      /* Default: hide scrollbar */
+      .sidebar-scroll {
+        scrollbar-width: none;
+        scrollbar-color: transparent transparent;
+      }
+      .sidebar-scroll::-webkit-scrollbar {
+        width: 0 !important;
+        height: 0 !important;
+      }
+      .sidebar-scroll::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .sidebar-scroll::-webkit-scrollbar-thumb {
+        background: transparent;
+        border-radius: 999px;
+      }
 
-  .sidebar-scroll::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .sidebar-scroll::-webkit-scrollbar-thumb {
-    background-color: #2D8EEF; /* same blue */
-    border-radius: 999px;
-
-    /* makes it look like a thin line (not a fat pill) */
-    border: 2px solid transparent;
-    background-clip: padding-box;
-  }
-
-  .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-    background-color: #1d4ed8;
-  }
-`}</style>
-
-
-    </ProtectedRoute>
-  );
+      /* Show ONLY when hovering sidebar */
+      .sidebar-shell:hover .sidebar-scroll {
+        scrollbar-width: thin;
+        scrollbar-color: #2d8eef transparent;
+      }
+      .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar {
+        width: 3px !important;
+        height: 3px !important;
+      }
+      .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar-thumb {
+        background-color: #2d8eef;
+        border-radius: 999px;
+      }
+      .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+        background-color: #1d4ed8;
+      }
+    `}</style>
+  </ProtectedRoute>
+)
 };
 
 export default DashboardLayout;

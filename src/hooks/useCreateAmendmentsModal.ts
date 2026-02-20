@@ -19,7 +19,7 @@ const getErrMsg = (err: any) =>
   "Request failed. Please try again.";
 
 export function useCreateAmendmentModal(
-  isOpen: boolean,
+  isOpen: boolean, 
   onClose: () => void,
   onSuccess?: () => void
 ) {

@@ -27,7 +27,7 @@ export function useConfirmDeduction() {
     setConfirming(false);
 
     return new Promise<boolean>((resolve) => {
-      setResolver(() => resolve);
+      setResolver(() => resolve);   
     });
   }, []);
 

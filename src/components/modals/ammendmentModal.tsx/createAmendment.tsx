@@ -15,7 +15,6 @@ import { ModalShell } from "../../dashboard/amendments/components/ModelShell";
 import { createAmendmentInitialValues } from "../../../constants/initialValues";
 import { CreateAmendmentModalBody } from "./createAmendmentModalBody";
 
-// ✅ add this import (adjust path if needed)
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 
 export type BodyProps = {

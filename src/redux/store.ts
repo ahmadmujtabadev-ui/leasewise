@@ -20,7 +20,7 @@ import docStorageReducer from "./slices/docStorageSlice";
 
 // ✅ middleware
 import { subLeaseToastListener } from "./middleware/subLeaseToastListener";
-
+import  renewalReducer from './slices/reminderSlice'
 export const store = configureStore({
   reducer: {
     user: userReducer,
@@ -39,6 +39,7 @@ export const store = configureStore({
     billingSubscription: billingSubscriptionReducer,
     docStorage: docStorageReducer,
     billingGate: billingGateReducer,
+    renewal: renewalReducer,
   },
 
   middleware: (getDefaultMiddleware) =>

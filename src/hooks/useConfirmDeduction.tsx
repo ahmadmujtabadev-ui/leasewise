@@ -39,7 +39,6 @@ export function useConfirmDeduction() {
   }, [resolver]);
 
   const onConfirm = useCallback(async () => {
-    // here we only resolve "true". Any real API call should happen in caller after it returns true.
     setConfirming(true);
     try {
       setOpen(false);
