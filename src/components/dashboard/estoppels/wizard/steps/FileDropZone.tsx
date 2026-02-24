@@ -67,7 +67,7 @@ export default function FileDropZone({
 
   const { dragActive, dragProps } = useDragAndDrop({
     disabled,
-    onPick: (f) => pickFile(f), // ✅ validates on drop
+    onPick: (f) => pickFile(f),
   });
 
   const borderCls = dragActive ? activeClassName : "border-gray-300";

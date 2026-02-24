@@ -14,7 +14,6 @@ import { normalizeLease } from "@/utils/normalizeLease";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 import { DashboardLayout } from "@/components/layouts";
 
-// ✅ adjust these two imports to your actual paths
 import { useAppDispatch } from "@/hooks/hooks";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk"; // <-- adjust
 import { mapLeaseApiToForm } from "../utils/leaseMappers";
@@ -47,7 +46,6 @@ function readValuesFromStorage(): LeaseFormValues | null {
 }
 
 function writeValuesToStorage(values: LeaseFormValues) {
-  // store in one canonical key to make future reads consistent
   try {
     ls.set("leaseFormValues", values, { encrypt: true });
   } catch {}

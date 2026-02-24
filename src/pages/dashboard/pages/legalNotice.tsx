@@ -67,14 +67,12 @@ const LegalNotice: React.FC = () => {
   useEffect(() => {
     if (!router.isReady) return;
     fetchList(page, limit);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router.isReady, page, limit]);
 
   useEffect(() => {
     if (wizard.wizardStep === "idle") {
       fetchList(page, limit);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wizard.wizardStep]);
 
   const goToPage = (nextPage: number) => {
@@ -112,8 +110,6 @@ const LegalNotice: React.FC = () => {
     if (deleteModal.selectedNoticeId) {
       await dispatch(deleteLegalNoticeAsync(deleteModal.selectedNoticeId));
       deleteModal.closeDelete();
-
-      // ✅ refresh current page after delete
       fetchList(page, limit);
     }
   };
@@ -133,8 +129,6 @@ const LegalNotice: React.FC = () => {
             onRowClick={handlers.handleRowClick}
             onDelete={deleteModal.openDelete}
           />
-
-          {/* ✅ Pagination Bar */}
           <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm text-gray-600">
               Showing {showingFrom}–{showingTo} of {total}

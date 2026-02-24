@@ -43,14 +43,6 @@ function safeDate(v: any): string {
   return d.toLocaleString();
 }
 
-/**
- * Your new JSON shape:
- * row.template_data.clauses.data.clauses.data = {
- *   "SECTION_NAME": { "Clause Name": { status, current_version, clause_details }, ... },
- *   "Lease_type": "Others",
- *   "Lease_use": "...",
- * }
- */
 function extractClauseSummary(row: any) {
   const root =
     row?.template_data?.clauses?.data?.clauses?.data ??
@@ -71,19 +63,15 @@ function extractClauseSummary(row: any) {
   const leaseType =
     typeof container?.Lease_type === "string" ? container.Lease_type : undefined;
 
-  // A "section" is an object value whose keys look like clause titles -> {status,...}
   for (const [sectionKey, sectionVal] of Object.entries(container)) {
-    // skip non-section fields
     if (sectionKey === "Lease_type" || sectionKey === "Lease_use") continue;
     if (!sectionVal || typeof sectionVal !== "object") continue;
 
     sections += 1;
 
-    // sectionVal is { clauseTitle: clauseObj }
     for (const clauseVal of Object.values(sectionVal as Record<string, any>)) {
       if (!clauseVal || typeof clauseVal !== "object") continue;
 
-      // clauseVal should have { status, current_version, clause_details }
       const status = String((clauseVal as any)?.status ?? "").toLowerCase();
       if (!status) continue;
 
@@ -94,20 +82,6 @@ function extractClauseSummary(row: any) {
 
   return { sections, clauses, pending, leaseType };
 }
-
-// function getTitle(row: any) {
-//   // Old fields
-//   const t = row?.lease_title || row?.title;
-//   if (t) return String(t);
-
-//   // New fields: show Lease_type if present
-//   const { leaseType } = extractClauseSummary(row);
-//   const id = getId(row);
-//   const short = id ? String(id).slice(-6) : "";
-//   if (leaseType) return `${leaseType} Lease${short ? ` • ${short}` : ""}`;
-
-//   return short ? `Lease • ${short}` : "Lease";
-// }
 
 function getSubmitStatus(row: any) {
   return row?.submit_status || row?.status || "—";
@@ -154,22 +128,16 @@ export default function LeaseListPage() {
     dispatch(getallUserLeasesAsync(payload));
   }, [dispatch, page, limit, debouncedQ, status, sortBy, sortDir]);
 
-  // Normalize response list
   const rows: LeaseRow[] = useMemo(() => {
     const d: any = leaseList?.data ?? leaseList;
-
-    // common patterns
     if (Array.isArray(d?.leases)) return d.leases;
     if (Array.isArray(d?.rows)) return d.rows;
     if (Array.isArray(d?.data)) return d.data;
-
-    // sometimes: full response { data: { leases: [] } }
     if (Array.isArray(d?.data?.leases)) return d.data.leases;
 
     return [];
   }, [leaseList]);
 
-  // Normalize pagination/meta
   const meta = useMemo(() => {
     const d: any = leaseList?.data ?? leaseList;
 
@@ -240,21 +208,6 @@ export default function LeaseListPage() {
                 placeholder="Search..."
                 className="md:col-span-3 w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
-{/* 
-              <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  setPage(1);
-                }}
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">All Status</option>
-                <option value="Submitted">Submitted</option>
-                <option value="Draft">Draft</option>
-                <option value="Pending">Pending</option>
-              </select> */}
-
               <select
                 value={limit}
                 onChange={(e) => {
@@ -282,7 +235,6 @@ export default function LeaseListPage() {
           </div>
 
           <div className="bg-white rounded">
-            {/* Desktop */}
             <div className="hidden lg:block overflow-x-auto">
               <table className="min-w-full divide-y divide-gray-100">
                 <thead>
@@ -292,25 +244,16 @@ export default function LeaseListPage() {
                         Lease <SortIcon active={sortBy === "lease_title"} dir={sortDir} />
                       </div>
                     </th>
-
                     <th className="px-5 py-3 cursor-pointer select-none" onClick={() => onHeaderSort("submit_status")}>
                       <div className="inline-flex items-center gap-1">
                         Submit Status <SortIcon active={sortBy === "submit_status"} dir={sortDir} />
                       </div>
                     </th>
-
                     <th className="px-5 py-3">Edited</th>
                     <th className="px-5 py-3">LOI</th>
-
                     <th className="px-5 py-3">Category </th>
                     <th className="px-5 py-3">Clauses</th>
                     <th className="px-5 py-3">Pending</th>
-
-                    {/* <th className="px-5 py-3 cursor-pointer select-none" onClick={() => onHeaderSort("updatedAt")}>
-                      <div className="inline-flex items-center gap-1">
-                        Last Updated <SortIcon active={sortBy === "updatedAt"} dir={sortDir} />
-                      </div>
-                    </th> */}
 
                     <th className="px-5 py-3" />
                   </tr>
@@ -333,8 +276,6 @@ export default function LeaseListPage() {
                       const submitStatus = getSubmitStatus(row);
                       const edited = getEdited(row);
                       const hasLoi = Boolean(row?.LOI_id);
-                      // const updated = row?.updatedAt || row?.last_uppdated_date || row?.createdAt;
-
                       const summary = extractClauseSummary(row);
 
                       return (
@@ -342,18 +283,12 @@ export default function LeaseListPage() {
                           <td className="px-5 py-4 text-sm font-medium text-gray-900">
                             {truncateWords(title, 8)}
                           </td>
-
                           <td className="px-5 py-4 text-sm text-gray-700">{submitStatus}</td>
-
                           <td className="px-5 py-4 text-sm text-gray-700">{edited ? "Yes" : "No"}</td>
                           <td className="px-5 py-4 text-sm text-gray-700">{hasLoi ? "Yes" : "No"}</td>
-
                           <td className="px-5 py-4 text-sm text-gray-700">{summary.sections}</td>
                           <td className="px-5 py-4 text-sm text-gray-700">{summary.clauses}</td>
                           <td className="px-5 py-4 text-sm text-gray-700">{summary.pending}</td>
-
-                          {/* <td className="px-5 py-4 text-sm text-gray-600">{safeDate(updated)}</td> */}
-
                           <td className="px-5 py-4 text-right">
                             <button
                               onClick={() => openDetail(id)}
@@ -377,7 +312,6 @@ export default function LeaseListPage() {
 
               {!isLoading &&
                 rows.map((row) => {
-                  // console.log("row",row)
                   const id = getId(row);
                   const title = row?.BASIC_INFORMATION.lease_title || row?.BASIC_INFORMATION.title
                   const submitStatus = getSubmitStatus(row);
@@ -395,7 +329,6 @@ export default function LeaseListPage() {
                           {submitStatus}
                         </div>
                       </div>
-
                       <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-700">
                         <div><span className="text-gray-500">Edited:</span> {edited ? "Yes" : "No"}</div>
                         <div><span className="text-gray-500">LOI:</span> {hasLoi ? "Yes" : "No"}</div>
@@ -404,7 +337,6 @@ export default function LeaseListPage() {
                         <div><span className="text-gray-500">Pending:</span> {summary.pending}</div>
                         <div><span className="text-gray-500">Updated:</span> {safeDate(updated)}</div>
                       </div>
-
                       <div className="mt-3">
                         <button
                           onClick={() => openDetail(id)}

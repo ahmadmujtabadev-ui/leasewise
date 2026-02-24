@@ -215,16 +215,13 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
         return;
       }
 
-      // ✅ redirect based on original submit_status
       const st = norm(row.submit_status);
 
-      // If "signature" -> signature page
       if (st.includes("signature") || st.includes("sign")) {
         router.push(`/dashboard/pages/lease/signature/${encodeURIComponent(id)}`);
         return;
       }
 
-      // default: view page (Submitted, Draft etc)
       router.push(`/dashboard/pages/lease/view/${encodeURIComponent(id)}`);
     },
     [router]
@@ -510,7 +507,7 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
                       >
                         <div className="mt-2 lg:mt-0 flex justify-end lg:justify-start">
                           <button
-                            className="h-9 w-9 inline-flex items-center justify-center rounded-md border border-slate-200 hover:bg-slate-50"
+                            className="h-9 w-9 inline-flex items-center justify-center hover:bg-slate-50"
                             aria-haspopup="menu"
                             aria-expanded={menuState.id === rowId}
                             onClick={(e) => {

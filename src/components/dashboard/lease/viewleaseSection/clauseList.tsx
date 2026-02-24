@@ -8,6 +8,7 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
 import { LoggedInUser } from "@/types/user";
+import { clampText } from "@/utils/text";
 
 type SendTarget = "landlord" | "tenant";
 
@@ -62,7 +63,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
   isLoading = false,
 }) => {
   const dispatch = useAppDispatch();
-   const loggedInUser = useAppSelector(
+  const loggedInUser = useAppSelector(
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
 
@@ -201,11 +202,18 @@ export const ClausesList: React.FC<ClausesListProps> = ({
                     className="border-t border-gray-100 hover:bg-gray-50 cursor-pointer"
                     onClick={() => onEditClause?.(clause)}
                   >
-                    <td className="px-4 py-3 align-top">
-                      <div className="font-medium text-gray-900">{name}</div>
-                      {subline && <div className="text-xs text-gray-500">{subline}</div>}
-                    </td>
 
+                    <td className="px-4 py-3 align-top">
+                      <div className="font-medium text-gray-900" title={name}>
+                        {clampText(name, 30)}
+                      </div>
+                      {subline && (
+                        <div className="text-xs text-gray-500" title={subline}>
+                          {clampText(subline, 40)}
+                        </div>
+                      )}
+                    </td>
+                  
                     <td className="px-4 py-3 align-top">
                       <Pill tone={statusTone(clause.status)}>{statusLabel(clause.status)}</Pill>
                     </td>
@@ -281,7 +289,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium
                bg-[#2D8EEF] text-white disabled:opacity-60 shadow-sm"
         >
-          Send Email 
+          Send Email
         </button>
       </div>
     </>

@@ -215,11 +215,11 @@ const LeaseClauseReview: React.FC = () => {
         <div class="muted">${new Date().toLocaleString()}</div>
         <h2>${selectedClause ?? "Clause"}</h2>
         <div class="box"><strong>Original Clause</strong><div>${(clause?.current_version ?? "")
-          .replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\n/g,"<br/>")}</div></div>
+        .replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\n/g, "<br/>")}</div></div>
         <div class="box"><strong>AI Suggested Clause</strong><div>${(clause?.ai_suggested_clause_details ?? "")
-          .replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\n/g,"<br/>")}</div></div>
+        .replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\n/g, "<br/>")}</div></div>
         <div class="box"><strong>AI Analysis</strong><div>${(clause?.clause_details ?? "")
-          .replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\\n/g,"<br/>")}</div></div>
+        .replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\\n/g, "<br/>")}</div></div>
       </body></html>
     `);
     w!.document.close();
@@ -228,8 +228,7 @@ const LeaseClauseReview: React.FC = () => {
     w!.close();
     showToastMessage("PDF downloaded successfully!");
   };
-
-  // ---- Render
+  
   const title = currentLease?.data?.clause_name || "Lease Document";
 
   return (
@@ -247,8 +246,7 @@ const LeaseClauseReview: React.FC = () => {
           )}
 
           {actionLoading && (
-                    <LoadingOverlay visible />
-
+            <LoadingOverlay visible />
           )}
 
           <TopToolbar
@@ -283,7 +281,7 @@ const LeaseClauseReview: React.FC = () => {
                 history={localHistory}
                 selectedClause={selectedClause}
                 onSelect={(name) => {
-                  if (actionLoading) return; // prevent switching while loading
+                  if (actionLoading) return;
                   setSelectedClause(name);
                 }}
               />

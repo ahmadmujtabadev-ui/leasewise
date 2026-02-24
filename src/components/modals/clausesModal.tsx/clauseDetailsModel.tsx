@@ -3,8 +3,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Check, Pencil } from "lucide-react";
+import { X, Check, Pencil, AlertTriangle } from "lucide-react";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { clampText } from "@/utils/text";
 
 export type ClauseHistoryComment = {
   text: string;
@@ -27,13 +28,14 @@ export type ClauseHistoryEntry = {
   accepted_ai?: boolean;
   created_at?: string;
   updated_at?: string;
+  why_suggestions?: string
 };
 
 type Props = {
   loading?: boolean;
   onClose: () => void;
   clause: any;
-  history?: ClauseHistoryEntry;
+  history?: any;
 
   onApprove?: () => void;
   onReject?: () => void;
@@ -130,7 +132,6 @@ export default function ClauseDetailsModel({
       document.body.style.overflow = "auto";
     };
   }, []);
-  // console.log("history", history)
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
@@ -155,6 +156,23 @@ export default function ClauseDetailsModel({
     clause.ai_suggested_clause_details ??
     clause.aiSuggestion ??
     clause.ai_suggested_clause_details_landlord ??
+    "—";
+
+  const whysuggested = history?.why_suggestion ??
+    clause.why_suggestion ??
+    clause.why_suggestion ??
+    clause.why_suggestion
+
+  const suggestiontype = history?.suggestion_type ??
+    clause.suggestion_type ??
+    clause.suggestion_type ??
+    clause.suggestion_type ??
+    "—";
+
+  const languageType = history?.language_updated ??
+    clause.language_updated ??
+    clause.language_updated ??
+    clause.language_updated ??
     "—";
 
   const initialCurrent =
@@ -258,7 +276,10 @@ export default function ClauseDetailsModel({
   };
 
   const title = clause.name ?? clause.title ?? clause.id ?? "Clause";
-
+  const DEFAULT_WHY =
+    "This clause is already consistent with customary real estate industry standards.";
+  const whyText = (whysuggested ?? "").toString().trim();
+  const displayWhy = whyText.length > 0 ? whyText : DEFAULT_WHY;
   return (
     <>
       {loading ? <LoadingOverlay /> : null}
@@ -273,20 +294,29 @@ export default function ClauseDetailsModel({
           {/* Header */}
           <div className="flex items-start justify-between p-5 border-b border-gray-200">
             <div className="min-w-0">
-              <h2 className="text-[18px] font-semibold text-gray-900 truncate">{title}</h2>
-
+              <h2 className="text-[18px] font-semibold text-gray-900 truncate" title={title}>
+                {clampText(title, 40)}
+              </h2>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <StatusBadge value={String(displayStatus)} />
-                <RiskBadge value={String(displayRisk)} />
 
-                {aiScore ? <InfoBadge>AI confidence {aiScore}</InfoBadge> : null}
+                {/* Badges row */}
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <StatusBadge value={String(displayStatus)} />
 
-                {riskLine ? (
-                  <span className="text-[12px] text-gray-600">
-                    <span className="text-gray-400 mx-1">•</span>
-                    {riskLine}
-                  </span>
-                ) : null}
+                  <RiskBadge value={String(displayRisk)} />
+                  {aiScore ? <InfoBadge>AI confidence {aiScore}</InfoBadge> : null}
+                </div>
+
+                {/* {aiScore ? <InfoBadge>AI confidence {aiScore}</InfoBadge> : null} */}
+
+                {riskLine && (
+                  <div className="mt-3 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 w-fit max-w-full">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
+                    <p className="text-[13px] font-bold text-amber-900 leading-snug">
+                      {riskLine}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -300,7 +330,6 @@ export default function ClauseDetailsModel({
             </button>
           </div>
 
-          {/* Body */}
           <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)] space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
@@ -308,11 +337,55 @@ export default function ClauseDetailsModel({
                 <p className="text-sm text-gray-700 whitespace-pre-wrap">{originalText || "—"}</p>
               </div>
 
-              <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                <h3 className="font-medium text-gray-900 mb-2">AI Suggested</h3>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap">{aiSuggested || "—"}</p>
-              </div>
+              <div className="rounded-2xl overflow-hidden shadow-md border border-slate-200 w-full flex flex-col">
+                {languageType && whyText.length > 0 && suggestiontype !== "missing_data" && (
+                  <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 p-5 flex-1">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center">
+                        <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                      </div>
+                      <h3 className="font-semibold text-indigo-900 text-sm tracking-wide uppercase">AI Suggestion</h3>
+                    </div>
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{aiSuggested}</p>
+                  </div>
+                )}
 
+                {suggestiontype === "approved" && (
+                  <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
+                        </svg>
+                      </div>
+                      <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">AI Comment</h4>
+                    </div>
+
+                    <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
+                      {displayWhy}
+                    </p>
+                  </div>
+                )}
+
+                {(suggestiontype === "missing_data" || suggestiontype === "language_updated") && (
+                  <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
+                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
+                        </svg>
+                      </div>
+                      <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">AI Comment</h4>
+                    </div>
+
+                    <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
+                      {displayWhy}
+                    </p>
+                  </div>
+                )}
+              </div>
               <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-medium text-gray-900">Current Version</h3>
@@ -356,7 +429,6 @@ export default function ClauseDetailsModel({
               </div>
             </div>
 
-            {/* Comments */}
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-medium text-gray-900">Comments ({allcomments?.length})</h3>

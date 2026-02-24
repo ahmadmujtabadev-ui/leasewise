@@ -267,7 +267,6 @@ export default function SectionClausesPage() {
         [key]: { ...selectedClause, status: "rejected", id: key },
       }));
 
-      // Toast.fire({ icon: "success", title: "Clause rejected successfully" });
       setDetailsOpen(false);
     } catch {
       Toast.fire({ icon: "error", title: "Failed to reject clause" });
@@ -283,17 +282,12 @@ export default function SectionClausesPage() {
     return { name };
   }, [currentLease]);
 
-  // const handleProceedToSignature = useCallback(() => {
-  //   if (!stats.canProceed) return;
-  //   setSignatureOpen(true);
-  // }, [stats.canProceed]);
   const handleProceedToSignature = useCallback(async () => {
     if (!id) {
       Toast.fire({ icon: "error", title: "Lease ID not found" });
       return;
     }
 
-    // (Optional safety) if button already disables, still good to guard
     if (!stats.canProceed) {
       Toast.fire({ icon: "warning", title: "Please approve all clauses before proceeding." });
       return;
@@ -324,7 +318,6 @@ export default function SectionClausesPage() {
     router.push(`/dashboard/pages/lease/signature/${id}`);
   }, [confirm, id, router, stats.canProceed]);
 
-
   const handleSignatureSubmit = useCallback(
     async (signatureData: SignatureModalSubmitPayload) => {
       if (!id) throw new Error("Lease ID not found");
@@ -349,9 +342,6 @@ export default function SectionClausesPage() {
         Toast.fire({ icon: "error", title: "Lease ID not found" });
         return;
       }
-
-      // setRecipient(r);
-
       const res = await dispatch(
         sendToLandlordAsync({
           email: r.email,
@@ -447,20 +437,6 @@ export default function SectionClausesPage() {
                   </div>
 
                 </button>
-
-                {/* <button
-                  type="button"
-                  onClick={handleSubmitLOI}
-                  className="border rounded-lg flex items-center justify-between bg-blue-500 px-6 py-3 text-white shadow hover:bg-blue-600 disabled:opacity-60"
-                  disabled={globalBusy || isSubmittingLoi}
-                >
-                  <div className="flex items-center gap-2">
-                    <Send className="h-5 w-5" />
-                    <span className="font-semibold">
-                      {isSubmittingLoi ? <LoadingOverlay visible /> : "Submit Lease"}
-                    </span>
-                  </div>
-                </button> */}
 
                 <button
                   type="button"
