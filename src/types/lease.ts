@@ -343,3 +343,39 @@ export const LEASE_INITIAL_VALUES: any = {
     { label: "", value: "" },
   ],
 };
+/* ---------- types ---------- */
+export type ClauseBlock = { status?: string };
+
+export type Lease = {
+  updated_at?: string;
+  id?: string;
+  _id?: string;
+  lease_title?: string;
+  title?: string;
+
+  submit_status?: string;
+
+  property_address?: string;
+  propertyAddress?: string;
+  relatedUser?: string;
+  status?: string;
+
+  clauses?: Record<string, ClauseBlock>;
+  updatedAt?: string;
+  lastUpdate?: string;
+
+  BASIC_INFORMATION?: { title?: string };
+  PREMISES_PROPERTY_DETAILS?: { property_address_line2?: string };
+};
+
+export interface LeaseTableProps {
+  leases: Lease[] | null;
+  isLoading?: boolean;
+  error?: string | null;
+  onViewAll?: () => void;
+  onAddNew?: () => void;
+  onClearError?: () => void;
+  onDelete?: (id: string) => void;
+  onSendForSign?: (id: string) => void;
+}
+

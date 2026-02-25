@@ -7,6 +7,7 @@ import Toast from "@/components/Toast";
 import { LeaseFormValues } from "@/constants/formData";
 import axios from "axios";
 import { API_ENDPOINT } from "@/config";
+import { getAxiosErrorMessage } from "@/utils/http";
 
 type UploadLeaseResponse = {
   Lease: { _id: string; name: string; lease_title: string; startDate?: string; endDate?: string; property_address?: string; };
@@ -232,21 +233,24 @@ export const deleteLeaseAsync = createAsyncThunk<
   { rejectValue: string }
 >("lease/delete", async (leaseId, { rejectWithValue }) => {
   try {
-    const token: string = `${ls.get("access_token", { decrypt: true })}`;
+    const token = String(ls.get("access_token", { decrypt: true }) || "");
     HttpService.setToken(token);
-    const response = await leaseBaseService.deleteLease(leaseId);
+
+    const response: any = await leaseBaseService.deleteLease(leaseId);
 
     if (response?.success === false) {
-      return rejectWithValue(response?.message || "Failed to delete LOI");
+      return rejectWithValue(response?.message || "Delete failed");
     }
+
     return { id: leaseId };
-  } catch (err: any) {
+  } catch (err: unknown) {
     const msg =
-      err?.response?.data?.message ||
-      err?.response?.message ||
-      err?.message ||
+      (err as any)?.response?.data?.message ||
+      (err as any)?.response?.data?.error ||
+      (err as any)?.message ||
       "Delete failed";
-    return rejectWithValue(msg);
+
+    return rejectWithValue(String(msg));
   }
 });
 

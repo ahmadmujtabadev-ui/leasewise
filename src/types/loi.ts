@@ -532,3 +532,39 @@ export type UILeaseFull = {
   totalCount?: number;
   unresolvedCount?: number;
 };
+
+export type UserRole = "tenant" | "landlord";
+export type ClauseBlock = { status?: string };
+
+export type LoiItem = {
+  id?: string;
+  _id?: string;
+  title?: string;
+  property_address_S1?: string;
+  status?: string;
+  updated_at?: string;
+  relatedUser?: UserRole;
+
+  Clauses?: unknown;
+  clauses?: Record<string, ClauseBlock> | string | null | undefined;
+
+  Clauses_id?: string;
+  clauses_id?: string;
+};
+
+export interface LOITableProps {
+  lois: LoiItem[] | null;
+  isLoading?: boolean;
+  error?: string | null;
+  onViewAll?: () => void;
+  onAddNew?: () => void;
+  onClearError?: () => void;
+}
+
+export type SanitizableKeys =
+  | "file_url"
+  | "file_size"
+  | "template_url"
+  | "created_at"
+  | "updated_at"
+  | "clauses";

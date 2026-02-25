@@ -51,7 +51,6 @@ export default function LoiListPage() {
       limit: String(limit),
     };
     router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, q, status, sortBy, sortDir, limit]);
 
   const onHeaderSort = (key: SortBy) => {
@@ -143,7 +142,7 @@ export default function LoiListPage() {
         <LoadingOverlay visible />
       ) : (
         <div className="mx-auto w-full p-4 sm:p-6 space-y-4">
-          <LoiListHeader  onNew={() => router.push("/dashboard/pages/createform")} />
+          <LoiListHeader onNew={() => router.push("/dashboard/pages/createform")} />
 
           <LoiListFilters
             q={q}
@@ -199,8 +198,8 @@ export default function LoiListPage() {
               setDeleteLoading(true);
               try {
                 await dispatch(deleteLOIAsync(deleteId)).unwrap();
-                await dispatch(getloiDataAsync()).unwrap().catch(() => {});
-                await dispatch(getDashboardStatsAsync()).unwrap().catch(() => {});
+                await dispatch(getloiDataAsync()).unwrap().catch(() => { });
+                await dispatch(getDashboardStatsAsync()).unwrap().catch(() => { });
                 Toast.fire({ icon: "success", title: "LOI deleted" });
               } catch (err) {
                 Toast.fire({ icon: "error", title: getErrorMessage(err) });

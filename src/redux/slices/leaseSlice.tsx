@@ -150,25 +150,66 @@ export const leaseSlice = createSlice({
         Toast.fire({ icon: "error", title: state.leaseError });
       })
 
+      // .addCase(deleteLeaseAsync.pending, (state) => {
+      //   state.isLoading = true;
+      //   state.leaseError = "";
+      // })
+      // .addCase(deleteLeaseAsync.fulfilled, (state, action) => {
+      //   state.isLoading = false;
+      //   state.deleteSuccess = true;
+
+      //   const id = action.payload?.id;
+      //   // console.log("id", id);
+      //   if (id && state.leaseList) {
+      //     state.leaseList.my_lease = state.leaseList.my_lease.filter((r: any) => r.id !== id);
+      //   }
+      // })
+      // .addCase(deleteLeaseAsync.rejected, (state, action) => {
+      //   state.isLoading = false;
+
+      //   const message =
+      //     action.payload || action.error.message || "Delete failed";
+
+      //   state.leaseError = message;
+
+      //   Toast.fire({ icon: "error", title: message });
+      // })
+
       .addCase(deleteLeaseAsync.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";
+        state.deleteSuccess = false;
       })
       .addCase(deleteLeaseAsync.fulfilled, (state, action) => {
         state.isLoading = false;
         state.deleteSuccess = true;
 
-        const id = action.payload?.id;
-        // console.log("id", id);
-        if (id && state.leaseList) {
-          state.leaseList.my_lease = state.leaseList.my_lease.filter((r: any) => r.id !== id);
+        const argId = (action.meta as any)?.arg as string | undefined;
+
+        const payloadId =
+          (action.payload as any)?.id ||
+          (action.payload as any)?._id ||
+          (action.payload as any)?.data?.id ||
+          (action.payload as any)?.data?._id;
+
+        const id = argId || payloadId;
+        if (!id) return;
+
+        const current = state.leaseList?.my_lease;
+
+        if (state.leaseList) {
+          state.leaseList.my_lease = Array.isArray(current)
+            ? current.filter((r: any) => (r?._id || r?.id) !== id)
+            : [];
         }
-        Toast.fire({ icon: "success", title: "Lease deleted" });
       })
       .addCase(deleteLeaseAsync.rejected, (state, action) => {
         state.isLoading = false;
-        state.leaseError = action.payload as string;
-        Toast.fire({ icon: "error", title: action.payload as string });
+
+        const message = (action.payload as any) || action.error.message || "Delete failed";
+        state.leaseError = message;
+
+        Toast.fire({ icon: "error", title: message });
       })
 
       // Upload Lease (multipart)
