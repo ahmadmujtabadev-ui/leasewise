@@ -70,8 +70,6 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
 
   const [savedLeaseId, setSavedLeaseId] = useState<string | null>(null);
   const [values, setValues] = useState<LeaseFormValues | null>(valuesProp ?? null);
-  // ✅ always prefer route id for this page (because session may be empty)
-  //  console.log("values", values)
   const effectiveLeaseId = useMemo(() => leaseId || getLeaseIdFromSession(), [leaseId]);
 
   useEffect(() => {
@@ -85,19 +83,16 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
     if (existing) setSavedLeaseId(existing);
   }, []);
 
-  // sync prop -> state
   useEffect(() => {
     if (valuesProp) setValues(valuesProp);
   }, [valuesProp]);
 
-  // load from storage (if props not provided)
   useEffect(() => {
     if (valuesProp) return;
     const fromStorage = readValuesFromStorage();
     if (fromStorage) setValues(fromStorage);
   }, [valuesProp]);
 
-  // ✅ IMPORTANT: fetch values from API using leaseId if still missing
   useEffect(() => {
     if (!effectiveLeaseId) return;
     if (values) return; // already have values
@@ -107,13 +102,6 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
         openOverlay("Loading Lease");
         const resultAction = await dispatch(getLeaseDetailsById(effectiveLeaseId));
         const payload = unwrapResult(resultAction);
-
-        // // ✅ debug: see exact api payload + id
-        // // eslint-disable-next-line no-console
-        // console.log("getLeaseDetailsById payload:", payload);
-        // // eslint-disable-next-line no-console
-        // console.log("leaseId used:", effectiveLeaseId);
-
 
         const formValues = mapLeaseApiToForm(payload);
 
@@ -131,7 +119,6 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
         });
       }
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveLeaseId, dispatch]);
 
   const openOverlay = (message: string) => {
@@ -177,11 +164,7 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
 
       const safeValues = requireValuesOrThrow();
 
-      // ✅ Use full payload from fetched lease details + include id
       const clientPayload = normalizeLease(safeValues, id);
-
-      // // eslint-disable-next-line no-console
-      // console.log("DOWNLOAD payload:", clientPayload);
 
       const response = await axios.post(`${Config.API_ENDPOINT}/leases/download`, clientPayload, {
         headers: {
@@ -259,8 +242,6 @@ export const LeaseReviewLastSubmitStep: React.FC<ReviewSubmitStepProps> = ({
 
       const safeValues = requireValuesOrThrow();
       const payload = normalizeLease(safeValues, id);
-
-      // console.log("SUBMIT payload:", { ...payload, submit_status: "Submitted" });
 
       const res = await axios.post(
         `${Config.API_ENDPOINT}/leases/submit`,

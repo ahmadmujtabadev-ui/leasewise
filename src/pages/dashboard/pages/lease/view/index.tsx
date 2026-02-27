@@ -29,6 +29,7 @@ import type { MenuAction } from "@/types/row_actions";
 import { RowActionMenu } from "@/components/rowAction/RowActionMenu";
 import { RowActionButton } from "@/components/rowAction/RowActionButton";
 import { getStatusPill } from "@/utils/globalStatusPill";
+import { formatDateTimeCompact } from "@/utils/dateTime";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -74,27 +75,6 @@ const SortIcon: React.FC<{ active: boolean; dir: SortDir }> = ({ active, dir }) 
   return dir === "asc"
     ? <ArrowUp className="w-3.5 h-3.5 text-blue-500" />
     : <ArrowDown className="w-3.5 h-3.5 text-blue-500" />;
-};
-
-const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
-  const s = status.toLowerCase();
-
-  const styles: Record<string, string> = {
-    submitted: "bg-green-50  text-green-700  ring-green-200",
-    approved: "bg-blue-50   text-blue-700   ring-blue-200",
-    pending: "bg-amber-50  text-amber-700  ring-amber-200",
-    rejected: "bg-red-50    text-red-700    ring-red-200",
-    draft: "bg-gray-50   text-gray-600   ring-gray-200",
-  };
-
-  const matched = Object.keys(styles).find((k) => s.includes(k));
-  const cls = matched ? styles[matched] : "bg-gray-50 text-gray-600 ring-gray-200";
-
-  return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ${cls}`}>
-      {status}
-    </span>
-  );
 };
 
 const EmptyState: React.FC<{ hasFilter: boolean }> = ({ hasFilter }) => (
@@ -359,12 +339,7 @@ export default function LeaseListPage() {
                   const title = getTitle(row);
                   const submitStatus = getSubmitStatus(row);
                   const pill = getStatusPill(submitStatus)
-                  const updatedAt = row?.updatedAt
-                    ? new Date(row.updatedAt).toLocaleDateString("en-US", {
-                      month: "short", day: "numeric", year: "numeric",
-                    })
-                    : "—";
-
+                  const dt = row.updated_at ? formatDateTimeCompact(row.updated_at) : { date: "—", time: "" };
                   return (
                     <tr
                       key={id}
@@ -386,25 +361,36 @@ export default function LeaseListPage() {
                             {truncateWords(title, 8)}
                           </span>
                         </div>
-                        {/* Mobile-only extra info */}
                         <div className="mt-1.5 flex items-center gap-2 lg:hidden">
                           <div className="mt-1 lg:mt-0">
                             <span className={pill.className}>{pill.label}</span>
                           </div>
-                          <span className="text-xs text-gray-400">{updatedAt}</span>
-                        </div>
+                          <td className="px-5 py-3.5 hidden lg:table-cell">
+                            <div className="mt-1 lg:mt-0">
+                              <span className={pill.className}>{pill.label}</span>
+                            </div>                      </td>                        </div>
                       </td>
 
-                      {/* Submit Status — desktop */}
                       <td className="px-5 py-3.5 hidden lg:table-cell">
                         <div className="mt-1 lg:mt-0">
                           <span className={pill.className}>{pill.label}</span>
                         </div>                      </td>
 
-                      {/* Updated At — desktop */}
-                      <td className="px-5 py-3.5 hidden lg:table-cell text-gray-500 text-xs">
-                        {updatedAt}
+                      <td
+                        data-label="Last Updated"
+                        className="block lg:table-cell px-4 py-3 lg:px-2 lg:py-4 border-b border-gray-100 lg:border-b-0
+                          before:content-[attr(data-label)] before:block lg:before:hidden
+                          before:text-xs before:font-semibold before:text-gray-500 before:uppercase before:tracking-wide
+                          w-full sm:w-[140px] md:w-[160px] lg:w-[180px]"
+                      >
+                        <div className="mt-1 lg:mt-0 leading-tight tabular-nums">
+                          <div className="font-medium text-gray-900 text-[13px] sm:text-sm">{dt.date}</div>
+                          {dt.time ? (
+                            <div className="text-[11px] sm:text-xs text-gray-500 mt-0.5">{dt.time}</div>
+                          ) : null}
+                        </div>
                       </td>
+
 
                       <td className="px-5 py-3.5">
                         <div className="flex justify-end">
@@ -418,8 +404,8 @@ export default function LeaseListPage() {
                             open={menuState.id === id}
                             x={menuState.x}
                             y={menuState.y}
-                            anchorRight={menuState.anchorRight} // ✅ add this
-                            onClose={closeMenu}
+                            anchorRight={menuState.anchorRight} 
+                            onClose={closeMenu} 
                             actions={getRowActions(row)}
                             id={`row-actions-${id}`}
                           />

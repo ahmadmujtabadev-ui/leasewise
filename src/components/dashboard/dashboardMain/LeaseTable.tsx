@@ -1,13 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import ls from "localstorage-slim";
 import { useRouter } from "next/router";
 import Config from "@/config/index";
 import { useAppDispatch } from "@/hooks/hooks";
-import { deleteLeaseAsync, getallUserLeasesAsync } from "@/services/lease/asyncThunk";
+import { deleteLeaseAsync } from "@/services/lease/asyncThunk";
 import Toast from "@/components/Toast";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { DeleteLoiModal } from "@/components/modals/LOIModals.tsx/loiDeleteModel";
@@ -21,10 +21,11 @@ import { MenuAction } from "@/types/row_actions";
 import { Lease, LeaseTableProps } from "@/types/lease";
 import { formatDateTimeCompact } from "@/utils/dateTime";
 import { getStatusPill } from "@/utils/globalStatusPill";
+import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
 
 const getRowId = (row: Lease) => row._id || row.id;
 
-export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onViewAll, page, limit }) => {
+export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onViewAll }) => {
   const dispatch = useAppDispatch();
   const router = useRouter();
 
@@ -111,6 +112,34 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
     setDeleteModal({ open: true, id: rowId });
   };
 
+  const lastKeyRef = useRef<string>("");
+
+  // ── Fetch ──────────────────────────────────────────────────────────────────
+
+  const fetchList = React.useCallback(() => {
+    dispatch(getDashboardStatsAsync());
+  }, []);
+
+
+  const handleDeleteConfirm = async () => {
+    if (!deleteModal.id) return;
+    try {
+      await dispatch(deleteLeaseAsync(deleteModal.id)).unwrap();
+      Toast.fire({ icon: "success", title: "Lease deleted successfully" });
+      lastKeyRef.current = "";
+      fetchList();
+    } catch (err: unknown) {
+      const msg =
+        typeof err === "string" ? err
+          : err instanceof Error ? err.message
+            : "Failed to delete lease";
+      Toast.fire({ icon: "error", title: msg });
+    } finally {
+      setDeleteModal({ open: false, id: null });
+      closeMenu();
+    }
+  };
+
   const getRowActions = (row: Lease): MenuAction[] => {
     const rowId = getRowId(row);
 
@@ -140,8 +169,7 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
   const showLoading = isLoading || leases == null;
 
   const getTitle = (row: Lease) => row.BASIC_INFORMATION?.title || row.lease_title || row.title;
-  const getAddress = (row: Lease) =>
-    row.PREMISES_PROPERTY_DETAILS?.property_address_line2 || row.property_address || row.propertyAddress;
+  const getAddress = (row: Lease) => row.PREMISES_PROPERTY_DETAILS?.property_address_line2 || row.property_address || row.propertyAddress;
   const getUpdated = (row: Lease) => row.updated_at || row.updatedAt || row.lastUpdate;
 
   return (
@@ -327,19 +355,7 @@ export const LeaseTable: React.FC<LeaseTableProps> = ({ leases, isLoading, onVie
         <DeleteLoiModal
           isOpen={deleteModal.open}
           onCancel={() => setDeleteModal({ open: false, id: null })}
-          onConfirm={async () => {
-            if (!deleteModal.id) return;
-
-            try {
-              await dispatch(deleteLeaseAsync(deleteModal.id)).unwrap();
-              await dispatch(getallUserLeasesAsync({ page, limit })).unwrap(); // <-- use your real thunk
-
-              Toast.fire({ icon: "success", title: "Lease deleted successfully" });
-            } finally {
-              setDeleteModal({ open: false, id: null });
-              closeMenu();
-            }
-          }}
+          onConfirm={handleDeleteConfirm}
           title="Delete this Lease?"
           message="This will permanently remove the Lease and cannot be undone."
         />

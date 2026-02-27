@@ -377,5 +377,6 @@ export interface LeaseTableProps {
   onClearError?: () => void;
   onDelete?: (id: string) => void;
   onSendForSign?: (id: string) => void;
+  page?: number;
+  limit?: number;
 }
-

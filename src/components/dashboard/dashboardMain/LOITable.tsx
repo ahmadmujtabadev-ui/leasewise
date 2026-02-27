@@ -18,7 +18,6 @@ import { normalizeLoiResponse } from "@/pages/dashboard/pages/loi/view/[id]";
 import type { LoggedInUser, LoiServerData } from "@/types/user";
 import { norm, truncateWords } from "@/utils/uiText";
 import { getAxiosErrorMessage } from "@/utils/http";
-import ViewIcon from "@/icons/view.svg";
 import DownloadIcon from "@/icons/download.svg"
 import DeleteIcon from "@/icons/delete.svg";
 import { ClauseBlock, LoiItem, LOITableProps, SanitizableKeys, UserRole } from "@/types/loi";
@@ -28,6 +27,7 @@ import { RowActionButton } from "@/components/rowAction/RowActionButton";
 import { RowActionMenu } from "@/components/rowAction/RowActionMenu";
 import { formatDateTimeCompact } from "@/utils/dateTime";
 import { getStatusPill } from "@/utils/globalStatusPill";
+import { ViewIcon } from "lucide-react";
 
 const sanitizeLoiPayload = <T extends object>(row: T): Omit<T, SanitizableKeys> => {
   const safe = { ...(row as Record<string, unknown>) };
