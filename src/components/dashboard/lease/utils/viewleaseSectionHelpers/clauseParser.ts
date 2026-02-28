@@ -2,7 +2,7 @@
 
 // utils/clauseParser.ts
 import { isNumericKey } from "./clauseHelpers";
-
+// this filter all clauses and destructs the api response into categories, all categories
 export const parseClausesData = (currentLease: any) => {
   if (!currentLease?.clauses?.history) {
     return { categories: {}, allCategories: [] };

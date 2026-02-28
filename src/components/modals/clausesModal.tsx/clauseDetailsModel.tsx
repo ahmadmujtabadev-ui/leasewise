@@ -28,22 +28,35 @@ export type ClauseHistoryEntry = {
   accepted_ai?: boolean;
   created_at?: string;
   updated_at?: string;
-  why_suggestions?: string
+
+  // API uses this name (your data shows `why_suggestion`)
+  why_suggestion?: string;
+
+  // some places you wrote `why_suggestions` – keep optional for safety
+  why_suggestions?: string;
+
+  suggestion_type?: string;
+  language_updated?: string;
 };
 
 type Props = {
   loading?: boolean;
   onClose: () => void;
   clause: any;
-  history?: any;
+
+  /**
+   * For normal clauses you might pass a flat history object.
+   * For exhibits you may pass the whole object that includes { Content: {...} }.
+   */
+  history?: ClauseHistoryEntry | { Content?: ClauseHistoryEntry } | any;
 
   onApprove?: () => void;
   onReject?: () => void;
 
   onSaveCurrentVersion?: (text: string) => Promise<boolean | void>;
   onAddComment?:
-  | ((text: string) => Promise<ClauseHistoryComment | undefined>)
-  | ((text: string) => ClauseHistoryComment | undefined);
+    | ((text: string) => Promise<ClauseHistoryComment | undefined>)
+    | ((text: string) => ClauseHistoryComment | undefined);
 };
 
 function normalizeStatus(s?: string) {
@@ -71,18 +84,24 @@ function StatusBadge({ value }: { value: string }) {
     v === "approved"
       ? "bg-emerald-50 text-emerald-700 ring-emerald-200"
       : v === "rejected"
-        ? "bg-rose-50 text-rose-700 ring-rose-200"
-        : "bg-slate-50 text-slate-700 ring-slate-200";
+      ? "bg-rose-50 text-rose-700 ring-rose-200"
+      : "bg-slate-50 text-slate-700 ring-slate-200";
 
-  const label = v === "approved" ? "Approved" : v === "rejected" ? "Rejected" : "Pending";
+  const label =
+    v === "approved" ? "Approved" : v === "rejected" ? "Rejected" : "Pending";
 
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${v === "approved" ? "bg-emerald-500" : v === "rejected" ? "bg-rose-500" : "bg-slate-400"
-          }`}
+        className={`h-1.5 w-1.5 rounded-full ${
+          v === "approved"
+            ? "bg-emerald-500"
+            : v === "rejected"
+            ? "bg-rose-500"
+            : "bg-slate-400"
+        }`}
       />
       {label}
     </span>
@@ -96,13 +115,16 @@ function RiskBadge({ value }: { value: string }) {
     v === "high"
       ? "bg-rose-50 text-rose-700 ring-rose-200"
       : v === "medium"
-        ? "bg-amber-50 text-amber-800 ring-amber-200"
-        : "bg-emerald-50 text-emerald-700 ring-emerald-200";
+      ? "bg-amber-50 text-amber-800 ring-amber-200"
+      : "bg-emerald-50 text-emerald-700 ring-emerald-200";
 
-  const label = v === "high" ? "High risk" : v === "medium" ? "Medium risk" : "Low risk";
+  const label =
+    v === "high" ? "High risk" : v === "medium" ? "Medium risk" : "Low risk";
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}
+    >
       {label}
     </span>
   );
@@ -132,71 +154,90 @@ export default function ClauseDetailsModel({
       document.body.style.overflow = "auto";
     };
   }, []);
+
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const displayStatus = history?.status ?? clause.status ?? "Pending";
-  const displayRisk = history?.risk ?? clause.risk ?? "Low";
+  /**
+   * ✅ IMPORTANT PART:
+   * For exhibits, the actual clause-like history is `clause.history.Content`.
+   * For normal clauses, it's directly `history`.
+   */
+  const effectiveHistory = useMemo<ClauseHistoryEntry | undefined>(() => {
+    const fromPropContent = (history as any)?.Content as ClauseHistoryEntry | undefined;
+    const fromPropFlat = history as ClauseHistoryEntry | undefined;
 
-  const riskLine = String(history?.risk_line ?? clause?.risk_line ?? "").trim();
+    const fromClauseContent = clause?.history?.Content as ClauseHistoryEntry | undefined;
+    const fromClauseFlat = clause?.history as ClauseHistoryEntry | undefined;
+
+    return fromPropContent ?? fromPropFlat ?? fromClauseContent ?? fromClauseFlat ?? undefined;
+  }, [history, clause]);
+
+  const displayStatus = effectiveHistory?.status ?? clause?.status ?? "Pending";
+  const displayRisk = effectiveHistory?.risk ?? clause?.risk ?? "Low";
+  const riskLine = String(
+    effectiveHistory?.risk_line ?? clause?.risk_line ?? ""
+  ).trim();
 
   const originalText =
-    history?.clause_details ??
-    clause.clause_details ??
-    clause.originalText ??
-    clause.current_version ??
-    clause.currentVersion ??
+    effectiveHistory?.clause_details ??
+    clause?.clause_details ??
+    clause?.originalText ??
+    clause?.current_version ??
+    clause?.currentVersion ??
+    clause?.details ?? // ✅ exhibits mapping often uses `details`
     "—";
 
   const aiSuggested =
-    history?.ai_suggested_clause_details ??
-    clause.ai_suggested_clause_details ??
-    clause.aiSuggestion ??
-    clause.ai_suggested_clause_details_landlord ??
+    effectiveHistory?.ai_suggested_clause_details ??
+    clause?.ai_suggested_clause_details ??
+    clause?.aiSuggestion ??
+    clause?.ai_suggested_clause_details_landlord ??
     "—";
 
-  const whysuggested = history?.why_suggestion ??
-    clause.why_suggestion ??
-    clause.why_suggestion ??
-    clause.why_suggestion
+  const whysuggested =
+    effectiveHistory?.why_suggestion ??
+    effectiveHistory?.why_suggestions ??
+    clause?.why_suggestion ??
+    clause?.why_suggestions ??
+    "";
 
-  const suggestiontype = history?.suggestion_type ??
-    clause.suggestion_type ??
-    clause.suggestion_type ??
-    clause.suggestion_type ??
+  const suggestiontype =
+    effectiveHistory?.suggestion_type ??
+    clause?.suggestion_type ??
     "—";
 
-  const languageType = history?.language_updated ??
-    clause.language_updated ??
-    clause.language_updated ??
-    clause.language_updated ??
-    "—";
+  const languageType =
+    effectiveHistory?.language_updated ??
+    clause?.language_updated ??
+    "";
 
   const initialCurrent =
-    history?.current_version ??
-    clause.current_version ??
-    clause.currentVersion ??
-    clause.clause_details ??
+    effectiveHistory?.current_version ??
+    clause?.current_version ??
+    clause?.currentVersion ??
+    effectiveHistory?.clause_details ??
+    clause?.clause_details ??
+    clause?.details ??
     "";
 
   const aiScore =
-    typeof history?.ai_confidence_score === "number"
-      ? `${Math.round(history.ai_confidence_score * 100)}%`
+    typeof effectiveHistory?.ai_confidence_score === "number"
+      ? `${Math.round(effectiveHistory.ai_confidence_score * 100)}%`
       : undefined;
 
   const allcomments = useMemo<ClauseHistoryComment[]>(() => {
     const fromClause = clause?.comments;
-    const fromHistory = history?.comment;
+    const fromHistory = effectiveHistory?.comment;
 
     if (Array.isArray(fromClause) && fromClause.length) return fromClause;
     if (Array.isArray(fromHistory)) return fromHistory;
 
     return [];
-  }, [clause?.comments, history?.comment]);
-
+  }, [clause?.comments, effectiveHistory?.comment]);
 
   const [currentText, setCurrentText] = useState<string>(initialCurrent);
 
@@ -275,16 +316,20 @@ export default function ClauseDetailsModel({
     }
   };
 
-  const title = clause.name ?? clause.title ?? clause.id ?? "Clause";
+  const title = clause?.name ?? clause?.title ?? clause?.id ?? "Clause";
   const DEFAULT_WHY =
     "This clause is already consistent with customary real estate industry standards.";
   const whyText = (whysuggested ?? "").toString().trim();
   const displayWhy = whyText.length > 0 ? whyText : DEFAULT_WHY;
+
   return (
     <>
       {loading ? <LoadingOverlay /> : null}
 
-      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
+      <div
+        className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+        onClick={onClose}
+      />
 
       <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4">
         <div
@@ -294,20 +339,19 @@ export default function ClauseDetailsModel({
           {/* Header */}
           <div className="flex items-start justify-between p-5 border-b border-gray-200">
             <div className="min-w-0">
-              <h2 className="text-[18px] font-semibold text-gray-900 truncate" title={title}>
+              <h2
+                className="text-[18px] font-semibold text-gray-900 truncate"
+                title={title}
+              >
                 {clampText(title, 40)}
               </h2>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
 
-                {/* Badges row */}
+              <div className="mt-2 flex flex-wrap items-center gap-2">
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <StatusBadge value={String(displayStatus)} />
-
                   <RiskBadge value={String(displayRisk)} />
                   {aiScore ? <InfoBadge>AI confidence {aiScore}</InfoBadge> : null}
                 </div>
-
-                {/* {aiScore ? <InfoBadge>AI confidence {aiScore}</InfoBadge> : null} */}
 
                 {riskLine && (
                   <div className="mt-3 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 w-fit max-w-full">
@@ -334,7 +378,9 @@ export default function ClauseDetailsModel({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                 <h3 className="font-medium text-gray-900 mb-2">Original Clause</h3>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap">{originalText || "—"}</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                  {originalText || "—"}
+                </p>
               </div>
 
               <div className="rounded-2xl overflow-hidden shadow-md border border-slate-200 w-full flex flex-col">
@@ -342,42 +388,53 @@ export default function ClauseDetailsModel({
                   <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 p-5 flex-1">
                     <div className="flex items-center gap-2 mb-3">
                       <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center">
-                        <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        <svg
+                          className="w-3.5 h-3.5 text-white"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2}
+                            d="M13 10V3L4 14h7v7l9-11h-7z"
+                          />
                         </svg>
                       </div>
-                      <h3 className="font-semibold text-indigo-900 text-sm tracking-wide uppercase">AI Suggestion</h3>
+                      <h3 className="font-semibold text-indigo-900 text-sm tracking-wide uppercase">
+                        AI Suggestion
+                      </h3>
                     </div>
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{aiSuggested}</p>
-                  </div>
-                )}
-
-                {suggestiontype === "approved" && (
-                  <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
-                        </svg>
-                      </div>
-                      <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">AI Comment</h4>
-                    </div>
-
-                    <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
-                      {displayWhy}
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                      {aiSuggested}
                     </p>
                   </div>
                 )}
 
-                {(suggestiontype === "missing_data" || suggestiontype === "language_updated") && (
+                {(suggestiontype === "approved" ||
+                  suggestiontype === "missing_data" ||
+                  suggestiontype === "language_updated") && (
                   <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
                     <div className="flex items-center gap-2 mb-2">
                       <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
+                        <svg
+                          className="w-3 h-3 text-white"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth={2.5}
+                            d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z"
+                          />
                         </svg>
                       </div>
-                      <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">AI Comment</h4>
+                      <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">
+                        AI Comment
+                      </h4>
                     </div>
 
                     <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
@@ -386,6 +443,7 @@ export default function ClauseDetailsModel({
                   </div>
                 )}
               </div>
+
               <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-medium text-gray-900">Current Version</h3>
@@ -403,7 +461,9 @@ export default function ClauseDetailsModel({
                 </div>
 
                 {!isEditing ? (
-                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{currentText || "—"}</p>
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                    {currentText || "—"}
+                  </p>
                 ) : (
                   <>
                     <textarea
@@ -414,7 +474,9 @@ export default function ClauseDetailsModel({
                       placeholder="Edit the current version..."
                     />
                     <div className="mt-2 flex items-center justify-end gap-2">
-                      <span className="text-xs text-gray-500">{currentText.length} chars</span>
+                      <span className="text-xs text-gray-500">
+                        {currentText.length} chars
+                      </span>
                       <button
                         type="button"
                         onClick={handleSaveCurrent}
@@ -431,7 +493,9 @@ export default function ClauseDetailsModel({
 
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium text-gray-900">Comments ({allcomments?.length})</h3>
+                <h3 className="font-medium text-gray-900">
+                  Comments ({allcomments?.length})
+                </h3>
               </div>
 
               <div className="space-y-3">
@@ -439,11 +503,18 @@ export default function ClauseDetailsModel({
                   <div className="text-sm text-gray-500">No comments yet.</div>
                 ) : (
                   allcomments?.map((cm, i) => (
-                    <div key={`${cm?.created_at ?? i}-${i}`} className="border border-gray-200 rounded-xl p-3">
-                      <div className="text-sm text-gray-800 whitespace-pre-wrap">{cm?.text}</div>
+                    <div
+                      key={`${cm?.created_at ?? i}-${i}`}
+                      className="border border-gray-200 rounded-xl p-3"
+                    >
+                      <div className="text-sm text-gray-800 whitespace-pre-wrap">
+                        {cm?.text}
+                      </div>
                       <div className="mt-1 text-xs text-gray-500">
                         {cm?.author ? cm.author : "by System"}
-                        {cm?.created_at ? ` • ${new Date(cm.created_at).toLocaleString()}` : ""}
+                        {cm?.created_at
+                          ? ` • ${new Date(cm.created_at).toLocaleString()}`
+                          : ""}
                       </div>
                     </div>
                   ))

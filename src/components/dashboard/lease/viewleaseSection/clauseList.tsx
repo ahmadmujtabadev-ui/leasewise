@@ -205,11 +205,11 @@ export const ClausesList: React.FC<ClausesListProps> = ({
 
                     <td className="px-4 py-3 align-top">
                       <div className="font-medium text-gray-900" title={name}>
-                        {clampText(name, 30)}
+                        {clampText(name, 50)}
                       </div>
                       {subline && (
                         <div className="text-xs text-gray-500" title={subline}>
-                          {clampText(subline, 40)}
+                          {clampText(subline, 50)}
                         </div>
                       )}
                     </td>

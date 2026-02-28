@@ -67,7 +67,6 @@ export default function SectionClausesPage() {
   const bottomAnchorRef = useRef<HTMLDivElement | null>(null);
   const { confirm, ConfirmModal } = useConfirmDeduction();
 
-
   const scrollToBottom = useCallback(() => {
     requestAnimationFrame(() => {
       bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -89,6 +88,7 @@ export default function SectionClausesPage() {
 
   const { selectedClause, loading, handleClauseClick, handleAccept, handleReject, handleSaveEdit, handleAddComment } =
     useClauseActions(currentLease, handleClauseUpdate);
+    
   const loggedInUser = useAppSelector(
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
