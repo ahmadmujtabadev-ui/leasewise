@@ -9,10 +9,10 @@ import {
   addLeaseSignAsync,
 } from "@/services/clause/asyncThunk";
 import {
-  bulletKeyFromClause,
   getLeaseId,
 } from "@/components/dashboard/lease/utils/viewleaseSectionHelpers/clauseHelpers";
 import { clauseKey } from "@/pages/dashboard/pages/lease/[id]/section/[sectionType]";
+import { exhibitPayload } from "@/utils/mappers/clause";
 
 type SignType = "image" | "text";
 
@@ -23,6 +23,7 @@ export const useClauseActions = (
   const dispatch = useAppDispatch();
 
   const [selectedClause, setSelectedClause] = useState<any>(null);
+  console.log("SelectedClause", selectedClause)
   const selectedClauseRef = useRef<any>(null);
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export const useClauseActions = (
 
   const [isEditing, setIsEditing] = useState(false);
   const [editedText, setEditedText] = useState("");
+  console.log("edited Text", editedText)
   const [loading, setLoading] = useState(false);
   const [commentText, setCommentText] = useState("");
 
@@ -41,8 +43,9 @@ export const useClauseActions = (
   const actionLockRef = useRef(false);
 
   const handleClauseClick = useCallback((clause: any) => {
+    console.log("clause 45", clause)
     setSelectedClause(clause);
-    setEditedText(clause.current_version || clause.clause_details || "");
+    setEditedText(clause.current_version || clause.clause_details );
     setIsEditing(false);
   }, []);
 
@@ -62,15 +65,18 @@ export const useClauseActions = (
 
   const handleAccept = useCallback(
     async (clause?: any) => {
+      console.log("clase",clause)
       const target = clause ?? selectedClauseRef.current;
       if (!target || !currentLease) return;
       if (actionLockRef.current) return;
-
       actionLockRef.current = true;
       setLoading(true);
 
       try {
-        const { section, bullet_number } = bulletKeyFromClause(target);
+        const { section, bullet_number, type } = exhibitPayload(clause); // ✅ type included
+        console.log("section", section)
+        console.log("bullet_number", bullet_number)
+        console.log("type", type)
 
         await dispatch(
           approveRejectBulletAsync({
@@ -78,6 +84,7 @@ export const useClauseActions = (
             section,
             bullet_number,
             action: "approved",
+            ...(type && { type }),
           })
         ).unwrap();
 
@@ -97,12 +104,11 @@ export const useClauseActions = (
       const target = clause ?? selectedClauseRef.current;
       if (!target || !currentLease) return;
       if (actionLockRef.current) return;
-
       actionLockRef.current = true;
       setLoading(true);
 
       try {
-        const { section, bullet_number } = bulletKeyFromClause(target);
+        const { section, bullet_number, type } = exhibitPayload(target); // ✅
 
         await dispatch(
           approveRejectBulletAsync({
@@ -110,6 +116,7 @@ export const useClauseActions = (
             section,
             bullet_number,
             action: "rejected",
+            ...(type && { type }),
           })
         ).unwrap();
 
@@ -129,12 +136,11 @@ export const useClauseActions = (
       const target = selectedClauseRef.current;
       if (!target || !currentLease) return;
       if (actionLockRef.current) return;
-
       actionLockRef.current = true;
       setLoading(true);
 
       try {
-        const { section, bullet_number } = bulletKeyFromClause(target);
+        const { section, bullet_number, type } = exhibitPayload(target); 
 
         await dispatch(
           changeBulletTextAsync({
@@ -142,6 +148,7 @@ export const useClauseActions = (
             section,
             bullet_number,
             text,
+            ...(type && { type }),
           })
         ).unwrap();
 
@@ -163,12 +170,11 @@ export const useClauseActions = (
       const target = selectedClauseRef.current;
       if (!target || !currentLease || !trimmed) return;
       if (actionLockRef.current) return;
-
       actionLockRef.current = true;
       setLoading(true);
 
       try {
-        const { section, bullet_number } = bulletKeyFromClause(target);
+        const { section, bullet_number, type } = exhibitPayload(target); // ✅
 
         await dispatch(
           addBulletCommentAsync({
@@ -176,6 +182,7 @@ export const useClauseActions = (
             section,
             bullet_number,
             text: trimmed,
+            ...(type && { type }),
           })
         ).unwrap();
 

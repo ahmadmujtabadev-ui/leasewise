@@ -10,7 +10,7 @@ import { unwrapResult } from "@reduxjs/toolkit";
 import Config from "@/config/index";
 import Toast from "@/components/Toast";
 import type { FormValues, LOIApiPayload } from "@/types/loi";
-import { getLoiIdFromSession, setLoiIdInSession } from "@/utils/loisesion";
+import { getLoiIdFromSession, setLoiIdInSession } from "@/utils/loi/loisession";
 import { transformToApiPayload } from "@/utils/apiTransform";
 import { exportLoiToDocx } from "@/utils/exportDocx";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";

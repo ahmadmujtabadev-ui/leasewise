@@ -32,7 +32,6 @@ export const useSectionClauses = (
     return String(section).toLowerCase() === ALL_CLAUSES_SECTION;
   }, [section]);
 
-  // ✅ fetch lease if not already loaded
   useEffect(() => {
     if (!router.isReady || !id) return;
     if (currentLease?._id === id || currentLease?.id === id) return;
@@ -56,20 +55,20 @@ export const useSectionClauses = (
   const displayClauses = useMemo(() => {
     if (!clausesData?.categories) return [];
 
-    // ✅ EXHIBITS section
+    // EXHIBITS section
     if (String(section).toLowerCase() === EXHIBITS_CATEGORY.toLowerCase()) {
       return clausesData.categories[EXHIBITS_CATEGORY] || [];
     }
 
-    // ✅ ALL section
+    // ALL section
     if (isAllClauses) {
       return allClausesCombined;
     }
 
-    // ✅ exact match
+    // exact match
     if (clausesData.categories[section]) return clausesData.categories[section];
 
-    // ✅ case-insensitive match
+    // case-insensitive match
     const matchedKey = clausesData.allCategories.find(
       (k) => k.toLowerCase() === String(section).toLowerCase()
     );

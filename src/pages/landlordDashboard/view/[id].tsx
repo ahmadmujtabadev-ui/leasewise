@@ -25,12 +25,12 @@ import {
 import { selectLOI } from "@/redux/slices/loiSlice";
 import axios from "axios";
 import Config from "@/config/index";
-import { normalizeLoiResponse } from "@/pages/dashboard/pages/loi/view/[id]";
 import Toast from "@/components/Toast";
 import { exportLoiToDocx } from "@/utils/exportDocx";
 import ls from "localstorage-slim";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { updateLandlordClauseCurrentVersionAsync } from "@/services/lease/asyncThunk";
+import { normalizeLoiResponse } from "@/utils/mappers/loi";
 
 /** ---------------- Local fallbacks if your shared types are missing ---------------- */
 export type LocalClauseStatus = "approved" | "pending" | "need-review" | "rejected" | undefined;

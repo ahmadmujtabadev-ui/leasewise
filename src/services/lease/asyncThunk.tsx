@@ -7,7 +7,6 @@ import Toast from "@/components/Toast";
 import { LeaseFormValues } from "@/constants/formData";
 import axios from "axios";
 import { API_ENDPOINT } from "@/config";
-import { getAxiosErrorMessage } from "@/utils/http";
 
 type UploadLeaseResponse = {
   Lease: { _id: string; name: string; lease_title: string; startDate?: string; endDate?: string; property_address?: string; };
@@ -297,22 +296,22 @@ export const getallUserLeasesAsync = createAsyncThunk(
 
 export const updateClauseCurrentVersionAsync = createAsyncThunk(
   "lease/updateClauseCurrentVersion",
-  async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
+  async ({ clauseId, clause_key, details, type, section }: any, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.updateClauseDetailOrCurrentVersion(clauseId, {
         clause_id: clauseId,
         clause_key,
         details,
         action: "manual_edit",
+        ...(type && { type }),
+        ...(section && { section }),
       });
 
       if (!res?.success || res?.status === 400) {
         return rejectWithValue(res?.message ?? "Failed to save clause");
       }
-
       return { clause_key, details };
     } catch (error: any) {
       return rejectWithValue(error?.response?.data?.message || "Failed to save clause");
@@ -347,16 +346,17 @@ export const updateLandlordClauseCurrentVersionAsync = createAsyncThunk(
 
 export const approveLoiClauseApi = createAsyncThunk(
   "loi/update",
-  async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
+  async ({ clauseId, clause_key, details, type, section }: any, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.approveLOIclause(clauseId, {
         clause_id: clauseId,
         clause_key,
         details,
         action: "approved",
+        ...(type && { type }),       // only sent if present
+        ...(section && { section }), // only sent if present
       });
 
       if (!res?.success || res?.status === 400) {
@@ -371,7 +371,7 @@ export const approveLoiClauseApi = createAsyncThunk(
 
 export const rejectLoiClauseApi = createAsyncThunk(
   "loi/reject",
-  async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
+  async ({ clauseId, clause_key, details, type, section }: any, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
@@ -381,6 +381,8 @@ export const rejectLoiClauseApi = createAsyncThunk(
         clause_key,
         details,
         action: "rejected",
+        ...(type && { type }),       // only sent if present
+        ...(section && { section }), // only sent if present
       });
 
       if (!res?.success || res?.status === 400) {

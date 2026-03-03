@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 const EXHIBITS_CATEGORY = "EXHIBITS";
 
 //this utility is to find the all exhibits data, even the nested ones and make them well structured for use.all exhibits rows

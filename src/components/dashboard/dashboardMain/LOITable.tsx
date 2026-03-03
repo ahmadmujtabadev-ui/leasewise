@@ -14,7 +14,6 @@ import type { RootState } from "@/redux/store";
 import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
 import { deleteLOIAsync } from "@/services/loi/asyncThunk";
 import { exportLoiToDocx } from "@/utils/exportDocx";
-import { normalizeLoiResponse } from "@/pages/dashboard/pages/loi/view/[id]";
 import type { LoggedInUser, LoiServerData } from "@/types/user";
 import { norm, truncateWords } from "@/utils/uiText";
 import { getAxiosErrorMessage } from "@/utils/http";
@@ -28,6 +27,7 @@ import { RowActionMenu } from "@/components/rowAction/RowActionMenu";
 import { formatDateTimeCompact } from "@/utils/dateTime";
 import { getStatusPill } from "@/utils/globalStatusPill";
 import { ViewIcon } from "lucide-react";
+import { normalizeLoiResponse } from "@/utils/mappers/loi";
 
 const sanitizeLoiPayload = <T extends object>(row: T): Omit<T, SanitizableKeys> => {
   const safe = { ...(row as Record<string, unknown>) };

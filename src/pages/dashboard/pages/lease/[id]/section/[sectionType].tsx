@@ -58,8 +58,6 @@ export default function SectionClausesPage() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [detailsHistory, setDetailsHistory] = useState<ClauseHistoryEntry | undefined>();
   const [previewOpen, setPreviewOpen] = useState(false);
-  // const [recipient, setRecipient] = useState<any>({ email: "", recipientId: null });
-  // console.log(recipient)
   const [signatureOpen, setSignatureOpen] = useState(false);
   const submittingLoi = useRef(false);
   const downloadingRef = useRef(false);
@@ -88,7 +86,7 @@ export default function SectionClausesPage() {
 
   const { selectedClause, loading, handleClauseClick, handleAccept, handleReject, handleSaveEdit, handleAddComment } =
     useClauseActions(currentLease, handleClauseUpdate);
-    
+
   const loggedInUser = useAppSelector(
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
@@ -146,6 +144,16 @@ export default function SectionClausesPage() {
 
   const handleModalSaveEdit = async (text: string) => {
     await handleSaveEdit(text);
+
+    if (selectedClause) {
+      const key = clauseKey(selectedClause);
+      setLocalClauses((prev) => ({
+        ...prev,
+        [key]: { ...selectedClause, current_version: text, id: key },
+      }));
+    }
+
+    await dispatch(getLeaseDetailsById(String(id))).unwrap();
   };
 
   const handleModalAddComment = async (text: string) => {
@@ -241,7 +249,7 @@ export default function SectionClausesPage() {
   const handleModalApprove = useCallback(async () => {
     if (!selectedClause) return;
     try {
-      await handleAccept();
+      await handleAccept(selectedClause); 
       const key = clauseKey(selectedClause);
 
       setLocalClauses((prev) => ({

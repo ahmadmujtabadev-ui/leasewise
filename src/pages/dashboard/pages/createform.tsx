@@ -24,7 +24,7 @@ import {
   clearLoiIdInSession,
   getLoiIdFromSession,
   setLoiIdInSession,
-} from "@/utils/loisesion";
+} from "@/utils/loi/loisession";
 
 import { EDIT_INITIAL_VALUES, INITIAL_VALUES, VALIDATION_SCHEMAS } from "@/constants/formData";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";

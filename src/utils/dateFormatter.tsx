@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 export function formatDate(isoString: any): any {
   const date = new Date(isoString.split('.')[0]);
   return date.toLocaleString('en-US', {
