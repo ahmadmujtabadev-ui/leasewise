@@ -29,7 +29,7 @@ export function MobileSidebar({
 
       <aside className="absolute left-0 top-0 h-screen w-80 max-w-[85vw] bg-white border-r border-gray-200 flex flex-col">
         <div className="h-20 px-4 border-b border-gray-200 flex items-center justify-between">
-          <Link href="/dashboard/pages/mainpage" className="flex items-center" onClick={onClose}>
+          <Link href="/dashboard/pages/eviction" className="flex items-center" onClick={onClose}>
             <Image src="/logo.png" alt="Fair" width={200} height={70} priority className="h-16 w-auto object-contain" />
           </Link>
 

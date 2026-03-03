@@ -46,7 +46,7 @@ export const PlansTab: React.FC = () => {
       </div>
 
       {/* Services */}
-      <div className="grid gap-6 md:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2">
         {services.map((p) => (
           <PlanCard
             key={p.id}
@@ -57,10 +57,10 @@ export const PlansTab: React.FC = () => {
       </div>
 
       {/* Add-ons */}
-      <div className="text-center">
+      {/* <div className="text-center">
         <div className="text-2xl font-bold text-slate-900">Optional Add-ons</div>
         <div className="mt-1 text-sm text-gray-500">Enhance your plan with these premium features</div>
-      </div>
+      </div> */}
 
       <div className="grid gap-6 md:grid-cols-4">
         {addons.map((p) => (

@@ -319,11 +319,11 @@ const EvictionsListPage: React.FC = () => {
 
   const renderTableContent = () => {
     if (isLoadingEvictions) return <LoadingOverlay visible />;
-    if (evictionsError) {
-      return <div className="px-4 py-6 text-sm text-red-600">{evictionsError}</div>;
-    }
+    // if (evictionsError) {
+    //   return <div className="px-4 py-6 text-sm text-red-600">{evictionsError}</div>;
+    // }
     if (!visibleEvictions.length) {
-      return <div className="px-4 py-6 text-sm text-center text-gray-500">No evictions found.</div>;
+      return <div className="px-4 py-6 text-sm text-center text-black">No evictions found.</div>; {/* Text color changed to black */ }
     }
     return visibleEvictions.map((eviction) => (
       <React.Fragment key={getEvictionId(eviction)}>
