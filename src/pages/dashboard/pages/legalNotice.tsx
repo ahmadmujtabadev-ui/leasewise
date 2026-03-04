@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import React, { useEffect } from "react";
-import { useRouter } from "next/router";
+// import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 
@@ -23,7 +23,7 @@ import { FEATURE_IDS } from "@/constants/featureIds";
 
 const LegalNotice: React.FC = () => {
   const dispatch = useAppDispatch();
-  const router = useRouter();
+  // const router = useRouter();
 
   const wizard = useWizardState();
   const deleteModal = useDeleteModal();

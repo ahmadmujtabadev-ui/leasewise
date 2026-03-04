@@ -112,7 +112,7 @@ export default function Login() {
     formikActions.setSubmitting(false);
     formikActions.resetForm();
 
-    router.push("/dashboard/pages/eviction");
+    router.push("/dashboard/pages/mainpage");
   };
 
   const handleLoginError = (error: unknown) => {
@@ -170,7 +170,7 @@ export default function Login() {
         text: "Signed in with Google",
       });
 
-      router.push("/dashboard/pages/eviction");
+      router.push("/dashboard/pages/mainpage");
     } catch (e: any) {
       console.error("Google login failed:", e);
       setAuthError(e?.message || "Google login failed. Please try again.");

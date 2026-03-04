@@ -45,7 +45,7 @@ export interface TableControlsOptions {
   searchDebounce?: number;
 }
 
-export interface TableControlsReturn<T> {
+export interface TableControlsReturn {
   // ── Search ──────────────────────────────────────────────────────────────────
   searchQuery: string;
   setSearchQuery: (q: string) => void;
@@ -103,9 +103,9 @@ export interface TableControlsReturn<T> {
 
 const DEFAULT_PAGE_SIZES = [10, 20, 50];
 
-export function useTableControls<T = unknown>(
+export function useTableControls(
   options: TableControlsOptions = {}
-): TableControlsReturn<T> {
+){
   const {
     initialPage = 1,
     initialLimit = 10,

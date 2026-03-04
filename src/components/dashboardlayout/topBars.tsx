@@ -24,7 +24,7 @@ export function MobileTopBar({
                         ☰
                     </button>
 
-                    <Link href="/dashboard/pages/eviction" className="flex items-center">
+                    <Link href="/dashboard/pages/mainpage" className="flex items-center">
                         <Image src="/logo.png" alt="Fair" width={160} height={56} priority className="h-12 w-auto object-contain" />
                     </Link>
                 </div>

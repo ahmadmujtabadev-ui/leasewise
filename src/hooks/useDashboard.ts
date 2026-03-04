@@ -29,8 +29,8 @@ export const FEATURE_REGISTRY: FeatureConfig[] = [
   {
     key: "evictions",
     label: "Evictions",
-    viewAllRoute: "/dashboard/pages/evictions",
-    createRoute: "/dashboard/pages/evictions/new",
+    viewAllRoute: "/dashboard/pages/eviction",
+    createRoute: "/dashboard/pages/eviction",
     accent: "rose",
     roles: ["landlord"],
   },
@@ -38,7 +38,7 @@ export const FEATURE_REGISTRY: FeatureConfig[] = [
     key: "legal_notices",
     label: "Legal Notices",
     viewAllRoute: "/dashboard/pages/legalNotice",
-    createRoute: "/dashboard/pages/legalNotice/new",
+    createRoute: "/dashboard/pages/legalNotice",
     accent: "amber",
     roles: ["landlord", "tenant"],  // ← tenant can see this
   },

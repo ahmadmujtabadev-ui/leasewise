@@ -20,7 +20,7 @@ export function DesktopSidebar({
   return (
     <aside className="sidebar-shell hidden md:flex md:flex-col md:sticky md:top-0 md:h-screen w-full bg-[#FAFAFA] border-r border-gray-200">
       <div className="shrink-0 flex items-center justify-center pt-3 pb-2">
-        <Link href="/dashboard/pages/eviction" className="flex items-center gap-2">
+        <Link href="/dashboard/pages/mainpage" className="flex items-center gap-2">
           <div className="px-4 flex justify-center">
             <Image
               src="/logo.png"
