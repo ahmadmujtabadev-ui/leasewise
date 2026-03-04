@@ -99,8 +99,9 @@ function Step8Reviews() {
   }, [currentEvictionRaw]);
 
   const evictionId = useMemo(() => {
-    const fromStore = getEvictionId(ev || undefined);
-    return fromStore || getParam(router.query.eviction_id) || getParam(router.query.id);
+    const fromUrl =
+      getParam(router.query.eviction_id) || getParam(router.query.id);
+    return fromUrl || getEvictionId(ev || undefined); // URL first, store as fallback
   }, [ev, router.query.eviction_id, router.query.id]);
 
   useEffect(() => {
