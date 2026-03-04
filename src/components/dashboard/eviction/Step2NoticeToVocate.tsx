@@ -10,7 +10,7 @@ import Step2NoticeToVacateForm from "./form/Step2NoticeToVocate";
 
 // interface EvictionState {
 //   loading: { submitStep2: boolean };
-//   error: { submitStep2: string | null };
+//   error: { submitStep2: string |A null };
 //   currentEviction: unknown;
 // }
 

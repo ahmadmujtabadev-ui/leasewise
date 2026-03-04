@@ -1,86 +1,449 @@
-import React, { useEffect } from 'react';
-import { DashboardLayout } from '@/components/layouts';
-import { useRouter } from 'next/router';
-import { useAppDispatch, useAppSelector } from '@/hooks/hooks';
-import { getDashboardStatsAsync } from '@/services/dashboard/asyncThunk';
-import { clearErrors } from '@/redux/slices/dashboardSlice';
-import { LoadingOverlay } from '@/components/loaders/overlayloader';
-import { DashboardHeader } from '@/components/dashboard/dashboardMain/DashboardHeader';
-import { LOITable } from '@/components/dashboard/dashboardMain/LOITable';
-import { QuickActions } from '@/components/dashboard/dashboardMain/QuickActions';
-import { LeaseTable } from '@/components/dashboard/dashboardMain/LeaseTable';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, { useState } from "react";
+import { useRouter } from "next/router";
+import {
+  FileText, Scale, Bell, ChevronRight,
+  Plus, Loader2, ArrowUpRight, LayoutGrid,
+} from "lucide-react";
+import { DashboardLayout } from "@/components/layouts";
+import { useAppSelector } from "@/hooks/hooks";
+import { RootState } from "@/redux/store";
+import type { LoggedInUser } from "@/types/user";
+import {
+  FEATURE_REGISTRY,
+  type FeatureConfig,
+  type UserRole,
+  type RecentDoc,
+  type StatCard,
+  useDocStorageDashboard,
+} from "@/hooks/useDashboard";
 
-function MainPage() {
-    const router = useRouter();
-    const dispatch = useAppDispatch();
-    const { myLeases, myLOIs, isLoading, isLoadingLOIs, isLoadingLeases, loiError, leaseError } =
-        useAppSelector((state) => state.dashboard);
+// ─── Tokens ───────────────────────────────────────────────────────────────────
+const C = {
+  blue:      "#2D8EEF",
+  blueDark:  "#1B72D0",
+  blueHover: "#F2F8FF",
+  text:      "#0D1B2A",
+  textSub:   "#4A5568",
+  textMute:  "#9AA5B4",
+  line:      "#EAECF0",
+  surface:   "#FFFFFF",
+  bg:        "#F8F9FB",
+};
 
-    const toErrorMessage = (err: unknown): string | null =>
-        err == null ? null : typeof err === 'string' ? err : String(err);
+// ─── Status ───────────────────────────────────────────────────────────────────
+const ST: Record<string, { bg: string; fg: string; dot: string }> = {
+  eligibility: { bg: "#EBF5FF", fg: "#1B72D0", dot: "#2D8EEF" },
+  vacate:      { bg: "#FFF8ED", fg: "#975A00", dot: "#F6A609" },
+  petition:    { bg: "#FFF0F0", fg: "#C0392B", dot: "#E74C3C" },
+  submitted:   { bg: "#EDFAF4", fg: "#1A7A4A", dot: "#27AE60" },
+  draft:       { bg: "#F5F6F8", fg: "#4A5568", dot: "#9AA5B4" },
+  review:      { bg: "#FFF8ED", fg: "#975A00", dot: "#F6A609" },
+  approved:    { bg: "#EDFAF4", fg: "#1A7A4A", dot: "#27AE60" },
+  pending:     { bg: "#F5F6F8", fg: "#4A5568", dot: "#9AA5B4" },
+};
+const getSt = (s: string) => ST[s.toLowerCase()] ?? { bg: "#F5F6F8", fg: "#4A5568", dot: "#9AA5B4" };
 
-    useEffect(() => {
-        dispatch(getDashboardStatsAsync());
-    }, [dispatch]);
+// ─── Icons ────────────────────────────────────────────────────────────────────
+const FICONS: Record<string, React.FC<{ size?: number; color?: string }>> = {
+  evictions:     ({ size = 15, color }) => <Scale size={size} color={color} />,
+  legal_notices: ({ size = 15, color }) => <Bell  size={size} color={color} />,
+};
+const FIcon = ({ k, size = 15, color }: { k: string; size?: number; color?: string }) => {
+  const I = FICONS[k] ?? (({ size: s, color: c }) => <FileText size={s} color={c} />);
+  return <I size={size} color={color} />;
+};
 
-    const handleStartNewLOI = () => {
-        router.push('/dashboard/pages/createform');
-    };
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const fmt = (iso?: string) => {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "—" : d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+};
+const ago = (iso?: string) => {
+  if (!iso) return "";
+  const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  if (m < 1440) return `${Math.floor(m / 60)}h ago`;
+  return `${Math.floor(m / 1440)}d ago`;
+};
+const initials = (s: string) => s.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
 
-    const uploadLeaseNewLOI = () => {
-        router.push('/dashboard/pages/uploadLeaseform');
-    };
+// ─────────────────────────────────────────────────────────────────────────────
+//  PAGE HEADER
+// ─────────────────────────────────────────────────────────────────────────────
+const PageHeader = ({
+  user, totalDocs, enabledTotal, isLoading,
+}: { user: LoggedInUser | null; totalDocs: number; enabledTotal: number; isLoading: boolean }) => {
+  const name = (user?.name ?? user?.email ?? "there").split(" ")[0];
+  const av   = initials(user?.name ?? user?.email ?? "U");
 
-    const terminateLease = () => {
-        router.push('/dashboard/pages/legalNotice');
-    };
+  return (
+    <div className="flex items-center justify-between" style={{ marginBottom: 28 }}>
+      <div>
+        <p style={{ margin: 0, fontSize: 12, color: C.textMute, fontWeight: 500, letterSpacing: "0.03em", textTransform: "uppercase" }}>
+          {greeting()}
+        </p>
+        <h1 style={{ margin: "4px 0 0", fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: "-0.4px", lineHeight: 1.2 }}>
+          {name}&rsquo;s Dashboard
+        </h1>
+      </div>
 
-    const uploadLOI = () => {
-        router.push('/dashboard/pages/start')
-    }
-    return (
-        <DashboardLayout>
-            {isLoading ? (
-                <LoadingOverlay visible  />
-            ) : (
-                <div className="flex-1 overflow-auto">
-                    <DashboardHeader  />
-                    <div className="p-4 sm:p-6 lg:p-0 mt-4">
-                        <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-                            <div className="xl:col-span-3 space-y-6">
-                                <LOITable
-                                    lois={myLOIs}
-                                    isLoading={isLoading || isLoadingLOIs}
-                                    error={toErrorMessage(loiError)}
-                                    onViewAll={() => router.push(`/dashboard/pages/loi/view`)}
+      <div className="flex items-center gap-4">
+        {!isLoading && (
+          <div className="flex items-center gap-2">
+            {[
+              { label: "Active Cases",    value: enabledTotal },
+              { label: "Total Documents", value: totalDocs    },
+            ].map(s => (
+              <div
+                key={s.label}
+                className="flex items-center gap-2 rounded-xl px-4 py-2"
+                style={{ background: C.surface, border: `1px solid ${C.line}` }}
+              >
+                <span style={{ fontSize: 17, fontWeight: 800, color: C.blue, letterSpacing: "-0.5px" }}>{s.value}</span>
+                <span style={{ fontSize: 12, color: C.textSub }}>{s.label}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        {isLoading && <Loader2 size={16} color={C.blue} className="animate-spin" />}
 
-                                    onAddNew={handleStartNewLOI}
-                                    onClearError={() => dispatch(clearErrors())}
-                                />
-                                <LeaseTable
-                                    leases={myLeases}
-                                    isLoading={isLoading || isLoadingLeases}
-                                    error={toErrorMessage(leaseError)}
-                                    onViewAll={() => router.push("/dashboard/pages/lease/view")}
-                                    onAddNew={uploadLeaseNewLOI}
-                                    onClearError={() => dispatch(clearErrors())}
-                                />
-                            </div>
+        <div
+          className="flex items-center justify-center rounded-full font-bold text-white"
+          style={{ width: 36, height: 36, fontSize: 13, background: C.blue, flexShrink: 0 }}
+        >
+          {av}
+        </div>
+      </div>
+    </div>
+  );
+};
 
-                            <div className="xl:col-span-1 space-y-10">
-                                <QuickActions
-                                    onStartNewLOI={handleStartNewLOI}
-                                    onUploadLease={uploadLeaseNewLOI}
-                                    onTerminateLease={terminateLease}
-                                    uploadLOI={uploadLOI}
-                                />
-                            </div>
-                        </div>
-                    </div>
+// ─────────────────────────────────────────────────────────────────────────────
+//  STAT CARDS
+// ─────────────────────────────────────────────────────────────────────────────
+const StatCardItem = ({ card, onClick }: { card: StatCard; onClick: () => void }) => {
+  const [hov, setHov] = useState(false);
+  return (
+    <button
+      onClick={onClick}
+      onMouseEnter={() => setHov(true)}
+      onMouseLeave={() => setHov(false)}
+      className="w-full text-left rounded-2xl"
+      style={{
+        padding: "22px 24px",
+        background: C.surface,
+        border: `1px solid ${hov ? "#C2D9F5" : C.line}`,
+        boxShadow: hov ? "0 2px 12px rgba(45,142,239,0.07)" : "none",
+        transition: "all 0.16s",
+        cursor: "pointer",
+      }}
+    >
+      <div className="flex items-start justify-between mb-5">
+        <div
+          className="flex items-center justify-center rounded-xl"
+          style={{
+            width: 36, height: 36,
+            background: C.surface,
+            border: `1.5px solid ${hov ? C.blue : C.line}`,
+            transition: "border-color 0.16s",
+          }}
+        >
+          <FIcon k={card.key} size={15} color={hov ? C.blue : C.textSub} />
+        </div>
+        <ArrowUpRight size={13} color={hov ? C.blue : C.textMute} style={{ transition: "color 0.16s", marginTop: 2 }} />
+      </div>
+
+      <div style={{ fontSize: 38, fontWeight: 800, color: C.text, lineHeight: 1, letterSpacing: "-2px" }}>
+        {card.count}
+      </div>
+      <div style={{ fontSize: 14, fontWeight: 600, color: C.textSub, marginTop: 4 }}>{card.label}</div>
+      <div style={{ fontSize: 12, color: C.textMute, marginTop: 2 }}>Total filed documents</div>
+    </button>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  RECENT DOCS TABLE
+// ─────────────────────────────────────────────────────────────────────────────
+const DocsTable = ({
+  docs, isLoading, activeFilter, onFilterChange, roleFeatures,
+}: {
+  docs: RecentDoc[];
+  isLoading: boolean;
+  activeFilter: string;
+  onFilterChange: (f: string) => void;
+  roleFeatures: FeatureConfig[];   // ← role-aware, replaces FEATURE_REGISTRY.filter
+}) => {
+  const tabs = [{ key: "all", label: "All" }, ...roleFeatures.map(f => ({ key: f.key, label: f.label }))];
+  const rows = activeFilter === "all" ? docs : docs.filter(d => d.doc_type === activeFilter);
+
+  return (
+    <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+
+      <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: `1px solid ${C.line}` }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: "-0.2px" }}>
+          Recent Documents
+        </span>
+
+        <div className="flex items-center gap-1 rounded-full p-1" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
+          {tabs.map(t => (
+            <button
+              key={t.key}
+              onClick={() => onFilterChange(t.key)}
+              style={{
+                padding: "5px 16px", borderRadius: 99, fontSize: 12, fontWeight: 600,
+                border: "none", cursor: "pointer", transition: "all 0.14s",
+                background: activeFilter === t.key ? C.blue : "transparent",
+                color:      activeFilter === t.key ? "#fff"  : C.textSub,
+                boxShadow:  activeFilter === t.key ? "0 1px 4px rgba(45,142,239,0.25)" : "none",
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div
+        className="grid px-6"
+        style={{ gridTemplateColumns: "1fr 120px 140px 120px", padding: "10px 24px", borderBottom: `1px solid ${C.line}` }}
+      >
+        {["Document", "Type", "Status", "Updated"].map(h => (
+          <span key={h} style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: C.textMute }}>
+            {h}
+          </span>
+        ))}
+      </div>
+
+      {isLoading ? (
+        Array.from({ length: 5 }).map((_, i) => (
+          <div
+            key={i}
+            className="grid items-center animate-pulse"
+            style={{ gridTemplateColumns: "1fr 120px 140px 120px", padding: "14px 24px", borderBottom: `1px solid ${C.bg}` }}
+          >
+            <div className="flex items-center gap-3">
+              <div style={{ width: 28, height: 28, borderRadius: 7, background: "#F0F4F8", flexShrink: 0 }} />
+              <div style={{ height: 11, borderRadius: 4, width: 130, background: "#F0F4F8" }} />
+            </div>
+            <div style={{ height: 20, borderRadius: 20, width: 70, background: "#F0F4F8" }} />
+            <div style={{ height: 20, borderRadius: 20, width: 80, background: "#F0F4F8" }} />
+            <div style={{ height: 11, borderRadius: 4, width: 55, background: "#F0F4F8" }} />
+          </div>
+        ))
+      ) : rows.length === 0 ? (
+        <div style={{ padding: "56px 0", textAlign: "center", fontSize: 13, color: C.textMute }}>
+          No documents found
+        </div>
+      ) : (
+        rows.map((doc, i) => {
+          const st = getSt(doc.status);
+          return (
+            <div
+              key={doc.id}
+              className="grid items-center"
+              style={{
+                gridTemplateColumns: "1fr 120px 140px 120px",
+                padding: "12px 24px",
+                borderBottom: i < rows.length - 1 ? `1px solid ${C.line}` : "none",
+                cursor: "pointer", transition: "background 0.1s",
+              }}
+              onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.background = C.blueHover}
+              onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = "transparent"}
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div style={{
+                  width: 28, height: 28, borderRadius: 7,
+                  border: `1px solid ${C.line}`, background: C.surface,
+                  display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
+                }}>
+                  <FIcon k={doc.doc_type} size={12} color={C.textSub} />
                 </div>
-            )}
-        </DashboardLayout>
-    );
-}
+                <span style={{ fontSize: 13, fontWeight: 500, color: C.text }} className="truncate">{doc.title}</span>
+              </div>
 
-export default MainPage;
+              <span style={{ display: "inline-flex", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, background: "#EBF5FF", color: C.blue, width: "fit-content" }}>
+                {doc.featureLabel}
+              </span>
+
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, background: st.bg, color: st.fg, width: "fit-content" }}>
+                <span style={{ width: 5, height: 5, borderRadius: "50%", background: st.dot, flexShrink: 0 }} />
+                {doc.status}
+              </span>
+
+              <div>
+                <div style={{ fontSize: 12, color: C.textSub }}>{fmt(doc.updated_at)}</div>
+                <div style={{ fontSize: 11, color: C.textMute, marginTop: 1 }}>{ago(doc.updated_at)}</div>
+              </div>
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  SIDEBAR
+// ─────────────────────────────────────────────────────────────────────────────
+const Sidebar = ({
+  statCards, roleFeatures, onAction,
+}: {
+  statCards: StatCard[];
+  roleFeatures: FeatureConfig[];   // ← role-aware
+  onAction: (createRoute: string) => void;
+}) => {
+  // Features with no roles assigned = "coming soon" for everyone
+  const upcoming = FEATURE_REGISTRY.filter(f => f.roles.length === 0);
+  const total    = statCards.reduce((s, c) => s + c.count, 0);
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+
+      {/* Quick Actions */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+        <div className="px-5 py-4" style={{ borderBottom: `1px solid ${C.line}` }}>
+          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: "-0.2px" }}>Quick Actions</p>
+          <p style={{ margin: "2px 0 0", fontSize: 12, color: C.textMute }}>Start a new document</p>
+        </div>
+        <div style={{ padding: "10px 12px" }}>
+          {roleFeatures.map(f => (
+            <button
+              key={f.key}
+              onClick={() => onAction(f.createRoute)}
+              className="flex items-center gap-3 w-full rounded-xl"
+              style={{ padding: "10px 12px", border: "none", background: "transparent", cursor: "pointer", transition: "background 0.13s", marginBottom: 2 }}
+              onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = C.blueHover}
+              onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = "transparent"}
+            >
+              <div style={{ width: 32, height: 32, borderRadius: 9, background: C.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                <FIcon k={f.key} size={14} color="#fff" />
+              </div>
+              <span style={{ flex: 1, fontSize: 13, fontWeight: 500, color: C.text, textAlign: "left" }}>New {f.label}</span>
+              <Plus size={13} color={C.textMute} />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Modules */}
+      <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+        <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: `1px solid ${C.line}` }}>
+          <LayoutGrid size={13} color={C.blue} />
+          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: "-0.2px" }}>Modules</p>
+        </div>
+        <div style={{ padding: "16px 20px" }}>
+          {statCards.map(card => {
+            const pct = total > 0 ? Math.round((card.count / total) * 100) : 0;
+            return (
+              <div key={card.key} style={{ marginBottom: 18 }}>
+                <div className="flex justify-between items-center" style={{ marginBottom: 6 }}>
+                  <div className="flex items-center gap-2">
+                    <FIcon k={card.key} size={12} color={C.textMute} />
+                    <span style={{ fontSize: 12, fontWeight: 500, color: C.textSub }}>{card.label}</span>
+                  </div>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{card.count}</span>
+                </div>
+                <div style={{ height: 3, borderRadius: 99, background: C.line }}>
+                  <div style={{ height: "100%", width: `${pct}%`, background: C.blue, borderRadius: 99, transition: "width 0.3s ease" }} />
+                </div>
+              </div>
+            );
+          })}
+
+          {upcoming.length > 0 && (
+            <div style={{ paddingTop: 14, borderTop: `1px solid ${C.line}`, marginTop: 2 }}>
+              <p style={{ fontSize: 10, fontWeight: 700, color: C.textMute, textTransform: "uppercase", letterSpacing: "0.08em", margin: "0 0 8px" }}>
+                Coming Soon
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {upcoming.map(f => (
+                  <span
+                    key={f.key}
+                    style={{ fontSize: 11, padding: "3px 10px", borderRadius: 6, background: C.bg, color: C.textMute, border: `1px solid ${C.line}` }}
+                  >
+                    {f.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+    </div>
+  );
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  MAIN PAGE
+// ─────────────────────────────────────────────────────────────────────────────
+export default function MainPage() {
+  const router = useRouter();
+  const [filter, setFilter] = useState("all");
+
+  const loggedInUser = useAppSelector(
+    (s: RootState) => s.dashboard.loggedInUser
+  ) as LoggedInUser | null;
+
+  // ← derive role from your user object; adjust the field name to match your type
+  const role: UserRole = loggedInUser?.role === "tenant" ? "tenant" : "landlord";
+
+  const { statCards, recentDocs, enabledTotal, totalDocuments, isLoading, roleFeatures } =
+    useDocStorageDashboard({ role });
+
+  return (
+    <DashboardLayout>
+      <div style={{ minHeight: "100vh", background: C.bg }}>
+        <div style={{ maxWidth: 1240, margin: "0 auto", padding: "32px 32px 64px" }}>
+
+          <PageHeader
+            user={loggedInUser}
+            totalDocs={totalDocuments}
+            enabledTotal={enabledTotal}
+            isLoading={isLoading}
+          />
+
+          {(isLoading || statCards.length > 0) && (
+            <div
+              className="grid gap-4"
+              style={{ gridTemplateColumns: `repeat(${Math.max(statCards.length, 1)}, minmax(0,1fr))`, marginBottom: 20 }}
+            >
+              {isLoading
+                ? Array.from({ length: 2 }).map((_, i) => (
+                    <div key={i} className="rounded-2xl animate-pulse" style={{ height: 148, background: C.surface, border: `1px solid ${C.line}` }} />
+                  ))
+                : statCards.map(card => (
+                    <StatCardItem key={card.key} card={card} onClick={() => router.push(card.viewAllRoute)} />
+                  ))
+              }
+            </div>
+          )}
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 256px", gap: 16 }}>
+            <DocsTable
+              docs={recentDocs}
+              isLoading={isLoading}
+              activeFilter={filter}
+              onFilterChange={setFilter}
+              roleFeatures={roleFeatures}   // ← passed down
+            />
+            <Sidebar
+              statCards={statCards}
+              roleFeatures={roleFeatures}   // ← passed down
+              onAction={(route) => router.push(route)}  // ← single generic handler
+            />
+          </div>
+
+        </div>
+      </div>
+    </DashboardLayout>
+  );
+}

@@ -352,12 +352,12 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       nextErrors.lease = "Select a lease or upload a PDF lease.";
     }
 
-    if (!tenantEmail.trim()) nextErrors.tenantEmail = "Tenant email is required.";
-    if (!landlordEmail.trim()) nextErrors.landlordEmail = "Landlord email is required.";
+    // if (!tenantEmail.trim()) nextErrors.tenantEmail = "Tenant email is required.";
+    // if (!landlordEmail.trim()) nextErrors.landlordEmail = "Landlord email is required.";
 
-    const emailOk = (v: string) => /^\S+@\S+\.\S+$/.test(v);
-    if (tenantEmail && !emailOk(tenantEmail)) nextErrors.tenantEmail = "Invalid tenant email.";
-    if (landlordEmail && !emailOk(landlordEmail)) nextErrors.landlordEmail = "Invalid landlord email.";
+    // const emailOk = (v: string) => /^\S+@\S+\.\S+$/.test(v);
+    // if (tenantEmail && !emailOk(tenantEmail)) nextErrors.tenantEmail = "Invalid tenant email.";
+    // if (landlordEmail && !emailOk(landlordEmail)) nextErrors.landlordEmail = "Invalid landlord email.";
 
     if (isLeaseRenewal) {
       if (!newTermStart) nextErrors.newTermStart = "New term start is required.";
@@ -941,7 +941,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
           {/* Emails */}
           <div>
             <label className="block text-sm font-medium text-gray-900 mb-2">
-              Tenant Email <span className="text-red-500">*</span>
+              Tenant Email 
             </label>
             <input
               type="email"
@@ -955,7 +955,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
           <div>
             <label className="block text-sm font-medium text-gray-900 mb-2">
-              Landlord Email <span className="text-red-500">*</span>
+              Landlord Email 
             </label>
             <input
               type="email"

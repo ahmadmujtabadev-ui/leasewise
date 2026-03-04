@@ -111,15 +111,15 @@ export const PRICING_CATALOG: BillingProduct[] = [
   //   included: ["Reminder scheduling", "Email notifications", "Dashboard alerts"],
   //   iconKey: "bell",
   // },
-  // {
-  //   id: "addon_storage",
-  //   kind: "addon",
-  //   name: "Storage",
-  //   description: "Secure document storage and management",
-  //   price: { type: "one_time", amount: 19.99, currency: "USD", suffix: "per month (billed once in cart)" },
-  //   included: ["Secure storage", "Folder organization", "Easy downloads"],
-  //   iconKey: "cloud",
-  // },
+  {
+    id: "addon_storage",
+    kind: "addon",
+    name: "Storage",
+    description: "Secure document storage and management",
+    price: { type: "one_time", amount: 19.99, currency: "USD", suffix: "per month (billed once in cart)" },
+    included: ["Secure storage", "Folder organization", "Easy downloads"],
+    iconKey: "cloud",
+  },
 ];
 
 export const getProductById = (id: string) => PRICING_CATALOG.find((p) => p.id === id);
