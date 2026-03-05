@@ -20,7 +20,7 @@ export const FEATURE_REGISTRY: FeatureConfig[] = [
     viewAllRoute: "/dashboard/pages/legalNotice",
     createRoute: "/dashboard/pages/legalNotice",
     accent: "amber",
-    roles: ["landlord", "tenant"], 
+    roles: ["landlord", "tenant"],
   },
   {
     key: "loi",
@@ -72,9 +72,6 @@ export const FEATURE_REGISTRY: FeatureConfig[] = [
   },
 ];
 
-export const getFeaturesForRole = (role: UserRole): FeatureConfig[] =>
-  FEATURE_REGISTRY.filter((f) => f.roles.includes(role));
-
 export const ACTIVE_FEATURES = FEATURE_REGISTRY.filter((f) => f.roles.length > 0);
 export const ACTIVE_KEYS = new Set(ACTIVE_FEATURES.map((f) => f.key));
 
@@ -86,21 +83,24 @@ export const useDocStorageDashboard = (opts?: {
 }) => {
   const { page = 1, pageSize = 10, autoFetch = true, role = "landlord" } = opts ?? {};
 
- // data coming from fetch docs api
+  // data coming from fetch docs api
   const dispatch = useAppDispatch();
   const { data, isLoading, error } = useAppSelector(
     (s: RootState) => s.docStorage
   );
 
-//fetch docs api
+  //fetch docs api
   useEffect(() => {
     if (!autoFetch) return;
     dispatch(fetchDashboardAsync({ page, page_size: pageSize }));
-}, [dispatch, page, pageSize, autoFetch]);
+  }, [dispatch, page, pageSize, autoFetch]);
 
-//filter current role from available feature registry role
-  const roleFeatures = useMemo(() => getFeaturesForRole(role), [role]);
-
+  //filter current role from available feature registry role
+  const roleFeatures = useMemo(
+    () => FEATURE_REGISTRY.filter((f) => f.roles.includes(role)),
+    [role]
+  );
+  
   const statCards: StatCard[] = useMemo(() => {
     const counts = data?.summary?.counts_by_type ?? {};
     return roleFeatures.map((f) => ({
