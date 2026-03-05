@@ -1,29 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { fetchDocStorageAsync } from "@/services/docStorage/asyncThunk";
 import { RootState } from "@/redux/store";
-
-export type UserRole = "landlord" | "tenant";
-
-export type FeatureKey =
-  | "evictions"
-  | "legal_notices"
-  | "amendments"
-  | "assignments"
-  | "estoppels"
-  | "subleases"
-  | "leases"
-  | "loi";
-
-export interface FeatureConfig {
-  key: FeatureKey;
-  label: string;
-  viewAllRoute: string;
-  createRoute: string;
-  accent: string;
-  roles: UserRole[];   // which roles can see this feature
-}
+import { FeatureConfig, FeatureKey, RecentDoc, StatCard, UserRole } from "@/types/dashboardstat";
+import { fetchDashboardAsync } from "@/services/docStorage/asyncThunk";
 
 export const FEATURE_REGISTRY: FeatureConfig[] = [
   {
@@ -40,7 +20,7 @@ export const FEATURE_REGISTRY: FeatureConfig[] = [
     viewAllRoute: "/dashboard/pages/legalNotice",
     createRoute: "/dashboard/pages/legalNotice",
     accent: "amber",
-    roles: ["landlord", "tenant"],  // ← tenant can see this
+    roles: ["landlord", "tenant"], 
   },
   {
     key: "loi",
@@ -95,28 +75,8 @@ export const FEATURE_REGISTRY: FeatureConfig[] = [
 export const getFeaturesForRole = (role: UserRole): FeatureConfig[] =>
   FEATURE_REGISTRY.filter((f) => f.roles.includes(role));
 
-// kept for safety — any file still importing these won't break
 export const ACTIVE_FEATURES = FEATURE_REGISTRY.filter((f) => f.roles.length > 0);
 export const ACTIVE_KEYS = new Set(ACTIVE_FEATURES.map((f) => f.key));
-
-export interface StatCard {
-  key: FeatureKey;
-  label: string;
-  count: number;
-  accent: string;
-  viewAllRoute: string;
-  createRoute: string;
-}
-
-export interface RecentDoc {
-  id: string;
-  doc_type: FeatureKey;
-  featureLabel: string;
-  title: string;
-  status: string;
-  created_at: string;
-  updated_at: string;
-}
 
 export const useDocStorageDashboard = (opts?: {
   page?: number;
@@ -126,16 +86,19 @@ export const useDocStorageDashboard = (opts?: {
 }) => {
   const { page = 1, pageSize = 10, autoFetch = true, role = "landlord" } = opts ?? {};
 
+ // data coming from fetch docs api
   const dispatch = useAppDispatch();
   const { data, isLoading, error } = useAppSelector(
     (s: RootState) => s.docStorage
   );
 
+//fetch docs api
   useEffect(() => {
     if (!autoFetch) return;
-    dispatch(fetchDocStorageAsync({ page, page_size: pageSize }));
-  }, [dispatch, page, pageSize, autoFetch]);
+    dispatch(fetchDashboardAsync({ page, page_size: pageSize }));
+}, [dispatch, page, pageSize, autoFetch]);
 
+//filter current role from available feature registry role
   const roleFeatures = useMemo(() => getFeaturesForRole(role), [role]);
 
   const statCards: StatCard[] = useMemo(() => {
@@ -172,7 +135,7 @@ export const useDocStorageDashboard = (opts?: {
   }, [data, roleFeatures]);
 
   const refetch = (p?: number) =>
-    dispatch(fetchDocStorageAsync({ page: p ?? page, page_size: pageSize }));
+    dispatch(fetchDashboardAsync({ page: p ?? page, page_size: pageSize }));
 
   return {
     statCards,

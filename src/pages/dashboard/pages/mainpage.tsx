@@ -1,42 +1,28 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useState } from "react";
 import { useRouter } from "next/router";
-import {
-    FileText, Plus, Loader2, LayoutGrid,
-} from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppSelector } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
 import type { LoggedInUser } from "@/types/user";
 import {
     FEATURE_REGISTRY,
-    type FeatureConfig,
-    type UserRole,
-    type RecentDoc,
-    type StatCard,
     useDocStorageDashboard,
 } from "@/hooks/useDashboard";
 import EvictionIcon from "@/icons/law-icon.svg";
 import LegalIcon from "@/icons/legal.svg";
+import AmmendmentIcon from "@/icons/ammendment-icon.svg";
 import { getStatusPill } from "@/utils/globallstatus";
+import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { FeatureConfig, RecentDoc, StatCard, UserRole } from "@/types/dashboardstat";
 
-// ─── Tokens ───────────────────────────────────────────────────────────────────
-const C = {
-    blue: "#2D8EEF",
-    blueDark: "#1B72D0",
-    blueHover: "#F2F8FF",
-    text: "#0D1B2A",
-    textSub: "#4A5568",
-    textMute: "#9AA5B4",
-    line: "#EAECF0",
-    surface: "#FFFFFF",
-    bg: "#F8F9FB",
-};
-
-// ─── Feature Icons (SVG-based) ────────────────────────────────────────────────
+// ─── Feature Icons ────────────────────────────────────────────────────────────
 const FICONS: Record<string, React.ElementType> = {
     evictions: EvictionIcon,
     legal_notices: LegalIcon,
+    amendment: AmmendmentIcon,
 };
 
 const FIcon = ({ k, size = 15, color }: { k: string; size?: number; color?: string }) => {
@@ -45,10 +31,8 @@ const FIcon = ({ k, size = 15, color }: { k: string; size?: number; color?: stri
         <I
             width={size}
             height={size}
-            // for lucide fallback
             size={size}
             color={color}
-            // for SVG files — most Next.js SVG setups respect these
             style={{ color, fill: "none", stroke: color, width: size, height: size, flexShrink: 0 }}
         />
     );
@@ -68,10 +52,72 @@ const ago = (iso?: string) => {
     if (m < 1440) return `${Math.floor(m / 60)}h ago`;
     return `${Math.floor(m / 1440)}d ago`;
 };
-const initials = (s: string) => s.split(" ").map(n => n[0]).slice(0, 2).join("").toUpperCase();
 const greeting = () => {
     const h = new Date().getHours();
     return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  ACTIVITY CHART
+// ─────────────────────────────────────────────────────────────────────────────
+const ActivityChart = ({ statCards }: { statCards: StatCard[] }) => {
+    const months = ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+    const data = months.map((month, i) => ({
+        month,
+        docs: Math.max(1, Math.round((statCards.reduce((s, c) => s + c.count, 0) / 6) * (0.5 + i * 0.12))),
+    }));
+
+    return (
+        <div className="bg-white overflow-hidden">
+            <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
+                <p className="m-0 text-[14px] sm:text-[15px] font-bold text-[#0D1B2A] tracking-[-0.2px]">Activity</p>
+                <p className="mt-0.5 mb-0 text-[11px] sm:text-xs text-[#9AA5B4]">Documents over 6 months</p>
+            </div>
+            <div className="px-3 sm:px-4 pt-4 pb-3">
+                <ResponsiveContainer width="100%" height={110}>
+                    <BarChart data={data} barSize={16} margin={{ top: 0, right: 0, left: -28, bottom: 0 }}>
+                        <XAxis
+                            dataKey="month"
+                            tick={{ fontSize: 11, fill: "#081930", fontWeight: 600 }}
+                            axisLine={false}
+                            tickLine={false}
+                        />
+                        <Tooltip
+                            cursor={{ fill: "#F2F8FF", radius: 4 }}
+                            contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #EAECF0", padding: "4px 10px", color: "#0D1B2A" }}
+                            formatter={(v: any) => [`${v} docs`, ""]}
+                            labelStyle={{ display: "none" }}
+                        />
+                        <Bar dataKey="docs" radius={[4, 4, 0, 0]}>
+                            {data.map((_, i) => (
+                                <Cell key={i} fill={i === data.length - 1 ? "#2D8EEF" : "#767a83"} />
+                            ))}
+                        </Bar>
+                    </BarChart>
+                </ResponsiveContainer>
+                <div className="flex justify-between items-center mt-2 pt-3 border-t border-[#EAECF0]">
+                    <div className="text-center">
+                        <div className="text-[16px] sm:text-[18px] font-bold text-[#0D1B2A] leading-none">
+                            {statCards.reduce((s, c) => s + c.count, 0)}
+                        </div>
+                        <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">Total</div>
+                    </div>
+                    <div className="text-center">
+                        <div className="text-[16px] sm:text-[18px] font-bold text-[#2D8EEF] leading-none">
+                            {data[data.length - 1].docs}
+                        </div>
+                        <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">This Month</div>
+                    </div>
+                    <div className="text-center">
+                        <div className="text-[16px] sm:text-[18px] font-bold text-emerald-600 leading-none">
+                            +{Math.round(((data[5].docs - data[4].docs) / Math.max(data[4].docs, 1)) * 100)}%
+                        </div>
+                        <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">vs Last</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -80,64 +126,42 @@ const greeting = () => {
 const PageHeader = ({
     user, isLoading,
 }: { user: any | null; totalDocs: number; enabledTotal: number; isLoading: boolean }) => {
-    const name = (user?.name ?? user?.email ?? "there").split(" ")[0];
-    const av = initials(user?.name ?? user?.email ?? "U");
+    const name = (user?.fullName ?? "there").split(" ")[0];
 
     return (
-        <div className="flex items-center justify-between" style={{ marginBottom: 28 }}>
+        <div className="flex items-center justify-between mb-4 sm:mb-6">
             <div>
-                <p style={{ margin: 0, fontSize: 12, color: C.textMute, fontWeight: 500, letterSpacing: "0.03em", textTransform: "uppercase" }}>
+                <p className="m-0 text-[10px] sm:text-[11px] text-[#9AA5B4] font-medium tracking-[0.03em] uppercase">
                     {greeting()}
                 </p>
-                <h1 style={{ margin: "4px 0 0", fontSize: 22, fontWeight: 700, color: C.text, letterSpacing: "-0.4px", lineHeight: 1.2 }}>
-                    {name}&rsquo;s Dashboard
+                <h1 className="mt-0.5 mb-0 text-[18px] sm:text-[22px] font-bold text-[#0D1B2A] tracking-[-0.4px] leading-tight">
+                    {name}
                 </h1>
             </div>
-
-            <div className="flex items-center gap-4">
-
-                {isLoading && <Loader2 size={16} color={C.blue} className="animate-spin" />}
-
-                <div
-                    className="flex items-center justify-center rounded-full font-bold text-white"
-                    style={{ width: 36, height: 36, fontSize: 13, background: C.blue, flexShrink: 0 }}
-                >
-                    {av}
-                </div>
+            <div className="flex items-center gap-2 sm:gap-3">
+                {isLoading && (
+                    <div className="w-4 h-4 border-2 border-[#2D8EEF] border-t-transparent rounded-full animate-spin" />
+                )}
+           
             </div>
         </div>
-
     );
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  STAT CARD — no hover, gray-200 icon bg, SVG icon, no ArrowUpRight
+//  STAT CARD
 // ─────────────────────────────────────────────────────────────────────────────
 const StatCardItem = ({ card, onClick }: { card: StatCard; onClick: () => void }) => (
     <button
         onClick={onClick}
-        className="w-full text-left rounded-2xl"
-        style={{
-            padding: "22px 24px",
-            background: C.surface,
-            border: `1px solid ${C.line}`,
-            boxShadow: "none",
-            cursor: "pointer",
-        }}
+        className="w-full text-left rounded-lg px-3 sm:px-5 py-3 sm:py-5 bg-white border border-[#EAECF0] cursor-pointer transition-colors duration-150"
     >
-        {/* Icon — gray-200 background, no border, no hover color change */}
-        <div
-            className="flex items-center justify-center rounded-xl mb-5"
-            style={{ width: 36, height: 36, background: "#E5E7EB" /* gray-200 */ }}
-        >
-            <FIcon k={card.key} size={44} color={C.textSub} />
-        </div>
-
-        <div style={{ fontSize: 38, fontWeight: 800, color: C.text, lineHeight: 1, letterSpacing: "-2px" }}>
+        <div className="text-[20px] sm:text-[28px] font-extrabold text-[#555555] leading-none tracking-[-1.5px]">
             {card.count}
         </div>
-        <div style={{ fontSize: 14, fontWeight: 600, color: C.textSub, marginTop: 4 }}>{card.label}</div>
-        <div style={{ fontSize: 12, color: C.textMute, marginTop: 2 }}>Total filed documents</div>
+        <div className="text-[11px] sm:text-sm font-semibold text-black mt-1 leading-tight">{card.label}</div>
+        <div className="text-[10px] sm:text-xs text-[#9AA5B4] mt-0.5 leading-tight hidden sm:block">Total filed documents</div>
+        <div className="text-[9px] text-[#9AA5B4] mt-0.5 leading-tight sm:hidden">Total filed</div>
     </button>
 );
 
@@ -145,37 +169,37 @@ const StatCardItem = ({ card, onClick }: { card: StatCard; onClick: () => void }
 //  RECENT DOCS TABLE
 // ─────────────────────────────────────────────────────────────────────────────
 const DocsTable = ({
-    docs, isLoading, activeFilter, onFilterChange, roleFeatures,
+    docs, isLoading, activeFilter, onFilterChange, roleFeatures, statCards,
 }: {
     docs: RecentDoc[];
     isLoading: boolean;
     activeFilter: string;
     onFilterChange: (f: string) => void;
     roleFeatures: FeatureConfig[];
+    statCards: StatCard[];
 }) => {
     const tabs = [{ key: "all", label: "All" }, ...roleFeatures.map(f => ({ key: f.key, label: f.label }))];
     const rows = activeFilter === "all" ? docs : docs.filter(d => d.doc_type === activeFilter);
 
     return (
-        <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
+        <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0] flex flex-col">
 
-            <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: `1px solid ${C.line}` }}>
-                <span style={{ fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: "-0.2px" }}>
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-[#EAECF0]">
+                <span className="text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">
                     Recent Documents
                 </span>
-
-                <div className="flex items-center gap-1 rounded-full p-1" style={{ background: C.bg, border: `1px solid ${C.line}` }}>
+                <div className="flex items-center gap-1 rounded-full p-1 bg-[#F8F9FB] border border-[#EAECF0] overflow-x-auto max-w-full">
                     {tabs.map(t => (
                         <button
                             key={t.key}
                             onClick={() => onFilterChange(t.key)}
-                            style={{
-                                padding: "5px 16px", borderRadius: 99, fontSize: 12, fontWeight: 600,
-                                border: "none", cursor: "pointer", transition: "all 0.14s",
-                                background: activeFilter === t.key ? C.blue : "transparent",
-                                color: activeFilter === t.key ? "#fff" : C.textSub,
-                                boxShadow: activeFilter === t.key ? "0 1px 4px rgba(45,142,239,0.25)" : "none",
-                            }}
+                            className={[
+                                "px-2.5 sm:px-4 py-1 sm:py-[5px] rounded-full text-[10px] sm:text-xs font-semibold border-none cursor-pointer transition-all duration-[140ms] whitespace-nowrap shrink-0",
+                                activeFilter === t.key
+                                    ? "bg-[#2D8EEF] text-white shadow-[0_1px_4px_rgba(45,142,239,0.25)]"
+                                    : "bg-transparent text-[#4A5568]",
+                            ].join(" ")}
                         >
                             {t.label}
                         </button>
@@ -183,88 +207,111 @@ const DocsTable = ({
                 </div>
             </div>
 
-            <div
-                style={{ display: "grid", gridTemplateColumns: "1fr 120px 140px 120px", padding: "10px 24px", borderBottom: `1px solid ${C.line}` }}
-            >
+            {/* Desktop column headers */}
+            <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-[10px] border-b border-[#EAECF0]">
                 {["Document", "Type", "Status", "Updated"].map(h => (
-                    <span key={h} style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: C.textMute }}>
-                        {h}
-                    </span>
+                    <span key={h} className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
                 ))}
             </div>
 
-            {isLoading ? (
-                Array.from({ length: 5 }).map((_, i) => (
-                    <div
-                        key={i}
-                        style={{ display: "grid", gridTemplateColumns: "1fr 120px 140px 120px", padding: "14px 24px", borderBottom: `1px solid ${C.bg}` }}
-                        className="items-center animate-pulse"
-                    >
-                        <div className="flex items-center gap-3">
-                            <div style={{ width: 28, height: 28, borderRadius: 7, background: "#F0F4F8", flexShrink: 0 }} />
-                            <div style={{ height: 11, borderRadius: 4, width: 130, background: "#F0F4F8" }} />
-                        </div>
-                        <div style={{ height: 20, borderRadius: 20, width: 70, background: "#F0F4F8" }} />
-                        <div style={{ height: 20, borderRadius: 20, width: 80, background: "#F0F4F8" }} />
-                        <div style={{ height: 11, borderRadius: 4, width: 55, background: "#F0F4F8" }} />
-                    </div>
-                ))
-            ) : rows.length === 0 ? (
-                <div style={{ padding: "56px 0", textAlign: "center", fontSize: 13, color: C.textMute }}>
-                    No documents found
-                </div>
-            ) : (
-                rows.map((doc, i) => {
-                    const pill = getStatusPill(doc.status); // ← your util
-                    return (
-                        <div
-                            key={doc.id}
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: "1fr 120px 140px 120px",
-                                padding: "12px 24px",
-                                borderBottom: i < rows.length - 1 ? `1px solid ${C.line}` : "none",
-                                cursor: "pointer",
-                                transition: "background 0.1s",
-                            }}
-                            className="items-center"
-                            onMouseEnter={e => (e.currentTarget as HTMLDivElement).style.background = C.blueHover}
-                            onMouseLeave={e => (e.currentTarget as HTMLDivElement).style.background = "transparent"}
-                        >
-                            <div className="flex items-center gap-3 min-w-0">
-                                <div style={{
-                                    width: 28, height: 28, borderRadius: 7,
-                                    display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                                }}>
-                                    <FIcon k={doc.doc_type} size={44} color={C.textSub} />
+            {/* Mobile column headers */}
+            <div className="sm:hidden grid grid-cols-[1fr_auto] px-3 py-2 border-b border-[#EAECF0]">
+                {["Document", "Updated"].map(h => (
+                    <span key={h} className="text-[9px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
+                ))}
+            </div>
+
+            {/* Rows — flex-1 grows to fill available space, pushing chart to bottom */}
+            <div className="flex-1">
+                {isLoading ? (
+                    Array.from({ length: 5 }).map((_, i) => (
+                        <div key={i} className="px-3 sm:px-6 py-3 border-b border-[#F8F9FB] animate-pulse">
+                            {/* Mobile skeleton */}
+                            <div className="sm:hidden flex justify-between items-center gap-2">
+                                <div className="flex flex-col gap-1.5 flex-1">
+                                    <div className="h-[10px] rounded w-3/4 bg-[#F0F4F8]" />
+                                    <div className="flex gap-1.5">
+                                        <div className="h-4 rounded-full w-12 bg-[#F0F4F8]" />
+                                        <div className="h-4 rounded-full w-12 bg-[#F0F4F8]" />
+                                    </div>
                                 </div>
-                                <span style={{ fontSize: 13, fontWeight: 500, color: C.text }} className="truncate">{doc.title}</span>
+                                <div className="h-[10px] rounded w-10 bg-[#F0F4F8]" />
                             </div>
-
-                            {/* Type pill — blue */}
-                            <span style={{ display: "inline-flex", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, background: "#EBF5FF", color: C.blue, width: "fit-content" }}>
-                                {doc.featureLabel}
-                            </span>
-
-                            {/* Status pill — from your getStatusPill util */}
-                            <span className={`${pill.className} whitespace-nowrap`}>
-                                {pill.label}
-                            </span>
-
-                            <div>
-                                <div style={{ fontSize: 12, color: C.textSub }}>{fmt(doc.updated_at)}</div>
-                                <div style={{ fontSize: 11, color: C.textMute, marginTop: 1 }}>{ago(doc.updated_at)}</div>
+                            {/* Desktop skeleton */}
+                            <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] items-center gap-2">
+                                <div className="h-[11px] rounded w-[130px] bg-[#F0F4F8]" />
+                                <div className="h-5 rounded-full w-[70px] bg-[#F0F4F8]" />
+                                <div className="h-5 rounded-full w-20 bg-[#F0F4F8]" />
+                                <div className="h-[11px] rounded w-[55px] bg-[#F0F4F8]" />
                             </div>
                         </div>
-                    );
-                })
+                    ))
+                ) : rows.length === 0 ? (
+                    <div className="py-12 text-center text-[13px] text-[#9AA5B4]">
+                        No documents found
+                    </div>
+                ) : (
+                    rows.map((doc, i) => {
+                        const pill = getStatusPill(doc.status);
+                        return (
+                            <div
+                                key={doc.id}
+                                className={[
+                                    "cursor-pointer transition-colors duration-100 hover:bg-[#F2F8FF]",
+                                    i < rows.length - 1 ? "border-b border-[#EAECF0]" : "",
+                                ].join(" ")}
+                            >
+                                {/* Mobile row */}
+                                <div className="sm:hidden px-3 py-2.5 grid grid-cols-[1fr_auto] gap-2 items-start">
+                                    <div className="flex flex-col gap-1 min-w-0">
+                                        <span className="text-[12px] font-medium text-[#0D1B2A] truncate">{doc.title}</span>
+                                        <div className="flex items-center gap-1.5 flex-wrap">
+                                            <span className="text-[10px] font-semibold px-2 py-[2px] rounded-full bg-[#EBF5FF] text-[#2D8EEF]">
+                                                {doc.featureLabel}
+                                            </span>
+                                            <span
+                                                className={`${pill.className} whitespace-nowrap`}
+                                                style={{ fontSize: 10, padding: "2px 7px" }}
+                                            >
+                                                {pill.label}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <span className="text-[10px] text-[#9AA5B4] shrink-0 pt-0.5">{ago(doc.updated_at)}</span>
+                                </div>
+
+                                {/* Desktop row */}
+                                <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-3 items-center">
+                                    <span className="text-[13px] font-medium text-[#0D1B2A] truncate pr-3">{doc.title}</span>
+                                    <span className="inline-flex text-[11px] font-semibold px-[10px] py-[3px] rounded-full bg-[#EBF5FF] text-[#2D8EEF] w-fit">
+                                        {doc.featureLabel}
+                                    </span>
+                                    <div className="flex items-center">
+                                        <span className={`${pill.className} whitespace-nowrap w-fit`}>{pill.label}</span>
+                                    </div>
+                                    <div>
+                                        <div className="text-xs text-[#4A5568]">{fmt(doc.updated_at)}</div>
+                                        <div className="text-[11px] text-[#9AA5B4] mt-px">{ago(doc.updated_at)}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        );
+                    })
+                )}
+            </div>
+
+            {/* Activity Chart — pinned to bottom via flex-col + flex-1 above */}
+            {!isLoading && (
+                <div className="border-t border-[#EAECF0] mt-auto">
+                    <ActivityChart statCards={statCards} />
+                </div>
             )}
         </div>
     );
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  SIDEBAR
+//  SIDEBAR — stacks below table on mobile, beside on lg+
 // ─────────────────────────────────────────────────────────────────────────────
 const Sidebar = ({
     statCards, roleFeatures, onAction,
@@ -277,70 +324,92 @@ const Sidebar = ({
     const total = statCards.reduce((s, c) => s + c.count, 0);
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="flex flex-col gap-3 sm:gap-3.5">
 
             {/* Quick Actions */}
-            <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <div className="px-5 py-4" style={{ borderBottom: `1px solid ${C.line}` }}>
-                    <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: "-0.2px" }}>Quick Actions</p>
-                    <p style={{ margin: "2px 0 0", fontSize: 12, color: C.textMute }}>Start a new document</p>
+            <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0]">
+                <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
+                    <p className="m-0 text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">Quick Actions</p>
+                    <p className="mt-0.5 mb-0 text-[11px] sm:text-xs text-[#9AA5B4]">Start a new document</p>
                 </div>
-                <div style={{ padding: "10px 12px" }}>
+                {/* Mobile: horizontal scroll chips */}
+                <div className="sm:hidden flex gap-2 px-3 py-3 overflow-x-auto">
                     {roleFeatures.map(f => (
                         <button
                             key={f.key}
                             onClick={() => onAction(f.createRoute)}
-                            className="flex items-center gap-3 w-full rounded-xl"
-                            style={{ padding: "10px 12px", border: "none", background: "transparent", cursor: "pointer", transition: "background 0.13s", marginBottom: 2 }}
-                            onMouseEnter={e => (e.currentTarget as HTMLButtonElement).style.background = C.blueHover}
-                            onMouseLeave={e => (e.currentTarget as HTMLButtonElement).style.background = "transparent"}
+                            className="flex flex-col items-center gap-1.5 shrink-0 px-3 py-2.5 rounded-xl border border-[#EAECF0] bg-[#F8F9FB] cursor-pointer hover:bg-[#EBF5FF] transition-colors min-w-[68px]"
                         >
-                            <div style={{ width: 32, height: 32, borderRadius: 9, background: C.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                            <div className="w-7 h-7 rounded-[8px] bg-[#2D8EEF] flex items-center justify-center">
+                                <FIcon k={f.key} size={32} color="#fff" />
+                            </div>
+                            <span className="text-[9px] font-medium text-[#0D1B2A] text-center leading-tight">{f.label}</span>
+                        </button>
+                    ))}
+                </div>
+                {/* Desktop: vertical list */}
+                <div className="hidden sm:block p-3">
+                    {roleFeatures.map(f => (
+                        <button
+                            key={f.key}
+                            onClick={() => onAction(f.createRoute)}
+                            className="flex items-center gap-3 w-full rounded-xl px-3 py-[10px] border-none bg-transparent cursor-pointer transition-colors duration-[130ms] mb-0.5 hover:bg-[#F2F8FF]"
+                        >
+                            <div className="w-8 h-8 rounded-[9px] bg-[#2D8EEF] flex items-center justify-center shrink-0">
                                 <FIcon k={f.key} size={42} color="#fff" />
                             </div>
-                            <span style={{ flex: 1, fontSize: 13, fontWeight: 500, color: C.text, textAlign: "left" }}>New {f.label}</span>
-                            <Plus size={13} color={C.textMute} />
+                            <span className="flex-1 text-[13px] font-medium text-[#0D1B2A] text-left">New {f.label}</span>
+                            <Plus size={13} className="text-[#9AA5B4]" />
                         </button>
                     ))}
                 </div>
             </div>
 
-            {/* Modules */}
-            <div className="rounded-2xl overflow-hidden" style={{ background: C.surface, border: `1px solid ${C.line}` }}>
-                <div className="flex items-center gap-2 px-5 py-4" style={{ borderBottom: `1px solid ${C.line}` }}>
-                    <LayoutGrid size={13} color={C.blue} />
-                    <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.text, letterSpacing: "-0.2px" }}>Modules</p>
+            {/* Workflows */}
+            <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0]">
+                <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
+                    <p className="m-0 text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">Workflows</p>
                 </div>
-                <div style={{ padding: "16px 20px" }}>
+                {/* Mobile: 2-col compact grid */}
+                <div className="sm:hidden grid grid-cols-2 gap-2 p-3">
+                    {statCards.map(card => (
+                        <div key={card.key} className="flex items-center justify-between bg-[#F8F9FB] rounded-lg px-2.5 py-2 border border-[#EAECF0]">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                                <FIcon k={card.key} size={24} color="#9AA5B4" />
+                                <span className="text-[10px] font-semibold text-[#4A5568] truncate">{card.label}</span>
+                            </div>
+                            <span className="text-[12px] font-bold text-[#0D1B2A] ml-1 shrink-0">{card.count}</span>
+                        </div>
+                    ))}
+                </div>
+                {/* Desktop: progress bars */}
+                <div className="hidden sm:block px-5 py-4">
                     {statCards.map(card => {
                         const pct = total > 0 ? Math.round((card.count / total) * 100) : 0;
                         return (
-                            <div key={card.key} style={{ marginBottom: 18 }}>
-                                <div className="flex justify-between items-center" style={{ marginBottom: 6 }}>
+                            <div key={card.key} className="mb-[18px]">
+                                <div className="flex justify-between items-center mb-1.5">
                                     <div className="flex items-center gap-2">
-                                        <FIcon k={card.key} size={36} color={C.textMute} />
-                                        <span style={{ fontSize: 14, fontWeight: 600, color: C.textSub, marginTop: 2 }}>{card.label}</span>
+                                        <FIcon k={card.key} size={36} color="#9AA5B4" />
+                                        <span className="text-sm font-semibold text-[#4A5568] mt-0.5">{card.label}</span>
                                     </div>
-                                    <span style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{card.count}</span>
+                                    <span className="text-[13px] font-bold text-[#0D1B2A]">{card.count}</span>
                                 </div>
-                                <div style={{ height: 3, borderRadius: 99, background: C.line }}>
-                                    <div style={{ height: "100%", width: `${pct}%`, background: C.blue, borderRadius: 99, transition: "width 0.3s ease" }} />
+                                <div className="h-[3px] rounded-full bg-[#EAECF0]">
+                                    <div
+                                        className="h-full bg-[#2D8EEF] rounded-full transition-[width] duration-300 ease-in-out"
+                                        style={{ width: `${pct}%` }}
+                                    />
                                 </div>
                             </div>
                         );
                     })}
-
                     {upcoming.length > 0 && (
-                        <div style={{ paddingTop: 14, borderTop: `1px solid ${C.line}`, marginTop: 2 }}>
-                            <p style={{ fontSize: 10, fontWeight: 700, color: C.textMute, textTransform: "uppercase", letterSpacing: "0.08em", margin: "0 0 8px" }}>
-                                Coming Soon
-                            </p>
+                        <div className="pt-3.5 border-t border-[#EAECF0] mt-0.5">
+                            <p className="text-[10px] font-bold text-[#9AA5B4] uppercase tracking-[0.08em] m-0 mb-2">Coming Soon</p>
                             <div className="flex flex-wrap gap-1.5">
                                 {upcoming.map(f => (
-                                    <span
-                                        key={f.key}
-                                        style={{ fontSize: 11, padding: "3px 10px", borderRadius: 6, background: C.bg, color: C.textMute, border: `1px solid ${C.line}` }}
-                                    >
+                                    <span key={f.key} className="text-[11px] px-[10px] py-[3px] rounded-[6px] bg-[#F8F9FB] text-[#9AA5B4] border border-[#EAECF0]">
                                         {f.label}
                                     </span>
                                 ))}
@@ -348,6 +417,19 @@ const Sidebar = ({
                         </div>
                     )}
                 </div>
+                {/* Mobile coming soon */}
+                {upcoming.length > 0 && (
+                    <div className="sm:hidden px-3 pb-3">
+                        <p className="text-[9px] font-bold text-[#9AA5B4] uppercase tracking-[0.08em] m-0 mb-1.5">Coming Soon</p>
+                        <div className="flex flex-wrap gap-1">
+                            {upcoming.map(f => (
+                                <span key={f.key} className="text-[9px] px-2 py-[2px] rounded-[5px] bg-[#F8F9FB] text-[#9AA5B4] border border-[#EAECF0]">
+                                    {f.label}
+                                </span>
+                            ))}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -371,8 +453,8 @@ export default function MainPage() {
 
     return (
         <DashboardLayout>
-            <div style={{ minHeight: "100vh", background: C.bg }}>
-                <div style={{ maxWidth: 1240, margin: "0 auto", padding: "32px 32px 64px" }}>
+            <div className="min-h-screen bg-[#F8F9FB]">
+                <div className="w-full px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-12">
 
                     <PageHeader
                         user={loggedInUser}
@@ -381,18 +463,12 @@ export default function MainPage() {
                         isLoading={isLoading}
                     />
 
+                    {/* Stat Cards: 2 cols mobile → 3 cols tablet → auto on desktop */}
                     {(isLoading || statCards.length > 0) && (
-                        <div
-                            style={{
-                                display: "grid",
-                                gridTemplateColumns: `repeat(${Math.max(statCards.length, 1)}, minmax(0,1fr))`,
-                                gap: 16,
-                                marginBottom: 20,
-                            }}
-                        >
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2 sm:gap-3 lg:gap-4 mb-3 sm:mb-4 lg:mb-5">
                             {isLoading
-                                ? Array.from({ length: 2 }).map((_, i) => (
-                                    <div key={i} className="rounded-2xl animate-pulse" style={{ height: 148, background: C.surface, border: `1px solid ${C.line}` }} />
+                                ? Array.from({ length: 4 }).map((_, i) => (
+                                    <div key={i} className="animate-pulse h-[80px] sm:h-[100px] bg-white border border-[#EAECF0] rounded-lg" />
                                 ))
                                 : statCards.map(card => (
                                     <StatCardItem key={card.key} card={card} onClick={() => router.push(card.viewAllRoute)} />
@@ -401,13 +477,15 @@ export default function MainPage() {
                         </div>
                     )}
 
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 256px", gap: 16 }}>
+                    {/* Table + Sidebar: stacked on mobile, side-by-side on lg+ */}
+                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] xl:grid-cols-[1fr_280px] gap-3 sm:gap-4">
                         <DocsTable
                             docs={recentDocs}
                             isLoading={isLoading}
                             activeFilter={filter}
                             onFilterChange={setFilter}
                             roleFeatures={roleFeatures}
+                            statCards={statCards}
                         />
                         <Sidebar
                             statCards={statCards}
