@@ -7,23 +7,35 @@ import { addToCart } from "@/redux/slices/billingCartSlice";
 import { PlanCard } from "./PlanCard";
 import { CartSummaryBar } from "./CartSummaryBar";
 import { PRICING_CATALOG } from "@/constants/pricingCatalog";
+import { RootState } from "@/redux/store";
+import type { LoggedInUser } from "@/types/user";
+
+// Products tenants are allowed to see
+const TENANT_ALLOWED_KEYS = ["legal_notice", "demand_letter", "storage"];
+
+const isTenantAllowed = (p: (typeof PRICING_CATALOG)[number]) =>
+  TENANT_ALLOWED_KEYS.some((key) => p.id?.toLowerCase().includes(key));
 
 export const PlansTab: React.FC = () => {
   const dispatch = useAppDispatch();
   const cartItems = useAppSelector((s) => s.billingCart.items);
 
-  const core = useMemo(
-    () => PRICING_CATALOG.filter((p) => p.kind === "plan"),
-    []
-  );
-  const services = useMemo(
-    () => PRICING_CATALOG.filter((p) => p.kind === "service"),
-    []
-  );
-  const addons = useMemo(
-    () => PRICING_CATALOG.filter((p) => p.kind === "addon"),
-    []
-  );
+  // Get logged in user and determine role
+  const loggedInUser = useAppSelector(
+    (s: RootState) => s.dashboard.loggedInUser
+  ) as LoggedInUser | null;
+
+  const isTenant = loggedInUser?.role === "tenant";
+
+  // Filter catalog by kind, then apply tenant restrictions if needed
+  const filterByKind = (kind: string) => {
+    const items = PRICING_CATALOG.filter((p) => p.kind === kind);
+    return isTenant ? items.filter(isTenantAllowed) : items;
+  };
+
+  const core = useMemo(() => filterByKind("plan"), [isTenant]);
+  const services = useMemo(() => filterByKind("service"), [isTenant]);
+  const addons = useMemo(() => filterByKind("addon"), [isTenant]);
 
   return (
     <div className="space-y-10">
