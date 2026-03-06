@@ -199,7 +199,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
       }
     );
 
-    console.log("response", response)
 
     const newId = extractLeaseId(response);
     if (newId) setLeaseIdInSession(newId);
@@ -208,49 +207,15 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   };
 
   const continueToReview = async (formValues: LeaseFormValues) => {
-    // if (isSubmittingRef.current) {
-    //   console.log("Already submitting, ignoring duplicate request");
-    //   return;
-    // }
-
     try {
       isSubmittingRef.current = true;
       setSubmitting(true);
-
-      // const confirmed = await confirm({
-      //   title: "Confirm before continuing",
-      //   description: (
-      //     <>
-      //       Please double-check your lease details. Continuing will{" "}
-      //       <span className="font-semibold">deduct credits</span> and{" "}
-      //       <span className="font-semibold">cannot be undone</span>.
-      //     </>
-      //   ),
-      //   bullets: [
-      //     "Charges happen immediately when you continue.",
-      //     "Make sure the basic information, property details, term and timing , rent and economics , operation and maintenance, right options and conditions are correct.",
-      //     "This action cannot be reversed.",
-      //   ],
-      //   checkboxLabel: "I understand and want to continue",
-      //   cancelText: "Cancel",
-      //   confirmText: "I agree, continue",
-      //   variant: "danger",
-      // });
-
-      // console.log("runn before continue at 225")
-      // if (!confirmed) return;
 
       openOverlay("Finalizing Review");
 
       const storedLeaseId = getLeaseIdFromSession();
       const effectiveLeaseId = storedLeaseId || leaseId || undefined;
-
-      console.log("storedLeaseId", storedLeaseId)
-      console.log("effectiveLeaseId", effectiveLeaseId)
-
-
       const { leaseId: newId } = await submitLeaseWithStatus(formValues, "Continue", effectiveLeaseId);
-      console.log("leaseid", leaseId)
 
       succeedOverlay();
 
@@ -264,7 +229,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
         });
         return;
       }
-      // /dashboard/pages/lease/view${id}`
 
       setTimeout(() => {
         router.push(
@@ -440,7 +404,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                     }
 
                     const isLastStep = currentStep === EFFECTIVE_TOTAL_STEPS;
-                    console.log(isLastStep, "last step");
 
                     const validationErrors = await validateForm();
 

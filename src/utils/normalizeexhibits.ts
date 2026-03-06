@@ -5,6 +5,7 @@ const EXHIBITS_CATEGORY = "EXHIBITS";
 //this utility is to find the all exhibits data, even the nested ones and make them well structured for use.all exhibits rows
 export function buildExhibitNestedClauses(currentLease: any) {
   const exhibits = currentLease?.lease_data?.ADMIN_MISC?.exhibits;
+  console.log("exhibits 8", exhibits)
   if (!Array.isArray(exhibits) || exhibits.length === 0) return [];
 
   const rows: any[] = [];
@@ -46,6 +47,9 @@ export function buildExhibitNestedClauses(currentLease: any) {
       });
     });
   });
+  console.log("rows",rows)
 
   return rows;
 }
+
+

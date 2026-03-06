@@ -57,30 +57,14 @@ type LeaseState = {
   adminMisc: AdminMisc;
 };
 
-const initialState: LeaseState = {
+const initialState: any = {
   isLoading: false,
   submitSuccess: false,
   hasFetched: false,
   updateSuccess: false,
   deleteSuccess: false,
   leaseError: "",
-  currentLease: {
-    userId: "",
-    name: "",
-    docType: "application/pdf",
-    url: "",
-    lease_title: "",
-    startDate: null,
-    endDate: null,
-    property_address: "",
-    notes: "",
-    type: "lease",
-    status: "",
-    action: "",
-    risk: "",
-    comments: "",
-    clauses: {},
-  },
+  currentLease: null,
   leaseList: {
     my_lease: [],
   },
@@ -271,19 +255,21 @@ export const leaseSlice = createSlice({
         state.isLoading = false;
         state.leaseError = (action.payload as string) ?? "Failed to fetch clause details";
       })
-
       .addCase(getLeaseDetailsById.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";
+
+        // clear old lease immediately so previous clauses do not flash
+        state.currentLease = initialState.currentLease;
       })
       .addCase(getLeaseDetailsById.fulfilled, (state, action) => {
         state.isLoading = false;
         state.leaseError = "";
         state.currentLease = action.payload as CurrentLease;
-        // Toast.fire({ icon: "success", title: "Lease Clause Fetched Successfully!" });
       })
       .addCase(getLeaseDetailsById.rejected, (state, action) => {
         state.isLoading = false;
+        state.currentLease = initialState.currentLease;
         state.leaseError = (action.payload as string) ?? "Failed to fetch lease";
       })
 

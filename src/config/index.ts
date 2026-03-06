@@ -26,7 +26,7 @@ API_ENDPOINT:  "https://api.fairleases.com",
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://2c5f-119-152-22-67.ngrok-free.app" ,  
+  API_ENDPOINT:"https://5c5f-154-192-134-19.ngrok-free.app" ,  
   MAX_RETRIES: 1,
   DEBUG: false,
 };

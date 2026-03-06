@@ -15,6 +15,11 @@ export default function LeaseDetailPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { currentLease } = useAppSelector(selectLease);
+  const { isLoading } = useAppSelector(selectLease)
+
+  console.log("currentLease", currentLease)
+  console.log("isLoading", isLoading)
+
   const clausesData = useLeaseClausesData(currentLease);
 
   const id = useMemo(() => {
@@ -57,7 +62,11 @@ export default function LeaseDetailPage() {
 
   const handleBack = () => router.push(`/dashboard/pages/lease/view${id}`);
 
-  if (!currentLease || !leaseInfo) {
+  if (isLoading) {
+    return (
+      <LoadingOverlay visible />
+    );
+  } else if (!currentLease) {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-screen">

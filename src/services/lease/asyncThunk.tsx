@@ -89,7 +89,7 @@ export const getUserLeasesAsync = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
-      // console.log("async running");
+      // console.log("async running");ff
       HttpService.setToken(token);
 
       const response = await leaseBaseService.userleasedetails();
