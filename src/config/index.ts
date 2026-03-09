@@ -20,7 +20,7 @@ const dev: ConfigType = {
 };
 
 const stag: ConfigType = {
-API_ENDPOINT:  "https://api.fairleases.com", 
+API_ENDPOINT:  "http://13.58.125.36:5000", 
   MAX_RETRIES: 2,
   DEBUG: false,
 };
