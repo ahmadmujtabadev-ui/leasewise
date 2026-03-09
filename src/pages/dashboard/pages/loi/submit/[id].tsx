@@ -1,6 +1,6 @@
-import { LoiReviewLastSubmitStep } from "@/components/dashboard/loi/steps/ReviewSubmitStep";
 import type { NextPage } from "next";
 import { useRouter } from "next/router";
+import { LoiReviewLastSubmitStep } from "../../../../../components/dashboard/loi/steps/ReviewSubmitStep";
 
 const SubmitLoiPage: NextPage = () => {
   const router = useRouter();
@@ -8,7 +8,7 @@ const SubmitLoiPage: NextPage = () => {
 
   if (!router.isReady) return null;
 
-  return <LoiReviewLastSubmitStep loiId={id as string} />;
+  return <LoiReviewLastSubmitStep  loiId={id as string} />;
 };
 
 export default SubmitLoiPage;

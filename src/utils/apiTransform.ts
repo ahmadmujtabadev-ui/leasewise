@@ -46,19 +46,15 @@ const tenantAddressFrom = (v: any) => ({
 
 const buildEscalationPieces = (v: any): EscalationPieces => {
   const lt = v.leaseTerms ?? {};
-
   const rentEscalationType =
     (v.rentEscalationType as "percent" | "fmv" | undefined) ||
     (lt.rentEscalationType as "percent" | "fmv" | undefined) ||
     "percent";
-
   const out: EscalationPieces = {
     RentEscalation: v.RentEscalation ?? lt.RentEscalation,
     rentEscalationType,
   };
-
   const percentValue = v.rentEscalationPercent ?? lt.rentEscalationPercent;
-
   if (rentEscalationType === "percent" && nonEmpty(percentValue)) {
     out.rentEscalationPercent = String(percentValue).trim();
   } else {
@@ -69,12 +65,7 @@ const buildEscalationPieces = (v: any): EscalationPieces => {
 };
 
 export const transformToApiPayload = (values: any, loiId?: string, isDownload?: boolean): any => {
-  // console.log("isDownload 65", isDownload);
-  // console.log("values", values);
-
-  const effectiveDocId = loiId ?? values?.doc_id;
-  // console.log("effectiveDocId", effectiveDocId);
-
+const effectiveDocId = loiId ?? values?.doc_id;
 const rawUtilities = values?.propertyDetails?.utilities ?? values?.utilities;
 const selectedUtilities = mapUtilitiesToLabels(rawUtilities);
 
@@ -85,9 +76,7 @@ const selectedUtilities = mapUtilitiesToLabels(rawUtilities);
   values;
 
 const contingencies = buildContingencies(rawContingencies);
-// console.log("cont", contingencies)
   const miscItems = buildMiscList(values);
-
   const tenantImprovement =
     (values?.improvementAllowanceEnabled || values?.additionalDetails?.improvementAllowanceEnabled) &&
       nonEmpty(values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount)
@@ -96,10 +85,7 @@ const contingencies = buildContingencies(rawContingencies);
 
   const propertyAddress = propertyAddressFrom(values);
   const landlordAddress = landlordAddressFrom(values);
-  // console.log(landlordAddress);
   const tenantAddress = tenantAddressFrom(values);
-  // console.log(tenantAddress);
-
   const escalationPieces = buildEscalationPieces(values);
 
   const payload: any = {
@@ -107,86 +93,63 @@ const contingencies = buildContingencies(rawContingencies);
     ...propertyAddress,
     addFileNumber: !!values?.addFileNumber,
     ...(effectiveDocId ? { doc_id: effectiveDocId } : {}),
-
     partyInfo: {
       landlord_name: values?.landlordName ?? values?.partyInfo?.landlord_name,
       landlord_email: values?.landlordEmail ?? values?.partyInfo?.landlord_email,
       tenant_name: values?.tenantName ?? values?.partyInfo?.tenant_name,
       tenant_email: values?.tenantEmail ?? values?.partyInfo?.tenant_email,
-
       ...addIf("landlord_home_town_address", values?.partyInfo?.landlord_home_town_address),
       ...addIf("tenant_home_town_address", values?.partyInfo?.tenant_home_town_address),
-
       ...landlordAddress,
       ...tenantAddress,
     },
-
     leaseTerms: {
       monthlyRent: values?.leaseTerms?.monthlyRent ?? values?.rentAmount,
       securityDeposit: values?.leaseTerms?.securityDeposit ?? values?.securityDeposit,
       leaseType: values?.leaseTerms?.leaseType ?? values?.leaseType,
       leaseDuration: values?.leaseTerms?.leaseDuration ?? values?.leaseDuration,
       startDate: values?.leaseTerms?.startDate ?? values?.startDate,
-
       escalationBasis: values?.leaseTerms?.escalationBasis ?? values?.escalationBasis,
       rentstartDate: values?.leaseTerms?.rentstartDate ?? values?.rentstartDate,
       prepaidRent: values?.leaseTerms?.prepaidRent ?? values?.prepaidRent,
-
       includeRenewalOption: !!values?.leaseTerms?.includeRenewalOption || !!values?.includeRenewalOption,
       renewalYears: values?.leaseTerms?.renewalYears ?? values?.renewalYears,
       renewalOptionsCount: values?.leaseTerms?.renewalOptionsCount ?? values?.renewalOptionsCount,
       rentStartMode: values?.leaseTerms?.rentStartMode ?? values?.rentStartMode,
       percentageLeasePercent: values?.leaseTerms?.percentageLeasePercent ?? values?.percentageLeasePercent,
       rentEscalationPercent: values?.leaseTerms?.rentEscalationPercent ?? values?.rentEscalationPercent,
-
-      // computed overrides
       ...escalationPieces,
     },
-
     propertyDetails: {
       propertySize: values?.propertySize ?? values?.propertyDetails?.propertySize ?? "",
       intendedUse: values?.intendedUse ?? values?.propertyDetails?.intendedUse ?? "",
       exclusiveUse: values?.exclusiveUse ?? values?.propertyDetails?.exclusiveUse,
       propertyType: values?.propertyType ?? values?.propertyDetails?.propertyType,
       hasExtraSpace: !!values?.hasExtraSpace || !!values?.propertyDetails?.hasExtraSpace,
-
       patio: values?.patio ?? values?.propertyDetails?.patio,
       amenities: values?.parkingSpaces ?? values?.propertyDetails?.parkingSpaces,
-
       utilities: selectedUtilities,
-
       deliveryCondition: (values?.deliveryCondition ?? values?.propertyDetails?.deliveryCondition ?? "").trim(),
-
       maintenance:
         mapMaintenanceToDTO(values?.maintenance) || mapMaintenanceToDTO(values?.propertyDetails?.maintenance),
-
       patioSize: values?.patioSize ?? values?.propertyDetails?.patioSize,
     },
-
     additionalDetails: {
       Miscellaneous_items: miscItems,
       tenantImprovement,
-
       tenantImprovement_check:
         !!values?.tenantImprovement_check || !!values?.additionalDetails?.tenantImprovement_check,
-
       leaseToPurchaseDuration:
         values?.leaseToPurchaseDuration ?? values?.additionalDetails?.leaseToPurchaseDuration ?? "",
-
       improvementAllowanceEnabled:
         !!values?.improvementAllowanceEnabled || !!values?.additionalDetails?.improvementAllowanceEnabled,
-
       improvementAllowanceAmount:
         values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount ?? "",
-
       specialConditions: values?.specialConditions ?? values?.additionalDetails?.specialConditions ?? "",
-
       contingencies,
-
       ...(values?.rightOfFirstRefusal || values?.additionalDetails?.rightOfFirstRefusal
         ? { rightOfFirstRefusal: true }
         : {}),
-
       leaseToPurchase: !!values?.leaseToPurchase || !!values?.additionalDetails?.leaseToPurchase,
     },
 

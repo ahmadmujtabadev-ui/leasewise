@@ -3,13 +3,13 @@ import { useRef, useState } from "react";
 import { useAppDispatch } from "@/hooks/hooks";
 import { getLOIDetailsById, llCommentClauseAsync } from "@/services/loi/asyncThunk";
 import { approveLoiClauseApi, rejectLoiClauseApi, updateClauseCurrentVersionAsync } from "@/services/lease/asyncThunk";
-import { exportLoiToDocx } from "@/utils/exportDocx";
+// import { exportLoiToDocx } from "@/utils/exportDocx";
 import { extractErrorMessage } from "@/utils/error";
 import Toast from "@/components/Toast";
 import axios from "axios";
 import Config from "@/config/index";
 import ls from "localstorage-slim";
-import { normalizeLoiResponse, parseClauseMeta } from "@/utils/mappers/loi";
+import { parseClauseMeta } from "@/utils/mappers/loi";
 
 export function useLOIActions(
   loiId: string | undefined,
@@ -64,15 +64,27 @@ export function useLOIActions(
 
   const handleDownload = (currentLOI: any) =>
     withGuard(async () => {
-      const resp = await axios.post(
-        `${Config.API_ENDPOINT}/dashboard/download_template_data`,
-        { ...currentLOI, doc_id: loiId },
-        { headers: authHeaders() }
-      );
-      const data = normalizeLoiResponse(resp);
-      console.log("export loi data",data)
-      await exportLoiToDocx(data, undefined, true);
-      Toast.fire({ icon: "success", title: "LOI exported successfully" });
+      try {
+        const resp = await axios.post(
+          `${Config.API_ENDPOINT}/dashboard/download_template_data`,
+          { ...currentLOI, doc_id: loiId },
+          { headers: authHeaders() }
+        );
+
+        const pdfUrl = resp?.data?.data?.pdf_url;
+        const message = resp?.data?.message;
+        console.log(pdfUrl)
+
+        if (pdfUrl) {
+          window.open(pdfUrl, "_blank");
+          Toast.fire({ icon: "success", title: message || "LOI exported successfully" });
+        } else {
+          Toast.fire({ icon: "error", title: message || "Download URL not found" });
+        }
+      } catch (error: any) {
+        const message = error?.response?.data?.message || error?.message || "Something went wrong";
+        Toast.fire({ icon: "error", title: message });
+      }
     });
 
   const acceptAI = async (clauseName: string, text?: string) => {

@@ -13,8 +13,8 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import type { RootState } from "@/redux/store";
 import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
 import { deleteLOIAsync } from "@/services/loi/asyncThunk";
-import { exportLoiToDocx } from "@/utils/exportDocx";
-import type { LoggedInUser, LoiServerData } from "@/types/user";
+// import { exportLoiToDocx } from "@/utils/exportDocx";
+import type { LoggedInUser } from "@/types/user";
 import { norm, truncateWords } from "@/utils/uiText";
 import { getAxiosErrorMessage } from "@/utils/http";
 import DownloadIcon from "@/icons/download.svg"
@@ -27,7 +27,7 @@ import { RowActionMenu } from "@/components/rowAction/RowActionMenu";
 import { formatDateTimeCompact } from "@/utils/dateTime";
 import { getStatusPill } from "@/utils/globalStatusPill";
 import { ViewIcon } from "lucide-react";
-import { normalizeLoiResponse } from "@/utils/mappers/loi";
+// import { normalizeLoiResponse } from "@/utils/mappers/loi";
 
 const sanitizeLoiPayload = <T extends object>(row: T): Omit<T, SanitizableKeys> => {
   const safe = { ...(row as Record<string, unknown>) };
@@ -138,19 +138,24 @@ export const LOITable: React.FC<LOITableProps> = ({ lois, isLoading, onViewAll }
         }
       );
 
-      const body = resp.data as { success?: boolean; message?: string; data?: unknown };
+      const pdfUrl = resp?.data?.data?.pdf_url;
 
-      if (body?.success === false) throw new Error(body?.message || "Failed to fetch LOI");
-      if (body?.message) Toast.fire({ icon: "success", title: body.message });
+      if (pdfUrl) {
+        const link = document.createElement("a");
+        link.href = pdfUrl;
+        link.target = "_blank";
+        link.download = pdfUrl.split("/").pop() || "document.pdf";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
 
-      const data: LoiServerData = normalizeLoiResponse(body as any);
-      const isTemp = !!(body as any)?.data?.temp;
-
-      await exportLoiToDocx(data, undefined, isTemp);
-
-      if (isMountedRef.current) Toast.fire({ icon: "success", title: "LOI exported successfully" });
-    } catch (err) {
-      Toast.fire({ icon: "error", title: getAxiosErrorMessage(err, "Failed to export LOI") });
+        if (isMountedRef.current) Toast.fire(resp.data.message);
+      } else {
+        Toast.fire(resp.data.message);
+      }
+    } catch (err: any) {
+      const message = err?.response?.data?.message || err?.message || "Failed to export LOI";
+      Toast.fire({ icon: "error", title: message });
     } finally {
       downloadingRef.current = false;
       setDownloadingId(null);

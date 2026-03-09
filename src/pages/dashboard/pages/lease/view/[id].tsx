@@ -17,8 +17,8 @@ export default function LeaseDetailPage() {
   const { currentLease } = useAppSelector(selectLease);
   const { isLoading } = useAppSelector(selectLease)
 
-  console.log("currentLease", currentLease)
-  console.log("isLoading", isLoading)
+  // console.log("currentLease", currentLease)
+  // console.log("isLoading", isLoading)
 
   const clausesData = useLeaseClausesData(currentLease);
 
@@ -34,22 +34,22 @@ export default function LeaseDetailPage() {
     dispatch(getLeaseDetailsById(id));
   }, [dispatch, router.isReady, id, currentLease?._id, currentLease?.id]);
 
-  const leaseInfo = useMemo(() => {
-    if (!currentLease) return null;
-    const basic = currentLease?.lease_data?.BASIC_INFORMATION;
-    const prem = currentLease?.lease_data?.PREMISES_PROPERTY_DETAILS;
-    const tpl = currentLease?.lease_data?.template_data;
+  // const leaseInfo = useMemo(() => {
+  //   if (!currentLease) return null;
+  //   const basic = currentLease?.lease_data?.BASIC_INFORMATION;
+  //   const prem = currentLease?.lease_data?.PREMISES_PROPERTY_DETAILS;
+  //   const tpl = currentLease?.lease_data?.template_data;
 
-    return {
-      title: basic?.title || "Untitled Lease",
-      leaseType: basic?.lease_type || "N/A",
-      propertyAddress:
-        `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${prem?.property_state || ""} ${prem?.property_zip || ""}`.trim() ||
-        "—",
-      landlordName: tpl?.header?.landlord_name || basic?.landlord_legal_name || "N/A",
-      tenantName: tpl?.header?.tenant_name || basic?.tenant_legal_name || "N/A",
-    };
-  }, [currentLease]);
+  //   return {
+  //     title: basic?.title || "Untitled Lease",
+  //     leaseType: basic?.lease_type || "N/A",
+  //     propertyAddress:
+  //       `${prem?.property_address_line1 || ""}, ${prem?.property_city || ""}, ${prem?.property_state || ""} ${prem?.property_zip || ""}`.trim() ||
+  //       "—",
+  //     landlordName: tpl?.header?.landlord_name || basic?.landlord_legal_name || "N/A",
+  //     tenantName: tpl?.header?.tenant_name || basic?.tenant_legal_name || "N/A",
+  //   };
+  // }, [currentLease]);
 
   const handleSectionClick = (categoryName: string) => {
     const encodedCategory = encodeURIComponent(categoryName);

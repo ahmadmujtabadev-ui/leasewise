@@ -3,7 +3,7 @@
 import React, { useEffect } from "react";
 import { Field, ErrorMessage, FieldArray, useFormikContext } from "formik";
 import { DollarSign, Info } from "lucide-react";
-import { LeaseFormValues } from "@/types/lease";
+// import { LeaseFormValues } from "@/types/lease";
 
 export const LeaseRentEconomicsStep: React.FC = () => {
   const { values, setFieldValue, setFieldTouched } =

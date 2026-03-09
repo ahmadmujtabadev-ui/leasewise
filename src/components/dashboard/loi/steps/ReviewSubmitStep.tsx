@@ -12,12 +12,12 @@ import Toast from "@/components/Toast";
 import type { FormValues, LOIApiPayload } from "@/types/loi";
 import { getLoiIdFromSession, setLoiIdInSession } from "@/utils/loi/loisession";
 import { transformToApiPayload } from "@/utils/apiTransform";
-import { exportLoiToDocx } from "@/utils/exportDocx";
+// import { exportLoiToDocx } from "@/utils/exportDocx";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch } from "@/hooks/hooks";
 import { getLOIDetailsById } from "@/services/loi/asyncThunk";
-import { LoiServerData } from "@/types/user";
+// import { LoiServerData } from "@/types/user";
 
 type LoaderStatus = "idle" | "loading" | "success" | "error";
 
@@ -52,12 +52,12 @@ function writeValuesToStorage(values: FormValues) {
   } catch { }
 }
 
-function normalizeLoiResponse(response: any): LoiServerData {
-  const payload = response?.data;
-  const loi = payload ? (payload as any).data : payload;
-  // console.log("loi", loi)
-  return loi as LoiServerData;
-}
+// function normalizeLoiResponse(response: any): LoiServerData {
+//   const payload = response?.data;
+//   const loi = payload ? (payload as any).data : payload;
+//   // console.log("loi", loi)
+//   return loi as LoiServerData;
+// }
 
 const DOWNLOAD_ENDPOINT = `${Config.API_ENDPOINT}/dashboard/download_template_data`;
 const SUBMIT_ENDPOINT = `${Config.API_ENDPOINT}/dashboard/submit_loi`;
@@ -176,26 +176,43 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
       const safeValues = requireValuesOrThrow();
 
       const isDownload = true;
-      const clientPayload: LOIApiPayload = transformToApiPayload(safeValues, id, isDownload);
+      const clientPayload: LOIApiPayload = transformToApiPayload(
+        safeValues,
+        id,
+        isDownload
+      );
 
       const response = await axios.post(DOWNLOAD_ENDPOINT, clientPayload, {
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
       });
 
-      const realData: LoiServerData = normalizeLoiResponse(response);
+      const realData = response?.data;
+      const newId = realData?.data?.id;
 
-      const newId = (realData as any)?.id ?? (realData as any)?.data?.id;
       if (newId && newId !== savedLoiId) {
         setLoiIdInSession(newId);
         setSavedLoiId(newId);
       }
 
-      await exportLoiToDocx(realData, undefined, false);
+      const pdfUrl = realData?.data?.pdf_url;
+
+      if (!pdfUrl) {
+        throw new Error("Download URL not found in server response.");
+      }
+
+      window.open(pdfUrl, "_blank");
 
       succeedOverlay("Download complete");
-      Toast.fire({ icon: "success", title: "LOI exported successfully" });
+      Toast.fire({ icon: "success", title: "LOI downloaded successfully" });
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || "Download failed. Please try again.";
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        "Download failed. Please try again.";
+
       failOverlay(msg);
       Toast.fire({ icon: "error", title: msg });
     } finally {

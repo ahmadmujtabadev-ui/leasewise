@@ -27,35 +27,35 @@ type LeaseItem = {
   id?: string | number;
 };
 
-type LeaseList = {
-  my_lease: LeaseItem[];
-  meta?: Record<string, any>;
-};
+// type LeaseList = {
+//   my_lease: LeaseItem[];
+//   meta?: Record<string, any>;
+// };
 
 type CurrentLease = Record<string, any>;
 
 // ✅ NEW: Admin misc state
-type AdminMisc = {
-  exhibit_data_id: string; // store id after upload
-  confidentiality_required: boolean;
-};
+// type AdminMisc = {
+//   exhibit_data_id: string; // store id after upload
+//   confidentiality_required: boolean;
+// };
 
-type LeaseState = {
-  isLoading: boolean;
-  submitSuccess: boolean;
-  hasFetched: boolean;
-  updateSuccess: boolean;
-  deleteSuccess: boolean;
-  leaseError: string;
-  currentLease: CurrentLease;
-  leaseList: LeaseList | null;
-  metaData: Record<string, any>;
-  filters: Record<string, any>;
-  loadMore: boolean;
+// type LeaseState = {
+//   isLoading: boolean;
+//   submitSuccess: boolean;
+//   hasFetched: boolean;
+//   updateSuccess: boolean;
+//   deleteSuccess: boolean;
+//   leaseError: string;
+//   currentLease: CurrentLease;
+//   leaseList: LeaseList | null;
+//   metaData: Record<string, any>;
+//   filters: Record<string, any>;
+//   loadMore: boolean;
 
-  // ✅ NEW
-  adminMisc: AdminMisc;
-};
+//   // ✅ NEW
+//   adminMisc: AdminMisc;
+// };
 
 const initialState: any = {
   isLoading: false,
