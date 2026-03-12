@@ -12,19 +12,18 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { setCurrentStep } from "@/redux/slices/evictionSlice";
 import { DashboardLayout } from "@/components/layouts";
 import Step5FileCaseService from "@/components/dashboard/eviction/Step5FileCaseService";
+import { Step6HearingCountdown } from "@/components/dashboard/eviction/Step6HearingCountdown";
 import Step6HearingJudgment from "@/components/dashboard/eviction/Step6HearningJugdement";
 import Step7PostJudgment from "@/components/dashboard/eviction/Step7PostJugdement";
 import Step8Reviews from "@/components/dashboard/eviction/Step8Reviews";
-
-// ✅ add this
-import { useConfirmDeduction } from "@/hooks/useConfirmDeduction"; // adjust path if different
+import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import Step2NoticeToVacateContainer from "@/components/dashboard/eviction/Step2NoticeToVocate";
 
 const parseStep = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
   const n = Number(raw);
   if (!Number.isFinite(n)) return 1;
-  return Math.min(8, Math.max(1, n));
+  return Math.min(9, Math.max(1, n));
 };
 
 const getParam = (v: unknown) => {
@@ -76,7 +75,7 @@ const EvictionFlowSlugPage: React.FC = () => {
       return;
     }
 
-    if (currentStep < 8) goStep(currentStep + 1);
+    if (currentStep < 9) goStep(currentStep + 1);
   }, [currentStep, confirm, goStep]);
 
   const handleBack = useCallback(() => {
@@ -88,7 +87,7 @@ const EvictionFlowSlugPage: React.FC = () => {
       case 1:
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
       case 2:
-        return <Step2NoticeToVacateContainer onNext={handleNext}  />;
+        return <Step2NoticeToVacateContainer onNext={handleNext} />;
       case 3:
         return <Step3CureVacateTimer onNext={handleNext} onBack={handleBack} />;
       case 4:
@@ -96,10 +95,12 @@ const EvictionFlowSlugPage: React.FC = () => {
       case 5:
         return <Step5FileCaseService onNext={handleNext} onBack={handleBack} />;
       case 6:
-        return <Step6HearingJudgment onNext={handleNext} onBack={handleBack} />;
+        return <Step6HearingCountdown onNext={handleNext} onBack={handleBack} />;
       case 7:
-        return <Step7PostJudgment onNext={handleNext} onBack={handleBack} />;
+        return <Step6HearingJudgment onNext={handleNext} onBack={handleBack} />;
       case 8:
+        return <Step7PostJudgment onNext={handleNext} onBack={handleBack} />;
+      case 9:
         return <Step8Reviews />;
       default:
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
@@ -109,7 +110,6 @@ const EvictionFlowSlugPage: React.FC = () => {
   return (
     <DashboardLayout>
       {ConfirmModal}
-
       <EvictionStepper currentStep={currentStep} />
       <div className="py-3">{renderStep()}</div>
     </DashboardLayout>

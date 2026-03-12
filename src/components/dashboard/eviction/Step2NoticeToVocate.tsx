@@ -8,12 +8,6 @@ import { buildPrefilledValues, defaultValues, getParam, getPayloadEvictionIdSafe
 
 import Step2NoticeToVacateForm from "./form/Step2NoticeToVocate";
 
-// interface EvictionState {
-//   loading: { submitStep2: boolean };
-//   error: { submitStep2: string | null };
-//   currentEviction: unknown;
-// }
-
 export default function Step2NoticeToVacateContainer({
   onNext,
 }: {
@@ -22,13 +16,21 @@ export default function Step2NoticeToVacateContainer({
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { loading, error, currentEviction } = useAppSelector((s) => s.eviction) as any;
-  // console.log("currentEviction ", currentEviction)
+
   const evictionId = useMemo(() => {
-    const fromStore = currentEviction?.eviction_id || getParam(router.query.eviction_id) || currentEviction?._id;
-    return fromStore;
+    return (
+      currentEviction?.eviction_id ||
+      getParam(router.query.eviction_id) ||
+      currentEviction?._id
+    );
   }, [currentEviction, router.query.eviction_id]);
 
-  // const didPrefillRef = useRef(false);
+  // Pull saved supporting documents straight from the store
+  const existingDocuments = useMemo(
+    () => currentEviction?.additional_supporting_for_dossier ?? null,
+    [currentEviction]
+  );
+
   const [initialValues, setInitialValues] = useState<Step2FormValues>(defaultValues);
   const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeServed>("");
   const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
@@ -36,15 +38,12 @@ export default function Step2NoticeToVacateContainer({
   useEffect(() => {
     if (!evictionId) return;
     dispatch(getEvictionByIdAsync(evictionId));
-    // Re-fetch after returning from Stripe
   }, [evictionId, dispatch, router.query.paid]);
 
   useEffect(() => {
     if (!currentEviction) return;
-
     const base = pickEvictionBase(currentEviction);
     if (!base) return;
-
     setInitialValues(buildPrefilledValues(base));
   }, [currentEviction]);
 
@@ -55,7 +54,6 @@ export default function Step2NoticeToVacateContainer({
   const onSubmit = useCallback(
     async (values: Step2FormValues) => {
       setLegalNoticeError(null);
-
       if (!evictionId) return;
 
       const result = await dispatch(
@@ -68,35 +66,52 @@ export default function Step2NoticeToVacateContainer({
       );
 
       if (submitEvictionStep2Async.fulfilled.match(result)) {
-        const id = getPayloadEvictionIdSafe(result.payload) || evictionId;
-        if (id) {
-          router.push(`/dashboard/pages/eviction/${id}?step=3`);
-          return;
-        }
         onNext();
       }
     },
     [dispatch, evictionId, router, onNext]
   );
 
-  const onPayCourtFee = async () => {
-    if (!evictionId) return;
+  const onPayCourtFee = useCallback(
+    async (values: Step2FormValues) => {
+      if (!evictionId) return;
 
-    const successUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=2&paid=1`;
-    const cancelUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=2&paid=0`;
+      const saveResult = await dispatch(
+        submitEvictionStep2Async({
+          eviction_id: evictionId,
+          ...values,
+          delivery_method: values.delivery_method,
+          proof_of_service: values.proof_of_service,
+          __fromPay: true,
+        } as any)
+      );
 
-    const res = await dispatch(
-      createEvictionCheckoutSessionAsync({
-        eviction_id: evictionId,
-        success_url: successUrl,
-        cancel_url: cancelUrl,
-      }) as any
-    );
+      if (!submitEvictionStep2Async.fulfilled.match(saveResult)) {
+        throw new Error(
+          (saveResult as any)?.payload || "Failed to save step 2 before payment."
+        );
+      }
 
-    if (createEvictionCheckoutSessionAsync.fulfilled.match(res)) {
-      window.location.href = res.payload.url;
-    }
-  };
+      const successUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=2&paid=1`;
+      const cancelUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=2&paid=0`;
+
+      const res = await dispatch(
+        createEvictionCheckoutSessionAsync({
+          eviction_id: evictionId,
+          success_url: successUrl,
+          cancel_url: cancelUrl,
+        }) as any
+      );
+
+      if (createEvictionCheckoutSessionAsync.fulfilled.match(res)) {
+        window.location.href = res.payload.url;
+        return;
+      }
+
+      throw new Error((res as any)?.payload || "Failed to start payment.");
+    },
+    [dispatch, evictionId]
+  );
 
   return (
     <Step2NoticeToVacateForm
@@ -105,11 +120,13 @@ export default function Step2NoticeToVacateContainer({
       submitError={error.submitStep2}
       legalNoticeServed={legalNoticeServed}
       setLegalNoticeServed={setLegalNoticeServed}
-      payLoading={loading.createCheckoutSession}
+      payLoading={loading.createCheckoutSession || loading.submitStep2}
       onPayCourtFee={onPayCourtFee}
       legalNoticeError={legalNoticeError}
       onGoLegalNotice={onGoLegalNotice}
       onSubmit={onSubmit}
+      evictionId={evictionId ?? ""}
+      existingDocuments={existingDocuments}
     />
   );
 }

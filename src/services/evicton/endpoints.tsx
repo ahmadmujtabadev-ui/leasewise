@@ -10,6 +10,33 @@ export enum EvictionReason {
   OTHER = "Other",
 }
 
+export interface Step6NewResponse {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction: Eviction;
+  };
+  message?: string;
+}
+
+export interface UploadedSupportingDocumentGroup {
+  key: string;
+  file_uploaded_links: string[];
+  file_count: number;
+  created_at: string;
+}
+
+export interface UploadSupportingDocumentsResponse {
+  success: boolean;
+  status?: number;
+  message?: string;
+  data?: {
+    documents: Record<string, UploadedSupportingDocumentGroup>;
+    errors: string[];
+  };
+}
+
 export enum DeliveryMethod {
   EMAIL = "Email",
   CERTIFIED_MAIL = "Certified Mail",
@@ -289,9 +316,9 @@ export type CreateEvictionCheckoutResponse = {
   status?: number;
   message?: string;
   data?: {
-    url?: string;       
+    url?: string;
     checkout_url?: string;
-    session_url?: string;  
+    session_url?: string;
     session_id?: string;
   };
 };
@@ -345,6 +372,9 @@ class EvictionService extends HttpService {
   submitStep7 = (formData: FormData, options = {}): Promise<Step6Response> =>
     this.post(`/${this.prefix}/submit_step_7`, formData, options);
 
+  submitStep6New = (formData: FormData, options = {}): Promise<Step6NewResponse> =>
+    this.post(`/${this.prefix}/submit_step_6_new`, formData, options);
+
   appeal = (formData: FormData, options = {}): Promise<AppealResponse> =>
     this.post(`/${this.prefix}/appeal`, formData, options);
 
@@ -377,6 +407,17 @@ class EvictionService extends HttpService {
       headers: { "Content-Type": "application/json" },
       ...options,
     });
+
+  uploadSupportingDocuments = (
+    evictionId: string,
+    formData: FormData,
+    options = {}
+  ): Promise<UploadSupportingDocumentsResponse> =>
+    this.post(
+      `/${this.prefix}/upload_supporting_documents/${encodeURIComponent(evictionId)}`,
+      formData,
+      options
+    );
 
 }
 

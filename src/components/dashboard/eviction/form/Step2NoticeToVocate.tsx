@@ -13,6 +13,7 @@ import ProofUpload from "../noticeToVocate.tsx/ProofUpload";
 import { ALLOWED_FILE_TYPES } from "@/constants/eviction";
 import SelectBoolField from "../noticeToVocate.tsx/SelectBoolFeild";
 import CheckboxField from "../noticeToVocate.tsx/CheckboxFeild";
+import SupportingDocumentsUpload from "../noticeToVocate.tsx/SupportingDocumentsUpload";
 
 type Props = {
     initialValues: Step2FormValues;
@@ -23,8 +24,16 @@ type Props = {
     setLegalNoticeServed: (v: LegalNoticeServed) => void;
     legalNoticeError?: string | null;
     onGoLegalNotice: () => void;
-    onPayCourtFee: () => Promise<void>;
+    onPayCourtFee: (values: Step2FormValues) => Promise<void>;
     onSubmit: (values: Step2FormValues) => Promise<void>;
+    // ── new ──────────────────────────────────────────────────────────────────
+    evictionId: string;
+    existingDocuments?: Record<string, {
+        key: string;
+        file_uploaded_links: string[];
+        file_count: number;
+        created_at: string;
+    }> | null;
 };
 
 export default function Step2NoticeToVacateForm({
@@ -38,6 +47,8 @@ export default function Step2NoticeToVacateForm({
     onGoLegalNotice,
     onPayCourtFee,
     onSubmit,
+    evictionId,
+    existingDocuments,
 }: Props) {
     return (
         <Formik
@@ -78,7 +89,7 @@ export default function Step2NoticeToVacateForm({
                     }
 
                     try {
-                        await onPayCourtFee();
+                        await onPayCourtFee(values);
                     } catch (e: any) {
                         setStatus({ submitError: e?.message || "Failed to start payment." });
                     }
@@ -138,13 +149,12 @@ export default function Step2NoticeToVacateForm({
                                     error={legalNoticeError}
                                 />
 
+                                {/* Proof of Service — unchanged */}
                                 <ProofUpload
                                     accept={ALLOWED_FILE_TYPES}
                                     value={values.proof_of_service}
                                     onChange={(fileOrFiles: any) => {
                                         setFieldValue("proof_of_service", fileOrFiles);
-
-                                        // clear the validation message immediately
                                         setFieldTouched("proof_of_service", true, false);
                                         setFieldError("proof_of_service", undefined as any);
                                     }}
@@ -152,6 +162,14 @@ export default function Step2NoticeToVacateForm({
                                         setFieldValue("proof_of_service", null);
                                         setFieldTouched("proof_of_service", true, false);
                                     }}
+                                />
+
+                                {/* Supporting Documents — dynamic evictionId + saved docs */}
+                                <SupportingDocumentsUpload
+                                    evictionId={evictionId}
+                                    existingDocuments={existingDocuments}
+                                    onSuccess={(docs) => console.log("Uploaded:", docs)}
+                                    onError={(err) => console.error("Upload error:", err)}
                                 />
 
                                 <div className="grid grid-cols-2 gap-4">
@@ -169,13 +187,11 @@ export default function Step2NoticeToVacateForm({
                                             <label className="block text-sm font-medium text-gray-700">
                                                 Court Govt Fee $
                                             </label>
-
                                             <input
                                                 type="hidden"
                                                 name="court_govt_fee"
                                                 value={values.court_govt_fee ?? ""}
                                             />
-
                                             <div className="h-[42px] w-full rounded-md border border-gray-300 bg-gray-50 px-3 flex items-center text-sm text-gray-900">
                                                 {values.court_govt_fee ?? "-"}
                                             </div>
