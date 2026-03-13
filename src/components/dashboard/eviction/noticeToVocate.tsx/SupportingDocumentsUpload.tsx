@@ -2,7 +2,8 @@
 import { useAppDispatch } from "@/hooks/hooks";
 import { uploadSupportingDocumentsAsync } from "@/services/evicton/asyncthunk";
 import React, { useRef, useState, useCallback, useEffect } from "react";
-
+import Toast from "@/components/Toast";
+import { FILE_RULES, validateFile } from "@/utils/fileValidation";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -22,18 +23,25 @@ interface DocumentGroup {
 
 interface SupportingDocumentsUploadProps {
   evictionId: string;
-  /** Pass currentEviction.additional_supporting_for_dossier here */
   existingDocuments?: Record<string, SavedDocument> | null;
   onSuccess?: (documents: Record<string, any>) => void;
   onError?: (error: string) => void;
 }
 
-const ACCEPTED = ".png,.jpg,.jpeg,image/png,image/jpeg";
+const ACCEPTED = ".png,.jpg,.jpeg";
 const uid = () => Math.random().toString(36).slice(2, 8);
 const labelToKey = (label: string) =>
   label.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
 const filenameFromUrl = (url: string) =>
   decodeURIComponent(url.split("/").pop()?.split("?")[0] ?? url);
+
+// Use image-only rule for supporting evidence
+const SUPPORTING_IMAGE_RULE = {
+  ...FILE_RULES.IMAGE_OR_PDF,
+  exts: ["png", "jpg", "jpeg"],
+  mimes: ["image/png", "image/jpeg"],
+  label: "PNG / JPG / JPEG",
+};
 
 // ─── Saved URL Row (read-only, from API) ─────────────────────────────────────
 
@@ -56,8 +64,12 @@ function SavedFileRow({ url }: { url: string }) {
         <p className="text-[10px] text-emerald-600">Uploaded · click to view</p>
       </div>
       <svg className="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+        />
       </svg>
     </a>
   );
@@ -96,22 +108,63 @@ function NewFileRow({ file, onRemove }: { file: File; onRemove: () => void }) {
 
 // ─── Drop Zone ────────────────────────────────────────────────────────────────
 
-function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
+function DropZone({
+  onFiles,
+  onInvalid,
+}: {
+  onFiles: (files: File[]) => void;
+  onInvalid?: (message: string) => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
   const handle = (list: FileList | null) => {
     if (!list) return;
-    onFiles(Array.from(list));
+
+    const files = Array.from(list);
+    const validFiles: File[] = [];
+    const invalidMessages: string[] = [];
+
+    for (const file of files) {
+      const result = validateFile(file, SUPPORTING_IMAGE_RULE);
+
+      if (result.ok) {
+        validFiles.push(file);
+      } else {
+        invalidMessages.push(`${file.name}: ${result.message}`);
+      }
+    }
+
+    if (invalidMessages.length > 0) {
+      const joined = invalidMessages.join("\n");
+
+      Toast.fire({
+        icon: "error",
+        title: invalidMessages[0],
+      });
+
+      onInvalid?.(joined);
+    }
+
+    if (validFiles.length > 0) {
+      onFiles(validFiles);
+    }
   };
 
   return (
     <div
       role="button"
       tabIndex={0}
-      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      onDragOver={(e) => {
+        e.preventDefault();
+        setDragging(true);
+      }}
       onDragLeave={() => setDragging(false)}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); handle(e.dataTransfer.files); }}
+      onDrop={(e) => {
+        e.preventDefault();
+        setDragging(false);
+        handle(e.dataTransfer.files);
+      }}
       onClick={() => inputRef.current?.click()}
       onKeyDown={(e) => e.key === "Enter" && inputRef.current?.click()}
       className={[
@@ -122,20 +175,28 @@ function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
       ].join(" ")}
     >
       <svg className="h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-          d="M3 16.5V19a2 2 0 002 2h14a2 2 0 002-2v-2.5M16 12l-4-4m0 0l-4 4m4-4v12" />
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.5}
+          d="M3 16.5V19a2 2 0 002 2h14a2 2 0 002-2v-2.5M16 12l-4-4m0 0l-4 4m4-4v12"
+        />
       </svg>
       <p className="text-xs text-gray-500">
         <span className="font-medium text-blue-600">Click to upload</span> or drag & drop
       </p>
       <p className="text-[10px] text-gray-400">PNG, JPG, JPEG</p>
+
       <input
         ref={inputRef}
         type="file"
         accept={ACCEPTED}
         multiple
         className="sr-only"
-        onChange={(e) => { handle(e.target.files); (e.target as HTMLInputElement).value = ""; }}
+        onChange={(e) => {
+          handle(e.target.files);
+          (e.target as HTMLInputElement).value = "";
+        }}
       />
     </div>
   );
@@ -146,7 +207,9 @@ function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
 function SavedGroupCard({ doc }: { doc: SavedDocument }) {
   const [expanded, setExpanded] = useState(true);
   const date = new Date(doc.created_at).toLocaleDateString("en-US", {
-    month: "short", day: "numeric", year: "numeric",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
   });
 
   return (
@@ -159,7 +222,9 @@ function SavedGroupCard({ doc }: { doc: SavedDocument }) {
         >
           <svg
             className={`w-4 h-4 transition-transform duration-150 ${expanded ? "rotate-90" : "rotate-0"}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
@@ -175,7 +240,6 @@ function SavedGroupCard({ doc }: { doc: SavedDocument }) {
 
         <span className="shrink-0 text-[10px] text-gray-400">{date}</span>
 
-        {/* Saved badge */}
         <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white">
           <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
@@ -204,6 +268,7 @@ function NewGroupCard({
   onAddFiles,
   onRemoveFile,
   onDelete,
+  onInvalid,
 }: {
   group: DocumentGroup;
   onLabelChange: (val: string) => void;
@@ -211,6 +276,7 @@ function NewGroupCard({
   onAddFiles: (files: File[]) => void;
   onRemoveFile: (idx: number) => void;
   onDelete: () => void;
+  onInvalid?: (message: string) => void;
 }) {
   const [expanded, setExpanded] = useState(true);
 
@@ -224,7 +290,9 @@ function NewGroupCard({
         >
           <svg
             className={`w-4 h-4 transition-transform duration-150 ${expanded ? "rotate-90" : "rotate-0"}`}
-            fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
           >
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
@@ -264,8 +332,12 @@ function NewGroupCard({
           title="Remove group"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+            />
           </svg>
         </button>
       </div>
@@ -279,7 +351,8 @@ function NewGroupCard({
               ))}
             </div>
           )}
-          <DropZone onFiles={onAddFiles} />
+
+          <DropZone onFiles={onAddFiles} onInvalid={onInvalid} />
         </div>
       )}
     </div>
@@ -294,7 +367,7 @@ export default function SupportingDocumentsUpload({
   onSuccess,
   onError,
 }: SupportingDocumentsUploadProps) {
-const dispatch = useAppDispatch();
+  const dispatch = useAppDispatch();
   const [groups, setGroups] = useState<DocumentGroup[]>([]);
   const [uploading, setUploading] = useState(false);
   const [result, setResult] = useState<{
@@ -303,42 +376,34 @@ const dispatch = useAppDispatch();
     details?: string[];
   } | null>(null);
 
-  // Derive saved docs array from prop
-  const savedDocs: SavedDocument[] = existingDocuments
-    ? Object.values(existingDocuments)
-    : [];
+  const savedDocs: SavedDocument[] = existingDocuments ? Object.values(existingDocuments) : [];
 
-  // Reset result when existingDocuments refreshes (after successful upload)
   useEffect(() => {
     setResult(null);
   }, [existingDocuments]);
 
-  // ── New group mutations ──────────────────────────────────────────────────────
-
   const addGroup = () => {
-    setGroups((prev) => [
-      ...prev,
-      { id: uid(), label: "", files: [], isEditing: true },
-    ]);
+    setGroups((prev) => [...prev, { id: uid(), label: "", files: [], isEditing: true }]);
     setResult(null);
   };
 
   const updateLabel = (id: string, val: string) => {
-    setGroups((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, label: val, isEditing: true } : g))
-    );
+    setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, label: val, isEditing: true } : g)));
   };
 
   const commitLabel = (id: string) => {
-    setGroups((prev) =>
-      prev.map((g) => (g.id === id ? { ...g, isEditing: false } : g))
-    );
+    setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, isEditing: false } : g)));
   };
 
   const addFiles = useCallback((id: string, incoming: File[]) => {
     setGroups((prev) =>
       prev.map((g) =>
-        g.id === id ? { ...g, files: [...g.files, ...incoming] } : g
+        g.id === id
+          ? {
+              ...g,
+              files: [...g.files, ...incoming],
+            }
+          : g
       )
     );
     setResult(null);
@@ -346,17 +411,13 @@ const dispatch = useAppDispatch();
 
   const removeFile = (id: string, idx: number) => {
     setGroups((prev) =>
-      prev.map((g) =>
-        g.id === id ? { ...g, files: g.files.filter((_, i) => i !== idx) } : g
-      )
+      prev.map((g) => (g.id === id ? { ...g, files: g.files.filter((_, i) => i !== idx) } : g))
     );
   };
 
   const deleteGroup = (id: string) => {
     setGroups((prev) => prev.filter((g) => g.id !== id));
   };
-
-  // ── Upload ───────────────────────────────────────────────────────────────────
 
   const totalNewFiles = groups.reduce((s, g) => s + g.files.length, 0);
 
@@ -365,6 +426,7 @@ const dispatch = useAppDispatch();
       setResult({ type: "error", message: "Add at least one document group before uploading." });
       return;
     }
+
     if (totalNewFiles === 0) {
       setResult({ type: "error", message: "Please attach at least one file." });
       return;
@@ -394,13 +456,16 @@ const dispatch = useAppDispatch();
       if (uploadSupportingDocumentsAsync.fulfilled.match(action)) {
         const { documents, errors } = action.payload;
         onSuccess?.(documents);
+
         const created = Object.keys(documents);
+
         setResult({
           type: "success",
           message: `Uploaded successfully to ${created.length} group${created.length !== 1 ? "s" : ""}.`,
           details: errors.length ? errors : undefined,
         });
-        setGroups([]); // clear pending groups — saved docs will re-render from prop
+
+        setGroups([]);
       } else {
         const msg = typeof action.payload === "string" ? action.payload : "Upload failed.";
         setResult({ type: "error", message: msg });
@@ -418,14 +483,11 @@ const dispatch = useAppDispatch();
   const hasSaved = savedDocs.length > 0;
   const hasNewGroups = groups.length > 0;
 
-  // ── Render ───────────────────────────────────────────────────────────────────
-
   return (
     <div className="space-y-3">
-      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium text-gray-800">Supporting Documents</p>
+          <p className="text-sm font-medium text-gray-800">Additional Supporting Evidennce</p>
           <p className="text-xs text-gray-500 mt-0.5">
             {hasSaved
               ? `${savedDocs.length} saved group${savedDocs.length !== 1 ? "s" : ""} · add more below`
@@ -445,7 +507,6 @@ const dispatch = useAppDispatch();
         </button>
       </div>
 
-      {/* ── Saved groups (read-only) ── */}
       {hasSaved && (
         <div className="space-y-2">
           {savedDocs.map((doc) => (
@@ -454,7 +515,6 @@ const dispatch = useAppDispatch();
         </div>
       )}
 
-      {/* Divider between saved and new */}
       {hasSaved && hasNewGroups && (
         <div className="flex items-center gap-2 py-1">
           <div className="flex-1 h-px bg-gray-200" />
@@ -463,7 +523,6 @@ const dispatch = useAppDispatch();
         </div>
       )}
 
-      {/* ── Empty state (only when nothing saved and no groups) ── */}
       {!hasSaved && !hasNewGroups && (
         <div
           className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-200 py-8 text-center cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition-all"
@@ -474,8 +533,12 @@ const dispatch = useAppDispatch();
         >
           <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center">
             <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
-                d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              />
             </svg>
           </div>
           <div>
@@ -485,7 +548,6 @@ const dispatch = useAppDispatch();
         </div>
       )}
 
-      {/* ── New groups (editable) ── */}
       {hasNewGroups && (
         <div className="space-y-2">
           {groups.map((g) => (
@@ -497,12 +559,18 @@ const dispatch = useAppDispatch();
               onAddFiles={(files) => addFiles(g.id, files)}
               onRemoveFile={(idx) => removeFile(g.id, idx)}
               onDelete={() => deleteGroup(g.id)}
+              onInvalid={(message) => {
+                setResult({
+                  type: "error",
+                  message: "Some files were skipped.",
+                  details: message.split("\n"),
+                });
+              }}
             />
           ))}
         </div>
       )}
 
-      {/* Result banner */}
       {result && (
         <div
           className={[
@@ -514,12 +582,13 @@ const dispatch = useAppDispatch();
         >
           <p className="font-medium">{result.message}</p>
           {result.details?.map((d, i) => (
-            <p key={i} className="mt-0.5 text-xs opacity-75">{d}</p>
+            <p key={i} className="mt-0.5 text-xs opacity-75">
+              {d}
+            </p>
           ))}
         </div>
       )}
 
-      {/* Footer — only shown when there are new groups pending upload */}
       {hasNewGroups && (
         <div className="flex items-center justify-between pt-1">
           <p className="text-xs text-gray-400">
@@ -550,8 +619,12 @@ const dispatch = useAppDispatch();
             ) : (
               <>
                 <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M3 16.5V19a2 2 0 002 2h14a2 2 0 002-2v-2.5M16 12l-4-4m0 0l-4 4m4-4v12" />
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M3 16.5V19a2 2 0 002 2h14a2 2 0 002-2v-2.5M16 12l-4-4m0 0l-4 4m4-4v12"
+                  />
                 </svg>
                 Upload Documents
               </>

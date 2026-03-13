@@ -2,17 +2,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { createEvictionCheckoutSessionAsync, getEvictionByIdAsync, submitEvictionStep2Async } from "@/services/evicton/asyncthunk";
+import {
+  createEvictionCheckoutSessionAsync,
+  getEvictionByIdAsync,
+  submitEvictionStep2Async,
+} from "@/services/evicton/asyncthunk";
 import { LegalNoticeServed, Step2FormValues } from "@/types/home";
-import { buildPrefilledValues, defaultValues, getParam, getPayloadEvictionIdSafe, pickEvictionBase } from "@/constants/eviction";
+import {
+  buildPrefilledValues,
+  defaultValues,
+  getParam,
+  pickEvictionBase,
+} from "@/constants/eviction";
 
 import Step2NoticeToVacateForm from "./form/Step2NoticeToVocate";
 
-export default function Step2NoticeToVacateContainer({
-  onNext,
-}: {
-  onNext: () => void;
-}) {
+export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () => void }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { loading, error, currentEviction } = useAppSelector((s) => s.eviction) as any;
@@ -25,11 +30,23 @@ export default function Step2NoticeToVacateContainer({
     );
   }, [currentEviction, router.query.eviction_id]);
 
-  // Pull saved supporting documents straight from the store
   const existingDocuments = useMemo(
     () => currentEviction?.additional_supporting_for_dossier ?? null,
     [currentEviction]
   );
+
+  // ── existing delivery proof URLs — passed as display-only prop to the form ──
+  // These are { filename: url } records from the API.
+  // They are NOT stored in Formik — they're shown as read-only "✓ Uploaded" rows.
+  const existingDeliveryProofs = useMemo(() => {
+    const base = pickEvictionBase(currentEviction);
+    if (!base) return undefined;
+    return {
+      certified_mail_proofs: (base as any).certified_mail_proofs ?? {},
+      in_person_delivery_proofs: (base as any).in_person_delivery_proofs ?? {},
+      posting_on_door_proofs: (base as any).posting_on_door_proofs ?? {},
+    };
+  }, [currentEviction]);
 
   const [initialValues, setInitialValues] = useState<Step2FormValues>(defaultValues);
   const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeServed>("");
@@ -47,9 +64,23 @@ export default function Step2NoticeToVacateContainer({
     setInitialValues(buildPrefilledValues(base));
   }, [currentEviction]);
 
-  const onGoLegalNotice = useCallback(() => {
-    router.push("/dashboard/pages/legalNotice");
-  }, [router]);
+  const onGoLegalNotice = useCallback(
+    async (values?: Step2FormValues) => {
+  
+      const payload = values 
+      
+      await dispatch(
+        submitEvictionStep2Async({
+          eviction_id: evictionId,
+          ...payload,
+          __fromPay: true,
+        } as any)
+      );
+
+      router.push("/dashboard/pages/legalNotice");
+    },
+    [router, dispatch, evictionId, initialValues]
+  );
 
   const onSubmit = useCallback(
     async (values: Step2FormValues) => {
@@ -57,19 +88,14 @@ export default function Step2NoticeToVacateContainer({
       if (!evictionId) return;
 
       const result = await dispatch(
-        submitEvictionStep2Async({
-          eviction_id: evictionId,
-          ...values,
-          delivery_method: values.delivery_method,
-          proof_of_service: values.proof_of_service,
-        } as any)
+        submitEvictionStep2Async({ eviction_id: evictionId, ...values } as any)
       );
 
       if (submitEvictionStep2Async.fulfilled.match(result)) {
         onNext();
       }
     },
-    [dispatch, evictionId, router, onNext]
+    [dispatch, evictionId, onNext]
   );
 
   const onPayCourtFee = useCallback(
@@ -80,16 +106,12 @@ export default function Step2NoticeToVacateContainer({
         submitEvictionStep2Async({
           eviction_id: evictionId,
           ...values,
-          delivery_method: values.delivery_method,
-          proof_of_service: values.proof_of_service,
           __fromPay: true,
         } as any)
       );
 
       if (!submitEvictionStep2Async.fulfilled.match(saveResult)) {
-        throw new Error(
-          (saveResult as any)?.payload || "Failed to save step 2 before payment."
-        );
+        throw new Error((saveResult as any)?.payload || "Failed to save step 2 before payment.");
       }
 
       const successUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=2&paid=1`;
@@ -127,6 +149,7 @@ export default function Step2NoticeToVacateContainer({
       onSubmit={onSubmit}
       evictionId={evictionId ?? ""}
       existingDocuments={existingDocuments}
+      existingDeliveryProofs={existingDeliveryProofs}
     />
   );
 }

@@ -9,11 +9,11 @@ import { Step2Schema } from "@/validations/evictionValidation";
 import TextField from "../noticeToVocate.tsx/TextFeild";
 import DeliveryMethodGroup from "../noticeToVocate.tsx/DeliveryMethodGroup";
 import LegalNoticeCard from "../noticeToVocate.tsx/LegalNoticeCard";
-import ProofUpload from "../noticeToVocate.tsx/ProofUpload";
-import { ALLOWED_FILE_TYPES } from "@/constants/eviction";
 import SelectBoolField from "../noticeToVocate.tsx/SelectBoolFeild";
 import CheckboxField from "../noticeToVocate.tsx/CheckboxFeild";
 import SupportingDocumentsUpload from "../noticeToVocate.tsx/SupportingDocumentsUpload";
+import ProofOfServiceUpload from "../noticeToVocate.tsx/ProofUpload";
+import EvictionCitationProof from "../noticeToVocate.tsx/Evictioncitationproof";
 
 type Props = {
     initialValues: Step2FormValues;
@@ -23,10 +23,9 @@ type Props = {
     legalNoticeServed: LegalNoticeServed;
     setLegalNoticeServed: (v: LegalNoticeServed) => void;
     legalNoticeError?: string | null;
-    onGoLegalNotice: () => void;
+    onGoLegalNotice: (values?: Step2FormValues) => void;
     onPayCourtFee: (values: Step2FormValues) => Promise<void>;
     onSubmit: (values: Step2FormValues) => Promise<void>;
-    // ── new ──────────────────────────────────────────────────────────────────
     evictionId: string;
     existingDocuments?: Record<string, {
         key: string;
@@ -34,6 +33,12 @@ type Props = {
         file_count: number;
         created_at: string;
     }> | null;
+    // ── existing proof URLs from the API response ─────────────────────────────
+    existingDeliveryProofs?: {
+        certified_mail_proofs?: Record<string, string>;
+        in_person_delivery_proofs?: Record<string, string>;
+        posting_on_door_proofs?: Record<string, string>;
+    };
 };
 
 export default function Step2NoticeToVacateForm({
@@ -49,6 +54,7 @@ export default function Step2NoticeToVacateForm({
     onSubmit,
     evictionId,
     existingDocuments,
+    existingDeliveryProofs,
 }: Props) {
     return (
         <Formik
@@ -56,6 +62,7 @@ export default function Step2NoticeToVacateForm({
             enableReinitialize
             validationSchema={Step2Schema}
             onSubmit={async (values, helpers) => {
+                console.log("valuse", values)
                 helpers.setStatus(undefined);
                 await onSubmit(values);
             }}
@@ -140,31 +147,19 @@ export default function Step2NoticeToVacateForm({
                                     <TextField name="date" label="Notice Served Date" type="date" />
                                 </div>
 
-                                <DeliveryMethodGroup />
+                                <DeliveryMethodGroup existingProofs={existingDeliveryProofs} />
 
                                 <LegalNoticeCard
                                     value={legalNoticeServed}
                                     onChange={setLegalNoticeServed}
-                                    onGoLegalNotice={onGoLegalNotice}
+                                    onGoLegalNotice={() => onGoLegalNotice(values)}
                                     error={legalNoticeError}
                                 />
 
-                                {/* Proof of Service — unchanged */}
-                                <ProofUpload
-                                    accept={ALLOWED_FILE_TYPES}
-                                    value={values.proof_of_service}
-                                    onChange={(fileOrFiles: any) => {
-                                        setFieldValue("proof_of_service", fileOrFiles);
-                                        setFieldTouched("proof_of_service", true, false);
-                                        setFieldError("proof_of_service", undefined as any);
-                                    }}
-                                    onRemove={() => {
-                                        setFieldValue("proof_of_service", null);
-                                        setFieldTouched("proof_of_service", true, false);
-                                    }}
-                                />
+                                <ProofOfServiceUpload />
 
-                                {/* Supporting Documents — dynamic evictionId + saved docs */}
+                                <EvictionCitationProof />
+
                                 <SupportingDocumentsUpload
                                     evictionId={evictionId}
                                     existingDocuments={existingDocuments}

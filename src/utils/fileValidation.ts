@@ -1,8 +1,10 @@
+// utils/fileValidation.ts
+
 export type FileRule = {
-  exts: string[];          // e.g. ["pdf"] or ["pdf","docx"]
-  mimes?: string[];        // optional; mime can be unreliable
-  maxBytes?: number;       // optional; size limit
-  label?: string;          // message label e.g. "PDF"
+  exts: string[];
+  mimes?: string[];
+  maxBytes?: number;
+  label?: string;
 };
 
 export function getExt(name: string) {
@@ -10,7 +12,10 @@ export function getExt(name: string) {
   return (parts.length > 1 ? parts.pop() : "")?.toLowerCase() ?? "";
 }
 
-export function validateFile(file: File, rule: FileRule): { ok: true } | { ok: false; message: string } {
+export function validateFile(
+  file: File,
+  rule: FileRule
+): { ok: true } | { ok: false; message: string } {
   const ext = getExt(file.name);
   const mime = (file.type || "").toLowerCase();
 
@@ -47,5 +52,12 @@ export const FILE_RULES = {
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     ],
     label: "PDF / DOCX",
+  } satisfies FileRule,
+
+  IMAGE_OR_PDF: {
+    exts: ["png", "jpg", "jpeg", "pdf"],
+    mimes: ["image/png", "image/jpeg", "application/pdf"],
+    maxBytes: 10 * 1024 * 1024, // 10 MB
+    label: "PNG / JPG / JPEG / PDF",
   } satisfies FileRule,
 } as const;

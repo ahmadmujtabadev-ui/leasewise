@@ -76,7 +76,10 @@ export type SubmitStep2Payload = {
   verify_tel_court_number?: boolean;
   verify_court_vanue?: boolean;
   date?: string;
-
+  in_person_delivery_proofs?: File[];
+  certified_mail_proofs?: File[];
+  posting_on_door_proofs?: File[];
+  eviction_citation_proof?: File | null;
   // client-only flag
   __fromPay?: boolean;
 };
@@ -299,23 +302,54 @@ export const submitEvictionStep2Async = createAsyncThunk<
     setAuthToken();
 
     const formData = new FormData();
-
-    // strip client-only flag so it never reaches backend
     const { __fromPay, ...apiPayload } = payload;
-    console.log("payload 291", payload)
+    console.log("payload step2", payload);
 
     formData.append("eviction_id", apiPayload.eviction_id);
 
+    // ── delivery methods ──────────────────────────────────────────────────────
     if (Array.isArray(apiPayload.delivery_method) && apiPayload.delivery_method.length > 0) {
       apiPayload.delivery_method.forEach((m) => {
         if (m) formData.append("delivery_method", m);
       });
     }
 
-    if (apiPayload.proof_of_service) {
+    // ── delivery proof arrays ─────────────────────────────────────────────────
+    // Each array can contain:
+    //   - string  → existing S3 URL (send as-is so backend keeps the file)
+    //   - File    → new upload (send as binary)
+    const appendProofArray = (key: string, arr: (File | string)[] | undefined) => {
+      if (!Array.isArray(arr) || arr.length === 0) return;
+      arr.forEach((item) => {
+        if (item instanceof File) {
+          formData.append(key, item);           // new file — binary upload
+        } else if (typeof item === "string" && item.trim()) {
+          formData.append(key, item.trim());    // existing URL — tell backend to keep it
+        }
+      });
+    };
+
+    appendProofArray("certified_mail_proofs", apiPayload.certified_mail_proofs as any);
+    appendProofArray("in_person_delivery_proofs", apiPayload.in_person_delivery_proofs as any);
+    appendProofArray("posting_on_door_proofs", apiPayload.posting_on_door_proofs as any);
+
+    // ── proof of service ──────────────────────────────────────────────────────
+    // File   → new upload
+    // string → existing URL, send so backend doesn't wipe it
+    if (apiPayload.proof_of_service instanceof File) {
       formData.append("proof_of_service", apiPayload.proof_of_service);
+    } else if (typeof apiPayload.proof_of_service === "string" && apiPayload.proof_of_service.trim()) {
+      formData.append("proof_of_service", apiPayload.proof_of_service.trim());
     }
 
+    // ── eviction citation proof ───────────────────────────────────────────────
+    if (apiPayload.eviction_citation_proof instanceof File) {
+      formData.append("eviction_citation_proof", apiPayload.eviction_citation_proof);
+    } else if (typeof apiPayload.eviction_citation_proof === "string" && apiPayload.eviction_citation_proof.trim()) {
+      formData.append("eviction_citation_proof", apiPayload.eviction_citation_proof.trim());
+    }
+
+    // ── scalar fields ─────────────────────────────────────────────────────────
     if (apiPayload.tenant_email) formData.append("tenant_email", apiPayload.tenant_email);
     if (apiPayload.tenant_name) formData.append("tenant_name", apiPayload.tenant_name);
     if (apiPayload.landlord_name) formData.append("landlord_name", apiPayload.landlord_name);
@@ -326,24 +360,27 @@ export const submitEvictionStep2Async = createAsyncThunk<
     if (apiPayload.rent_a_mailbox !== undefined) {
       formData.append("rent_a_mailbox", String(apiPayload.rent_a_mailbox));
     }
-
     if (apiPayload.days !== undefined) {
       formData.append("days", String(apiPayload.days));
     }
-
     if (apiPayload.court_venue) formData.append("court_venue", apiPayload.court_venue);
     if (apiPayload.court_tel_no) formData.append("court_tel_no", apiPayload.court_tel_no);
-
     if (apiPayload.verify_tel_court_number !== undefined) {
       formData.append("verify_tel_court_number", String(apiPayload.verify_tel_court_number));
     }
-
     if (apiPayload.verify_court_vanue !== undefined) {
       formData.append("verify_court_vanue", String(apiPayload.verify_court_vanue));
     }
     if (payload.__fromPay !== undefined) {
       formData.append("fromPay", String(payload.__fromPay));
     }
+
+    // ── debug: verify everything is in FormData ───────────────────────────────
+    console.log("FormData entries being sent:");
+    formData.forEach((value, key) => {
+      console.log(key, value instanceof File ? `File: ${value.name} (${(value.size / 1024).toFixed(0)} KB)` : value);
+    });
+
     const response: EvictionResponse = await evictionService.submitStep2(formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
@@ -359,7 +396,6 @@ export const submitEvictionStep2Async = createAsyncThunk<
     );
   }
 });
-
 // export const submitEvictionStep2Async = createAsyncThunk<
 //   Eviction,
 //   SubmitStep2Payload,
@@ -902,8 +938,8 @@ export const uploadSupportingDocumentsAsync = createAsyncThunk<
   } catch (error: any) {
     return rejectWithValue(
       error?.response?.data?.message ||
-        error?.message ||
-        "Failed to upload supporting documents"
+      error?.message ||
+      "Failed to upload supporting documents"
     );
   }
 });

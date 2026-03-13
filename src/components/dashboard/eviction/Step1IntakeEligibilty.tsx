@@ -16,6 +16,8 @@ import React, {
   useRef,
   useMemo,
 } from "react";
+import Toast from "@/components/Toast";
+import { FILE_RULES, validateFile } from "@/utils/fileValidation";
 import { LeaseProcessingOverlay } from "../lease/loaders/LeaseProcesssingOverlay";
 
 type LeaseOption = {
@@ -49,8 +51,9 @@ interface EvictionState {
   };
 }
 
-const ALLOWED_LEASE_TYPES = ".pdf,.doc,.docx";
-const ALLOWED_SUPPORTING_TYPES = ".pdf,.doc,.docx,.jpg,.png";
+const ALLOWED_LEASE_TYPES = ".pdf";
+const ALLOWED_SUPPORTING_TYPES = ".pdf";
+const PDF_ONLY_RULE = FILE_RULES.PDF_ONLY;
 
 type MonthRentRow = { month: string; rent: string };
 
@@ -138,6 +141,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   const overlay = useOverlayLoader();
   // const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
   // // console.log(legalNoticeError, setLegalNoticeError)
+  const [supportingDocsError, setSupportingDocsError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<Step1FormData>({
     title: "",
@@ -168,6 +172,24 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     formData.eviction_reason === EvictionReason.HOLDOVER_TENANT;
 
   const [monthsRows, setMonthsRows] = useState<MonthRentRow[]>([]);
+
+  const filterValidPdfFiles = (files: File[]) => {
+    const valid: File[] = [];
+    const invalidMessages: string[] = [];
+
+    for (const file of files) {
+      const result = validateFile(file, PDF_ONLY_RULE);
+
+      if (result.ok) {
+        valid.push(file);
+      } else {
+        invalidMessages.push(`${file.name}: ${result.message}`);
+      }
+    }
+
+    return { valid, invalidMessages };
+  };
+
 
   useEffect(() => {
     dispatch(getUserLeasesAsync());
@@ -215,6 +237,12 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     []
   );
 
+  useEffect(() => {
+    if (supportingDocs.length > 0) {
+      setSupportingDocsError(null);
+    }
+  }, [supportingDocs.length]);
+
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
@@ -229,21 +257,53 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   const handleLeaseFileChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
       if (formData.base_lease_id) return;
-      if (e.target.files && e.target.files[0]) {
-        setLeaseFile(e.target.files[0]);
-        setLeaseSourceError(null);
-        setFormData((prev) => ({ ...prev, base_lease_id: "" }));
+
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const result = validateFile(file, PDF_ONLY_RULE);
+
+      if (!result.ok) {
+        Toast.fire({
+          icon: "error",
+          title: result.message,
+        });
+        setLeaseSourceError(result.message);
         e.target.value = "";
+        return;
       }
+
+      setLeaseFile(file);
+      setLeaseSourceError(null);
+      setFormData((prev) => ({ ...prev, base_lease_id: "" }));
+      e.target.value = "";
     },
     [formData.base_lease_id]
   );
 
   const handleSupportingDocsChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const newFiles = Array.from(e.target.files);
-      setSupportingDocs((prev) => mergeSupportingItems(prev, newFiles));
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (!files.length) {
+      if (supportingInputRef.current) supportingInputRef.current.value = "";
+      return;
     }
+
+    const { valid, invalidMessages } = filterValidPdfFiles(files);
+
+    if (invalidMessages.length > 0) {
+      Toast.fire({
+        icon: "error",
+        title: invalidMessages[0],
+      });
+      setSupportingDocsError(invalidMessages.join("\n"));
+    } else {
+      setSupportingDocsError(null);
+    }
+
+    if (valid.length > 0) {
+      setSupportingDocs((prev) => mergeSupportingItems(prev, valid));
+    }
+
     if (supportingInputRef.current) supportingInputRef.current.value = "";
   }, []);
 
@@ -267,14 +327,27 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       setIsDraggingLease(false);
       if (formData.base_lease_id) return;
 
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        setLeaseFile(e.dataTransfer.files[0]);
-        setLeaseSourceError(null);
-        setFormData((prev) => ({ ...prev, base_lease_id: "" }));
+      const file = e.dataTransfer.files?.[0];
+      if (!file) return;
+
+      const result = validateFile(file, PDF_ONLY_RULE);
+
+      if (!result.ok) {
+        Toast.fire({
+          icon: "error",
+          title: result.message,
+        });
+        setLeaseSourceError(result.message);
+        return;
       }
+
+      setLeaseFile(file);
+      setLeaseSourceError(null);
+      setFormData((prev) => ({ ...prev, base_lease_id: "" }));
     },
     [formData.base_lease_id]
   );
+
 
   const handleSupportingDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -290,9 +363,23 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     e.preventDefault();
     setIsDraggingSupporting(false);
 
-    if (e.dataTransfer.files) {
-      const dropped = Array.from(e.dataTransfer.files);
-      setSupportingDocs((prev) => mergeSupportingItems(prev, dropped));
+    const droppedFiles = e.dataTransfer.files ? Array.from(e.dataTransfer.files) : [];
+    if (!droppedFiles.length) return;
+
+    const { valid, invalidMessages } = filterValidPdfFiles(droppedFiles);
+
+    if (invalidMessages.length > 0) {
+      Toast.fire({
+        icon: "error",
+        title: invalidMessages[0],
+      });
+      setSupportingDocsError(invalidMessages.join("\n"));
+    } else {
+      setSupportingDocsError(null);
+    }
+
+    if (valid.length > 0) {
+      setSupportingDocs((prev) => mergeSupportingItems(prev, valid));
     }
   }, []);
 
@@ -309,8 +396,6 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       prev.map((it) => (it.id === id ? { ...it, title } : it))
     );
   }, []);
-
-
 
   const handleSubmit = useCallback(async () => {
     // prevent double click / rapid triggers
@@ -497,7 +582,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Jurisdiction <span className="text-red-500">*</span>
+                State <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -505,7 +590,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 value={formData.juridiction}
                 onChange={handleInputChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Enter jurisdiction"
+                placeholder="Enter state"
               />
             </div>
           </div>
