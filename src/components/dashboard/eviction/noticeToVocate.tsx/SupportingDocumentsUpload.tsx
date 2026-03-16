@@ -543,7 +543,7 @@ export default function SupportingDocumentsUpload({
           </div>
           <div>
             <p className="text-sm font-medium text-gray-600">No document groups yet</p>
-            <p className="text-xs text-gray-400 mt-0.5">Click "Add Field" or here to create one</p>
+            <p className="text-xs text-gray-400 mt-0.5">Click Add Field or here to create one</p>
           </div>
         </div>
       )}

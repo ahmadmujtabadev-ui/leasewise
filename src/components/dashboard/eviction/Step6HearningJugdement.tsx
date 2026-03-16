@@ -4,9 +4,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import {
-    appealAsync,
-    createEvictionCheckoutSessionAsync,
-    filingFeeByCourtVenueAsync,
     getEvictionByIdAsync,
     submitEvictionStep6Async,
 } from "@/services/evicton/asyncthunk";
@@ -38,11 +35,11 @@ const getParam = (v: unknown) => {
     return typeof raw === "string" ? raw : "";
 };
 
-const openUrl = (url?: string) => {
-    if (!url) return false;
-    window.open(url, "_blank", "noopener,noreferrer");
-    return true;
-};
+// const openUrl = (url?: string) => {
+//     if (!url) return false;
+//     window.open(url, "_blank", "noopener,noreferrer");
+//     return true;
+// };
 
 const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
     const router = useRouter();
@@ -54,20 +51,20 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
     // loading flags (your slice should have these; if not, set them in slice)
     const loadingSubmit = useAppSelector((s) => s.eviction.loading.submitStep6);
     const loadingAppeal = useAppSelector((s) => s.eviction.loading.appeal);
-    const loadingVenueFee = useAppSelector((s) => s.eviction.loading.filingFeeByCourtVenue);
-    const loadingPay = useAppSelector((s) => s.eviction.loading.createCheckoutSession);
+    // const loadingVenueFee = useAppSelector((s) => s.eviction.loading.filingFeeByCourtVenue);
+    // const loadingPay = useAppSelector((s) => s.eviction.loading.createCheckoutSession);
 
     const submitError = useAppSelector((s) => s.eviction.error.submitStep6);
-    const appealError = useAppSelector((s) => s.eviction.error.appeal);
-    const venueFeeError = useAppSelector((s) => s.eviction.error.filingFeeByCourtVenue);
+    // const appealError = useAppSelector((s) => s.eviction.error.appeal);
+    // const venueFeeError = useAppSelector((s) => s.eviction.error.filingFeeByCourtVenue);
 
     const evictionId = useMemo(() => getParam(router.query.eviction_id), [router.query.eviction_id]);
     const paidQuery = useMemo(() => getParam(router.query.paid), [router.query.paid]);
 
-    const dossierUrl = useMemo(() => {
-        const ev = currentEviction as any;
-        return ev?.dosier_doc ?? "";
-    }, [currentEviction]);
+    // const dossierUrl = useMemo(() => {
+    //     const ev = currentEviction as any;
+    //     return ev?.dosier_doc ?? "";
+    // }, [currentEviction]);
 
     const effectivePaid = useMemo(() => {
         return Boolean(currentEviction?.paid);
@@ -77,9 +74,9 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
     const [judgmentDate, setJudgmentDate] = useState<string>("");
     const [wantsAppeal, setWantsAppeal] = useState(false);
     const [courtVenue, setCourtVenue] = useState<string>("");
-    // console.log("courtVenue", courtVenue)
     const [feeFetched, setFeeFetched] = useState(false);
     const [courtGovtFee, setCourtGovtFee] = useState<number | string>("");
+    console.log("courtVenue", courtVenue,feeFetched,courtGovtFee)
 
     useEffect(() => {
         if (!currentEviction) return;
@@ -101,108 +98,106 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
         dispatch(getEvictionByIdAsync(evictionId));
     }, [evictionId, dispatch, paidQuery]);
 
-    const handleDownloadDossier = () => {
-        if (!dossierUrl) {
-            Toast.fire("Dossier not generated yet.");
-            return;
-        }
-        openUrl(dossierUrl);
-    };
+    // const handleDownloadDossier = () => {
+    //     if (!dossierUrl) {
+    //         Toast.fire("Dossier not generated yet.");
+    //         return;
+    //     }
+    //     openUrl(dossierUrl);
+    // };
 
-    const handleSubmitVenueForFee = async () => {
-        if (!evictionId) return Toast.fire("Eviction id not found.");
+    // const handleSubmitVenueForFee = async () => {
+    //     if (!evictionId) return Toast.fire("Eviction id not found.");
 
-        const venue = (courtVenue ?? "").trim();
-        if (!venue) return Toast.fire("Court venue is required.");
+    //     const venue = (courtVenue ?? "").trim();
+    //     if (!venue) return Toast.fire("Court venue is required.");
 
-        try {
-            const res = await dispatch(
-                filingFeeByCourtVenueAsync({
-                    eviction_id: evictionId,
-                    court_venue: venue,
-                })
-            ).unwrap();
+    //     try {
+    //         const res = await dispatch(
+    //             filingFeeByCourtVenueAsync({
+    //                 eviction_id: evictionId,
+    //                 court_venue: venue,
+    //             })
+    //         ).unwrap();
 
-            const fee: any =
-                (res as any)?.court_govt_fee ??
-                (res as any)?.data?.court_govt_fee ??
-                (res as any)?.eviction?.court_govt_fee ??
-                ""
+    //         const fee: any =
+    //             (res as any)?.court_govt_fee ??
+    //             (res as any)?.data?.court_govt_fee ??
+    //             (res as any)?.eviction?.court_govt_fee ??
+    //             ""
 
-            if (fee === "" || fee === null || fee === undefined) {
-                Toast.fire("Fee not returned by server.");
-                return;
-            }
+    //         if (fee === "" || fee === null || fee === undefined) {
+    //             Toast.fire("Fee not returned by server.");
+    //             return;
+    //         }
 
-            setCourtGovtFee(fee);
-            setFeeFetched(true);
+    //         setCourtGovtFee(fee);
+    //         setFeeFetched(true);
 
-            Toast.fire("Court venue submitted. Filing fee fetched.");
-            dispatch(getEvictionByIdAsync(evictionId));
-        } catch (err: any) {
-            Toast.fire(err || venueFeeError || "Failed to submit court venue");
-        }
-    };
+    //         Toast.fire("Court venue submitted. Filing fee fetched.");
+    //         dispatch(getEvictionByIdAsync(evictionId));
+    //     } catch (err: any) {
+    //         Toast.fire(err || venueFeeError || "Failed to submit court venue");
+    //     }
+    // };
 
-    const handlePayFilingFee = async () => {
-        if (!evictionId) return Toast.fire("Eviction id not found.");
+    // const handlePayFilingFee = async () => {
+    //     if (!evictionId) return Toast.fire("Eviction id not found.");
 
-        const venue = (courtVenue ?? "").trim();
-        if (!venue) return Toast.fire("Court venue is required.");
+    //     const venue = (courtVenue ?? "").trim();
+    //     if (!venue) return Toast.fire("Court venue is required.");
 
-        // if (!feeFetched || courtGovtFee === "" || courtGovtFee === null || courtGovtFee === undefined) {
-        //     Toast.fire("Please submit court venue to calculate filing fee first.");
-        //     return;
-        // }
+    //     // if (!feeFetched || courtGovtFee === "" || courtGovtFee === null || courtGovtFee === undefined) {
+    //     //     Toast.fire("Please submit court venue to calculate filing fee first.");
+    //     //     return;
+    //     // }
 
-        const successUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=6&paid=1`;
-        const cancelUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=6&paid=0`;
+    //     const successUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=6&paid=1`;
+    //     const cancelUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=6&paid=0`;
 
-        const res = await dispatch(
-            createEvictionCheckoutSessionAsync({
-                eviction_id: evictionId,
-                success_url: successUrl,
-                cancel_url: cancelUrl,
-            }) as any
-        );
+    //     const res = await dispatch(
+    //         createEvictionCheckoutSessionAsync({
+    //             eviction_id: evictionId,
+    //             success_url: successUrl,
+    //             cancel_url: cancelUrl,
+    //         }) as any
+    //     );
 
-        if (createEvictionCheckoutSessionAsync.fulfilled.match(res)) {
-            window.location.href = res.payload.url;
-        } else {
-            Toast.fire(res.payload);
-        }
-    };
+    //     if (createEvictionCheckoutSessionAsync.fulfilled.match(res)) {
+    //         window.location.href = res.payload.url;
+    //     } else {
+    //         Toast.fire(res.payload);
+    //     }
+    // };
 
     const handleAppeal = async () => {
         if (!evictionId) return Toast.fire("Eviction id not found.");
         if (!canAppeal) return Toast.fire("Appeal is only allowed for Judgment outcomes.");
         if (!judgmentDate) return Toast.fire("Please select judgment date.");
+        const step = 1
+        router.push(`/dashboard/pages/eviction/eviction/?step=${step}`);
 
-        if (!effectivePaid) {
-            Toast.fire("Please pay the filing fee first to generate appeal petition.");
-            return;
-        }
 
-        try {
-            const res = await dispatch(
-                appealAsync({
-                    eviction_id: evictionId,
-                    judgment_date: toIsoDateTime(judgmentDate),
-                    hearing_outcome: hearingOutcome as "Judgment for Landlord" | "Judgment for Tenant",
-                    court_venue: (courtVenue ?? "").trim(),
-                })
-            ).unwrap();
+        // try {
+        //     const res = await dispatch(
+        //         appealAsync({
+        //             eviction_id: evictionId,
+        //             judgment_date: toIsoDateTime(judgmentDate),
+        //             hearing_outcome: hearingOutcome as "Judgment for Landlord" | "Judgment for Tenant",
+        //             court_venue: (courtVenue ?? "").trim(),
+        //         })
+        //     ).unwrap();
 
-            if (res?.eviction?.status === "Petition") {
-                Toast.fire("Petition generated on appeal");
-                router.push({
-                    pathname: `/dashboard/pages/eviction/${evictionId}`,
-                    query: { step: "4", from: "appeal", t: String(Date.now()) },
-                });
-            }
-        } catch (err: any) {
-            Toast.fire(err || appealError || "Failed to generate appeal petition");
-        }
+        //     if (res?.eviction?.status === "Petition") {
+        //         Toast.fire("Petition generated on appeal");
+        //         router.push({
+        //             pathname: `/dashboard/pages/eviction/${evictionId}`,
+        //             query: { step: "1", from: "appeal", t: String(Date.now()) },
+        //         });
+        //     }
+        // } catch (err: any) {
+        //     Toast.fire(err || appealError || "Failed to generate appeal petition");
+        // }
     };
 
     const handleSubmitStep6 = async () => {
@@ -210,10 +205,10 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
         if (!hearingOutcome) return Toast.fire("Please select hearing outcome.");
         if (!judgmentDate) return Toast.fire("Please select judgment date.");
 
-        if (wantsAppeal && !effectivePaid) {
-            Toast.fire("Pay the filing fee first to continue with appeal.");
-            return;
-        }
+        // if (wantsAppeal && !effectivePaid) {
+        //     Toast.fire("Pay the filing fee first to continue with appeal.");
+        //     return;
+        // }
 
         try {
             await dispatch(
@@ -240,14 +235,14 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                     <p className="text-sm text-gray-600">Record the hearing outcome and judgment details</p>
                 </div>
 
-                <button
+                {/* <button
                     type="button"
                     onClick={handleDownloadDossier}
                     disabled={!dossierUrl}
                     className="px-4 py-2 border border-gray-300 rounded-md text-sm hover:bg-gray-50 disabled:opacity-60"
                 >
                     Download Dossier
-                </button>
+                </button> */}
             </div>
 
             {/* Hearing outcome */}
@@ -324,6 +319,7 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                 </div>
             ) : null}
 
+            {/* 
             {wantsAppeal && canAppeal &&
                 <div className="border border-gray-200 rounded-md p-4 mt-6 mb-6">
                     <div className="flex items-start justify-between gap-4">
@@ -406,16 +402,16 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
 
                     {venueFeeError ? <div className="mt-2 text-xs text-red-600">{venueFeeError}</div> : null}
                 </div>
-            }
+            } */}
 
             {/* Appeal */}
             <div className="border border-gray-200 rounded-md p-4 mt-6 mb-7">
                 <div className="flex items-start justify-between gap-4">
                     <div>
-                        <div className="text-sm font-semibold text-gray-900">Appeal (Optional)</div>
-                        <p className="text-xs text-gray-600 mt-1">
+                        <div className="text-sm font-semibold text-gray-900">New Trail</div>
+                        {/* <p className="text-xs text-gray-600 mt-1">
                             Generate an appeal petition (only for Judgment outcomes). Requires fee payment.
-                        </p>
+                        </p> */}
                     </div>
 
                     <label className="flex items-center gap-2 text-sm">
@@ -426,7 +422,7 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                             onChange={(e) => setWantsAppeal(e.target.checked)}
                             disabled={!canAppeal}
                         />
-                        <span className={!canAppeal ? "text-gray-400" : "text-gray-800"}>Appeal</span>
+                        <span className={!canAppeal ? "text-gray-400" : "text-gray-800"}>Trail</span>
                     </label>
                 </div>
 
@@ -438,19 +434,19 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
 
                 {wantsAppeal && canAppeal && (
                     <div className="mt-4 space-y-3">
-                        {!effectivePaid ? (
+                        {/* {!effectivePaid ? (
                             <div className="text-xs text-amber-800 border border-amber-200 bg-amber-50 rounded-md px-3 py-2">
                                 Pay the filing fee first to generate appeal petition.
                             </div>
-                        ) : null}
+                        ) : null} */}
 
                         <button
                             type="button"
                             onClick={handleAppeal}
-                            disabled={loadingAppeal || !effectivePaid}
-                            className="inline-flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md text-sm hover:bg-gray-50 disabled:opacity-60"
+                            // disabled={loadingAppeal || !effectivePaid}
+                            className="px-5 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-60"
                         >
-                            {loadingAppeal ? <LoadingOverlay visible /> : "Generate Appeal Petition"}
+                            {loadingAppeal ? <LoadingOverlay visible /> : "Generate New Trail"}
                         </button>
                     </div>
                 )}

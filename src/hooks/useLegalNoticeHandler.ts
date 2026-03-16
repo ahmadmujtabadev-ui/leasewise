@@ -39,9 +39,11 @@ export const useLegalNoticeHandlers = (
         // ✅ Non-Payment of Rent fields
         early_for_rent: (values as any).early_for_rent,
         months_in_defected: (values as any).months_in_defected,
+        supporting_documents: values.supporting_documents ?? [],
+
       };
 
-
+      console.log("body", body)
       const res = await dispatch(createLegalNoticeAsync(body as any));
 
       if (createLegalNoticeAsync.fulfilled.match(res)) {

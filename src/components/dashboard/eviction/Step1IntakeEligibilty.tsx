@@ -142,6 +142,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   // const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
   // // console.log(legalNoticeError, setLegalNoticeError)
   const [supportingDocsError, setSupportingDocsError] = useState<string | null>(null);
+  console.log(supportingDocsError)
 
   const [formData, setFormData] = useState<Step1FormData>({
     title: "",
@@ -236,7 +237,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     },
     []
   );
-
+ 
   useEffect(() => {
     if (supportingDocs.length > 0) {
       setSupportingDocsError(null);

@@ -1,13 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useRouter } from "next/router";
 
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
-import { getEvictionByIdAsync } from "@/services/evicton/asyncthunk";
+import {
+  getEvictionByIdAsync,
+  submitEvictionStep6NewAsync,
+} from "@/services/evicton/asyncthunk";
 
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import Toast from "@/components/Toast";
 
 interface Step6HearingCountdownProps {
   onNext: () => void;
@@ -21,6 +25,7 @@ type EvictionApi = {
   status?: string;
 
   remaining_days_for_hearing?: number | string | null;
+  is_remaining_days_for_hearing?: boolean | null;
   is_remaining_days_of_hearing?: boolean | null;
 };
 
@@ -30,14 +35,19 @@ const getParam = (v: unknown) => {
 };
 
 const toNumberSafe = (v: unknown, fallback = 0) => {
-  const n = typeof v === "string" ? Number(v) : (v as number);
+  if (v === null || v === undefined || v === "") return fallback;
+  const n = Number(v);
   return Number.isFinite(n) ? n : fallback;
 };
 
 const pickEviction = (raw: unknown): EvictionApi | null => {
   if (!raw) return null;
   const r = raw as any;
-  return (r?.data?.evictions ?? r?.evictions ?? r?.eviction ?? r) as EvictionApi;
+  return (r?.data?.evictions ??
+    r?.data?.eviction ??
+    r?.evictions ??
+    r?.eviction ??
+    r) as EvictionApi;
 };
 
 const getCountdownState = (eviction: EvictionApi | null) => {
@@ -46,8 +56,11 @@ const getCountdownState = (eviction: EvictionApi | null) => {
     toNumberSafe(eviction?.remaining_days_for_hearing, 0)
   );
 
-  const isHearingCountdownCompleted =
-    eviction?.is_remaining_days_of_hearing === true && remainingDays === 0;
+  const isHearingCountdownCompleted = Boolean(
+    eviction?.is_remaining_days_for_hearing ??
+    eviction?.is_remaining_days_of_hearing ??
+    remainingDays === 0
+  );
 
   return {
     remainingDays,
@@ -57,30 +70,34 @@ const getCountdownState = (eviction: EvictionApi | null) => {
 
 export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
   onNext,
-  onBack,
+  // onBack,
 }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const { loading, error, currentEviction } = useAppSelector(
-    (state) => state.eviction
-  );
-
-  const evictionId = useMemo(
-    () => getParam(router.query.eviction_id),
-    [router.query.eviction_id]
-  );
+  const { currentEviction, loading, error } = useAppSelector(
+    (s) => s.eviction
+  ) as any;
 
   const eviction = useMemo(() => pickEviction(currentEviction), [currentEviction]);
 
+  const evictionId = useMemo(() => {
+    return (
+      eviction?.eviction_id ||
+      eviction?._id ||
+      eviction?.id ||
+      getParam(router.query.eviction_id) ||
+      getParam(router.query.id)
+    );
+  }, [eviction, router.query.eviction_id, router.query.id]);
+
   const [remainingDays, setRemainingDays] = useState<number>(0);
   const [isHearingCountdownCompleted, setIsHearingCountdownCompleted] =
-    useState(false);
+    useState<boolean>(false);
 
   useEffect(() => {
-    if (evictionId) {
-      dispatch(getEvictionByIdAsync(evictionId));
-    }
+    if (!evictionId) return;
+    dispatch(getEvictionByIdAsync(evictionId));
   }, [evictionId, dispatch]);
 
   useEffect(() => {
@@ -89,9 +106,29 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
     setIsHearingCountdownCompleted(state.isHearingCountdownCompleted);
   }, [eviction]);
 
-  const isProceedDisabled = !isHearingCountdownCompleted;
+  const handleNext = useCallback(async () => {
+    if (!evictionId) return;
 
-  if (loading.getEvictionById) {
+    if (isHearingCountdownCompleted) {
+      Toast.fire("Hearing timer is not completed");
+      return;
+    }
+
+    const result = await dispatch(
+      submitEvictionStep6NewAsync({
+        eviction_id: evictionId,
+      }) as any
+    );
+
+    if (submitEvictionStep6NewAsync.fulfilled.match(result)) {
+      onNext();
+    }
+  }, [dispatch, evictionId, isHearingCountdownCompleted, onNext]);
+
+  const isProceedDisabled =
+    isHearingCountdownCompleted === true
+
+  if (loading?.getEvictionById) {
     return (
       <div className="w-full mx-auto p-8">
         <LoadingOverlay visible />
@@ -185,9 +222,7 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
                 <p className="text-sm text-yellow-800">
                   You cannot proceed until{" "}
                   <strong>remaining_days_for_hearing</strong> becomes{" "}
-                  <strong>0</strong> and{" "}
-                  <strong>is_remaining_days_of_hearing</strong> is{" "}
-                  <strong>true</strong>.
+                  <strong>0</strong> and hearing countdown is completed.
                 </p>
               </div>
             </div>
@@ -199,24 +234,33 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
             {error.getEvictionById}
           </div>
         )}
+
+        {error?.submitStep6New && (
+          <div className="mt-3 text-sm text-red-600">
+            {error.submitStep6New}
+          </div>
+        )}
       </div>
 
       <div className="flex justify-between mt-6">
-        <button
+        {/* <button
           onClick={onBack}
-          className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
+          disabled={loading?.submitStep6New}
+          className="px-6 py-2 text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-60"
         >
           Back
-        </button>
+        </button> */}
 
         <button
-          onClick={onNext}
+          onClick={handleNext}
           disabled={isProceedDisabled}
           className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
         >
-          Next
+          {loading?.submitStep6New ? <LoadingOverlay visible /> : "Next"}
         </button>
       </div>
     </div>
   );
 };
+
+export default Step6HearingCountdown;

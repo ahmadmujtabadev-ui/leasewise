@@ -60,4 +60,11 @@ export const FILE_RULES = {
     maxBytes: 10 * 1024 * 1024, // 10 MB
     label: "PNG / JPG / JPEG / PDF",
   } satisfies FileRule,
+
+   PNG_TIFF: {
+    exts: ["png", "tif", "tiff"],
+    mimes: ["image/png", "image/tiff"],
+    maxBytes: 10 * 1024 * 1024,
+    label: "PNG / TIFF",
+  } satisfies FileRule,
 } as const;

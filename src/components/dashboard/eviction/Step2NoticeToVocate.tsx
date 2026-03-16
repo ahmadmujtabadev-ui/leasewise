@@ -35,9 +35,6 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
     [currentEviction]
   );
 
-  // ── existing delivery proof URLs — passed as display-only prop to the form ──
-  // These are { filename: url } records from the API.
-  // They are NOT stored in Formik — they're shown as read-only "✓ Uploaded" rows.
   const existingDeliveryProofs = useMemo(() => {
     const base = pickEvictionBase(currentEviction);
     if (!base) return undefined;
@@ -84,6 +81,7 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
 
   const onSubmit = useCallback(
     async (values: Step2FormValues) => {
+      console.log("values", values)
       setLegalNoticeError(null);
       if (!evictionId) return;
 

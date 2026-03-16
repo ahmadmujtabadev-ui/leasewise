@@ -17,9 +17,10 @@ const steps: Step[] = [
   { number: 3, label: 'Cure / Vacate Timer' },
   { number: 4, label: 'Pre-Filing Petition' },
   { number: 5, label: 'File Case & Service' },
-  { number: 6, label: 'Hearing & Judgment' },
-  { number: 7, label: 'Post-Judgment' },
-  { number: 8, label: 'Review' }
+  { number: 6, label: 'Hearing Countdown' },
+  { number: 7, label: 'Hearing & Judgment' },
+  { number: 8, label: 'Post-Judgment' },
+  { number: 9, label: 'Review' }
 ];
 
 export const EvictionStepper: React.FC<EvictionStepperProps> = ({ currentStep }) => {

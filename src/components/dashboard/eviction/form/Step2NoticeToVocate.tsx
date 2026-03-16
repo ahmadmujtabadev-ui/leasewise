@@ -67,7 +67,7 @@ export default function Step2NoticeToVacateForm({
                 await onSubmit(values);
             }}
         >
-            {({ handleSubmit, status, values, setFieldTouched, setFieldError, setStatus, setFieldValue }) => {
+            {({ handleSubmit, status, values, setFieldTouched, setFieldError, setStatus }) => {
                 const handlePayFee = async () => {
                     if (payLoading) return;
                     setStatus(undefined);

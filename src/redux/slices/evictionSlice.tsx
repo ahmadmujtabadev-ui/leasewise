@@ -24,6 +24,7 @@ import {
   filingFeeByCourtVenueAsync,
   submitEvictionStep6NewAsync,
   uploadSupportingDocumentsAsync,
+  generateDossierAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
@@ -47,6 +48,7 @@ interface LoadingState {
   filingFeeByCourtVenue: boolean;
   submitStep6New: boolean,
   uploadSupportingDocuments: boolean;
+  generateDossier: boolean;
 }
 
 interface ErrorState {
@@ -63,6 +65,7 @@ interface ErrorState {
   appeal: string | null;
   rescheduleConstable: string | null;
   updatePetitionText: string | null;
+  generateDossier: string | null;
   downloadPetition: string | null;
   uploadReceipt: string | null;
   downloadWrit: string;
@@ -131,6 +134,7 @@ const initialState: EvictionState = {
     createCheckoutSession: false,
     filingFeeByCourtVenue: false,
     uploadSupportingDocuments: false,
+    generateDossier: false,
   },
   error: {
     getEvictions: null,
@@ -153,6 +157,7 @@ const initialState: EvictionState = {
     createCheckoutSession: null,
     filingFeeByCourtVenue: null,
     uploadSupportingDocuments: null,
+    generateDossier: null,
   },
   currentStep: 1,
   petition: {
@@ -427,6 +432,31 @@ const evictionSlice = createSlice({
         state.error.updatePetitionText = action.payload || 'Failed to update petition text';
       })
 
+            .addCase(generateDossierAsync.pending, (state) => {
+        state.loading.generateDossier = true;
+        state.error.generateDossier = null;
+      })
+      .addCase(generateDossierAsync.fulfilled, (state, action) => {
+        state.loading.generateDossier = false;
+
+        if (action.payload?.eviction) {
+          state.currentEviction = action.payload.eviction;
+        }
+
+        const dossierUrl =
+          action.payload?.dosier_doc ||
+          action.payload?.link?.pdf_url ||
+          null;
+
+        if (dossierUrl && state.currentEviction) {
+          (state.currentEviction as any).dosier_doc = dossierUrl;
+        }
+      })
+      .addCase(generateDossierAsync.rejected, (state, action) => {
+        state.loading.generateDossier = false;
+        state.error.generateDossier = action.payload || "Failed to generate dossier";
+      })
+
       // Download Petition
       .addCase(downloadPetitionAsync.pending, (state) => {
         state.loading.downloadPetition = true;
@@ -517,7 +547,7 @@ const evictionSlice = createSlice({
       .addCase(uploadPossessionAsync.fulfilled, (state, action) => {
         state.loading.uploadReceipt = false;
         state.currentEviction = action.payload.eviction;
-        state.currentStep = 7;
+        state.currentStep = 8;
       })
       .addCase(submitEvictionStep6Async.rejected, (state, action) => {
         state.loading.submitStep6 = false;

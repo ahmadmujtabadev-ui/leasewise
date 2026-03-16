@@ -18,7 +18,6 @@ import {
   AppealResponse,
   Step6Response,
   HearingOutcome,
-  DeliveryMethod,
   GetEvictionsParams,
   CreateEvictionCheckoutPayload,
   CreateEvictionCheckoutResponse,
@@ -26,6 +25,7 @@ import {
   FilingFeeByCourtVenueResponse,
   Step6NewResponse,
   UploadSupportingDocumentsResponse,
+  GenerateDossierResponse,
 } from "./endpoints";
 
 
@@ -156,14 +156,14 @@ export const getEvictionsAsync = createAsyncThunk<
 })
 
 export const getEvictionByIdAsync = createAsyncThunk<
-  Eviction,
+  any,
   string,
   { rejectValue: string }
 >("eviction/getEvictionById", async (evictionId, { rejectWithValue }) => {
   try {
     setAuthToken();
     const response: EvictionResponse = await evictionService.getEvictionById(evictionId);
-
+    console.log("response", response)
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to fetch eviction");
     }
@@ -303,59 +303,76 @@ export const submitEvictionStep2Async = createAsyncThunk<
 
     const formData = new FormData();
     const { __fromPay, ...apiPayload } = payload;
+
     console.log("payload step2", payload);
 
     formData.append("eviction_id", apiPayload.eviction_id);
 
-    // ── delivery methods ──────────────────────────────────────────────────────
-    if (Array.isArray(apiPayload.delivery_method) && apiPayload.delivery_method.length > 0) {
-      apiPayload.delivery_method.forEach((m) => {
-        if (m) formData.append("delivery_method", m);
+    if (
+      Array.isArray(apiPayload.delivery_method) &&
+      apiPayload.delivery_method.length > 0
+    ) {
+      apiPayload.delivery_method.forEach((method) => {
+        if (method) formData.append("delivery_method", method);
       });
     }
 
-    // ── delivery proof arrays ─────────────────────────────────────────────────
-    // Each array can contain:
-    //   - string  → existing S3 URL (send as-is so backend keeps the file)
-    //   - File    → new upload (send as binary)
-    const appendProofArray = (key: string, arr: (File | string)[] | undefined) => {
+    const appendProofArray = (
+      key: string,
+      arr?: Array<File | string | null | undefined>
+    ) => {
       if (!Array.isArray(arr) || arr.length === 0) return;
+
       arr.forEach((item) => {
         if (item instanceof File) {
-          formData.append(key, item);           // new file — binary upload
+          formData.append(key, item);
         } else if (typeof item === "string" && item.trim()) {
-          formData.append(key, item.trim());    // existing URL — tell backend to keep it
+          formData.append(key, item.trim());
         }
       });
     };
 
-    appendProofArray("certified_mail_proofs", apiPayload.certified_mail_proofs as any);
-    appendProofArray("in_person_delivery_proofs", apiPayload.in_person_delivery_proofs as any);
-    appendProofArray("posting_on_door_proofs", apiPayload.posting_on_door_proofs as any);
+    const appendFileOrString = (
+      key: string,
+      value?: File | string | null
+    ) => {
+      if (!value) return;
 
-    // ── proof of service ──────────────────────────────────────────────────────
-    // File   → new upload
-    // string → existing URL, send so backend doesn't wipe it
-    if (apiPayload.proof_of_service instanceof File) {
-      formData.append("proof_of_service", apiPayload.proof_of_service);
-    } else if (typeof apiPayload.proof_of_service === "string" && apiPayload.proof_of_service.trim()) {
-      formData.append("proof_of_service", apiPayload.proof_of_service.trim());
+      if (value instanceof File) {
+        formData.append(key, value);
+        return;
+      }
+
+      if (typeof value === "string" && value.trim()) {
+        formData.append(key, value.trim());
+      }
+    };
+
+    appendProofArray("certified_mail_proofs", apiPayload.certified_mail_proofs);
+    appendProofArray("in_person_delivery_proofs", apiPayload.in_person_delivery_proofs);
+    appendProofArray("posting_on_door_proofs", apiPayload.posting_on_door_proofs);
+
+    appendFileOrString("proof_of_service", apiPayload.proof_of_service);
+    appendFileOrString("eviction_citation_proof", apiPayload.eviction_citation_proof);
+
+    if (apiPayload.tenant_email) {
+      formData.append("tenant_email", apiPayload.tenant_email);
     }
-
-    // ── eviction citation proof ───────────────────────────────────────────────
-    if (apiPayload.eviction_citation_proof instanceof File) {
-      formData.append("eviction_citation_proof", apiPayload.eviction_citation_proof);
-    } else if (typeof apiPayload.eviction_citation_proof === "string" && apiPayload.eviction_citation_proof.trim()) {
-      formData.append("eviction_citation_proof", apiPayload.eviction_citation_proof.trim());
+    if (apiPayload.tenant_name) {
+      formData.append("tenant_name", apiPayload.tenant_name);
     }
-
-    // ── scalar fields ─────────────────────────────────────────────────────────
-    if (apiPayload.tenant_email) formData.append("tenant_email", apiPayload.tenant_email);
-    if (apiPayload.tenant_name) formData.append("tenant_name", apiPayload.tenant_name);
-    if (apiPayload.landlord_name) formData.append("landlord_name", apiPayload.landlord_name);
-    if (apiPayload.landlord_email) formData.append("landlord_email", apiPayload.landlord_email);
-    if (apiPayload.property_address) formData.append("property_address", apiPayload.property_address);
-    if (apiPayload.service_address) formData.append("service_address", apiPayload.service_address);
+    if (apiPayload.landlord_name) {
+      formData.append("landlord_name", apiPayload.landlord_name);
+    }
+    if (apiPayload.landlord_email) {
+      formData.append("landlord_email", apiPayload.landlord_email);
+    }
+    if (apiPayload.property_address) {
+      formData.append("property_address", apiPayload.property_address);
+    }
+    if (apiPayload.service_address) {
+      formData.append("service_address", apiPayload.service_address);
+    }
 
     if (apiPayload.rent_a_mailbox !== undefined) {
       formData.append("rent_a_mailbox", String(apiPayload.rent_a_mailbox));
@@ -363,22 +380,39 @@ export const submitEvictionStep2Async = createAsyncThunk<
     if (apiPayload.days !== undefined) {
       formData.append("days", String(apiPayload.days));
     }
-    if (apiPayload.court_venue) formData.append("court_venue", apiPayload.court_venue);
-    if (apiPayload.court_tel_no) formData.append("court_tel_no", apiPayload.court_tel_no);
+    if (apiPayload.date !== undefined) {
+      formData.append("date", String(apiPayload.date));
+    }
+    if (apiPayload.court_venue) {
+      formData.append("court_venue", apiPayload.court_venue);
+    }
+    if (apiPayload.court_tel_no) {
+      formData.append("court_tel_no", apiPayload.court_tel_no);
+    }
     if (apiPayload.verify_tel_court_number !== undefined) {
-      formData.append("verify_tel_court_number", String(apiPayload.verify_tel_court_number));
+      formData.append(
+        "verify_tel_court_number",
+        String(apiPayload.verify_tel_court_number)
+      );
     }
     if (apiPayload.verify_court_vanue !== undefined) {
-      formData.append("verify_court_vanue", String(apiPayload.verify_court_vanue));
+      formData.append(
+        "verify_court_vanue",
+        String(apiPayload.verify_court_vanue)
+      );
     }
-    if (payload.__fromPay !== undefined) {
-      formData.append("fromPay", String(payload.__fromPay));
+    if (__fromPay !== undefined) {
+      formData.append("fromPay", String(__fromPay));
     }
 
-    // ── debug: verify everything is in FormData ───────────────────────────────
     console.log("FormData entries being sent:");
     formData.forEach((value, key) => {
-      console.log(key, value instanceof File ? `File: ${value.name} (${(value.size / 1024).toFixed(0)} KB)` : value);
+      console.log(
+        key,
+        value instanceof File
+          ? `File: ${value.name} (${(value.size / 1024).toFixed(0)} KB)`
+          : value
+      );
     });
 
     const response: EvictionResponse = await evictionService.submitStep2(formData, {
@@ -396,78 +430,6 @@ export const submitEvictionStep2Async = createAsyncThunk<
     );
   }
 });
-// export const submitEvictionStep2Async = createAsyncThunk<
-//   Eviction,
-//   SubmitStep2Payload,
-//   { rejectValue: string }
-// >("eviction/submitStep2", async (payload, { rejectWithValue }) => {
-//   try {
-//     setAuthToken();
-
-//     const formData = new FormData();
-
-//     formData.append("eviction_id", payload.eviction_id);
-
-//     // ✅ delivery_method is an array now
-//     if (Array.isArray(payload.delivery_method) && payload.delivery_method.length > 0) {
-//       payload.delivery_method.forEach((m) => {
-//         if (m) formData.append("delivery_method", m);
-//         // If your backend expects delivery_method[] instead:
-//         // formData.append("delivery_method[]", m);
-//       });
-//     }
-
-//     // ✅ file
-//     if (payload.proof_of_service) {
-//       formData.append("proof_of_service", payload.proof_of_service);
-//     }
-
-//     if (payload.tenant_email) formData.append("tenant_email", payload.tenant_email);
-//     if (payload.tenant_name) formData.append("tenant_name", payload.tenant_name);
-//     if (payload.landlord_name) formData.append("landlord_name", payload.landlord_name);
-//     if (payload.landlord_email) formData.append("landlord_email", payload.landlord_email);
-//     if (payload.property_address) formData.append("property_address", payload.property_address);
-//     if (payload.service_address) formData.append("service_address", payload.service_address);
-
-//     if (payload.rent_a_mailbox !== undefined) {
-//       formData.append("rent_a_mailbox", String(payload.rent_a_mailbox));
-//     }
-
-//     if (payload.days !== undefined) {
-//       formData.append("days", String(payload.days));
-//     }
-
-//     if (payload.court_venue) formData.append("court_venue", payload.court_venue);
-
-//     // ✅ add tel (you were missing this)
-//     if (payload.court_tel_no) formData.append("court_tel_no", payload.court_tel_no);
-
-//     if (payload.verify_tel_court_number !== undefined) {
-//       formData.append("verify_tel_court_number", String(payload.verify_tel_court_number));
-//     }
-
-//     if (payload.verify_court_vanue !== undefined) {
-//       formData.append("verify_court_vanue", String(payload.verify_court_vanue));
-//     }
-
-//     if (payload.date) formData.append("date", payload.date);
-
-//     const response: EvictionResponse = await evictionService.submitStep2(formData, {
-//       headers: { "Content-Type": "multipart/form-data" },
-//     });
-
-//     if (!response?.success || response?.status === 400) {
-//       return rejectWithValue(response?.message || "Failed to submit step 2");
-//     }
-
-//     return response.data;
-//   } catch (error: any) {
-//     return rejectWithValue(
-//       error?.response?.data?.message || error?.message || "Failed to submit step 2"
-//     );
-//   }
-// });
-
 
 export interface SubmitStep3Payload {
   eviction_id: string;
@@ -785,13 +747,11 @@ export const cureAsync = createAsyncThunk<
     const formData = new FormData();
     formData.append("eviction_id", payload.eviction_id);
 
-    // axios response usually: { data: { success, message, data } }
     const res: any = await evictionService.cure(formData, {
       headers: { "Content-Type": "multipart/form-data" },
     });
 
     const envelope = res?.data ?? res;
-    // console.log("envelope at cure", envelope)
 
     const ok = envelope?.success !== false && envelope?.status !== 400;
 
@@ -799,7 +759,6 @@ export const cureAsync = createAsyncThunk<
       return rejectWithValue(envelope?.message || "Failed to generate cure petition");
     }
 
-    // ✅ most common: envelope.data contains payload
     const data = envelope?.data ?? envelope;
 
     return data as any;
@@ -940,6 +899,43 @@ export const uploadSupportingDocumentsAsync = createAsyncThunk<
       error?.response?.data?.message ||
       error?.message ||
       "Failed to upload supporting documents"
+    );
+  }
+});
+
+export interface GenerateDossierPayload {
+  eviction_id: string;
+}
+
+export const generateDossierAsync = createAsyncThunk<
+  {
+    eviction_id: string;
+    eviction?: Eviction;
+    dosier_doc?: string;
+    petition_url?: string;
+    link?: {
+      pdf_url?: string;
+    };
+  },
+  string,
+  { rejectValue: string }
+>("eviction/generateDossier", async (evictionId, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const response: GenerateDossierResponse =
+      await evictionService.generateDossier(evictionId);
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to generate dossier");
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message ||
+      error?.message ||
+      "Failed to generate dossier"
     );
   }
 });

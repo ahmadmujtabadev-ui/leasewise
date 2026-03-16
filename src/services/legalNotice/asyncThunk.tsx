@@ -15,29 +15,22 @@ export type LegalNoticeIssue =
   | "Lease Renewal"
   | "Other";
 
-export type CreateLegalNoticePayload = {
+export interface CreateLegalNoticePayload {
   issue: string;
-
   doc_id?: string;
-
   base_lease_id?: string;
   lease_file?: File;
-
   tenant_email: string;
   landlord_email: string;
-
-  // Lease Renewal
   new_term_start?: string;
   new_term_end?: string;
-  base_rent?: string;
-  escalation?: string;
-
-  // Other
+  base_rent?: string | number;
+  escalation?: string | number;
   other_issue?: string;
-
   early_for_rent?: number;
   months_in_defected?: Record<string, number>;
-};
+  supporting_documents?: File[];
+}
 
 interface SendLegalNoticePayload {
   legal_notice_id: string;
@@ -131,6 +124,12 @@ export const uploadLegalNoticeFileAsync = createAsyncThunk<
   }
 });
 
+const MAX_TOTAL_UPLOAD_SIZE_MB = 40;
+const MAX_TOTAL_UPLOAD_SIZE_BYTES = MAX_TOTAL_UPLOAD_SIZE_MB * 1024 * 1024;
+
+const getTotalFilesSize = (files: Array<File | null | undefined>) => {
+  return files.reduce((sum, file) => sum + (file?.size || 0), 0);
+};
 
 export const createLegalNoticeAsync = createAsyncThunk<
   ApiResponse<any>,
@@ -138,57 +137,109 @@ export const createLegalNoticeAsync = createAsyncThunk<
   { rejectValue: string }
 >("legalNotice/create", async (payload, { rejectWithValue }) => {
   try {
-    setBearer();
+    setBearer()
+
+    const allFiles: File[] = [
+      ...(payload.lease_file ? [payload.lease_file] : []),
+      ...(Array.isArray(payload.supporting_documents)
+        ? payload.supporting_documents.filter(
+            (file): file is File => file instanceof File
+          )
+        : []),
+    ];
+
+    const totalFilesSize = getTotalFilesSize(allFiles);
+
+    if (totalFilesSize > MAX_TOTAL_UPLOAD_SIZE_BYTES) {
+      return rejectWithValue(
+        `Total upload size must not exceed ${MAX_TOTAL_UPLOAD_SIZE_MB} MB`
+      );
+    }
 
     const form = new FormData();
+
     form.append("issue", payload.issue);
 
     if (payload.doc_id) {
       form.append("doc_id", payload.doc_id);
     }
 
-    if (payload.base_lease_id) form.append("base_lease_id", payload.base_lease_id);
-    if (payload.lease_file) form.append("lease_file", payload.lease_file);
+    if (payload.base_lease_id) {
+      form.append("base_lease_id", payload.base_lease_id);
+    }
 
-    form.append("tenant_email", payload.tenant_email);
-    form.append("landlord_email", payload.landlord_email);
+    if (payload.lease_file) {
+      form.append("lease_file", payload.lease_file);
+    }
+
+    if (payload.tenant_email) {
+      form.append("tenant_email", payload.tenant_email);
+    }
+
+    if (payload.landlord_email) {
+      form.append("landlord_email", payload.landlord_email);
+    }
+
     if (payload.issue === "Lease Renewal") {
-      if (payload.new_term_start) form.append("New_term_start", payload.new_term_start);
-      if (payload.new_term_end) form.append("New_term_end", payload.new_term_end);
-      if (payload.base_rent) form.append("Base_rent", payload.base_rent);
-      if (payload.escalation) form.append("Escalation", payload.escalation);
+      if (payload.new_term_start) {
+        form.append("New_term_start", payload.new_term_start);
+      }
+      if (payload.new_term_end) {
+        form.append("New_term_end", payload.new_term_end);
+      }
+      if (payload.base_rent) {
+        form.append("Base_rent", String(payload.base_rent));
+      }
+      if (payload.escalation) {
+        form.append("Escalation", String(payload.escalation));
+      }
     }
 
     if (payload.issue === "Other" && payload.other_issue) {
       form.append("other_issue", payload.other_issue);
     }
 
-    // ✅ ADD THIS
     if (payload.issue === "Non-Payment of Rent") {
-      if (payload.early_for_rent !== undefined && payload.early_for_rent !== null) {
+      if (
+        payload.early_for_rent !== undefined &&
+        payload.early_for_rent !== null
+      ) {
         form.append("early_for_rent", String(payload.early_for_rent));
       }
+
       if (payload.months_in_defected) {
-        form.append("months_in_defected", JSON.stringify(payload.months_in_defected));
+        form.append(
+          "months_in_defected",
+          JSON.stringify(payload.months_in_defected)
+        );
       }
     }
 
-    if (payload.issue === "Other" && payload.other_issue) {
-      form.append("other_issue", payload.other_issue);
+    if (
+      Array.isArray(payload.supporting_documents) &&
+      payload.supporting_documents.length > 0
+    ) {
+      payload.supporting_documents.forEach((file) => {
+        if (file instanceof File) {
+          form.append("supporting_documents", file);
+        }
+      });
     }
 
-    const res = (await legalNoticeBaseService.postLegalNotice(form)) as ApiResponse<any>;
+    const res = (await legalNoticeBaseService.postLegalNotice(
+      form
+    )) as ApiResponse<any>;
 
     if (isErrorResponse(res)) {
       return rejectWithValue(res.message || "Failed to create legal notice");
     }
+
     return res;
   } catch (err) {
     const msg = extractErrorMessage(err, "Failed to create legal notice");
     return rejectWithValue(msg);
   }
 });
-
 
 export const sendLegalNoticeMailAsync = createAsyncThunk<
   ApiResponse<any>,

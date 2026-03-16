@@ -18,7 +18,7 @@ export const STATUS_OPTIONS = [
 
 export const ALLOWED_FILE_TYPES = ".pdf,.doc,.docx,.jpg,.png";
 
-export const defaultValues: Step2FormValues = {
+export const defaultValues: any = {
   landlord_name: "",
   tenant_name: "",
   landlord_email: "",

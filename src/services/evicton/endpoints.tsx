@@ -139,6 +139,21 @@ export interface Step2Data {
   date?: string;
 }
 
+export interface GenerateDossierResponse {
+  success: boolean;
+  status?: number;
+  data: {
+    eviction_id: string;
+    eviction?: Eviction;
+    dosier_doc?: string;
+    petition_url?: string;
+    link?: {
+      pdf_url?: string;
+    };
+  };
+  message?: string;
+}
+
 export interface Step3Data {
   countdown_days?: number;
   days_status?: string;
@@ -248,6 +263,7 @@ export interface PetitionDownloadResponse {
   };
   message?: string;
 }
+
 
 export interface UploadReceiptResponse {
   success: boolean;
@@ -419,7 +435,8 @@ class EvictionService extends HttpService {
       options
     );
 
+  generateDossier = (evictionId: string, options = {}): Promise<GenerateDossierResponse> =>
+    this.post(`/${this.prefix}/dossier_generate/${encodeURIComponent(evictionId)}`, {}, options);
 }
-
 
 export const evictionService = new EvictionService();
