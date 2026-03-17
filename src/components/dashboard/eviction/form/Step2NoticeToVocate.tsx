@@ -183,25 +183,21 @@ export default function Step2NoticeToVacateForm({
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-                                    {!values.paid ? (
-                                        <div className="space-y-1">
-                                            <label className="block text-sm font-medium text-gray-700">
-                                                Court Govt Fee $
-                                            </label>
-                                            <input
-                                                type="hidden"
-                                                name="court_govt_fee"
-                                                value={values.court_govt_fee ?? ""}
-                                            />
-                                            <div className="h-[42px] w-full rounded-md border border-gray-300 bg-gray-50 px-3 flex items-center text-sm text-gray-900">
-                                                {values.court_govt_fee ?? "-"}
-                                            </div>
+
+                                    <div className="space-y-1">
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Court Govt Fee $
+                                        </label>
+                                        <input
+                                            type="hidden"
+                                            name="court_govt_fee"
+                                            value={values.court_govt_fee ?? ""}
+                                        />
+                                        <div className="h-[42px] w-full rounded-md border border-gray-300 bg-gray-50 px-3 flex items-center text-sm text-gray-900">
+                                            {values.court_govt_fee ?? "-"}
                                         </div>
-                                    ) : (
-                                        <div className="h-[42px] flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-3 text-sm text-emerald-800">
-                                            Court fee paid
-                                        </div>
-                                    )}
+                                    </div>
+
 
                                     {/* <button
                                         type="button"

@@ -58,7 +58,7 @@ export interface DownloadWritResponse {
 export enum FilingMethod {
   E_FILE = "E-file (Electronic Filing)",
   IN_PERSON = "In-person Filing",
-  FAIR = "FAIR (Filing Assistance and Information Resource)",
+  // FAIR = "FAIR (Filing Assistance and Information Resource)",
 }
 
 export const filingMethodOptions = Object.values(FilingMethod).map((method) => ({
