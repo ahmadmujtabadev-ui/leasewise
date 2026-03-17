@@ -83,13 +83,11 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
 
   const evictionId = useMemo(() => {
     return (
-      eviction?.eviction_id ||
-      eviction?._id ||
-      eviction?.id ||
+      currentEviction?.eviction_id ||
       getParam(router.query.eviction_id) ||
-      getParam(router.query.id)
+      currentEviction?._id
     );
-  }, [eviction, router.query.eviction_id, router.query.id]);
+  }, [currentEviction, router.query.eviction_id]);
 
   const [remainingDays, setRemainingDays] = useState<number>(0);
   const [isHearingCountdownCompleted, setIsHearingCountdownCompleted] =
