@@ -26,8 +26,8 @@ const STATUS_STEP_MAP: Record<string, number> = {
   vacate: 3,
   timer: 4,
   petition: 5,
-  "hearing-timer": 6,
-  service: 7,
+  "hearing-timer": 7,
+  service: 6,
   "hearing-judgment": 8,
   "post-judgment": 9,
 };

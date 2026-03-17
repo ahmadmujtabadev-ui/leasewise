@@ -112,7 +112,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
   const [selectedLeaseId, setSelectedLeaseId] = useState<string | undefined>();
   const [selectedLeaseLabel, setSelectedLeaseLabel] = useState<string>("");
-
+  const [additionalNote, setAdditionalNote] = useState("");
   const [leaseSearch, setLeaseSearch] = useState("");
   const [leaseFile, setLeaseFile] = useState<File | null>(null);
 
@@ -189,7 +189,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       setEarlyForRent("");
       setMonthsRows([]);
       setMonthsError(null);
-
+      setAdditionalNote("");
       setLegalNoticePdf(null);
       setExtractedNoticeId(undefined);
       setExtractedFileUrl(undefined);
@@ -715,6 +715,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       leaseFile,
       tenantEmail,
       landlordEmail,
+      additional_note: additionalNote.trim() || undefined,
       doc_id: extractedNoticeId,
       new_term_start: isLeaseRenewal ? newTermStart : undefined,
       new_term_end: isLeaseRenewal ? newTermEnd : undefined,
@@ -1068,6 +1069,31 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
             )}
           </div>
 
+          <div>
+            <label className="block text-sm font-medium text-gray-900 mb-2">
+              Additional Note
+            </label>
+
+            <div className="rounded-lg border border-gray-300 bg-white transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
+              <textarea
+                value={additionalNote}
+                onChange={(e) => setAdditionalNote(e.target.value)}
+                placeholder="Add any extra context, instructions, or notes here..."
+                rows={4}
+                maxLength={1000}
+                className="w-full resize-none rounded-lg bg-transparent px-4 py-3 text-sm text-gray-700 placeholder:text-gray-400 focus:outline-none"
+              />
+            </div>
+
+            <div className="mt-1 flex items-center justify-between">
+              <p className="text-xs text-gray-500">
+                Optional field for any additional instructions.
+              </p>
+              <p className="text-xs text-gray-400">
+                {additionalNote.length}/1000
+              </p>
+            </div>
+          </div>
           {/* Select Issue */}
           <div>
             <label className="block text-sm font-medium text-gray-900 mb-2">Select Issue</label>
@@ -1313,7 +1339,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
           {/* Emails */}
           <div>
             <label className="block text-sm font-medium text-gray-900 mb-2">
-              Tenant Email 
+              Tenant Email
             </label>
             <input
               type="email"
@@ -1327,7 +1353,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
           <div>
             <label className="block text-sm font-medium text-gray-900 mb-2">
-              Landlord Email 
+              Landlord Email
             </label>
             <input
               type="email"

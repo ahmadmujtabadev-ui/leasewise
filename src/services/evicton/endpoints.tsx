@@ -61,6 +61,12 @@ export enum FilingMethod {
   FAIR = "FAIR (Filing Assistance and Information Resource)",
 }
 
+export const filingMethodOptions = Object.values(FilingMethod).map((method) => ({
+  value: method,
+  disabled: method === FilingMethod.E_FILE,
+  badge: method === FilingMethod.E_FILE ? "Coming Soon" : null,
+}));
+
 export type HearingOutcome =
   | "Judgment for Landlord"
   | "Judgment for Tenant"

@@ -44,13 +44,13 @@ type Props = {
 export default function Step2NoticeToVacateForm({
     initialValues,
     loading,
-    payLoading,
+    // payLoading,
     submitError,
     legalNoticeServed,
     setLegalNoticeServed,
     legalNoticeError,
     onGoLegalNotice,
-    onPayCourtFee,
+    // onPayCourtFee,
     onSubmit,
     evictionId,
     existingDocuments,
@@ -67,40 +67,40 @@ export default function Step2NoticeToVacateForm({
                 await onSubmit(values);
             }}
         >
-            {({ handleSubmit, status, values, setFieldTouched, setFieldError, setStatus }) => {
-                const handlePayFee = async () => {
-                    if (payLoading) return;
-                    setStatus(undefined);
+            {({ handleSubmit, status, values }) => {
+                // const handlePayFee = async () => {
+                //     if (payLoading) return;
+                //     setStatus(undefined);
 
-                    setFieldTouched("court_venue", true, true);
-                    setFieldTouched("court_govt_fee", true, true);
+                //     setFieldTouched("court_venue", true, true);
+                //     setFieldTouched("court_govt_fee", true, true);
 
-                    const venue = (values.court_venue ?? "").trim();
+                //     const venue = (values.court_venue ?? "").trim();
 
-                    const rawFee: any = values.court_govt_fee;
-                    const feeNum =
-                        typeof rawFee === "number"
-                            ? rawFee
-                            : typeof rawFee === "string" && rawFee.trim() !== ""
-                                ? Number(rawFee)
-                                : NaN;
+                //     const rawFee: any = values.court_govt_fee;
+                //     const feeNum =
+                //         typeof rawFee === "number"
+                //             ? rawFee
+                //             : typeof rawFee === "string" && rawFee.trim() !== ""
+                //                 ? Number(rawFee)
+                //                 : NaN;
 
-                    if (!venue) {
-                        setFieldError("court_venue", "Court venue is required to pay fee.");
-                        return;
-                    }
+                //     if (!venue) {
+                //         setFieldError("court_venue", "Court venue is required to pay fee.");
+                //         return;
+                //     }
 
-                    if (!Number.isFinite(feeNum) || feeNum <= 0) {
-                        setFieldError("court_govt_fee", "Court govt fee must be greater than 0.");
-                        return;
-                    }
+                //     if (!Number.isFinite(feeNum) || feeNum <= 0) {
+                //         setFieldError("court_govt_fee", "Court govt fee must be greater than 0.");
+                //         return;
+                //     }
 
-                    try {
-                        await onPayCourtFee(values);
-                    } catch (e: any) {
-                        setStatus({ submitError: e?.message || "Failed to start payment." });
-                    }
-                };
+                //     try {
+                //         await onPayCourtFee(values);
+                //     } catch (e: any) {
+                //         setStatus({ submitError: e?.message || "Failed to start payment." });
+                //     }
+                // };
 
                 return (
                     // FIX: p-8 → p-4 sm:p-8
@@ -203,7 +203,7 @@ export default function Step2NoticeToVacateForm({
                                         </div>
                                     )}
 
-                                    <button
+                                    {/* <button
                                         type="button"
                                         onClick={handlePayFee}
                                         disabled={payLoading || values.paid}
@@ -214,7 +214,7 @@ export default function Step2NoticeToVacateForm({
                                         ].join(" ")}
                                     >
                                         {values.paid ? "Paid" : payLoading ? <LoadingOverlay visible /> : "Pay Court Fee"}
-                                    </button>
+                                    </button> */}
                                 </div>
 
                                 <SelectBoolField name="rent_a_mailbox" label="Rent a Mailbox?" />
@@ -233,11 +233,11 @@ export default function Step2NoticeToVacateForm({
                             </div>
                         </div>
 
-                        {!values.paid && (
+                        {/* {!values.paid && (
                             <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                                 Please pay the court fee first to continue.
                             </div>
-                        )}
+                        )} */}
 
                         <div className="flex justify-end mt-6 gap-3">
                             <button

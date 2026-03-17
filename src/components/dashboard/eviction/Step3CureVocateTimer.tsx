@@ -90,7 +90,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   const { loading, error, currentEviction, step3Data } = useAppSelector(
     (state) => state.eviction
   );
-
+console.log("currentEviction",currentEviction)
   const evictionId = useMemo(
     () => getParam(router.query.eviction_id),
     [router.query.eviction_id]
@@ -175,7 +175,7 @@ export const Step3CureVacateTimer: React.FC<Step3CureVacateTimerProps> = ({
   const handleProceedToFiling = useCallback(async () => {
     if (!evictionId) return;
 
-    overlay.openOverlay("Proceeding to filing...", "Submitting Step 3");
+    overlay.openOverlay("Please wait while AI is generating petition", "Submitting Step 3");
 
     const result = await dispatch(
       submitEvictionStep3Async({

@@ -63,9 +63,9 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
 
   const onGoLegalNotice = useCallback(
     async (values?: Step2FormValues) => {
-  
-      const payload = values 
-      
+
+      const payload = values
+
       await dispatch(
         submitEvictionStep2Async({
           eviction_id: evictionId,
@@ -90,7 +90,7 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
       );
 
       if (submitEvictionStep2Async.fulfilled.match(result)) {
-        onNext();
+        router.push(`/dashboard/pages/eviction/${evictionId}?step=3`)
       }
     },
     [dispatch, evictionId, onNext]
