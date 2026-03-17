@@ -37,22 +37,22 @@ export default function SignatureSetupCard({
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-4">
-<div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-  <div className="min-w-0">
-    <div className="text-sm font-semibold text-slate-900">Signature Setup</div>
-    <div className="mt-1 text-xs text-slate-500">
-      Configure signers, enforce order, and send the sub-lease for execution.
-    </div>
-  </div>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <div className="text-sm font-semibold text-slate-900">Signature Setup</div>
+          <div className="mt-1 text-xs text-slate-500">
+            Configure signers, enforce order, and send the sub-lease for execution.
+          </div>
+        </div>
 
-  <button
-    type="button"
-    className="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-    onClick={onDraftEnvelope}
-  >
-    Draft Envelope
-  </button>
-</div>
+        <button
+          type="button"
+          className="w-full sm:w-auto rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          onClick={onDraftEnvelope}
+        >
+          Draft Envelope
+        </button>
+      </div>
 
 
       <AddSignerRow onAdd={onAddSigner} />

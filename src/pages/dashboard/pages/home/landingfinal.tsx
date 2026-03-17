@@ -13,16 +13,11 @@ export default function HomePage() {
   return (
     <div className="min-h-screen" style={{ backgroundColor: COLORS.bg, color: COLORS.ink }}>
       <Header />
-
       <HeroSection />
-
-      <WorkflowVideoSection />
-
+      <WorkflowVideoSection />  
       <MetricsSection />
-
       <WorkflowSection />
       <PricingSection />
-
       <Footer />
     </div>
   );

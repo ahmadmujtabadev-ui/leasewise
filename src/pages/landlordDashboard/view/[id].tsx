@@ -25,9 +25,7 @@ import {
 import { selectLOI } from "@/redux/slices/loiSlice";
 import axios from "axios";
 import Config from "@/config/index";
-import { normalizeLoiResponse } from "@/pages/dashboard/pages/loi/view/[id]";
 import Toast from "@/components/Toast";
-import { exportLoiToDocx } from "@/utils/exportDocx";
 import ls from "localstorage-slim";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { updateLandlordClauseCurrentVersionAsync } from "@/services/lease/asyncThunk";
@@ -272,7 +270,7 @@ export default function ClauseDetailPanel() {
     return <Clock className="w-4 h-4 text-yellow-500" />;
   };
 
-   const RiskBadge = ({ risk }: { risk?: "Low" | "Medium" | "High" }) => {
+  const RiskBadge = ({ risk }: { risk?: "Low" | "Medium" | "High" }) => {
     const styles: Record<string, string> = {
       Low: "bg-[#DCFCE7] text-emerald-700",
       Medium: "bg-[#FEF9C3] text-yellow-700",
@@ -284,15 +282,15 @@ export default function ClauseDetailPanel() {
   };
 
 
-  const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+  // const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
 
-  const errorMessage = (e: unknown): string => {
-    if (typeof e === "string") return e;
-    if (isRecord(e) && "message" in e && typeof (e as { message?: unknown }).message === "string") {
-      return (e as { message?: string }).message ?? "Unknown error";
-    }
-    return "Something went wrong";
-  };
+  // const errorMessage = (e: unknown): string => {
+  //   if (typeof e === "string") return e;
+  //   if (isRecord(e) && "message" in e && typeof (e as { message?: unknown }).message === "string") {
+  //     return (e as { message?: string }).message ?? "Unknown error";
+  //   }
+  //   return "Something went wrong";
+  // };
 
   const handleSubmitLOI = async () => {
     if (submittingLoi.current) return;
@@ -338,25 +336,25 @@ export default function ClauseDetailPanel() {
         { headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` } }
       );
 
-      const maybe = resp as { data?: { success?: boolean; message?: string; data?: { temp?: boolean } } };
-      if (maybe?.data?.success === false) throw new Error(maybe.data.message || "Failed to fetch LOI");
+      const pdfUrl = resp?.data?.data?.pdf_url;
+      const message = resp?.data?.message;
 
-      const msg = maybe?.data?.message;
-      if (msg) Toast.fire({ icon: "success", title: msg });
-
-      const data = normalizeLoiResponse(resp);
-      const isTemp = true
-      await exportLoiToDocx(data, undefined, isTemp);
-      if (isMountedRef.current) Toast.fire({ icon: "success", title: "LOI exported successfully" });
-    } catch (err: unknown) {
-      Toast.fire({ icon: "warning", title: errorMessage(err) });
+      if (pdfUrl) {
+        window.open(pdfUrl, "_blank");
+        if (isMountedRef.current) Toast.fire({ icon: "success", title: message || "LOI exported successfully" });
+      } else {
+        Toast.fire({ icon: "error", title: message || "Download URL not found" });
+      }
+    } catch (err: any) {
+      const message = err?.response?.data?.message || err?.message || "Something went wrong";
+      Toast.fire({ icon: "error", title: message });
     } finally {
       downloadingRef.current = false;
       setIsDownloadingLoi(false);
     }
   };
 
-    const onSaveClauseText = async () => {
+  const onSaveClauseText = async () => {
     if (!selectedClauseKey) return;
     const clauseId = routeLoiId;
     if (!clauseId) {
@@ -699,7 +697,7 @@ export default function ClauseDetailPanel() {
                       </div>
 
                       <div className="p-4">
-                       
+
                         <textarea
                           className="w-full min-h-[120px] text-sm leading-relaxed bg-white p-3 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500"
                           value={commentText}

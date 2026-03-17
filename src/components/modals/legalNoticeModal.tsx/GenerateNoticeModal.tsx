@@ -6,6 +6,7 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { uploadLegalNoticeFileAsync } from "@/services/legalNotice/asyncThunk";
 import { selectLegalNotice } from "@/redux/slices/legalNoticeSlice";
+import { FILE_RULES, validateFile } from "@/utils/fileValidation";
 
 interface GenerateNoticeModalProps {
   isOpen: boolean;
@@ -18,8 +19,8 @@ interface GenerateNoticeModalProps {
 type MonthRentRow = { month: string; rent: string };
 
 const MONTH_OPTIONS = [
-  "January","February","March","April","May","June",
-  "July","August","September","October","November","December",
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
 ];
 
 const safeParseMaybeJson = (v: any) => {
@@ -33,6 +34,64 @@ const safeParseMaybeJson = (v: any) => {
     }
   }
   return null;
+};
+
+type SupportingDocItem = {
+  id: string;
+  file: File;
+  title: string;
+};
+
+const PDF_ONLY_RULE = FILE_RULES.PDF_ONLY;
+const ALLOWED_SUPPORTING_TYPES = ".pdf";
+
+const keyOfFile = (f: File) => `${f.name}_${f.size}_${f.lastModified}`;
+
+const stripExt = (name: string) => {
+  const idx = name.lastIndexOf(".");
+  return idx > 0 ? name.slice(0, idx) : name;
+};
+
+const getExt = (name: string) => {
+  const idx = name.lastIndexOf(".");
+  if (idx < 0) return "";
+  return name.slice(idx + 1).trim();
+};
+
+const sanitizeTitle = (title: string) => {
+  return title.replace(/[\/\\:*?"<>|]/g, "").replace(/\s+/g, " ").trim();
+};
+
+const renameFileWithTitle = (file: File, title: string) => {
+  const safeTitle = sanitizeTitle(title) || stripExt(file.name);
+  const ext = getExt(file.name);
+  const newName = ext ? `${safeTitle}.${ext}` : safeTitle;
+
+  return new File([file], newName, {
+    type: file.type,
+    lastModified: file.lastModified,
+  });
+};
+
+const MAX_TOTAL_UPLOAD_SIZE_MB = 40;
+const MAX_TOTAL_UPLOAD_SIZE_BYTES = MAX_TOTAL_UPLOAD_SIZE_MB * 1024 * 1024;
+
+const getTotalFilesSize = (files: Array<File | null | undefined>) => {
+  return files.reduce((sum, file) => sum + (file?.size || 0), 0);
+};
+
+const mergeSupportingItems = (prev: SupportingDocItem[], nextFiles: File[]) => {
+  const map = new Map<string, SupportingDocItem>();
+  prev.forEach((it) => map.set(it.id, it));
+
+  nextFiles.forEach((f) => {
+    const id = keyOfFile(f);
+    if (!map.has(id)) {
+      map.set(id, { id, file: f, title: stripExt(f.name) });
+    }
+  });
+
+  return Array.from(map.values());
 };
 
 const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
@@ -64,7 +123,10 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
   const [newTermEnd, setNewTermEnd] = useState("");
   const [baseRent, setBaseRent] = useState("");
   const [escalation, setEscalation] = useState("");
-
+  const [supportingDocs, setSupportingDocs] = useState<SupportingDocItem[]>([]);
+  const [supportingDocsError, setSupportingDocsError] = useState<string | null>(null);
+  const [isDraggingSupporting, setIsDraggingSupporting] = useState(false);
+  const supportingInputRef = useRef<HTMLInputElement | null>(null);
   const [otherIssue, setOtherIssue] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -134,6 +196,9 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
       setShowLeaseDropdown(false);
       setIsDragging(false);
+      setSupportingDocs([]);
+      setSupportingDocsError(null);
+      setIsDraggingSupporting(false);
     }
   }, [isOpen]);
 
@@ -164,6 +229,20 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     return [];
   };
 
+  // const getCurrentTotalUploadSize = useCallback(
+  //   (nextLeaseFile?: File | null, nextSupportingDocs?: SupportingDocItem[]) => {
+  //     const lease = nextLeaseFile !== undefined ? nextLeaseFile : leaseFile;
+  //     const supporting =
+  //       nextSupportingDocs !== undefined ? nextSupportingDocs : supportingDocs;
+
+  //     return getTotalFilesSize([
+  //       lease || null,
+  //       ...supporting.map((item) => item.file),
+  //     ]);
+  //   },
+  //   [leaseFile, supportingDocs]
+  // );
+
   const normalizedLeases = normalizeLeases(leases?.my_lease);
 
   const filteredLeases = normalizedLeases.filter((lease: LeaseItem) => {
@@ -181,13 +260,27 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
-    setLeaseFile(file);
 
-    if (file) {
-      setSelectedLeaseId(undefined);
-      setSelectedLeaseLabel("");
-      setErrors((p) => ({ ...p, lease: "" }));
+    if (!file) return;
+
+    const nextTotal = getTotalFilesSize([
+      file,
+      ...supportingDocs.map((item) => item.file),
+    ]);
+
+    if (nextTotal > MAX_TOTAL_UPLOAD_SIZE_BYTES) {
+      setErrors((p) => ({
+        ...p,
+        lease: `Total upload size must not exceed ${MAX_TOTAL_UPLOAD_SIZE_MB} MB.`,
+      }));
+      e.target.value = "";
+      return;
     }
+
+    setLeaseFile(file);
+    setSelectedLeaseId(undefined);
+    setSelectedLeaseLabel("");
+    setErrors((p) => ({ ...p, lease: "" }));
   };
 
   const handleDragEnter = (e: React.DragEvent) => {
@@ -217,12 +310,26 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     const files = e.dataTransfer.files;
     if (files && files.length > 0) {
       const file = files[0];
-      if (file.type === "application/pdf") {
-        setLeaseFile(file);
-        setSelectedLeaseId(undefined);
-        setSelectedLeaseLabel("");
-        setErrors((p) => ({ ...p, lease: "" }));
+
+      if (file.type !== "application/pdf") return;
+
+      const nextTotal = getTotalFilesSize([
+        file,
+        ...supportingDocs.map((item) => item.file),
+      ]);
+
+      if (nextTotal > MAX_TOTAL_UPLOAD_SIZE_BYTES) {
+        setErrors((p) => ({
+          ...p,
+          lease: `Total upload size must not exceed ${MAX_TOTAL_UPLOAD_SIZE_MB} MB.`,
+        }));
+        return;
       }
+
+      setLeaseFile(file);
+      setSelectedLeaseId(undefined);
+      setSelectedLeaseLabel("");
+      setErrors((p) => ({ ...p, lease: "" }));
     }
   };
 
@@ -342,6 +449,120 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
     }
   };
 
+  const filterValidPdfFiles = useCallback((files: File[]) => {
+    const valid: File[] = [];
+    const invalidMessages: string[] = [];
+
+    for (const file of files) {
+      const result = validateFile(file, PDF_ONLY_RULE);
+
+      if (result.ok) {
+
+        valid.push(file);
+      } else {
+        invalidMessages.push(`${file.name}: ${result.message}`);
+      }
+    }
+
+    return { valid, invalidMessages };
+  }, []);
+
+  const handleSupportingDocsChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = e.target.files ? Array.from(e.target.files) : [];
+
+      if (!files.length) {
+        if (supportingInputRef.current) supportingInputRef.current.value = "";
+        return;
+      }
+
+      const { valid, invalidMessages } = filterValidPdfFiles(files);
+
+      if (invalidMessages.length > 0) {
+        setSupportingDocsError(invalidMessages.join("\n"));
+        if (supportingInputRef.current) supportingInputRef.current.value = "";
+        return;
+      }
+
+      const merged = mergeSupportingItems(supportingDocs, valid);
+      const nextTotal = getTotalFilesSize([
+        leaseFile,
+        ...merged.map((item) => item.file),
+      ]);
+
+      if (nextTotal > MAX_TOTAL_UPLOAD_SIZE_BYTES) {
+        setSupportingDocsError(
+          `Total upload size must not exceed ${MAX_TOTAL_UPLOAD_SIZE_MB} MB.`
+        );
+        if (supportingInputRef.current) supportingInputRef.current.value = "";
+        return;
+      }
+
+      setSupportingDocs(merged);
+      setSupportingDocsError(null);
+
+      if (supportingInputRef.current) supportingInputRef.current.value = "";
+    },
+    [filterValidPdfFiles, supportingDocs, leaseFile]
+  );
+
+  const handleSupportingDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingSupporting(true);
+  }, []);
+
+  const handleSupportingDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingSupporting(false);
+  }, []);
+
+  const handleSupportingDrop = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDraggingSupporting(false);
+
+      const droppedFiles = e.dataTransfer.files
+        ? Array.from(e.dataTransfer.files)
+        : [];
+
+      if (!droppedFiles.length) return;
+
+      const { valid, invalidMessages } = filterValidPdfFiles(droppedFiles);
+
+      if (invalidMessages.length > 0) {
+        setSupportingDocsError(invalidMessages.join("\n"));
+        return;
+      }
+
+      const merged = mergeSupportingItems(supportingDocs, valid);
+      const nextTotal = getTotalFilesSize([
+        leaseFile,
+        ...merged.map((item) => item.file),
+      ]);
+
+      if (nextTotal > MAX_TOTAL_UPLOAD_SIZE_BYTES) {
+        setSupportingDocsError(
+          `Total upload size must not exceed ${MAX_TOTAL_UPLOAD_SIZE_MB} MB.`
+        );
+        return;
+      }
+
+      setSupportingDocs(merged);
+      setSupportingDocsError(null);
+    },
+    [filterValidPdfFiles, supportingDocs, leaseFile]
+  );
+
+  const removeSupportingDoc = useCallback((id: string) => {
+    setSupportingDocs((prev) => prev.filter((it) => it.id !== id));
+  }, []);
+
+  const updateSupportingTitle = useCallback((id: string, title: string) => {
+    setSupportingDocs((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, title } : it))
+    );
+  }, []);
+
   // -----------------------
   // Validate on submit
   // -----------------------
@@ -429,16 +650,13 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
   // };
 
   const handleSubmit = () => {
-    // if monthsError is set during validate, ensure validate recalculates it cleanly:
     setMonthsError(null);
 
-    // run validate
     if (!validateBeforeSubmit()) return;
 
     let months_in_defected: Record<string, number> | undefined = undefined;
 
     if (requiresMonthsInDefected) {
-      // re-run full strict validation (same as eviction)
       const cleaned = monthsRows
         .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
         .filter((r) => r.month && r.rent !== "");
@@ -471,6 +689,26 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       setMonthsError(null);
     }
 
+    const supportingFiles: File[] =
+      supportingDocs.length > 0
+        ? supportingDocs.map((it) => renameFileWithTitle(it.file, it.title))
+        : [];
+
+    const totalUploadSize = getTotalFilesSize([
+      leaseFile,
+      ...supportingFiles,
+    ]);
+
+    if (totalUploadSize > MAX_TOTAL_UPLOAD_SIZE_BYTES) {
+      setErrors((p) => ({
+        ...p,
+        lease: `Total upload size must not exceed ${MAX_TOTAL_UPLOAD_SIZE_MB} MB.`,
+      }));
+      return;
+    }
+
+    console.log("supportingFiles before onSubmit:", supportingFiles);
+
     onSubmit({
       issue: selectedIssue,
       baseLeaseId: selectedLeaseId,
@@ -478,21 +716,15 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
       tenantEmail,
       landlordEmail,
       doc_id: extractedNoticeId,
-
-      // Renewal
       new_term_start: isLeaseRenewal ? newTermStart : undefined,
       new_term_end: isLeaseRenewal ? newTermEnd : undefined,
       base_rent: isLeaseRenewal ? baseRent : undefined,
       escalation: isLeaseRenewal ? escalation : undefined,
-
-      // Other
       other_issue: isOther ? otherIssue : undefined,
-
-      // Non-payment fields
       early_for_rent: requiresMonthsInDefected ? Number(earlyForRent) : undefined,
       months_in_defected,
-
       legal_notice_id: extractedNoticeId,
+      supporting_documents: supportingFiles,
     } as any);
   };
 
@@ -651,9 +883,8 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
             </label>
 
             <div
-              className={`border-2 border-dashed rounded-lg p-4 flex items-center justify-between transition-colors cursor-pointer ${
-                isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400"
-              }`}
+              className={`border-2 border-dashed rounded-lg p-4 flex items-center justify-between transition-colors cursor-pointer ${isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400"
+                }`}
               onClick={() => !selectedLeaseId && fileInputRef.current?.click()}
               onDragEnter={handleDragEnter}
               onDragOver={handleDragOver}
@@ -694,6 +925,147 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
               onChange={handleFileChange}
               disabled={!!selectedLeaseId}
             />
+          </div>
+
+          {/* Supporting Documents */}
+          <div>
+            <label className="block text-sm font-medium text-gray-900 mb-2">
+              Supporting Documents {supportingDocs.length > 0 ? `(${supportingDocs.length})` : ""}
+            </label>
+
+            <div
+              onDragOver={handleSupportingDragOver}
+              onDragLeave={handleSupportingDragLeave}
+              onDrop={handleSupportingDrop}
+              className={`relative border-2 border-dashed rounded-lg p-4 transition-colors ${isDraggingSupporting ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50"
+                }`}
+            >
+              <input
+                ref={supportingInputRef}
+                type="file"
+                id="supporting-docs"
+                multiple
+                onChange={handleSupportingDocsChange}
+                className="hidden"
+                accept={ALLOWED_SUPPORTING_TYPES}
+                disabled={isSubmitting || extracting}
+              />
+
+              {supportingDocs.length === 0 ? (
+                <label htmlFor="supporting-docs" className="flex flex-col items-center cursor-pointer">
+                  <svg
+                    className="w-12 h-12 text-gray-400 mb-3"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                    />
+                  </svg>
+
+                  <p className="text-sm text-gray-600 mb-1">
+                    <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
+                  </p>
+                  <p className="text-xs text-gray-500">PDF</p>
+                </label>
+              ) : (
+                <div className="space-y-3">
+                  {supportingDocs.map((it) => {
+                    const ext = getExt(it.file.name);
+                    const safeTitle = sanitizeTitle(it.title) || stripExt(it.file.name);
+                    const willSendName = ext ? `${safeTitle}.${ext}` : safeTitle;
+
+                    return (
+                      <div
+                        key={it.id}
+                        className="bg-white p-3 rounded-md border border-gray-200 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex items-start gap-3 min-w-0">
+                            <svg
+                              className="w-6 h-6 text-blue-600 mt-0.5"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                              />
+                            </svg>
+
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-gray-900 truncate">
+                                Original: {it.file.name}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {(it.file.size / 1024).toFixed(2)} KB
+                              </p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => removeSupportingDoc(it.id)}
+                            className="text-red-600 hover:text-red-800"
+                            title="Remove"
+                          >
+                            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                              <path
+                                fillRule="evenodd"
+                                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                                clipRule="evenodd"
+                              />
+                            </svg>
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-12 gap-3 items-end">
+                          <div className="col-span-8">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Document Title (used as file name)
+                            </label>
+                            <input
+                              type="text"
+                              value={it.title}
+                              onChange={(e) => updateSupportingTitle(it.id, e.target.value)}
+                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              placeholder="e.g. Proof of Service"
+                            />
+                          </div>
+
+                          <div className="col-span-4">
+                            <label className="block text-xs font-medium text-gray-700 mb-1">
+                              Will be sent as
+                            </label>
+                            <div className="px-3 py-2 border border-gray-200 rounded-md bg-gray-50 text-sm text-gray-700 truncate">
+                              {willSendName}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <label
+                    htmlFor="supporting-docs"
+                    className="block text-center text-sm text-blue-600 hover:text-blue-700 cursor-pointer pt-2"
+                  >
+                    + Add more files
+                  </label>
+                </div>
+              )}
+            </div>
+
+            {supportingDocsError && (
+              <p className="text-sm text-red-600 mt-2 whitespace-pre-line">{supportingDocsError}</p>
+            )}
           </div>
 
           {/* Select Issue */}

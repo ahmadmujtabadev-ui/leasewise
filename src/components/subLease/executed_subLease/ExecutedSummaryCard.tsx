@@ -24,7 +24,6 @@ export default function ExecutedSummaryCard({
 }) {
   const d = entity.details;
 
-  // ✅ Your API does not return executedAt, so we derive it from signers (tenant signed date)
   const executedAt = useMemo(() => {
     const signers = (entity as any)?.signers || {};
     return (
@@ -36,7 +35,6 @@ export default function ExecutedSummaryCard({
     );
   }, [entity]);
 
-  // ✅ Deposit comes from leaseData.Deposit in your response
   const deposit = useMemo(() => {
     const leaseDeposit = (entity as any)?.leaseData?.Deposit;
     const securityDeposit = (d as any)?.securityDeposit;

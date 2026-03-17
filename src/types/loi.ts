@@ -532,3 +532,204 @@ export type UILeaseFull = {
   totalCount?: number;
   unresolvedCount?: number;
 };
+
+export type UserRole = "tenant" | "landlord";
+export type ClauseBlock = { status?: string };
+
+export type LoiItem = {
+  id?: string;
+  _id?: string;
+  title?: string;
+  property_address_S1?: string;
+  status?: string;
+  updated_at?: string;
+  relatedUser?: UserRole;
+
+  Clauses?: unknown;
+  clauses?: Record<string, ClauseBlock> | string | null | undefined;
+
+  Clauses_id?: string;
+  clauses_id?: string;
+};
+
+export interface LOITableProps {
+  lois: LoiItem[] | null;
+  isLoading?: boolean;
+  error?: string | null;
+  onViewAll?: () => void;
+  onAddNew?: () => void;
+  onClearError?: () => void;
+}
+
+export type SanitizableKeys =
+  | "file_url"
+  | "file_size"
+  | "template_url"
+  | "created_at"
+  | "updated_at"
+  | "clauses";
+
+// ---------- local types ----------
+type ClauseHistoryComment = { text: string; author?: string; created_at?: string };
+type ClauseHistoryEntry = {
+  status?: string;
+  clause_details?: string;
+  current_version?: string;
+  ai_confidence_score?: number;
+  ai_suggested_clause_details?: string;
+  why_suggestion?: string;
+  suggestion_type?: string;
+  comment?: ClauseHistoryComment[];
+  risk?: string;
+  risk_line?: string;
+  Recommendation?: string;
+  Analysis?: string;
+  accepted_ai?: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type ClausesBlock = {
+  _id?: string;
+  clause_name?: string;
+  loi_id?: string;
+  lease_doc_id?: string | null;
+  history?: Record<string, ClauseHistoryEntry>;
+  created_at?: string;
+  updated_at?: string;
+};
+
+// // Overview types from your payload sample
+// type PartyInfo = {
+//   landlord_name?: string;
+//   landlord_email?: string;
+//   tenant_name?: string;
+//   tenant_email?: string;
+//   tenant_state?: string;
+//   landlord_state?: string;
+//   tenant_address_S1?: string;
+//   tenant_address_S2?: string;
+//   landlord_address_S1?: string;
+//   landlord_address_S2?: string;
+//   tenant_city?: string;
+//   landlord_city?: string;
+//   tenant_zip?: string;
+//   landlord_zip?: string;
+// };
+// type LeaseTerms = {
+//   monthlyRent?: number;
+//   renewalYears?: string | number | null;
+//   renewalOptionsCount?: string | number | null;
+//   includeRenewalOption?: boolean;
+//   prepaidRent?: number;
+//   percentageLeasePercent?: string | number | null;
+//   securityDeposit?: number;
+//   leaseType?: string;
+//   leaseDuration?: number;
+//   RentEscalation?: number;
+//   startDate?: string;
+//   rentstartDate?: string;
+//   escalationBasis?: string;
+//   rentEscalationType?: string;
+//   rentEscalationPercent?: number | null;
+//   rentStartMode?: string;
+// };
+// p// type PropertyDetails = {
+//   propertySize?: number;
+//   hasExtraSpace?: boolean;
+//   patio?: string | number | boolean;
+//   patioSize?: number;
+//   exclusiveUse?: string | boolean;
+//   intendedUse?: string;
+//   propertyType?: string;
+//   amenities?: string | string[];
+//   utilities?: string[];
+//   maintenance?: Record<string, MaintenanceEntry>;
+//   deliveryCondition?: string;
+// };
+// export type AdditionalDetails = {
+//   Miscellaneous_items?: string[];
+//   tenantImprovement_check?: boolean;
+//   tenantImprovement?: number | string;
+//   improvementAllowanceAmount?: number;
+//   improvementAllowanceEnabled?: boolean;
+//   leaseToPurchase?: boolean;
+//   specialConditions?: string;
+//   contingencies?: string[];
+//   leaseToPurchaseDuration?: number;
+// };
+
+export type ShapedClause = {
+  id: string | number;
+  name: string; // this is the clause_key we send to APIs
+  status: string;
+  risk: string;
+  aiSuggestion?: string;
+  currentVersion: string;
+  commentsUnresolved?: number;
+  confidencePct?: number | null;
+};
+
+export type ShapedLoi = {
+  id: string;
+  title: string;
+  address: string;
+  status: string;
+  addFileNumber?: string | number;
+  created?: string | null;
+  updated?: string | null;
+  url?: string;
+
+  // ✅ now includes both LOI clauses + Exhibit clauses
+  shapedClauses?: ShapedClause[];
+  rawClausesMap?: Record<string, ClauseHistoryEntry>;
+  clauseDocId?: string;
+
+  // overview extras
+  property_address_S1?: string;
+  property_address_S2?: string;
+  property_city?: string;
+  property_state?: string;
+  property_zip?: string;
+
+  partyInfo?: PartyInfo;
+  leaseTerms?: LeaseTerms;
+  propertyDetails?: PropertyDetails;
+  additionalDetails?: AdditionalDetails;
+};
+
+// // server DTO
+// type LoiDTO = {
+//   id?: string | number;
+//   _id?: string;
+//   title?: string;
+//   submit_status?: string;
+//   status?: string;
+//   addFileNumber?: string | number;
+//   created_at?: string | null;
+//   updated_at?: string | null;
+//   url?: string;
+//   property_address_S1?: string;
+//   property_address_S2?: string;
+//   property_city?: string;
+//   property_state?: string;
+//   property_zip?: string;
+//   partyInfo?: PartyInfo;
+//   leaseTerms?: LeaseTerms;
+//   propertyDetails?: PropertyDetails;
+//   additionalDetails?: AdditionalDetails;
+//   Clauses_id?: string;
+//   Clauses?: ClausesBlock;
+//   clauses?: ClausesBlock;
+
+//   // ✅ LOI exhibits live here (based on your screenshots)
+//   ADMIN_MISC?: {
+//     exhibit_data_id?: string;
+//     exhibits?: any[];
+//   };
+// };
+
+export type LoiServerData = Record<string, unknown>;
+
+// type RiskLevel = "Low" | "Medium" | "High";
+  

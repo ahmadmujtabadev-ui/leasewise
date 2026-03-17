@@ -11,7 +11,7 @@ import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { selectLease } from "@/redux/slices/leaseSlice";
 import { getallUserLeasesAsync } from "@/services/lease/asyncThunk";
-import {  mapLeaseListToUI, type UILeaseBriefRow } from "@/utils/mappers/leases";
+import { mapLeaseListToUI, type UILeaseBriefRow } from "@/utils/mappers/leases";
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { FEATURE_IDS } from "@/constants/featureIds";
 
@@ -25,8 +25,6 @@ export default function LeasesPage() {
   });
 
   const { leaseList, isLoading } = useAppSelector(selectLease);
-  // console.log("api item", leaseList)
-
   const showLoader = isLoading || leaseList === null;
 
   const [page, setPage] = useState(1);
@@ -37,20 +35,20 @@ export default function LeasesPage() {
   }, [dispatch, page, limit]);
 
   const leases: UILeaseBriefRow[] = useMemo(
-  () => mapLeaseListToUI(leaseList?.leases ?? []),
-  [leaseList?.leases]
-);
+    () => mapLeaseListToUI(leaseList?.leases ?? []),
+    [leaseList?.leases]
+  );
 
-const apiEnvelope = leaseList?.pagination;
+  const apiEnvelope = leaseList?.pagination;
 
-const totalItems = typeof apiEnvelope?.total_items === "number" ? apiEnvelope.total_items : 0;
-const limitFromApi = typeof apiEnvelope?.limit === "number" ? apiEnvelope.limit : limit;
-const pagesFromApi = typeof apiEnvelope?.total_pages === "number" ? apiEnvelope.total_pages : undefined;
+  const totalItems = typeof apiEnvelope?.total_items === "number" ? apiEnvelope.total_items : 0;
+  const limitFromApi = typeof apiEnvelope?.limit === "number" ? apiEnvelope.limit : limit;
+  const pagesFromApi = typeof apiEnvelope?.total_pages === "number" ? apiEnvelope.total_pages : undefined;
 
-const total = totalItems;
-const effectiveLimit = limitFromApi;
+  const total = totalItems;
+  const effectiveLimit = limitFromApi;
 
-const totalPages = pagesFromApi ?? Math.max(1, Math.ceil(total / effectiveLimit));
+  const totalPages = pagesFromApi ?? Math.max(1, Math.ceil(total / effectiveLimit));
   const handlePageChange = (newPage: number) => setPage(newPage);
   const handleLimitChange = (newLimit: number) => {
     setLimit(newLimit);

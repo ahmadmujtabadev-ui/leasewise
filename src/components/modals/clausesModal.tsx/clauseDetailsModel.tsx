@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { X, Check, Pencil } from "lucide-react";
+import { X, Check, Pencil, AlertTriangle } from "lucide-react";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import { clampText } from "@/utils/text";
 
 export type ClauseHistoryComment = {
   text: string;
@@ -27,16 +27,24 @@ export type ClauseHistoryEntry = {
   accepted_ai?: boolean;
   created_at?: string;
   updated_at?: string;
+
+  why_suggestion?: string;
+  why_suggestions?: string;
+
+  suggestion_type?: string;
+  language_updated?: string;
 };
 
 type Props = {
   loading?: boolean;
   onClose: () => void;
   clause: any;
-  history?: ClauseHistoryEntry;
 
-  onApprove?: () => void;
-  onReject?: () => void;
+  history?: ClauseHistoryEntry | { Content?: ClauseHistoryEntry } | any;
+
+  // ✅ allow async so we can await and show loading correctly
+  onApprove?: () => Promise<void> | void;
+  onReject?: () => Promise<void> | void;
 
   onSaveCurrentVersion?: (text: string) => Promise<boolean | void>;
   onAddComment?:
@@ -72,14 +80,19 @@ function StatusBadge({ value }: { value: string }) {
         ? "bg-rose-50 text-rose-700 ring-rose-200"
         : "bg-slate-50 text-slate-700 ring-slate-200";
 
-  const label = v === "approved" ? "Approved" : v === "rejected" ? "Rejected" : "Pending";
+  const label =
+    v === "approved" ? "Approved" : v === "rejected" ? "Rejected" : "Pending";
 
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${v === "approved" ? "bg-emerald-500" : v === "rejected" ? "bg-rose-500" : "bg-slate-400"
+        className={`h-1.5 w-1.5 rounded-full ${v === "approved"
+          ? "bg-emerald-500"
+          : v === "rejected"
+            ? "bg-rose-500"
+            : "bg-slate-400"
           }`}
       />
       {label}
@@ -97,10 +110,13 @@ function RiskBadge({ value }: { value: string }) {
         ? "bg-amber-50 text-amber-800 ring-amber-200"
         : "bg-emerald-50 text-emerald-700 ring-emerald-200";
 
-  const label = v === "high" ? "High risk" : v === "medium" ? "Medium risk" : "Low risk";
+  const label =
+    v === "high" ? "High risk" : v === "medium" ? "Medium risk" : "Low risk";
 
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}>
+    <span
+      className={`inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold ring-1 ring-inset ${cls}`}
+    >
       {label}
     </span>
   );
@@ -124,63 +140,107 @@ export default function ClauseDetailsModel({
   onAddComment,
   onSaveCurrentVersion,
 }: Props) {
+  // lock background scroll
   useEffect(() => {
+    const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = prev || "auto";
     };
   }, []);
-  // console.log("history", history)
+  console.log("clause", clause)
+  // close on ESC
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
   const [commentText, setCommentText] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [isAccepting, setIsAccepting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const displayStatus = history?.status ?? clause.status ?? "Pending";
-  const displayRisk = history?.risk ?? clause.risk ?? "Low";
+  const [isApproving, setIsApproving] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
 
-  const riskLine = String(history?.risk_line ?? clause?.risk_line ?? "").trim();
+  const effectiveHistory = useMemo<ClauseHistoryEntry | undefined>(() => {
+    const fromPropContent = (history as any)?.Content as ClauseHistoryEntry | undefined;
+    const fromPropFlat = history as ClauseHistoryEntry | undefined;
+
+    const fromClauseContent = clause?.history?.Content as ClauseHistoryEntry | undefined;
+    const fromClauseFlat = clause?.history as ClauseHistoryEntry | undefined;
+
+    return fromPropContent ?? fromPropFlat ?? fromClauseContent ?? fromClauseFlat ?? undefined;
+  }, [history, clause]);
+
+  const displayStatus = effectiveHistory?.status ?? clause?.status ?? "Pending";
+  const displayRisk = effectiveHistory?.risk ?? clause?.risk ?? "Low";
+  const riskLine = String(effectiveHistory?.risk_line ?? clause?.risk_line ?? "").trim();
 
   const originalText =
-    history?.clause_details ??
-    clause.clause_details ??
-    clause.originalText ??
-    clause.current_version ??
-    clause.currentVersion ??
+    effectiveHistory?.clause_details ??
+    clause?.clause_details ??
+    clause?.originalText ??
+    clause?.current_version ??
+    clause?.currentVersion ??
+    clause?.details ??
     "—";
 
   const aiSuggested =
-    history?.ai_suggested_clause_details ??
-    clause.ai_suggested_clause_details ??
-    clause.aiSuggestion ??
-    clause.ai_suggested_clause_details_landlord ??
+    effectiveHistory?.ai_suggested_clause_details ??
+    clause?.ai_suggested_clause_details ??
+    clause?.aiSuggestion ??
+    clause?.ai_suggested_clause_details_landlord ??
     "—";
 
-  const initialCurrent =
-    history?.current_version ??
-    clause.current_version ??
-    clause.currentVersion ??
-    clause.clause_details ??
+  const whysuggested =
+    effectiveHistory?.why_suggestion ??
+    effectiveHistory?.why_suggestions ??
+    clause?.why_suggestion ??
+    clause?.why_suggestions ??
     "";
 
+  const suggestiontype = effectiveHistory?.suggestion_type ?? clause?.suggestion_type ?? "—";
+  const languageType = effectiveHistory?.language_updated ?? clause?.language_updated ?? "";
+
+  // const initialCurrent =
+  //   effectiveHistory?.current_version ??
+  //   clause?.current_version ??
+  //   clause?.currentVersion ??
+  //   effectiveHistory?.clause_details ??
+  //   clause?.clause_details ??
+  //   clause?.details ??
+  //   "";
+
+  const initialCurrent = clause?.current_version ||
+    effectiveHistory?.current_version ||
+    effectiveHistory?.clause_details ||
+    clause?.clause_details ||
+    clause?.details ||
+    "";
+
+  console.log("current 219", initialCurrent)
+
   const aiScore =
-    typeof history?.ai_confidence_score === "number"
-      ? `${Math.round(history.ai_confidence_score * 100)}%`
+    typeof effectiveHistory?.ai_confidence_score === "number"
+      ? `${Math.round(effectiveHistory.ai_confidence_score * 100)}%`
       : undefined;
 
   const allcomments = useMemo<ClauseHistoryComment[]>(() => {
     const fromClause = clause?.comments;
-    const fromHistory = history?.comment;
+    const fromHistory = effectiveHistory?.comment;
 
     if (Array.isArray(fromClause) && fromClause.length) return fromClause;
     if (Array.isArray(fromHistory)) return fromHistory;
-
     return [];
-  }, [clause?.comments, history?.comment]);
-
+  }, [clause?.comments, effectiveHistory?.comment]);
 
   const [currentText, setCurrentText] = useState<string>(initialCurrent);
+  console.log("currentText", currentText)
 
   useEffect(() => {
     setCurrentText(initialCurrent);
@@ -195,9 +255,16 @@ export default function ClauseDetailsModel({
 
   const hasUnsaved = currentText !== initialCurrentRef.current;
 
+  const canAcceptAi =
+    typeof aiSuggested === "string" &&
+    aiSuggested.trim() !== "" &&
+    aiSuggested !== "—" &&
+    aiSuggested.trim() !== (currentText ?? "").trim();
+
   const handleSubmitComment = async () => {
     const text = commentText.trim();
     if (!text || !onAddComment) return;
+
     setSubmitting(true);
     try {
       await onAddComment(text);
@@ -210,6 +277,7 @@ export default function ClauseDetailsModel({
 
   const handleSaveCurrent = async () => {
     if (!onSaveCurrentVersion || !hasUnsaved) return;
+
     setIsSaving(true);
     try {
       await onSaveCurrentVersion(currentText);
@@ -221,26 +289,43 @@ export default function ClauseDetailsModel({
   };
 
   const handleApprove = async () => {
-    if (onSaveCurrentVersion && hasUnsaved) {
-      setIsSaving(true);
-      try {
-        await onSaveCurrentVersion(currentText);
-        initialCurrentRef.current = currentText;
-      } finally {
-        setIsSaving(false);
+    if (!onApprove) return;
+
+    setIsApproving(true);
+    try {
+      // save edited text first
+      if (onSaveCurrentVersion && hasUnsaved) {
+        setIsSaving(true);
+        try {
+          await onSaveCurrentVersion(currentText);
+          initialCurrentRef.current = currentText;
+        } finally {
+          setIsSaving(false);
+        }
       }
+
+      await onApprove();
+      onClose();
+    } finally {
+      setIsApproving(false);
     }
-    onApprove?.();
   };
 
-  const canAcceptAi =
-    typeof aiSuggested === "string" &&
-    aiSuggested.trim() !== "" &&
-    aiSuggested !== "—" &&
-    aiSuggested.trim() !== (currentText ?? "").trim();
+  const handleReject = async () => {
+    if (!onReject) return;
+
+    setIsRejecting(true);
+    try {
+      await onReject();
+      onClose();
+    } finally {
+      setIsRejecting(false);
+    }
+  };
 
   const handleAcceptAISuggestion = async () => {
     if (!canAcceptAi) return;
+
     if (onSaveCurrentVersion) {
       setIsAccepting(true);
       try {
@@ -257,60 +342,120 @@ export default function ClauseDetailsModel({
     }
   };
 
-  const title = clause.name ?? clause.title ?? clause.id ?? "Clause";
+  const title = clause?.name ?? clause?.title ?? clause?.id ?? "Clause";
+  const DEFAULT_WHY =
+    "This clause is already consistent with customary real estate industry standards.";
+  const whyText = (whysuggested ?? "").toString().trim();
+  const displayWhy = whyText.length > 0 ? whyText : DEFAULT_WHY;
+
+  const blockClose = isSaving || isApproving || isRejecting;
 
   return (
     <>
-      {loading ? <LoadingOverlay /> : null}
+      {(loading || isApproving || isRejecting) ? <LoadingOverlay visible /> : null}
 
-      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
-
-      <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto px-4">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 z-40 bg-black/30 backdrop-blur-[2px]"
+        onClick={() => (!blockClose ? onClose() : null)}
+      />
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:px-4">
         <div
-          className="bg-white rounded-2xl shadow-xl w-full max-w-5xl max-h-[90vh] overflow-hidden border border-gray-200"
+          className="
+            bg-white w-full
+            rounded-t-2xl sm:rounded-2xl
+            shadow-xl border border-gray-200
+            sm:max-w-5xl
+            h-[92vh] sm:h-auto
+            sm:max-h-[90vh]
+            overflow-hidden
+            flex flex-col
+          "
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-start justify-between p-5 border-b border-gray-200">
+          <div className="flex items-start justify-between p-4 sm:p-5 border-b border-gray-200 sticky top-0 bg-white z-10">
             <div className="min-w-0">
-              <h2 className="text-[18px] font-semibold text-gray-900 truncate">{title}</h2>
+              <h2 className="text-[16px] sm:text-[18px] font-semibold text-gray-900 truncate" title={title}>
+                {clampText(title, 60)}
+              </h2>
 
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <StatusBadge value={String(displayStatus)} />
                 <RiskBadge value={String(displayRisk)} />
-
                 {aiScore ? <InfoBadge>AI confidence {aiScore}</InfoBadge> : null}
-
-                {riskLine ? (
-                  <span className="text-[12px] text-gray-600">
-                    <span className="text-gray-400 mx-1">•</span>
-                    {riskLine}
-                  </span>
-                ) : null}
               </div>
+
+              {riskLine && (
+                <div className="mt-3 flex items-start gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 w-fit max-w-full">
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-500 mt-0.5 flex-shrink-0" />
+                  <p className="text-[13px] font-bold text-amber-900 leading-snug">
+                    {riskLine}
+                  </p>
+                </div>
+              )}
             </div>
 
             <button
-              onClick={onClose}
-              className="ml-3 p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100"
+              onClick={() => (!blockClose ? onClose() : null)}
+              className="ml-3 p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 disabled:opacity-60"
               type="button"
               aria-label="Close"
+              disabled={blockClose}
             >
               <X className="h-5 w-5" />
             </button>
           </div>
 
-          {/* Body */}
-          <div className="p-6 overflow-y-auto max-h-[calc(90vh-140px)] space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Body scroll */}
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
               <div className="bg-gray-50 p-4 rounded-xl border border-gray-100">
                 <h3 className="font-medium text-gray-900 mb-2">Original Clause</h3>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap">{originalText || "—"}</p>
+                <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                  {originalText || "—"}
+                </p>
               </div>
 
-              <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                <h3 className="font-medium text-gray-900 mb-2">AI Suggested</h3>
-                <p className="text-sm text-gray-700 whitespace-pre-wrap">{aiSuggested || "—"}</p>
+              <div className="rounded-2xl overflow-hidden shadow-md border border-slate-200 w-full flex flex-col">
+                {languageType && whyText.length > 0 && suggestiontype !== "missing_data" && (
+                  <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 p-5 flex-1">
+                    <div className="flex items-center gap-2 mb-3">
+                      <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center">
+                        <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                      </div>
+                      <h3 className="font-semibold text-indigo-900 text-sm tracking-wide uppercase">
+                        AI Suggestion
+                      </h3>
+                    </div>
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                      {aiSuggested}
+                    </p>
+                  </div>
+                )}
+
+                {(suggestiontype === "approved" ||
+                  suggestiontype === "missing_data" ||
+                  suggestiontype === "language_updated") && (
+                    <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
+                          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
+                          </svg>
+                        </div>
+                        <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">
+                          AI Comment
+                        </h4>
+                      </div>
+
+                      <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
+                        {displayWhy}
+                      </p>
+                    </div>
+                  )}
               </div>
 
               <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
@@ -322,6 +467,7 @@ export default function ClauseDetailsModel({
                       type="button"
                       onClick={() => setIsEditing((v) => !v)}
                       className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-emerald-600 text-emerald-700 hover:bg-emerald-100/50"
+                      disabled={isApproving || isRejecting}
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       {isEditing ? "Cancel" : "Edit"}
@@ -330,7 +476,9 @@ export default function ClauseDetailsModel({
                 </div>
 
                 {!isEditing ? (
-                  <p className="text-sm text-gray-700 whitespace-pre-wrap">{currentText || "—"}</p>
+                  <p className="text-sm text-gray-700 whitespace-pre-wrap">
+                    {currentText || "—"}
+                  </p>
                 ) : (
                   <>
                     <textarea
@@ -339,13 +487,14 @@ export default function ClauseDetailsModel({
                       rows={8}
                       className="w-full p-3 border border-emerald-200 rounded-xl resize-y focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
                       placeholder="Edit the current version..."
+                      disabled={isApproving || isRejecting}
                     />
                     <div className="mt-2 flex items-center justify-end gap-2">
                       <span className="text-xs text-gray-500">{currentText.length} chars</span>
                       <button
                         type="button"
                         onClick={handleSaveCurrent}
-                        disabled={isSaving || !hasUnsaved}
+                        disabled={isSaving || !hasUnsaved || isApproving || isRejecting}
                         className="px-3 py-2 text-xs rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60"
                       >
                         {isSaving ? "Saving…" : "Save"}
@@ -359,7 +508,9 @@ export default function ClauseDetailsModel({
             {/* Comments */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium text-gray-900">Comments ({allcomments?.length})</h3>
+                <h3 className="font-medium text-gray-900">
+                  Comments ({allcomments?.length})
+                </h3>
               </div>
 
               <div className="space-y-3">
@@ -386,59 +537,65 @@ export default function ClauseDetailsModel({
                     placeholder="Add a comment…"
                     rows={3}
                     className="w-full p-3 border border-gray-300 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    disabled={isApproving || isRejecting}
                   />
 
-                  <div className="flex flex-wrap justify-between mt-2 gap-3">
+                  <div className="flex flex-col sm:flex-row sm:justify-between mt-2 gap-3">
                     <button
                       onClick={handleSubmitComment}
-                      disabled={submitting || !commentText.trim()}
+                      disabled={submitting || !commentText.trim() || isApproving || isRejecting}
                       className="bg-blue-600 text-white px-4 py-2.5 rounded-xl hover:bg-blue-700 disabled:opacity-60"
                       type="button"
                     >
                       {submitting ? "Adding…" : "Add Comment"}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={handleAcceptAISuggestion}
-                      disabled={!canAcceptAi || isSaving || isAccepting}
-                      className="inline-flex items-center gap-1 text-xs px-3 py-2.5 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
-                      title={
-                        !canAcceptAi
-                          ? "No AI suggestion to accept (or already applied)"
-                          : "Replace Current Version with AI suggestion"
-                      }
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      {isAccepting ? "Applying…" : "Accept AI Suggestion"}
-                    </button>
+                    {!(suggestiontype === "approved" ||
+                      suggestiontype === "missing_data" ||
+                      suggestiontype === "language_updated") && (
+                        <button
+                          type="button"
+                          onClick={handleAcceptAISuggestion}
+                          disabled={!canAcceptAi || isSaving || isAccepting || isApproving || isRejecting}
+                          className="inline-flex items-center gap-2 text-sm px-4 py-2.5 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                          title={
+                            !canAcceptAi
+                              ? "No AI suggestion to accept (or already applied)"
+                              : "Replace Current Version with AI suggestion"
+                          }
+                        >
+                          <Check className="w-4 h-4" />
+                          {isAccepting ? "Applying…" : "Accept AI Suggestion"}
+                        </button>
+                      )}
                   </div>
                 </div>
               ) : null}
             </div>
+          </div>
 
-            {/* Actions */}
-            <div className="flex justify-end mt-2 gap-3">
-              <button
-                className="flex items-center px-4 py-2.5 border border-rose-300 text-rose-700 rounded-xl hover:bg-rose-50 text-sm"
-                onClick={onReject}
-                type="button"
-              >
-                <X className="w-4 h-4 mr-2" />
-                Reject
-              </button>
+          {/* Footer Actions sticky */}
+          <div className="border-t border-gray-200 px-4 sm:px-6 py-3 flex justify-end gap-3 sticky bottom-0 bg-white">
+            <button
+              className="flex items-center px-4 py-2.5 border border-rose-300 text-rose-700 rounded-xl hover:bg-rose-50 text-sm disabled:opacity-60"
+              onClick={handleReject}
+              type="button"
+              disabled={isSaving || isApproving || isRejecting || !onReject}
+              title="Reject"
+            >
+              <X className="w-4 h-4 mr-2" />
+              {isRejecting ? "Rejecting…" : "Reject"}
+            </button>
 
-              <button
-                className="flex items-center px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 text-sm disabled:opacity-60"
-                onClick={handleApprove}
-                type="button"
-                disabled={isSaving}
-                title={isSaving ? "Saving edits…" : "Approve"}
-              >
-                <Check className="w-4 h-4 mr-2" />
-                Approve
-              </button>
-            </div>
+            <button
+              className="flex items-center px-4 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 text-sm disabled:opacity-60"
+              onClick={handleApprove}
+              type="button"
+              disabled={isSaving || isApproving || isRejecting || !onApprove}
+            >
+              <Check className="w-4 h-4 mr-2" />
+              {isApproving ? "Approving..." : "Approve"}
+            </button>
           </div>
         </div>
       </div>

@@ -22,6 +22,9 @@ import {
   cureAsync,
   createEvictionCheckoutSessionAsync,
   filingFeeByCourtVenueAsync,
+  submitEvictionStep6NewAsync,
+  uploadSupportingDocumentsAsync,
+  generateDossierAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
@@ -42,7 +45,10 @@ interface LoadingState {
   downloadWrit: boolean,
   cureload: boolean,
   createCheckoutSession: boolean;
-    filingFeeByCourtVenue: boolean;
+  filingFeeByCourtVenue: boolean;
+  submitStep6New: boolean,
+  uploadSupportingDocuments: boolean;
+  generateDossier: boolean;
 }
 
 interface ErrorState {
@@ -54,16 +60,19 @@ interface ErrorState {
   submitStep3: string | null;
   submitStep4: string | null;
   submitStep5: string | null;
+  submitStep6New: string | null;
   submitStep6: string | null;
   appeal: string | null;
   rescheduleConstable: string | null;
   updatePetitionText: string | null;
+  generateDossier: string | null;
   downloadPetition: string | null;
   uploadReceipt: string | null;
-  downloadWrit: string,
-  cure: string | null,
+  downloadWrit: string;
+  cure: string | null;
   createCheckoutSession: string | null;
-    filingFeeByCourtVenue: string | null;
+  filingFeeByCourtVenue: string | null;
+  uploadSupportingDocuments: string | null;
 }
 
 interface PetitionState {
@@ -113,6 +122,7 @@ const initialState: EvictionState = {
     submitStep3: false,
     submitStep4: false,
     submitStep5: false,
+    submitStep6New: false,
     downloadWrit: false,
     submitStep6: false,
     appeal: false,
@@ -122,7 +132,9 @@ const initialState: EvictionState = {
     downloadPetition: false,
     uploadReceipt: false,
     createCheckoutSession: false,
-    filingFeeByCourtVenue: false
+    filingFeeByCourtVenue: false,
+    uploadSupportingDocuments: false,
+    generateDossier: false,
   },
   error: {
     getEvictions: null,
@@ -133,6 +145,7 @@ const initialState: EvictionState = {
     submitStep3: null,
     submitStep4: null,
     submitStep5: null,
+    submitStep6New: null,
     downloadWrit: "",
     submitStep6: null,
     appeal: null,
@@ -142,8 +155,9 @@ const initialState: EvictionState = {
     downloadPetition: null,
     uploadReceipt: null,
     createCheckoutSession: null,
-    filingFeeByCourtVenue:  null
-
+    filingFeeByCourtVenue: null,
+    uploadSupportingDocuments: null,
+    generateDossier: null,
   },
   currentStep: 1,
   petition: {
@@ -386,6 +400,20 @@ const evictionSlice = createSlice({
         state.error.submitStep5 = action.payload || 'Failed to submit step 5';
       })
 
+      .addCase(submitEvictionStep6NewAsync.pending, (state) => {
+        state.loading.submitStep6New = true;
+        state.error.submitStep6New = null;
+      })
+      .addCase(submitEvictionStep6NewAsync.fulfilled, (state, action) => {
+        state.loading.submitStep6New = false;
+        state.currentEviction = action.payload.eviction;
+        state.currentStep = 7;
+      })
+      .addCase(submitEvictionStep6NewAsync.rejected, (state, action) => {
+        state.loading.submitStep6New = false;
+        state.error.submitStep6New = action.payload || "Failed to submit step 6 new";
+      })
+
       // Update Petition Text
       .addCase(updatePetitionTextAsync.pending, (state) => {
         state.loading.updatePetitionText = true;
@@ -402,6 +430,31 @@ const evictionSlice = createSlice({
       .addCase(updatePetitionTextAsync.rejected, (state, action) => {
         state.loading.updatePetitionText = false;
         state.error.updatePetitionText = action.payload || 'Failed to update petition text';
+      })
+
+            .addCase(generateDossierAsync.pending, (state) => {
+        state.loading.generateDossier = true;
+        state.error.generateDossier = null;
+      })
+      .addCase(generateDossierAsync.fulfilled, (state, action) => {
+        state.loading.generateDossier = false;
+
+        if (action.payload?.eviction) {
+          state.currentEviction = action.payload.eviction;
+        }
+
+        const dossierUrl =
+          action.payload?.dosier_doc ||
+          action.payload?.link?.pdf_url ||
+          null;
+
+        if (dossierUrl && state.currentEviction) {
+          (state.currentEviction as any).dosier_doc = dossierUrl;
+        }
+      })
+      .addCase(generateDossierAsync.rejected, (state, action) => {
+        state.loading.generateDossier = false;
+        state.error.generateDossier = action.payload || "Failed to generate dossier";
       })
 
       // Download Petition
@@ -494,7 +547,7 @@ const evictionSlice = createSlice({
       .addCase(uploadPossessionAsync.fulfilled, (state, action) => {
         state.loading.uploadReceipt = false;
         state.currentEviction = action.payload.eviction;
-        state.currentStep = 7;
+        state.currentStep = 8;
       })
       .addCase(submitEvictionStep6Async.rejected, (state, action) => {
         state.loading.submitStep6 = false;
@@ -548,6 +601,18 @@ const evictionSlice = createSlice({
       .addCase(cureAsync.rejected, (state, action) => {
         state.loading.cureload = false;
         state.error.cure = action.payload || 'Failed to generate appeal petition';
+      })
+      .addCase(uploadSupportingDocumentsAsync.pending, (state) => {
+        state.loading.uploadSupportingDocuments = true;
+        state.error.uploadSupportingDocuments = null;
+      })
+      .addCase(uploadSupportingDocumentsAsync.fulfilled, (state) => {
+        state.loading.uploadSupportingDocuments = false;
+      })
+      .addCase(uploadSupportingDocumentsAsync.rejected, (state, action) => {
+        state.loading.uploadSupportingDocuments = false;
+        state.error.uploadSupportingDocuments =
+          action.payload || "Failed to upload supporting documents";
       })
   },
 });

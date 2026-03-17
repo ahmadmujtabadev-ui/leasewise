@@ -1,6 +1,6 @@
 export function clampText(
   value: unknown,
-  max = 20,
+  max = 40,
   suffix = "…"
 ): string {
   const s = String(value ?? "").trim();

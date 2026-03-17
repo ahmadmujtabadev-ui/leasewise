@@ -1,194 +1,230 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useMemo, useRef, useState } from "react";
+import { useEffect } from "react";
 import { useField } from "formik";
+import { FILE_RULES } from "@/utils/fileValidation";
+import { useFileUpload } from "@/hooks/useFileUpload";
+import Toast from "@/components/Toast";
 
-export type ProofUploadProps = {
- 
-  accept: string;
+const ACCEPTED = ".png,.jpg,.jpeg,.pdf";
 
-  value: File | null;
-
-  onChange: (file: File | null) => void;
-
-  onRemove: () => void;
-
-  maxSize?: number;
-
-  helperText?: string;
-
-  disabled?: boolean;
-
- 
-  error?: string;
-
-  onValidationError?: (msg?: string) => void;
-};
-
-export default function ProofUpload({
-  accept,
-  maxSize = 25 * 1024 * 1024,
-  helperText = "PDF",
-  disabled = false,
-}: ProofUploadProps) {
-  const [field, meta, helpers] = useField<File | null>("proof_of_service");
-  const proof = field.value;
-
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
-
+export default function ProofOfServiceUpload() {
+  const [, meta, helpers] = useField<File | string | null>("proof_of_service");
+  const value = meta.value ?? null;
   const isError = meta.touched && !!meta.error;
 
-  const acceptTokens = useMemo(() => {
-    return accept
-      .split(",")
-      .map((t) => t.trim())
-      .filter(Boolean);
-  }, [accept]);
+  const {
+    fileUpload,
+    setUploadedFile,
+    dragActive,
+    fileInputRef,
+    pick,
+    drag,
+    clear,
+  } = useFileUpload({
+    rule: FILE_RULES.IMAGE_OR_PDF,
+    onInvalid: (message) => {
+      Toast.fire({
+        icon: "error",
+        title: message,
+      });
+      helpers.setTouched(true);
+      helpers.setError(message);
+      helpers.setValue(null);
+    },
+  });
 
-  const resetInput = () => {
-    if (inputRef.current) inputRef.current.value = "";
-  };
+  const isExistingUrl = typeof value === "string" && value.trim() !== "";
+  const isNewFile = value instanceof File;
+  const isPdf = isNewFile
+    ? value.type === "application/pdf" || /\.pdf$/i.test(value.name)
+    : isExistingUrl && /\.pdf(\?.*)?$/i.test(value);
 
-  const setError = (msg?: string) => {
-    helpers.setError(msg as any);
-    helpers.setTouched(true, false);
-  };
+  useEffect(() => {
+    if (value instanceof File) {
+      const sizeKB = value.size / 1024;
 
-  const isFileAccepted = (file: File) => {
-    if (!acceptTokens.length) return true;
-
-    // if accept includes wildcards like image/*
-    if (acceptTokens.some((t) => t.endsWith("/*"))) {
-      const wildcards = acceptTokens.filter((t) => t.endsWith("/*"));
-      const ok = wildcards.some((w) => file.type.startsWith(w.replace("/*", "/")));
-      if (ok) return true;
+      setUploadedFile({
+        name: value.name,
+        size: sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(2)} MB` : `${sizeKB.toFixed(2)} KB`,
+        type: value.type,
+        file: value,
+      });
+      return;
     }
 
-    // direct MIME types like application/pdf
-    if (acceptTokens.includes(file.type)) return true;
+    if (typeof value === "string" && value.trim()) {
+      const fileName = decodeURIComponent(value.split("/").pop()?.split("?")[0] || "proof_of_service");
+      setUploadedFile({
+        name: fileName,
+        size: "",
+        type: /\.pdf$/i.test(fileName) ? "application/pdf" : "image/*",
+        file: undefined as unknown as File,
+      });
+      return;
+    }
 
-    // extensions like .pdf
-    const lowerName = file.name.toLowerCase();
-    const extOk = acceptTokens
-      .filter((t) => t.startsWith("."))
-      .some((ext) => lowerName.endsWith(ext.toLowerCase()));
+    setUploadedFile(null);
+  }, [value, setUploadedFile]);
 
-    return extOk;
-  };
-
-  const onPick = (file: File | null) => {
-    if (disabled) return;
+  const handlePickFile = (file?: File) => {
     if (!file) return;
 
-    // validate size
-    if (maxSize && file.size > maxSize) {
-      helpers.setValue(null);
-      setError(`File size exceeds ${(maxSize / (1024 * 1024)).toFixed(0)}MB.`);
-      resetInput();
-      return;
-    }
+    helpers.setTouched(true);
+    helpers.setError(undefined);
 
-    // validate type
-    if (!isFileAccepted(file)) {
-      helpers.setValue(null);
-      setError("Invalid file type. Please upload an allowed file.");
-      resetInput();
-      return;
-    }
-
-    // success
-    helpers.setValue(file);
-    helpers.setTouched(true, false);
-    helpers.setError(undefined as any); // ✅ clear old error immediately
-    resetInput();
+    pick(file);
   };
 
-  const onRemove = () => {
-    if (disabled) return;
+  useEffect(() => {
+    if (fileUpload?.file instanceof File) {
+      helpers.setValue(fileUpload.file);
+      helpers.setError(undefined);
+    }
+  }, [fileUpload, helpers]);
+
+  const handleRemove = () => {
+    clear();
+    helpers.setTouched(true);
+    helpers.setError(undefined);
     helpers.setValue(null);
-    helpers.setTouched(true, false);
-    helpers.setError(undefined as any);
-    resetInput();
   };
+
+  const displayName = isExistingUrl
+    ? decodeURIComponent(value.split("/").pop()?.split("?")[0] || "proof_of_service")
+    : isNewFile
+      ? value.name
+      : "";
+
+  const fileIcon = (pdf: boolean, colorClass: string) =>
+    pdf ? (
+      <svg className={`w-5 h-5 shrink-0 ${colorClass}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+        />
+      </svg>
+    ) : (
+      <svg className={`w-5 h-5 shrink-0 ${colorClass}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={2}
+          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+        />
+      </svg>
+    );
 
   return (
     <div>
       <label className="block text-sm font-medium text-gray-700 mb-2">
-        Upload Proof of Service <span className="text-red-500">*</span>
+        Proof of Service{" "}
+        <span className="text-gray-400 font-normal text-xs">(single file · PNG, JPG, JPEG or PDF)</span>
       </label>
 
-      <div
-        onDragOver={(e) => {
-          if (disabled) return;
-          e.preventDefault();
-          setIsDragging(true);
-        }}
-        onDragLeave={(e) => {
-          if (disabled) return;
-          e.preventDefault();
-          setIsDragging(false);
-        }}
-        onDrop={(e) => {
-          if (disabled) return;
-          e.preventDefault();
-          setIsDragging(false);
-          onPick(e.dataTransfer.files?.[0] ?? null);
-        }}
-        className={[
-          "relative border-2 border-dashed rounded-lg p-6 transition-colors",
-          disabled ? "opacity-60 cursor-not-allowed" : "",
-          isDragging ? "border-blue-500 bg-blue-50" : "border-gray-300 bg-gray-50",
-          isError ? "border-red-300" : "",
-        ].join(" ")}
-      >
-        <input
-          ref={inputRef}
-          type="file"
-          id="proof-of-service"
-          onChange={(e) => onPick(e.target.files?.[0] ?? null)}
-          className="hidden"
-          accept={accept}
-          onClick={resetInput}
-          disabled={disabled}
-        />
+      {isExistingUrl && (
+        <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 mb-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {fileIcon(isPdf, "text-emerald-600")}
+            <span className="text-sm text-gray-700 truncate">{displayName}</span>
+            <span className="text-xs text-emerald-600 font-medium shrink-0">✓ Uploaded</span>
+          </div>
 
-        {!proof ? (
-          <label
-            htmlFor={disabled ? undefined : "proof-of-service"}
-            className={[
-              "flex flex-col items-center",
-              disabled ? "cursor-not-allowed" : "cursor-pointer",
-            ].join(" ")}
-          >
-            <p className="text-sm text-gray-600 mb-1">
-              <span className="text-blue-600 font-medium">Click to upload</span> or drag and drop
-            </p>
-            <p className="text-xs text-gray-500">{helperText}</p>
-            {maxSize ? (
-              <p className="text-[11px] text-gray-400 mt-1">
-                Max {(maxSize / (1024 * 1024)).toFixed(0)}MB
-              </p>
-            ) : null}
-          </label>
-        ) : (
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-900">{proof.name}</p>
-              <p className="text-xs text-gray-500">{(proof.size / 1024).toFixed(2)} KB</p>
-            </div>
+          <div className="flex items-center gap-3 shrink-0 ml-2">
+            <a
+              href={value}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+            >
+              View
+            </a>
+
             <button
               type="button"
-              onClick={onRemove}
-              disabled={disabled}
-              className="text-red-600 hover:text-red-800 disabled:opacity-60 disabled:cursor-not-allowed"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs text-amber-600 hover:text-amber-800 font-medium"
+            >
+              Replace
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRemove}
+              className="text-xs text-red-500 hover:text-red-700 font-medium"
             >
               Remove
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
-      {isError ? <div className="mt-1 text-xs text-red-600">{meta.error}</div> : null}
+      {isNewFile && (
+        <div className="flex items-center justify-between rounded-md border border-gray-200 bg-gray-50 px-3 py-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {fileIcon(isPdf, isPdf ? "text-red-500" : "text-blue-500")}
+            <span className="text-sm text-gray-700 truncate">{value.name}</span>
+            <span className="text-xs text-gray-400 shrink-0">({(value.size / 1024).toFixed(0)} KB)</span>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0 ml-2">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="text-xs text-blue-600 hover:text-blue-800 font-medium"
+            >
+              Replace
+            </button>
+
+            <button
+              type="button"
+              onClick={handleRemove}
+              className="text-xs text-red-500 hover:text-red-700 font-medium"
+            >
+              Remove
+            </button>
+          </div>
+        </div>
+      )}
+
+      {!isExistingUrl && !isNewFile && (
+        <div
+          onClick={() => fileInputRef.current?.click()}
+          onDragEnter={drag.onEnter}
+          onDragOver={drag.onOver}
+          onDragLeave={drag.onLeave}
+          onDrop={(e) => {
+            helpers.setTouched(true);
+            drag.onDrop(e);
+          }}
+          className={[
+            "flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 py-6 cursor-pointer transition-colors",
+            dragActive ? "border-blue-400 bg-blue-50" : "border-gray-300 hover:border-blue-400 hover:bg-gray-50",
+            isError ? "border-red-400 bg-red-50" : "",
+          ].join(" ")}
+        >
+          <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={1.5}
+              d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+            />
+          </svg>
+          <p className="text-sm text-blue-600 font-medium">Click to upload or drag &amp; drop</p>
+          <p className="text-xs text-gray-400">PNG, JPG, JPEG or PDF</p>
+        </div>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ACCEPTED}
+        className="hidden"
+        onChange={(e) => handlePickFile(e.target.files?.[0])}
+      />
+
+      {isError && <p className="mt-1 text-xs text-red-600">{meta.error as string}</p>}
     </div>
   );
 }

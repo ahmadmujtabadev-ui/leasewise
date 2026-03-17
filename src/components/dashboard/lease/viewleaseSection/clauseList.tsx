@@ -8,6 +8,8 @@ import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { RootState } from "@/redux/store";
 import { LoggedInUser } from "@/types/user";
+import { clampText } from "@/utils/text";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 type SendTarget = "landlord" | "tenant";
 
@@ -62,7 +64,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
   isLoading = false,
 }) => {
   const dispatch = useAppDispatch();
-   const loggedInUser = useAppSelector(
+  const loggedInUser = useAppSelector(
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
 
@@ -179,94 +181,126 @@ export const ClausesList: React.FC<ClausesListProps> = ({
                 <th className="px-4 py-3 text-left">Actions</th>
               </tr>
             </thead>
-
             <tbody>
-              {filtered.map((clause) => {
-                const key = clauseKey(clause);
-                const name =
-                  clause.name || clause.title || clause.bullet_title || "Untitled clause";
-
-                const subline = clause.category || clause.section || clause.section_key || section;
-
-                const lastEdited =
-                  clause.updated_at || clause.last_edited || clause.created_at || "";
-
-                const commentsCount =
-                  clause.commentsUnresolved ??
-                  (Array.isArray(clause.comments) ? clause.comments.length : 0);
-
-                return (
-                  <tr
-                    key={key}
-                    className="border-t border-gray-100 hover:bg-gray-50 cursor-pointer"
-                    onClick={() => onEditClause?.(clause)}
-                  >
-                    <td className="px-4 py-3 align-top">
-                      <div className="font-medium text-gray-900">{name}</div>
-                      {subline && <div className="text-xs text-gray-500">{subline}</div>}
+              {isLoading ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i} className="border-t border-gray-100">
+                    <td className="px-4 py-3">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse w-3/4" />
                     </td>
-
-                    <td className="px-4 py-3 align-top">
-                      <Pill tone={statusTone(clause.status)}>{statusLabel(clause.status)}</Pill>
+                    <td className="px-4 py-3">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse w-16" />
                     </td>
-
-                    <td className="px-4 py-3 align-top">
-                      <div className="inline-flex items-center gap-1.5">
-                        {String(clause.risk || "").toLowerCase() === "high" && (
-                          <AlertTriangle className="w-4 h-4 text-red-600" />
-                        )}
-                        <Pill tone={riskTone(clause.risk)}>{clause.risk || "Low"}</Pill>
-                      </div>
+                    <td className="px-4 py-3">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse w-12" />
                     </td>
-
-                    <td className="px-4 py-3 align-top text-xs text-gray-600">
-                      {lastEdited ? new Date(lastEdited).toLocaleString() : "—"}
+                    <td className="px-4 py-3">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse w-24" />
                     </td>
-
-                    <td className="px-4 py-3 align-top">
-                      <div className="inline-flex items-center gap-1 text-xs text-gray-700">
-                        <MessageSquare className="w-3.5 h-3.5" />
-                        <span>{commentsCount > 0 ? `${commentsCount} unresolved` : "0"}</span>
-                      </div>
+                    <td className="px-4 py-3">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse w-8" />
                     </td>
-
-                    <td className="px-4 py-3 align-top" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onApproveClause?.(clause)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-emerald-500 text-white hover:bg-emerald-600"
-                        >
-                          Approve
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => onEditClause?.(clause)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => onCommentClause?.(clause)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
-                        >
-                          Comment
-                        </button>
-                      </div>
+                    <td className="px-4 py-3">
+                      <div className="h-4 bg-gray-100 rounded animate-pulse w-28" />
                     </td>
                   </tr>
-                );
-              })}
-
-              {filtered.length === 0 && (
+                ))
+              ) : filtered.length === 0 ? (
                 <tr>
                   <td className="px-4 py-6 text-center text-xs text-gray-500" colSpan={6}>
-                    No clauses match the selected filters.
+                <LoadingOverlay visible/>
                   </td>
                 </tr>
+              ) : (
+                filtered.map((clause: any) => {
+                  console.log("clause", clause)
+                  const key = clauseKey(clause);
+                  const name =
+                    clause?.name || clause?.title || clause?.bullet_title || "Untitled clause";
+
+                  const subline =
+                    clause?.category || clause?.section || clause?.section_key || section;
+
+                  const lastEdited =
+                    clause?.updated_at || clause?.last_edited || clause?.created_at  || clause.raw_exhibit.updated_at;
+
+                  const commentsCount =
+                    clause?.commentsUnresolved ??
+                    (Array.isArray(clause?.comments) ? clause.comments.length : 0);
+
+                  return (
+                    <tr
+                      key={key}
+                      className="border-t border-gray-100 hover:bg-gray-50 cursor-pointer"
+                      onClick={() => onEditClause?.(clause)} // or: onClauseClick(clause)
+                    >
+                      <td className="px-4 py-3 align-top">
+                        <div className="font-medium text-gray-900" title={name}>
+                          {clampText(name, 50)}
+                        </div>
+                        {subline && (
+                          <div className="text-xs text-gray-500" title={subline}>
+                            {clampText(subline, 50)}
+                          </div>
+                        )}
+                      </td>
+
+                      <td className="px-4 py-3 align-top">
+                        <Pill tone={statusTone(clause?.status)}>
+                          {statusLabel(clause?.status)}
+                        </Pill>
+                      </td>
+
+                      <td className="px-4 py-3 align-top">
+                        <div className="inline-flex items-center gap-1.5">
+                          {String(clause?.risk || "").toLowerCase() === "high" && (
+                            <AlertTriangle className="w-4 h-4 text-red-600" />
+                          )}
+                          <Pill tone={riskTone(clause?.risk)}>{clause?.risk || "Low"}</Pill>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3 align-top text-xs text-gray-600">
+                        {lastEdited ? new Date(lastEdited).toLocaleString() : "—"}
+                      </td>
+
+                      <td className="px-4 py-3 align-top">
+                        <div className="inline-flex items-center gap-1 text-xs text-gray-700">
+                          <MessageSquare className="w-3.5 h-3.5" />
+                          <span>{commentsCount > 0 ? `${commentsCount} unresolved` : "0"}</span>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-3 align-top" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onApproveClause?.(clause)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-emerald-500 text-white hover:bg-emerald-600"
+                          >
+                            Approve
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onEditClause?.(clause)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => onCommentClause?.(clause)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-50"
+                          >
+                            Comment
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -281,7 +315,7 @@ export const ClausesList: React.FC<ClausesListProps> = ({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium
                bg-[#2D8EEF] text-white disabled:opacity-60 shadow-sm"
         >
-          Send Email 
+          Send Email
         </button>
       </div>
     </>

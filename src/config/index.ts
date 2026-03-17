@@ -13,25 +13,26 @@ const local: ConfigType = {
 };
 
 const dev: ConfigType = {
-  API_ENDPOINT: "https://api.fairleases.com",  
+  API_ENDPOINT: "https://api.fairleases.com",
   API_TIMEOUT: 15000,
   MAX_RETRIES: 2,
   DEBUG: true,
 };
 
 const stag: ConfigType = {
-API_ENDPOINT:  "https://api.fairleases.com", 
+  API_ENDPOINT: "http://13.58.125.36:5000",
   MAX_RETRIES: 2,
   DEBUG: false,
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT:"https://api.fairleases.com" ,  
+  API_ENDPOINT: "https://api.fairleases.com",
   MAX_RETRIES: 1,
   DEBUG: false,
 };
 
 // Pa$$w0rd!
+
 
 const stage = process.env.NEXT_PUBLIC_STAGE;
 const validStages = ['local', 'dev', 'stag', 'prod'];
@@ -43,8 +44,8 @@ if (stage && !validStages.includes(stage)) {
 const config: ConfigType = {
   ...(stage === "local" ? local :
     stage === "dev" ? dev :
-     stage === "stag" ? stag :
-     prod),
+      stage === "stag" ? stag :
+        prod),
 };
 
 if (!config.API_ENDPOINT) {

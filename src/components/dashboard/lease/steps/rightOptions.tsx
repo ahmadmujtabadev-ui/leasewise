@@ -65,7 +65,6 @@ function buildExhibitsFormData(exhibits: ExhibitItem[]): FormData {
 }
 
 function normalizeMiscellaneous(input: any): MiscItem[] {
-  // already array
   if (Array.isArray(input)) {
     return input.map((x: any) => ({
       id: String(x?.id ?? uid()),
@@ -74,7 +73,6 @@ function normalizeMiscellaneous(input: any): MiscItem[] {
     }));
   }
 
-  // old object form: { "item 1": "text", ... }
   if (input && typeof input === "object") {
     const entries = Object.entries(input);
     if (entries.length) {
@@ -86,7 +84,6 @@ function normalizeMiscellaneous(input: any): MiscItem[] {
     }
   }
 
-  // ✅ default is EMPTY (no 3 rows)
   return [];
 }
 export const UseHoursExclusivesSection = () => {
@@ -124,9 +121,8 @@ export const UseHoursExclusivesSection = () => {
     if (!isValidArray) {
       setFieldValue("miscellaneous", normalized, false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // clear dependent fields
+
   useEffect(() => {
     if (!values.cotenancy_applicable) {
       setFieldValue("cotenancy_opening", "");
@@ -139,11 +135,9 @@ export const UseHoursExclusivesSection = () => {
     if (!values.prohibited_custom) setFieldValue("prohibited_uses", "");
   }, [values.prohibited_custom, setFieldValue]);
 
-  // ✅ UPDATED: ROFR + LTP dependent cleanup
   useEffect(() => {
-    // ROFR cleanup
     if (values.rofr_yes !== "Yes") {
-      setFieldValue("rofr_whole_duration", "Yes"); // default safe
+      setFieldValue("rofr_whole_duration", "Yes"); 
       setFieldValue("rofr_scope", "");
     } else {
       if (values.rofr_whole_duration === "Yes") {
@@ -154,7 +148,6 @@ export const UseHoursExclusivesSection = () => {
       }
     }
 
-    // LTP cleanup
     if (values.ltp_yes !== "Yes") setFieldValue("ltp_terms_window_days", "");
   }, [values.rofr_yes, values.rofr_whole_duration, values.ltp_yes, setFieldValue]);
 

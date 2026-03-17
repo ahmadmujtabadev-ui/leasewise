@@ -4,38 +4,25 @@
 import Image from "next/image";
 import { useCallback, useState } from "react";
 import { ArrowRight, UploadCloud } from "lucide-react";
-
 import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
-
 import { StartNewCard } from "@/components/startlOI/startNewCard";
 import { UploadDropzone } from "@/components/startlOI/UploadDropzone";
 import { SelectedFileCard } from "@/components/startlOI/selectedFileCard";
 import { DraftList } from "@/components/startlOI/draftList";
 import { WhyUseLoiSidebar } from "@/components/startlOI/FeatureCards";
-
 import { useFileUpload } from "@/hooks/useFileUpload";
-import { useLoiDashboard } from "@/hooks/useStartLoI";
-
 import { FEATURE_IDS } from "@/constants/featureIds";
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import { useOverlayLoader } from "@/hooks/userOverlayloader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 import { FILE_RULES } from "@/utils/fileValidation";
-
-type ConfirmCfg = {
-  title: string;
-  description: React.ReactNode;
-  bullets?: string[];
-  confirmText?: string;
-  variant?: "danger" | "default";
-};
+import { useLoiDashboard } from "@/hooks/loi/useStartLoI";
 
 export default function LetterOfIntentDashboard() {
   const [leaseId, setLeaseId] = useState("");
   console.log(setLeaseId)
-
   const {
     fileUpload,
     setUploadedFile,
@@ -66,7 +53,7 @@ export default function LetterOfIntentDashboard() {
   }, [gate]);
 
   const requireAndConfirm = useCallback(
-    async (cfg: ConfirmCfg) => {
+    async (cfg: any) => {
       if (!gate.requireAccess()) return false;
 
       const ok = await confirm({
@@ -78,7 +65,6 @@ export default function LetterOfIntentDashboard() {
             "Make sure the selected file is correct.",
             "This action cannot be reversed.",
           ],
-        // variant: cfg.variant ?? "danger",
         confirmText: cfg.confirmText ?? "I agree, continue",
       });
 
@@ -147,6 +133,7 @@ export default function LetterOfIntentDashboard() {
         overrideMessage={overlay.msg}
         onAutoClose={overlay.closeOverlay}
       />
+
       {isLoading ? (
         <LoadingOverlay visible />
       ) : (

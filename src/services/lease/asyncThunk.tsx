@@ -89,7 +89,7 @@ export const getUserLeasesAsync = createAsyncThunk(
   async (_, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
-      // console.log("async running");
+      // console.log("async running");ff
       HttpService.setToken(token);
 
       const response = await leaseBaseService.userleasedetails();
@@ -232,21 +232,24 @@ export const deleteLeaseAsync = createAsyncThunk<
   { rejectValue: string }
 >("lease/delete", async (leaseId, { rejectWithValue }) => {
   try {
-    const token: string = `${ls.get("access_token", { decrypt: true })}`;
+    const token = String(ls.get("access_token", { decrypt: true }) || "");
     HttpService.setToken(token);
-    const response = await leaseBaseService.deleteLease(leaseId);
+
+    const response: any = await leaseBaseService.deleteLease(leaseId);
 
     if (response?.success === false) {
-      return rejectWithValue(response?.message || "Failed to delete LOI");
+      return rejectWithValue(response?.message || "Delete failed");
     }
+
     return { id: leaseId };
-  } catch (err: any) {
+  } catch (err: unknown) {
     const msg =
-      err?.response?.data?.message ||
-      err?.response?.message ||
-      err?.message ||
+      (err as any)?.response?.data?.message ||
+      (err as any)?.response?.data?.error ||
+      (err as any)?.message ||
       "Delete failed";
-    return rejectWithValue(msg);
+
+    return rejectWithValue(String(msg));
   }
 });
 
@@ -293,22 +296,22 @@ export const getallUserLeasesAsync = createAsyncThunk(
 
 export const updateClauseCurrentVersionAsync = createAsyncThunk(
   "lease/updateClauseCurrentVersion",
-  async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
+  async ({ clauseId, clause_key, details, type, section }: any, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.updateClauseDetailOrCurrentVersion(clauseId, {
         clause_id: clauseId,
         clause_key,
         details,
         action: "manual_edit",
+        ...(type && { type }),
+        ...(section && { section }),
       });
 
       if (!res?.success || res?.status === 400) {
         return rejectWithValue(res?.message ?? "Failed to save clause");
       }
-
       return { clause_key, details };
     } catch (error: any) {
       return rejectWithValue(error?.response?.data?.message || "Failed to save clause");
@@ -343,16 +346,17 @@ export const updateLandlordClauseCurrentVersionAsync = createAsyncThunk(
 
 export const approveLoiClauseApi = createAsyncThunk(
   "loi/update",
-  async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
+  async ({ clauseId, clause_key, details, type, section }: any, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
-      // console.log("clauseid", clauseId)
       const res = await leaseBaseService.approveLOIclause(clauseId, {
         clause_id: clauseId,
         clause_key,
         details,
         action: "approved",
+        ...(type && { type }),       // only sent if present
+        ...(section && { section }), // only sent if present
       });
 
       if (!res?.success || res?.status === 400) {
@@ -367,7 +371,7 @@ export const approveLoiClauseApi = createAsyncThunk(
 
 export const rejectLoiClauseApi = createAsyncThunk(
   "loi/reject",
-  async ({ clauseId, clause_key, details }: UpdateClauseArgs, { rejectWithValue }) => {
+  async ({ clauseId, clause_key, details, type, section }: any, { rejectWithValue }) => {
     try {
       const token = `${ls.get("access_token", { decrypt: true })}`;
       HttpService.setToken(token);
@@ -377,6 +381,8 @@ export const rejectLoiClauseApi = createAsyncThunk(
         clause_key,
         details,
         action: "rejected",
+        ...(type && { type }),       // only sent if present
+        ...(section && { section }), // only sent if present
       });
 
       if (!res?.success || res?.status === 400) {

@@ -27,60 +27,44 @@ type LeaseItem = {
   id?: string | number;
 };
 
-type LeaseList = {
-  my_lease: LeaseItem[];
-  meta?: Record<string, any>;
-};
+// type LeaseList = {
+//   my_lease: LeaseItem[];
+//   meta?: Record<string, any>;
+// };
 
 type CurrentLease = Record<string, any>;
 
 // ✅ NEW: Admin misc state
-type AdminMisc = {
-  exhibit_data_id: string; // store id after upload
-  confidentiality_required: boolean;
-};
+// type AdminMisc = {
+//   exhibit_data_id: string; // store id after upload
+//   confidentiality_required: boolean;
+// };
 
-type LeaseState = {
-  isLoading: boolean;
-  submitSuccess: boolean;
-  hasFetched: boolean;
-  updateSuccess: boolean;
-  deleteSuccess: boolean;
-  leaseError: string;
-  currentLease: CurrentLease;
-  leaseList: LeaseList | null;
-  metaData: Record<string, any>;
-  filters: Record<string, any>;
-  loadMore: boolean;
+// type LeaseState = {
+//   isLoading: boolean;
+//   submitSuccess: boolean;
+//   hasFetched: boolean;
+//   updateSuccess: boolean;
+//   deleteSuccess: boolean;
+//   leaseError: string;
+//   currentLease: CurrentLease;
+//   leaseList: LeaseList | null;
+//   metaData: Record<string, any>;
+//   filters: Record<string, any>;
+//   loadMore: boolean;
 
-  // ✅ NEW
-  adminMisc: AdminMisc;
-};
+//   // ✅ NEW
+//   adminMisc: AdminMisc;
+// };
 
-const initialState: LeaseState = {
+const initialState: any = {
   isLoading: false,
   submitSuccess: false,
   hasFetched: false,
   updateSuccess: false,
   deleteSuccess: false,
   leaseError: "",
-  currentLease: {
-    userId: "",
-    name: "",
-    docType: "application/pdf",
-    url: "",
-    lease_title: "",
-    startDate: null,
-    endDate: null,
-    property_address: "",
-    notes: "",
-    type: "lease",
-    status: "",
-    action: "",
-    risk: "",
-    comments: "",
-    clauses: {},
-  },
+  currentLease: null,
   leaseList: {
     my_lease: [],
   },
@@ -150,25 +134,66 @@ export const leaseSlice = createSlice({
         Toast.fire({ icon: "error", title: state.leaseError });
       })
 
+      // .addCase(deleteLeaseAsync.pending, (state) => {
+      //   state.isLoading = true;
+      //   state.leaseError = "";
+      // })
+      // .addCase(deleteLeaseAsync.fulfilled, (state, action) => {
+      //   state.isLoading = false;
+      //   state.deleteSuccess = true;
+
+      //   const id = action.payload?.id;
+      //   // console.log("id", id);
+      //   if (id && state.leaseList) {
+      //     state.leaseList.my_lease = state.leaseList.my_lease.filter((r: any) => r.id !== id);
+      //   }
+      // })
+      // .addCase(deleteLeaseAsync.rejected, (state, action) => {
+      //   state.isLoading = false;
+
+      //   const message =
+      //     action.payload || action.error.message || "Delete failed";
+
+      //   state.leaseError = message;
+
+      //   Toast.fire({ icon: "error", title: message });
+      // })
+
       .addCase(deleteLeaseAsync.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";
+        state.deleteSuccess = false;
       })
       .addCase(deleteLeaseAsync.fulfilled, (state, action) => {
         state.isLoading = false;
         state.deleteSuccess = true;
 
-        const id = action.payload?.id;
-        // console.log("id", id);
-        if (id && state.leaseList) {
-          state.leaseList.my_lease = state.leaseList.my_lease.filter((r: any) => r.id !== id);
+        const argId = (action.meta as any)?.arg as string | undefined;
+
+        const payloadId =
+          (action.payload as any)?.id ||
+          (action.payload as any)?._id ||
+          (action.payload as any)?.data?.id ||
+          (action.payload as any)?.data?._id;
+
+        const id = argId || payloadId;
+        if (!id) return;
+
+        const current = state.leaseList?.my_lease;
+
+        if (state.leaseList) {
+          state.leaseList.my_lease = Array.isArray(current)
+            ? current.filter((r: any) => (r?._id || r?.id) !== id)
+            : [];
         }
-        Toast.fire({ icon: "success", title: "Lease deleted" });
       })
       .addCase(deleteLeaseAsync.rejected, (state, action) => {
         state.isLoading = false;
-        state.leaseError = action.payload as string;
-        Toast.fire({ icon: "error", title: action.payload as string });
+
+        const message = (action.payload as any) || action.error.message || "Delete failed";
+        state.leaseError = message;
+
+        Toast.fire({ icon: "error", title: message });
       })
 
       // Upload Lease (multipart)
@@ -230,19 +255,21 @@ export const leaseSlice = createSlice({
         state.isLoading = false;
         state.leaseError = (action.payload as string) ?? "Failed to fetch clause details";
       })
-
       .addCase(getLeaseDetailsById.pending, (state) => {
         state.isLoading = true;
         state.leaseError = "";
+
+        // clear old lease immediately so previous clauses do not flash
+        state.currentLease = initialState.currentLease;
       })
       .addCase(getLeaseDetailsById.fulfilled, (state, action) => {
         state.isLoading = false;
         state.leaseError = "";
         state.currentLease = action.payload as CurrentLease;
-        // Toast.fire({ icon: "success", title: "Lease Clause Fetched Successfully!" });
       })
       .addCase(getLeaseDetailsById.rejected, (state, action) => {
         state.isLoading = false;
+        state.currentLease = initialState.currentLease;
         state.leaseError = (action.payload as string) ?? "Failed to fetch lease";
       })
 

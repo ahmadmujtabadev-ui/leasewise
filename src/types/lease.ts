@@ -279,15 +279,21 @@ export const LEASE_INITIAL_VALUES: any = {
   security_deposit: "",
   prepaid_rent: "",
   percentage_lease_percent: "",
-  schedule_basis: "Monthly",
+  schedule_basis: "$/SF/month",
   base_rent_schedule_rows: [],
 
   lease_structure: "",
-  gross_estimate_amount: 0,
-  cam_covers_taxes_insurance: "",
-  est_cam_per_sf: "",
-  est_taxes_per_sf: "",
-  nnn_est_annual: "",
+  gross_estimate_amount: "",
+
+  // NEW fields
+  // tenant_pro_rata_share: "",
+  isTaxes: false,
+  taxes_per_sf: "",
+  isCam: false,
+  cam_per_sf: "",
+  isInsurance: false,
+  insurance_per_sf: "",
+
   audit_right: false,
 
   insurance_party_cgl: "",
@@ -343,3 +349,41 @@ export const LEASE_INITIAL_VALUES: any = {
     { label: "", value: "" },
   ],
 };
+
+/* ---------- types ---------- */
+export type ClauseBlock = { status?: string };
+
+export type Lease = {
+  updated_at?: string;
+  id?: string;
+  _id?: string;
+  lease_title?: string;
+  title?: string;
+
+  submit_status?: string;
+
+  property_address?: string;
+  propertyAddress?: string;
+  relatedUser?: string;
+  status?: string;
+
+  clauses?: Record<string, ClauseBlock>;
+  updatedAt?: string;
+  lastUpdate?: string;
+
+  BASIC_INFORMATION?: { title?: string };
+  PREMISES_PROPERTY_DETAILS?: { property_address_line2?: string };
+};
+
+export interface LeaseTableProps {
+  leases: Lease[] | null;
+  isLoading?: boolean;
+  error?: string | null;
+  onViewAll?: () => void;
+  onAddNew?: () => void;
+  onClearError?: () => void;
+  onDelete?: (id: string) => void;
+  onSendForSign?: (id: string) => void;
+  page?: number;
+  limit?: number;
+}

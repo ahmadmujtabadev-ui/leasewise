@@ -2,11 +2,6 @@
 
 // utils/clauseHelpers.ts
 
-export const bulletKeyFromClause = (clause: any) => {
-  const section = clause.section || clause.category || "";
-  const bn = clause.bullet_number || clause.id || "1";
-  return { section, bullet_number: String(bn) };
-};
 
 export const isNumericKey = (key: string): boolean => {
   return /^\d+$/.test(key);

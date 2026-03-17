@@ -3,7 +3,7 @@
 import { useMemo, useEffect } from "react";
 import { NextRouter } from "next/router";
 import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
-import { parseClausesData } from "@/components/dashboard/lease/utils/viewleaseSectionHelpers/clauseParser";
+import { useLeaseClausesData, EXHIBITS_CATEGORY } from "./useLeaseClausesData";
 
 export const ALL_CLAUSES_SECTION = "all";
 
@@ -12,6 +12,7 @@ export const useSectionClauses = (
   dispatch: any,
   currentLease: any
 ) => {
+  const clausesData = useLeaseClausesData(currentLease);
   const leaseId = router.query.id;
   const sectionType = router.query.sectionType;
 
@@ -24,11 +25,11 @@ export const useSectionClauses = (
   const section = useMemo(() => {
     const raw = sectionType;
     const decoded = Array.isArray(raw) ? raw[0] : raw || "";
-    return decodeURIComponent(decoded);
+    return decoded ? decodeURIComponent(decoded) : ALL_CLAUSES_SECTION;
   }, [sectionType]);
 
   const isAllClauses = useMemo(() => {
-    return section.toLowerCase() === ALL_CLAUSES_SECTION;
+    return String(section).toLowerCase() === ALL_CLAUSES_SECTION;
   }, [section]);
 
   useEffect(() => {
@@ -37,57 +38,55 @@ export const useSectionClauses = (
     dispatch(getLeaseDetailsById(id));
   }, [dispatch, router.isReady, id, currentLease?._id, currentLease?.id]);
 
-  const clausesData = useMemo(() => {
-    return parseClausesData(currentLease);
-  }, [currentLease]);
-
   const allClausesCombined = useMemo(() => {
-    if (!clausesData.allCategories.length) return [];
-    
+    const keys = clausesData.allCategories || [];
     const combined: any[] = [];
-    clausesData.allCategories.forEach((categoryKey) => {
-      const categoryClauses = clausesData.categories[categoryKey] || [];
-      categoryClauses.forEach((clause: any) => {
-        combined.push({
-          ...clause,
-          categoryName: categoryKey, 
-        });
+
+    keys.forEach((categoryKey) => {
+      const list = clausesData.categories?.[categoryKey] || [];
+      list.forEach((clause: any) => {
+        combined.push({ ...clause, categoryName: categoryKey });
       });
     });
-    
+
     return combined;
   }, [clausesData]);
 
   const displayClauses = useMemo(() => {
+    if (!clausesData?.categories) return [];
+
+    // EXHIBITS section
+    if (String(section).toLowerCase() === EXHIBITS_CATEGORY.toLowerCase()) {
+      return clausesData.categories[EXHIBITS_CATEGORY] || [];
+    }
+
+    // ALL section
     if (isAllClauses) {
       return allClausesCombined;
     }
 
-    if (clausesData.categories[section]) {
-      return clausesData.categories[section];
-    }
-    
+    // exact match
+    if (clausesData.categories[section]) return clausesData.categories[section];
+
+    // case-insensitive match
     const matchedKey = clausesData.allCategories.find(
-      (key) => key.toLowerCase() === section.toLowerCase()
+      (k) => k.toLowerCase() === String(section).toLowerCase()
     );
 
     return matchedKey ? clausesData.categories[matchedKey] : [];
   }, [clausesData, section, isAllClauses, allClausesCombined]);
 
   const title = useMemo(() => {
-    if (isAllClauses) {
-      return "All Clauses";
-    }
+    if (isAllClauses) return "All Clauses";
     return section || "Lease Clauses";
   }, [isAllClauses, section]);
 
   return {
     id,
     section,
-    clausesData,
     displayClauses,
     title,
-    isAllClauses, 
-    allCategories: clausesData.allCategories, 
+    isAllClauses,
+    allCategories: clausesData.allCategories,
   };
 };

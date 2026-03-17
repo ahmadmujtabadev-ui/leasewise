@@ -26,9 +26,10 @@ const STATUS_STEP_MAP: Record<string, number> = {
   vacate: 3,
   timer: 4,
   petition: 5,
-  service: 6,
-  "hearing-judgment": 7,
-  "post-judgment": 8,
+  "hearing-timer": 6,
+  service: 7,
+  "hearing-judgment": 8,
+  "post-judgment": 9,
 };
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
@@ -51,10 +52,11 @@ const calculateCureDeadline = (eviction: Eviction): string => {
   return deadlineDate.toLocaleDateString("en-GB");
 };
 
-const getNextStep = (status?: string): number =>
-  STATUS_STEP_MAP[(status || "").trim().toLowerCase()] ?? 1;
-
-// ─── Component ─────────────────────────────────────────────────────────────────
+const getNextStep = (status?: string): number => {
+  const normalizedStatus = (status || "").trim().toLowerCase();
+  console.log("normalized", normalizedStatus)
+  return STATUS_STEP_MAP[normalizedStatus];
+};
 
 const EvictionsListPage: React.FC = () => {
   const router = useRouter();
@@ -291,6 +293,7 @@ const EvictionsListPage: React.FC = () => {
     (eviction: Eviction) => {
       const id = getEvictionId(eviction);
       const step = getNextStep((eviction as any)?.status);
+      console.log("Step", step)
       return (
         <div
           key={id}

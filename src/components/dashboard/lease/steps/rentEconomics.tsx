@@ -1,47 +1,42 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// components/dashboard/lease/steps/rentEconomics.tsx
 import React, { useEffect } from "react";
 import { Field, ErrorMessage, FieldArray, useFormikContext } from "formik";
 import { DollarSign, Info } from "lucide-react";
-import { LeaseFormValues } from "@/types/lease";
-
+// import { LeaseFormValues } from "@/types/lease";
 
 export const LeaseRentEconomicsStep: React.FC = () => {
   const { values, setFieldValue, setFieldTouched } =
-    useFormikContext<LeaseFormValues>();
+    useFormikContext<any>();
+
   useEffect(() => {
-    const basis = values.schedule_basis; // "$/SF/month" | "$/SF/yr"
+    const basis = values.schedule_basis;
     const rows = values.base_rent_schedule_rows || [];
 
     const normalized = rows.map((r: any) =>
       basis === "$/SF/month"
-        ? { ...r, rate_per_sf_month: r.rate_per_sf_month ?? "", rate_per_sf_year: "" }
-        : { ...r, rate_per_sf_month: "", rate_per_sf_year: r.rate_per_sf_year ?? "" }
+        ? {
+            ...r,
+            rate_per_sf_month: r.rate_per_sf_month ?? "",
+            rate_per_sf_year: "",
+          }
+        : {
+            ...r,
+            rate_per_sf_month: "",
+            rate_per_sf_year: r.rate_per_sf_year ?? "",
+          }
     );
 
     setFieldValue("base_rent_schedule_rows", normalized, false);
-  }, [values.schedule_basis]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [values.schedule_basis, setFieldValue]);
+
+  useEffect(() => {
+    if (!values.isTaxes) setFieldValue("taxes_per_sf", "", false);
+    if (!values.isCam) setFieldValue("cam_per_sf", "", false);
+    if (!values.isInsurance) setFieldValue("insurance_per_sf", "", false);
+  }, [values.isTaxes, values.isCam, values.isInsurance, setFieldValue]);
 
   const isPercentage = values.rent_type === "Percent";
-  const isModGross = values.lease_structure === "Modified Gross";
-  const isNNN = values.lease_structure === "Triple Net";
-  const isGross = values.lease_structure === "Gross";
-
-  const clearIfGross = () => {
-    if (values.lease_structure === "Gross") {
-      [
-        "cam_include_exclude",
-        "management_fee_cap_percent",
-        "capital_amortization_rules",
-        "est_cam_per_sf",
-        "est_taxes_per_sf",
-        "est_insurance_per_sf",
-        "nnn_est_annual",
-      ].forEach((k) => setFieldValue(k, ""));
-      // keep gross_estimate_amount as-is
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -50,14 +45,12 @@ export const LeaseRentEconomicsStep: React.FC = () => {
         Base rent, schedule, and operating expenses structure.
       </p>
 
-      {/* Base Rent */}
       <div className="border border-gray-300 rounded-lg p-6 space-y-6">
         <h4 className="font-semibold flex items-center gap-2">
           <DollarSign className="w-5 h-5 text-green-500" />
           Base Rent
         </h4>
 
-        {/* Rent Type */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div>
             <label className="block text-sm font-medium mb-2">
@@ -79,7 +72,6 @@ export const LeaseRentEconomicsStep: React.FC = () => {
             />
           </div>
 
-          {/* Base Rent (only when Fixed) */}
           <div>
             <label className="block text-sm font-medium mb-2">
               Base Rent ($) *
@@ -97,28 +89,6 @@ export const LeaseRentEconomicsStep: React.FC = () => {
             />
           </div>
 
-
-          {/* Monthly Rent (for non-percentage i.e. Fixed / blank) */}
-          {/* {values.rent_type !== "Percent" && (
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Monthly Rent ($) *
-              </label>
-              <Field
-                name="monthly_rent"
-                type="number"
-                placeholder="10000"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
-              <ErrorMessage
-                name="monthly_rent"
-                component="div"
-                className="text-red-500 text-sm mt-1"
-              />
-            </div>
-          )} */}
-
-          {/* Percentage Lease (if Percentage) */}
           {isPercentage && (
             <div>
               <label className="block text-sm font-medium mb-2">
@@ -140,7 +110,6 @@ export const LeaseRentEconomicsStep: React.FC = () => {
           )}
         </div>
 
-        {/* Deposits */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div>
             <label className="block text-sm font-medium mb-2">
@@ -153,6 +122,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             />
           </div>
+
           <div>
             <label className="block text-sm font-medium mb-2">
               Prepaid Rent ($)
@@ -166,7 +136,6 @@ export const LeaseRentEconomicsStep: React.FC = () => {
           </div>
         </div>
 
-        {/* Schedule Basis */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div>
             <label className="block text-sm font-medium mb-2">
@@ -181,186 +150,178 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               <option value="$/SF/month">$/SF/month</option>
               <option value="$/SF/yr">$/SF/yr</option>
             </select>
-
           </div>
         </div>
 
-        {/* Base Rent Schedule */}
-      {/* Base Rent Schedule */}
-<div className="space-y-3">
-  <label className="block text-sm font-medium">Base Rent Schedule</label>
-  <p className="text-xs text-gray-500">
-    Add periods like <em>Years 1–5</em> or <em>Months 1–12</em>. Enter either a monthly $
-    or a $/SF/yr based on the selected basis.
-  </p>
+        <div className="space-y-3">
+          <label className="block text-sm font-medium">Base Rent Schedule</label>
+          <p className="text-xs text-gray-500">
+            Add periods like <em>Years 1–5</em> or <em>Months 1–12</em>. Enter either a monthly $
+            or a $/SF/yr based on the selected basis.
+          </p>
 
-  <FieldArray name="base_rent_schedule_rows">
-    {({ push, remove, form }) => (
-      <div className="space-y-3">
-        {(values.base_rent_schedule_rows || []).map((row: any, idx: number) => {
-          const unitKey = `base_rent_schedule_rows.${idx}.period_unit`;
-          const fromKey = `base_rent_schedule_rows.${idx}.period_from`;
-          const toKey = `base_rent_schedule_rows.${idx}.period_to`;
-          const periodKey = `base_rent_schedule_rows.${idx}.period`;
+          <FieldArray name="base_rent_schedule_rows">
+            {({ push, remove, form }) => (
+              <div className="space-y-3">
+                {(values.base_rent_schedule_rows || []).map((row: any, idx: number) => {
+                  const unitKey = `base_rent_schedule_rows.${idx}.period_unit`;
+                  const fromKey = `base_rent_schedule_rows.${idx}.period_from`;
+                  const toKey = `base_rent_schedule_rows.${idx}.period_to`;
+                  const periodKey = `base_rent_schedule_rows.${idx}.period`;
 
-          const syncPeriod = (nextUnit: string, nextFrom: any, nextTo: any) => {
-            const f = String(nextFrom ?? "").trim();
-            const t = String(nextTo ?? "").trim();
+                  const syncPeriod = (nextUnit: string, nextFrom: any, nextTo: any) => {
+                    const f = String(nextFrom ?? "").trim();
+                    const t = String(nextTo ?? "").trim();
 
-            if (f && t) form.setFieldValue(periodKey, `${nextUnit} ${f}–${t}`);
-            else if (f) form.setFieldValue(periodKey, `${nextUnit} ${f}`);
-            else form.setFieldValue(periodKey, "");
-          };
+                    if (f && t) form.setFieldValue(periodKey, `${nextUnit} ${f}–${t}`);
+                    else if (f) form.setFieldValue(periodKey, `${nextUnit} ${f}`);
+                    else form.setFieldValue(periodKey, "");
+                  };
 
-          return (
-            <div
-              key={idx}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start"
-            >
-              {/* Period builder */}
-              <div className="lg:col-span-5">
-                <label className="block text-xs font-medium text-gray-600 mb-1">
-                  Period
-                </label>
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                  {/* Unit */}
-                  <div className="sm:col-span-4">
-                    <Field
-                      as="select"
-                      name={unitKey}
-                      className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
-                      onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
-                        const nextUnit = e.target.value;
-                        form.setFieldValue(unitKey, nextUnit);
-                        syncPeriod(nextUnit, form.values.base_rent_schedule_rows[idx]?.period_from, form.values.base_rent_schedule_rows[idx]?.period_to);
-                      }}
+                  return (
+                    <div
+                      key={idx}
+                      className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start"
                     >
-                      <option value="Years">Years</option>
-                      <option value="Months">Months</option>
-                    </Field>
-                  </div>
+                      <div className="lg:col-span-5">
+                        <label className="block text-xs font-medium text-gray-600 mb-1">
+                          Period
+                        </label>
 
-                  {/* From */}
-                  <div className="sm:col-span-4">
-                    <Field
-                      name={fromKey}
-                      type="number"
-                      min={1}
-                      placeholder="From"
-                      className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        const nextFrom = e.target.value;
-                        form.setFieldValue(fromKey, nextFrom);
-                        syncPeriod(
-                          form.values.base_rent_schedule_rows[idx]?.period_unit ?? "Years",
-                          nextFrom,
-                          form.values.base_rent_schedule_rows[idx]?.period_to
-                        );
-                      }}
-                    />
-                  </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                          <div className="sm:col-span-4">
+                            <Field
+                              as="select"
+                              name={unitKey}
+                              className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 bg-white"
+                              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
+                                const nextUnit = e.target.value;
+                                form.setFieldValue(unitKey, nextUnit);
+                                syncPeriod(
+                                  nextUnit,
+                                  form.values.base_rent_schedule_rows[idx]?.period_from,
+                                  form.values.base_rent_schedule_rows[idx]?.period_to
+                                );
+                              }}
+                            >
+                              <option value="Years">Years</option>
+                              <option value="Months">Months</option>
+                            </Field>
+                          </div>
 
-                  {/* To */}
-                  <div className="sm:col-span-4">
-                    <Field
-                      name={toKey}
-                      type="number"
-                      min={1}
-                      placeholder="To"
-                      className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                        const nextTo = e.target.value;
-                        form.setFieldValue(toKey, nextTo);
-                        syncPeriod(
-                          form.values.base_rent_schedule_rows[idx]?.period_unit ?? "Years",
-                          form.values.base_rent_schedule_rows[idx]?.period_from,
-                          nextTo
-                        );
-                      }}
-                    />
-                  </div>
-                </div>
+                          <div className="sm:col-span-4">
+                            <Field
+                              name={fromKey}
+                              type="number"
+                              min={1}
+                              placeholder="From"
+                              className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                const nextFrom = e.target.value;
+                                form.setFieldValue(fromKey, nextFrom);
+                                syncPeriod(
+                                  form.values.base_rent_schedule_rows[idx]?.period_unit ?? "Years",
+                                  nextFrom,
+                                  form.values.base_rent_schedule_rows[idx]?.period_to
+                                );
+                              }}
+                            />
+                          </div>
 
-                {/* Hidden / actual field that your API expects */}
-                <Field type="hidden" name={periodKey} />
+                          <div className="sm:col-span-4">
+                            <Field
+                              name={toKey}
+                              type="number"
+                              min={1}
+                              placeholder="To"
+                              className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                const nextTo = e.target.value;
+                                form.setFieldValue(toKey, nextTo);
+                                syncPeriod(
+                                  form.values.base_rent_schedule_rows[idx]?.period_unit ?? "Years",
+                                  form.values.base_rent_schedule_rows[idx]?.period_from,
+                                  nextTo
+                                );
+                              }}
+                            />
+                          </div>
+                        </div>
 
-                {/* Preview */}
-                <div className="mt-1 text-xs text-gray-500">
-                  Preview:{" "}
-                  <span className="font-medium text-gray-700">
-                    {row?.period || "—"}
-                  </span>
-                </div>
-              </div>
+                        <Field type="hidden" name={periodKey} />
 
-              {/* Rate */}
-              {values.schedule_basis === "$/SF/month" ? (
-                <div className="lg:col-span-6">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Rate ($ / SF / Month)
-                  </label>
-                  <Field
-                    name={`base_rent_schedule_rows.${idx}.rate_per_sf_month`}
-                    type="number"
-                    step="0.01"
-                    placeholder="$ / SF / Month"
-                    className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              ) : (
-                <div className="lg:col-span-6">
-                  <label className="block text-xs font-medium text-gray-600 mb-1">
-                    Rate ($ / SF / Year)
-                  </label>
-                  <Field
-                    name={`base_rent_schedule_rows.${idx}.rate_per_sf_year`}
-                    type="number"
-                    step="0.01"
-                    placeholder="$ / SF / Yr"
-                    className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              )}
+                        <div className="mt-1 text-xs text-gray-500">
+                          Preview:{" "}
+                          <span className="font-medium text-gray-700">
+                            {row?.period || "—"}
+                          </span>
+                        </div>
+                      </div>
 
-              {/* Remove */}
-              <div className="lg:col-span-1">
-                <label className="block text-xs font-medium text-transparent mb-1">
-                  Remove
-                </label>
+                      {values.schedule_basis === "$/SF/month" ? (
+                        <div className="lg:col-span-6">
+                          <label className="block text-xs font-medium text-gray-600 mb-1">
+                            Rate ($ / SF / Month)
+                          </label>
+                          <Field
+                            name={`base_rent_schedule_rows.${idx}.rate_per_sf_month`}
+                            type="number"
+                            step="0.01"
+                            placeholder="$ / SF / Month"
+                            className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                      ) : (
+                        <div className="lg:col-span-6">
+                          <label className="block text-xs font-medium text-gray-600 mb-1">
+                            Rate ($ / SF / Year)
+                          </label>
+                          <Field
+                            name={`base_rent_schedule_rows.${idx}.rate_per_sf_year`}
+                            type="number"
+                            step="0.01"
+                            placeholder="$ / SF / Yr"
+                            className="w-full h-[44px] px-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                          />
+                        </div>
+                      )}
+
+                      <div className="lg:col-span-1">
+                        <label className="block text-xs font-medium text-transparent mb-1">
+                          Remove
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => remove(idx)}
+                          className="w-full h-[44px] rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
                 <button
                   type="button"
-                  onClick={() => remove(idx)}
-                  className="w-full h-[44px] rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
+                  onClick={() =>
+                    push({
+                      period_unit: "Years",
+                      period_from: "",
+                      period_to: "",
+                      period: "",
+                      rate_per_sf_month: "",
+                      rate_per_sf_year: "",
+                    })
+                  }
+                  className="px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
                 >
-                  Remove
+                  + Add Period
                 </button>
               </div>
-            </div>
-          );
-        })}
-
-        <button
-          type="button"
-          onClick={() =>
-            push({
-              period_unit: "Years",
-              period_from: "",
-              period_to: "",
-              period: "",
-              rate_per_sf_month: "",
-              rate_per_sf_year: "",
-            })
-          }
-          className="px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 text-sm"
-        >
-          + Add Period
-        </button>
-      </div>
-    )}
-  </FieldArray>
-</div>
-
+            )}
+          </FieldArray>
+        </div>
       </div>
 
       <div className="border border-gray-300 rounded-lg p-6 space-y-6">
@@ -380,7 +341,6 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               onChange={(e: React.ChangeEvent<HTMLSelectElement>) => {
                 setFieldValue("lease_structure", e.target.value);
                 setFieldTouched("lease_structure", true, false);
-                clearIfGross();
               }}
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             >
@@ -396,88 +356,106 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               className="text-red-500 text-sm mt-1"
             />
           </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Gross Estimated Amount ($)
+            </label>
+            <Field
+              name="gross_estimate_amount"
+              type="number"
+              step="0.01"
+              placeholder="e.g., 12000"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
         </div>
 
-        {isGross && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div>
-              <label className="block text-sm font-medium mb-2">
-                Gross Estimated Amount ($)
-              </label>
-              <Field
-                name="gross_estimate_amount"
-                type="number"
-                step="0.01"
-                placeholder="e.g., 12000"
-                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-              />
-              <p className="text-xs text-gray-500 mt-1">
-                Optional all-in monthly estimate for Gross leases.
-              </p>
-            </div>
-          </div>
-        )}
+        <div className="space-y-4">
+          <label className="block text-sm font-medium">
+            What will Tenant pay for?
+          </label>
 
-        {(isModGross || isNNN) && (
-          <>
-            {/* CAM Yes/No checkbox */}
-            <div className="mb-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-3">
               <label className="flex items-center gap-2 text-sm font-medium">
                 <Field
                   type="checkbox"
-                  name="cam_covers_taxes_insurance"
+                  name="isTaxes"
+                  className="h-4 w-4 rounded border-gray-300"
                 />
-                <span>CAM (Yes/No) – Property Taxes – Property Insurance</span>
+                <span>Taxes</span>
               </label>
+
+              {values.isTaxes && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">
+                    Taxes per SF ($)
+                  </label>
+                  <Field
+                    name="taxes_per_sf"
+                    type="number"
+                    step="0.01"
+                    placeholder="Optional"
+                    className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  />
+                </div>
+              )}
             </div>
 
-            {/* Show these only if CAM is checked */}
-            {values.cam_covers_taxes_insurance && (
-              <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div className="space-y-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Field
+                  type="checkbox"
+                  name="isCam"
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <span>CAM</span>
+              </label>
+
+              {values.isCam && (
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    Est. CAM per SF ($)
+                    CAM per SF ($)
                   </label>
                   <Field
-                    name="est_cam_per_sf"
+                    name="cam_per_sf"
                     type="number"
                     step="0.01"
-                    placeholder="3.50"
+                    placeholder="Optional"
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
+              )}
+            </div>
 
+            <div className="space-y-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <Field
+                  type="checkbox"
+                  name="isInsurance"
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <span>Insurance</span>
+              </label>
+
+              {values.isInsurance && (
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    Est. Taxes per SF ($)
+                    Insurance per SF ($)
                   </label>
                   <Field
-                    name="est_taxes_per_sf"
+                    name="insurance_per_sf"
                     type="number"
                     step="0.01"
-                    placeholder="2.25"
+                    placeholder="Optional"
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
-
-                {/* Keep your existing NNN field if needed */}
-                {/* {isNNN && (
-                  <div>
-                    <label className="block text-sm font-medium mb-2">
-                      Estimated NNN (Annual $)
-                    </label>
-                    <Field
-                      name="nnn_est_annual"
-                      type="number"
-                      placeholder="e.g., 18,000"
-                      className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                    />
-                  </div>
-                )} */}
-              </div>
-            )}
-          </>
-        )}
+              )}
+            </div>
+          </div>
+        </div>
 
         <div className="flex items-center gap-2">
           <Field
@@ -486,10 +464,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
             type="checkbox"
             className="h-4 w-4 rounded border-gray-300"
           />
-          <label
-            htmlFor="operating_expenses_applicable"
-            className="text-sm"
-          >
+          <label htmlFor="operating_expenses_applicable" className="text-sm">
             Audit Right
           </label>
         </div>
@@ -501,8 +476,8 @@ export const LeaseRentEconomicsStep: React.FC = () => {
           <div>
             <h4 className="font-medium text-blue-900">Tip</h4>
             <p className="text-sm text-blue-700 mt-1">
-              Use periods (e.g., Years 1–5) and either monthly amounts{" "}
-              <em>or</em> $/SF/yr. The AI will infer escalation from your table.
+              Use periods (e.g., Years 1–5) and either monthly amounts <em>or</em> $/SF/yr.
+              The AI will infer escalation from your table.
             </p>
           </div>
         </div>

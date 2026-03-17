@@ -103,10 +103,6 @@ export const LoiListTable: React.FC<{
                   const rowKey = String(row._id ?? row.id ?? idx);
                   const rowId = row._id ?? row.id;
 
-                //   const allActions = (buildActions(row) || []).filter((a) => a.show !== false);
-                  // Optional: keep View as a button, and menu for the rest
-                //   const menuActions = allActions.filter((a) => a.label.toLowerCase() !== "view");
-
                   return (
                     <tr key={rowKey} className="hover:bg-gray-50">
                       <td className="px-5 py-4 font-medium text-gray-900">{truncateWords(row.title, 8)}</td>

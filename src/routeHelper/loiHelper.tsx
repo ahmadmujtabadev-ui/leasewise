@@ -34,15 +34,6 @@ const normalizeClauses = (row: LoiItem) => {
 
 export const getLoiRoute = (row: LoiItem) => {
   const n = normalizeClauses(row);
-
-  // TEMP: debug to confirm both rows evaluate identical
-  // console.log("[LOI route debug]", {
-  //   id: n.id,
-  //   Clauses_id: n.clausesId,
-  //   clausesObjKeys: n.objKeys,
-  //   hasClauses: n.hasClauses,
-  // });
-
   if (!n.id) return null;
   return n.hasClauses
     ? `/dashboard/pages/loi/view/${n.id}`

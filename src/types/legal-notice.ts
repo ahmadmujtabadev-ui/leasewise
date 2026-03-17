@@ -21,21 +21,23 @@ export type LegalNoticeIssue =
   | "Other";
 
 export interface GenerateNoticeFormValues {
-  issue: LegalNoticeIssue; 
-
+  issue: string;
   baseLeaseId?: string;
   leaseFile?: File | null;
-  doc_id?: string;
-
   tenantEmail: string;
   landlordEmail: string;
+  doc_id?: string;
+  legal_notice_id?: string;
 
-  new_term_start?: string; 
-  new_term_end?: string;  
-  base_rent?: string;     
-  escalation?: string;    
-
+  new_term_start?: string;
+  new_term_end?: string;
+  base_rent?: string;
+  escalation?: string;
   other_issue?: string;
+  early_for_rent?: number;
+  months_in_defected?: Record<string, number>;
+
+  supporting_documents?: File[];
 }
 
 export interface LeaseItem {
