@@ -33,7 +33,6 @@ type Props = {
         file_count: number;
         created_at: string;
     }> | null;
-    // ── existing proof URLs from the API response ─────────────────────────────
     existingDeliveryProofs?: {
         certified_mail_proofs?: Record<string, string>;
         in_person_delivery_proofs?: Record<string, string>;
