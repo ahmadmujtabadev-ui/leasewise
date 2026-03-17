@@ -20,13 +20,13 @@ const dev: ConfigType = {
 };
 
 const stag: ConfigType = {
-  API_ENDPOINT: "http://13.58.125.36:5000",
+  API_ENDPOINT: "https://api.fairleases.com",
   MAX_RETRIES: 2,
   DEBUG: false,
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT: "https://api.fairleases.com",
+  API_ENDPOINT: "https://d61a-119-152-22-67.ngrok-free.app",
   MAX_RETRIES: 1,
   DEBUG: false,
 };
