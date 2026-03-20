@@ -1,11 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import React from "react";
-import { Formik, Form } from "formik";
+import React, { useEffect, useRef, useState } from "react";
+import { Formik, Form, useField } from "formik";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { LegalNoticeServed, Step2FormValues } from "@/types/home";
 import { Step2Schema } from "@/validations/evictionValidation";
-
 import TextField from "../noticeToVocate.tsx/TextFeild";
 import DeliveryMethodGroup from "../noticeToVocate.tsx/DeliveryMethodGroup";
 import LegalNoticeCard from "../noticeToVocate.tsx/LegalNoticeCard";
@@ -26,13 +25,20 @@ type Props = {
     onGoLegalNotice: (values?: Step2FormValues) => void;
     onPayCourtFee: (values: Step2FormValues) => Promise<void>;
     onSubmit: (values: Step2FormValues) => Promise<void>;
+    onVerifyProofOfService: (file: File, values: Step2FormValues) => Promise<any>; verifyProofLoading: boolean;
+    verifyProofError?: string | null;
+    proofOfServiceComment?: string;
+    proofOfServiceValid?: boolean;
     evictionId: string;
-    existingDocuments?: Record<string, {
-        key: string;
-        file_uploaded_links: string[];
-        file_count: number;
-        created_at: string;
-    }> | null;
+    existingDocuments?: Record<
+        string,
+        {
+            key: string;
+            file_uploaded_links: string[];
+            file_count: number;
+            created_at: string;
+        }
+    > | null;
     existingDeliveryProofs?: {
         certified_mail_proofs?: Record<string, string>;
         in_person_delivery_proofs?: Record<string, string>;
@@ -40,85 +46,129 @@ type Props = {
     };
 };
 
+function InlineTextField({
+    name,
+    label,
+    placeholder,
+    type = "text",
+    required = false,
+}: {
+    name: string;
+    label: string;
+    placeholder?: string;
+    type?: string;
+    required?: boolean;
+}) {
+    const [field, meta] = useField(name);
+    const isError = meta.touched && !!meta.error;
+
+    return (
+        <div>
+            <label className="block text-sm font-medium text-gray-700 mb-2">
+                {label}
+                {required && <span className="text-red-500"> *</span>}
+            </label>
+            <input
+                {...field}
+                type={type}
+                placeholder={placeholder}
+                className={[
+                    "h-[42px] w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2",
+                    isError
+                        ? "border-red-300 focus:ring-red-500"
+                        : "border-gray-300 focus:ring-blue-500",
+                ].join(" ")}
+            />
+            {isError ? <div className="mt-1 text-xs text-red-600">{meta.error}</div> : null}
+        </div>
+    );
+}
+
 export default function Step2NoticeToVacateForm({
     initialValues,
     loading,
-    // payLoading,
     submitError,
     legalNoticeServed,
     setLegalNoticeServed,
     legalNoticeError,
     onGoLegalNotice,
-    // onPayCourtFee,
     onSubmit,
+    onVerifyProofOfService,
+    verifyProofLoading,
+    verifyProofError,
+    proofOfServiceComment,
+    proofOfServiceValid,
     evictionId,
     existingDocuments,
     existingDeliveryProofs,
 }: Props) {
+    const [showNoticePeriodInfo, setShowNoticePeriodInfo] = useState(false);
+    const [showServiceAddressInfo, setShowServiceAddressInfo] = useState(false);
+
+    const noticeInfoRef = useRef<HTMLDivElement | null>(null);
+    const serviceAddressInfoRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            const target = event.target as Node;
+
+            if (noticeInfoRef.current && !noticeInfoRef.current.contains(target)) {
+                setShowNoticePeriodInfo(false);
+            }
+
+            if (
+                serviceAddressInfoRef.current &&
+                !serviceAddressInfoRef.current.contains(target)
+            ) {
+                setShowServiceAddressInfo(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []);
+
     return (
         <Formik
             initialValues={initialValues}
             enableReinitialize
             validationSchema={Step2Schema}
             onSubmit={async (values, helpers) => {
-                console.log("valuse", values)
                 helpers.setStatus(undefined);
                 await onSubmit(values);
             }}
         >
-            {({ handleSubmit, status, values }) => {
-                // const handlePayFee = async () => {
-                //     if (payLoading) return;
-                //     setStatus(undefined);
-
-                //     setFieldTouched("court_venue", true, true);
-                //     setFieldTouched("court_govt_fee", true, true);
-
-                //     const venue = (values.court_venue ?? "").trim();
-
-                //     const rawFee: any = values.court_govt_fee;
-                //     const feeNum =
-                //         typeof rawFee === "number"
-                //             ? rawFee
-                //             : typeof rawFee === "string" && rawFee.trim() !== ""
-                //                 ? Number(rawFee)
-                //                 : NaN;
-
-                //     if (!venue) {
-                //         setFieldError("court_venue", "Court venue is required to pay fee.");
-                //         return;
-                //     }
-
-                //     if (!Number.isFinite(feeNum) || feeNum <= 0) {
-                //         setFieldError("court_govt_fee", "Court govt fee must be greater than 0.");
-                //         return;
-                //     }
-
-                //     try {
-                //         await onPayCourtFee(values);
-                //     } catch (e: any) {
-                //         setStatus({ submitError: e?.message || "Failed to start payment." });
-                //     }
-                // };
-
+            {({ handleSubmit, status, values, setFieldValue, errors, touched }) => {
+                const representedByAttorney = (values as any).represented_by_attorney ?? "";
+                const attorneyError = (touched as any).represented_by_attorney && (errors as any).represented_by_attorney;
                 return (
-                    // FIX: p-8 → p-4 sm:p-8
                     <Form onSubmit={handleSubmit} className="w-full mx-auto p-4 sm:p-8">
-                        {/* FIX: p-6 → p-4 sm:p-6 */}
                         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
-                            <h2 className="text-xl font-semibold text-gray-900 mb-2">Notice to Vacate</h2>
+                            <h2 className="text-xl font-semibold text-gray-900 mb-2">
+                                Notice to Vacate
+                            </h2>
                             <p className="text-sm text-gray-600 mb-6">
                                 Prepare and serve the notice to vacate to the tenant
                             </p>
 
                             <div className="space-y-6">
-                                {/* FIX: grid-cols-2 → grid-cols-1 sm:grid-cols-2 */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <TextField name="landlord_name" label="Landlord Name" placeholder="John Doe" />
-                                    <TextField name="tenant_name" label="Tenant Name" placeholder="Jane Smith" />
+                                    <TextField
+                                        name="landlord_name"
+                                        label="Landlord Name"
+                                        placeholder="John Doe"
+                                        required
+                                    />
+                                    <TextField
+                                        name="tenant_name"
+                                        label="Tenant Name"
+                                        placeholder="Jane Smith"
+                                        required
+                                    />
                                 </div>
 
-                                {/* FIX: grid-cols-2 → grid-cols-1 sm:grid-cols-2 */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <TextField
                                         name="landlord_email"
@@ -134,24 +184,134 @@ export default function Step2NoticeToVacateForm({
                                     />
                                 </div>
 
+                                <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                                    <div className="text-sm font-medium text-gray-900">
+                                        Are you represented by an Attorney?
+                                        <span className="text-red-500"> *</span>
+                                    </div>
+
+                                    <div className="mt-3 flex items-center gap-6">
+                                        <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={representedByAttorney === "yes"}
+                                                onChange={() =>
+                                                    setFieldValue(
+                                                        "represented_by_attorney",
+                                                        representedByAttorney === "yes" ? "" : "yes"
+                                                    )
+                                                }
+                                                onBlur={() =>
+                                                    // manually mark touched since it's not a standard field
+                                                    (touched as any).represented_by_attorney === undefined &&
+                                                    setFieldValue("represented_by_attorney", representedByAttorney)
+                                                }
+                                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                            />
+                                            Yes
+                                        </label>
+
+                                        <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={representedByAttorney === "no"}
+                                                onChange={() =>
+                                                    setFieldValue(
+                                                        "represented_by_attorney",
+                                                        representedByAttorney === "no" ? "" : "no"
+                                                    )
+                                                }
+                                                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                                            />
+                                            No
+                                        </label>
+                                    </div>
+
+                                    {attorneyError && (
+                                        <div className="mt-2 text-xs text-red-600">{attorneyError}</div>
+                                    )}
+                                </div>
+
                                 <TextField
                                     name="property_address"
                                     label="Property Address"
                                     placeholder="123 Main St, City, State"
-                                />
-                                <TextField
-                                    name="service_address"
-                                    label="Service Address (if different)"
-                                    placeholder="456 Oak Ave"
+                                    required
                                 />
 
-                                {/* FIX: grid-cols-2 → grid-cols-1 sm:grid-cols-2 */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <TextField name="days" label="Notice Period (Days)" type="number" />
-                                    <TextField name="date" label="Notice Served Date" type="date" />
+                                <div className="space-y-1 relative" ref={serviceAddressInfoRef}>
+                                    <div className="flex items-center gap-2">
+                                        <label className="block text-sm font-medium text-gray-700">
+                                            Service Address (if different)
+                                        </label>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowServiceAddressInfo((prev) => !prev)}
+                                            className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-gray-300 bg-white text-xs font-semibold text-gray-600 hover:bg-gray-50 hover:text-blue-600"
+                                            aria-label="Service address info"
+                                            title="Service address info"
+                                        >
+                                            i
+                                        </button>
+                                    </div>
+
+                                    {showServiceAddressInfo && (
+                                        <div className="absolute left-0 top-full z-20 mt-2 w-full max-w-[360px] rounded-md border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-lg">
+                                            If the notice is being delivered to an address different
+                                            from the rental property (e.g., tenant’s mailing or
+                                            alternate address), enter it here. Otherwise, leave blank.
+                                        </div>
+                                    )}
+
+                                    <InlineTextField
+                                        name="service_address"
+                                        label=""
+                                        placeholder="456 Oak Ave"
+                                    />
                                 </div>
 
-                                <DeliveryMethodGroup existingProofs={existingDeliveryProofs} />
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-1 relative" ref={noticeInfoRef}>
+                                        <div className="flex items-center gap-2">
+                                            <label className="block text-sm font-medium text-gray-700">
+                                                Notice Period (Days) <span className="text-red-500">*</span>
+                                            </label>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowNoticePeriodInfo((prev) => !prev)}
+                                                className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-gray-300 bg-white text-xs font-semibold text-gray-600 hover:bg-gray-50 hover:text-blue-600"
+                                                aria-label="Notice period info"
+                                                title="Notice period info"
+                                            >
+                                                i
+                                            </button>
+                                        </div>
+
+                                        {showNoticePeriodInfo && (
+                                            <div className="absolute left-0 top-full z-20 mt-2 w-full max-w-[320px] rounded-md border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-lg">
+                                                The notice period shown here is pulled from the lease.
+                                                If the lease does not state a notice period, Texas law
+                                                generally requires a minimum 3-day notice.
+                                            </div>
+                                        )}
+
+                                        <InlineTextField
+                                            name="days"
+                                            label=""
+                                            type="number"
+                                            placeholder="Enter notice period"
+                                        />
+                                    </div>
+
+                                    <TextField
+                                        name="days_counter"
+                                        label="Date Notice was Served"
+                                        type="date"
+                                        required
+                                    />
+                                </div>
 
                                 <LegalNoticeCard
                                     value={legalNoticeServed}
@@ -160,7 +320,14 @@ export default function Step2NoticeToVacateForm({
                                     error={legalNoticeError}
                                 />
 
-                                <ProofOfServiceUpload />
+                                <ProofOfServiceUpload
+                                    onVerify={(file) => onVerifyProofOfService(file, values)}
+                                    verifyLoading={verifyProofLoading}
+                                    verifyError={verifyProofError}
+                                    verificationComment={proofOfServiceComment}
+                                    proofOfServiceValid={proofOfServiceValid}
+                                />
+                                <DeliveryMethodGroup existingProofs={existingDeliveryProofs} />
 
                                 <EvictionCitationProof />
 
@@ -171,9 +338,12 @@ export default function Step2NoticeToVacateForm({
                                     onError={(err) => console.error("Upload error:", err)}
                                 />
 
-                                {/* FIX: grid-cols-2 → grid-cols-1 sm:grid-cols-2 */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <TextField name="court_venue" label="Court Venue" placeholder="Enter court venue" />
+                                    <TextField
+                                        name="court_venue"
+                                        label="Court Venue"
+                                        placeholder="Enter court venue"
+                                    />
                                     <TextField
                                         name="court_tel_no"
                                         label="Court Telephone Number"
@@ -182,68 +352,68 @@ export default function Step2NoticeToVacateForm({
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-
                                     <div className="space-y-1">
                                         <label className="block text-sm font-medium text-gray-700">
-                                            Court Govt Fee $
+                                            Court Govt Fee
                                         </label>
+
                                         <input
                                             type="hidden"
                                             name="court_govt_fee"
-                                            value={values.court_govt_fee ?? ""}
+                                            value={(values as any).court_govt_fee ?? ""}
                                         />
+
                                         <div className="h-[42px] w-full rounded-md border border-gray-300 bg-gray-50 px-3 flex items-center text-sm text-gray-900">
-                                            {values.court_govt_fee ?? "-"}
+                                            {(values as any).court_govt_fee !== undefined &&
+                                                (values as any).court_govt_fee !== null &&
+                                                (values as any).court_govt_fee !== ""
+                                                ? `$${(values as any).court_govt_fee}`
+                                                : "-"}
                                         </div>
                                     </div>
-
-
-                                    {/* <button
-                                        type="button"
-                                        onClick={handlePayFee}
-                                        disabled={payLoading || values.paid}
-                                        className={[
-                                            "h-[42px] px-6 py-2 text-white rounded-md",
-                                            values.paid ? "bg-emerald-300 cursor-not-allowed" : "bg-emerald-600 hover:bg-emerald-700",
-                                            "disabled:bg-gray-400 disabled:cursor-not-allowed",
-                                        ].join(" ")}
-                                    >
-                                        {values.paid ? "Paid" : payLoading ? <LoadingOverlay visible /> : "Pay Court Fee"}
-                                    </button> */}
                                 </div>
 
-                                <SelectBoolField name="rent_a_mailbox" label="Rent a Mailbox?" />
+                                <SelectBoolField
+                                    name="rent_a_mailbox"
+                                    label="Rent a Mailbox?"
+                                    required
+                                />
 
                                 <div className="space-y-3 pt-4 border-t border-gray-200">
                                     <CheckboxField
                                         name="verify_tel_court_number"
                                         label="I have verified the court phone number"
+                                        required
                                     />
-                                    <CheckboxField name="verify_court_vanue" label="I have verified the court venue" />
+                                    <CheckboxField
+                                        name="verify_court_vanue"
+                                        label="I have verified the court venue"
+                                        required
+                                    />
                                 </div>
 
                                 {(status?.submitError || submitError) && (
-                                    <div className="mt-2 text-sm text-red-600">{status?.submitError || submitError}</div>
+                                    <div className="mt-2 text-sm text-red-600">
+                                        {status?.submitError || submitError}
+                                    </div>
                                 )}
                             </div>
                         </div>
 
-                        {/* {!values.paid && (
-                            <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                                Please pay the court fee first to continue.
-                            </div>
-                        )} */}
-
                         <div className="flex justify-end mt-6 gap-3">
                             <button
                                 type="submit"
-                                disabled={loading || !values.paid}
+                                disabled={loading || !(values as any).paid}
                                 className={[
                                     "px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700",
                                     "disabled:bg-gray-400 disabled:cursor-not-allowed",
-                                    !values.paid ? "opacity-60 blur-[0.6px]" : "",
+                                    !(values as any).paid ? "opacity-60 blur-[0.6px]" : "",
                                 ].join(" ")}
-                                title={!values.paid ? "Pay the court fee to continue" : undefined}
+                                title={
+                                    !(values as any).paid
+                                        ? "Pay the court fee to continue"
+                                        : undefined
+                                }
                             >
                                 {loading ? <LoadingOverlay visible /> : "Next"}
                             </button>

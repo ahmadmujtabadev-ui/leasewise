@@ -1,7 +1,14 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Minus, Plus, Trash2, ShoppingCart, Loader2 } from "lucide-react";
+import {
+  Minus,
+  Plus,
+  Trash2,
+  ShoppingCart,
+  Loader2,
+  TicketPercent,
+} from "lucide-react";
 
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -13,7 +20,12 @@ import {
   clearCart,
 } from "@/redux/slices/billingCartSlice";
 import { getProductById } from "@/constants/pricingCatalog";
-import { createCheckoutSessionAsync } from "@/services/billing/asyncThunk";
+import {
+  createCheckoutSessionAsync,
+  applyCouponCheckoutAsync,
+  fetchPurchasedPlansAsync,
+  fetchPurchasesAsync,
+} from "@/services/billing/asyncThunk";
 
 type Line = {
   productId: string;
@@ -39,9 +51,7 @@ function CartItemRow({
     <div className="flex items-start justify-between gap-4 rounded-xl border border-gray-200 bg-white p-4">
       <div className="min-w-0">
         <div className="truncate text-sm font-semibold text-slate-900">{line.name}</div>
-        <div className="mt-1 text-xs text-gray-500">
-          ${line.unitPrice.toFixed(2)} each
-        </div>
+        <div className="mt-1 text-xs text-gray-500">${line.unitPrice.toFixed(2)} each</div>
 
         <div className="mt-3 flex items-center gap-2">
           <button
@@ -90,18 +100,28 @@ function CartItemRow({
 function OrderSummary({
   total,
   count,
+  couponCode,
+  onCouponCodeChange,
   onCheckout,
-  loading,
+  onCouponCheckout,
+  stripeLoading,
+  couponLoading,
   onClear,
   disabled,
 }: {
   total: number;
   count: number;
-  loading: boolean;
+  couponCode: string;
+  onCouponCodeChange: (value: string) => void;
+  stripeLoading: boolean;
+  couponLoading: boolean;
   disabled: boolean;
   onCheckout: () => void;
+  onCouponCheckout: () => void;
   onClear: () => void;
 }) {
+  const busy = stripeLoading || couponLoading;
+
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
       <div className="text-lg font-semibold text-slate-900">Order Summary</div>
@@ -118,17 +138,42 @@ function OrderSummary({
 
       <button
         type="button"
-        disabled={disabled || loading}
+        disabled={disabled || busy}
         onClick={onCheckout}
         className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#2D8EEF] px-4 py-3 text-sm font-semibold text-white hover:bg-[#257ddf] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+        {stripeLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
         Proceed to Stripe Checkout
       </button>
 
+      <div className="mt-5 rounded-xl border border-dashed border-gray-300 p-4">
+        <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
+          <TicketPercent className="h-4 w-4" />
+          Have a coupon code?
+        </div>
+
+        <input
+          type="text"
+          value={couponCode}
+          onChange={(e) => onCouponCodeChange(e.target.value)}
+          placeholder="Enter coupon code"
+          className="w-full rounded-xl border border-gray-200 px-3 py-3 text-sm outline-none ring-0 placeholder:text-gray-400 focus:border-[#2D8EEF]"
+        />
+
+        <button
+          type="button"
+          disabled={disabled || busy || !couponCode.trim()}
+          onClick={onCouponCheckout}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#2D8EEF] bg-white px-4 py-3 text-sm font-semibold text-[#2D8EEF] hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {couponLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          Pay with Coupon
+        </button>
+      </div>
+
       <button
         type="button"
-        disabled={disabled || loading}
+        disabled={disabled || busy}
         onClick={onClear}
         className="mt-3 w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
       >
@@ -136,7 +181,7 @@ function OrderSummary({
       </button>
 
       <div className="mt-4 text-xs text-gray-500">
-        You’ll be redirected to Stripe to complete your purchase securely.
+        Use Stripe for normal payment, or apply a valid coupon code for covered items.
       </div>
     </div>
   );
@@ -144,19 +189,25 @@ function OrderSummary({
 
 export default function CartPage() {
   const dispatch = useAppDispatch();
+
   const [loadingCheckout, setLoadingCheckout] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
 
   useEffect(() => {
     dispatch(hydrateCart());
   }, [dispatch]);
 
   const cartItems = useAppSelector((s) => s.billingCart.items);
+  const couponLoading = useAppSelector(
+    (s) => s.billingSubscription.loading.couponCheckout
+  );
 
   const lines: Line[] = useMemo(() => {
     return cartItems
       .map((it) => {
         const p = getProductById(it.productId);
         if (!p) return null;
+
         return {
           productId: it.productId,
           name: p.name,
@@ -173,34 +224,76 @@ export default function CartPage() {
   const count = useMemo(() => lines.reduce((sum, x) => sum + x.qty, 0), [lines]);
 
   const startStripeCheckout = async () => {
-  if (cartItems.length === 0) return;
+    if (cartItems.length === 0) return;
 
-  setLoadingCheckout(true);
-  try {
-    const successUrl = `${window.location.origin}/dashboard/pages/billings/success`;
-    const cancelUrl = `${window.location.origin}/dashboard/pages/billings/cancel`;
+    setLoadingCheckout(true);
+    try {
+      const successUrl = `${window.location.origin}/dashboard/pages/billings/success`;
+      const cancelUrl = `${window.location.origin}/dashboard/pages/billings/cancel`;
 
-    const res = await dispatch(
-      createCheckoutSessionAsync({ cartItems, successUrl, cancelUrl })
-    ).unwrap();
+      const res = await dispatch(
+        createCheckoutSessionAsync({ cartItems, successUrl, cancelUrl })
+      ).unwrap();
 
-    // ✅ redirect to Stripe Checkout
-    window.location.href = res.session_url;
-  } catch (e: unknown) {
-    if (
-      e &&
-      typeof e === 'object' &&
-      'message' in e &&
-      typeof (e as { message: unknown }).message === 'string'
-    ) {
-      alert((e as { message: string }).message);
-    } else {
-      alert("Checkout failed");
+      window.location.href = res.session_url;
+    } catch (e: unknown) {
+      if (
+        e &&
+        typeof e === "object" &&
+        "message" in e &&
+        typeof (e as { message: unknown }).message === "string"
+      ) {
+        alert((e as { message: string }).message);
+      } else if (typeof e === "string") {
+        alert(e);
+      } else {
+        alert("Checkout failed");
+      }
+    } finally {
+      setLoadingCheckout(false);
     }
-  } finally {
-    setLoadingCheckout(false);
-  }
-};
+  };
+
+  const startCouponCheckout = async () => {
+    if (cartItems.length === 0) return;
+    if (!couponCode.trim()) {
+      alert("Please enter a coupon code");
+      return;
+    }
+
+    try {
+      const res = await dispatch(
+        applyCouponCheckoutAsync({
+          couponKey: couponCode.trim(),
+          cartItems,
+        })
+      ).unwrap();
+
+      await Promise.all([
+        dispatch(fetchPurchasesAsync()),
+        dispatch(fetchPurchasedPlansAsync()),
+      ]);
+
+      dispatch(clearCart());
+      setCouponCode("");
+
+      alert(res?.message || "Coupon applied successfully");
+      window.location.href = `${window.location.origin}/dashboard/pages/billings/success`;
+    } catch (e: unknown) {
+      if (
+        e &&
+        typeof e === "object" &&
+        "message" in e &&
+        typeof (e as { message: unknown }).message === "string"
+      ) {
+        alert((e as { message: string }).message);
+      } else if (typeof e === "string") {
+        alert(e);
+      } else {
+        alert("Coupon checkout failed");
+      }
+    }
+  };
 
   return (
     <DashboardLayout>
@@ -213,7 +306,7 @@ export default function CartPage() {
             <div>
               <div className="text-xl font-semibold text-slate-900">Cart</div>
               <div className="mt-1 text-sm text-gray-500">
-                Confirm your order and adjust quantities.
+                Confirm your order, adjust quantities, or pay using a coupon code.
               </div>
             </div>
           </div>
@@ -240,9 +333,13 @@ export default function CartPage() {
             <OrderSummary
               total={total}
               count={count}
-              loading={loadingCheckout}
+              couponCode={couponCode}
+              onCouponCodeChange={setCouponCode}
+              stripeLoading={loadingCheckout}
+              couponLoading={couponLoading}
               disabled={lines.length === 0}
               onCheckout={startStripeCheckout}
+              onCouponCheckout={startCouponCheckout}
               onClear={() => dispatch(clearCart())}
             />
           </div>

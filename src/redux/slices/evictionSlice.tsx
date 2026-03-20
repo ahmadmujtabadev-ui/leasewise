@@ -25,6 +25,7 @@ import {
   submitEvictionStep6NewAsync,
   uploadSupportingDocumentsAsync,
   generateDossierAsync,
+  verifyProofOfServiceAsync,
 } from '@/services/evicton/asyncthunk';
 
 interface LoadingState {
@@ -49,6 +50,7 @@ interface LoadingState {
   submitStep6New: boolean,
   uploadSupportingDocuments: boolean;
   generateDossier: boolean;
+  verifyProofOfService: boolean;
 }
 
 interface ErrorState {
@@ -73,6 +75,7 @@ interface ErrorState {
   createCheckoutSession: string | null;
   filingFeeByCourtVenue: string | null;
   uploadSupportingDocuments: string | null;
+  verifyProofOfService: string | null;
 }
 
 interface PetitionState {
@@ -126,6 +129,7 @@ const initialState: EvictionState = {
     downloadWrit: false,
     submitStep6: false,
     appeal: false,
+    verifyProofOfService: false,
     rescheduleConstable: false,
     cureload: false,
     updatePetitionText: false,
@@ -158,6 +162,7 @@ const initialState: EvictionState = {
     filingFeeByCourtVenue: null,
     uploadSupportingDocuments: null,
     generateDossier: null,
+    verifyProofOfService: null,
   },
   currentStep: 1,
   petition: {
@@ -319,11 +324,39 @@ const evictionSlice = createSlice({
       .addCase(submitEvictionStep2Async.fulfilled, (state, action) => {
         state.loading.submitStep2 = false;
         state.currentEviction = action.payload;
-        state.currentStep = 3;
+
+        if (!action.meta.arg?.__stayOnStep2) {
+          state.currentStep = 3;
+        } else {
+          state.currentStep = 2;
+        }
       })
       .addCase(submitEvictionStep2Async.rejected, (state, action) => {
         state.loading.submitStep2 = false;
         state.error.submitStep2 = action.payload || 'Failed to submit step 2';
+      })
+
+      .addCase(verifyProofOfServiceAsync.pending, (state) => {
+        state.loading.verifyProofOfService = true;
+        state.error.verifyProofOfService = null;
+      })
+      .addCase(verifyProofOfServiceAsync.fulfilled, (state, action) => {
+        state.loading.verifyProofOfService = false;
+
+        if (!state.currentEviction) {
+          state.currentEviction = {} as Eviction;
+        }
+
+        state.currentEviction.proof_of_service_url =
+          action.payload.proof_of_service_url;
+
+        state.currentEviction.proof_of_service_verification =
+          action.payload.verification;
+      })
+      .addCase(verifyProofOfServiceAsync.rejected, (state, action) => {
+        state.loading.verifyProofOfService = false;
+        state.error.verifyProofOfService =
+          action.payload || "Failed to verify proof of service";
       })
 
       // Submit Step 3
@@ -432,7 +465,7 @@ const evictionSlice = createSlice({
         state.error.updatePetitionText = action.payload || 'Failed to update petition text';
       })
 
-            .addCase(generateDossierAsync.pending, (state) => {
+      .addCase(generateDossierAsync.pending, (state) => {
         state.loading.generateDossier = true;
         state.error.generateDossier = null;
       })

@@ -26,6 +26,8 @@ import {
   Step6NewResponse,
   UploadSupportingDocumentsResponse,
   GenerateDossierResponse,
+  ProofOfServiceVerificationResponse,
+  ProofOfServiceVerification,
 } from "./endpoints";
 
 
@@ -69,8 +71,10 @@ export type SubmitStep2Payload = {
   landlord_email?: string;
   property_address?: string;
   service_address?: string;
+  represented_by_attorney?: string;
   rent_a_mailbox?: boolean;
   days?: number | string;
+  days_counter?: string;  // ← add this
   court_venue?: string;
   court_tel_no?: string;
   verify_tel_court_number?: boolean;
@@ -80,8 +84,8 @@ export type SubmitStep2Payload = {
   certified_mail_proofs?: File[];
   posting_on_door_proofs?: File[];
   eviction_citation_proof?: File | null;
-  // client-only flag
   __fromPay?: boolean;
+  __stayOnStep2?: boolean;
 };
 
 export interface UploadSupportingDocumentsPayload {
@@ -154,6 +158,47 @@ export const getEvictionsAsync = createAsyncThunk<
     );
   }
 })
+
+export interface VerifyProofOfServicePayload {
+  eviction_id: string;
+  proof_of_service: File;
+}
+
+export const verifyProofOfServiceAsync = createAsyncThunk<
+  {
+    proof_of_service_url: string;
+    verification: ProofOfServiceVerification;
+  },
+  VerifyProofOfServicePayload,
+  { rejectValue: string }
+>("eviction/verifyProofOfService", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("eviction_id", payload.eviction_id);
+    formData.append("proof_of_service", payload.proof_of_service);
+
+    const response: ProofOfServiceVerificationResponse =
+      await evictionService.verifyProofOfService(formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(
+        response?.message || "Failed to verify proof of service"
+      );
+    }
+
+    return response.data;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message ||
+      error?.message ||
+      "Failed to verify proof of service"
+    );
+  }
+});
 
 export const getEvictionByIdAsync = createAsyncThunk<
   any,
@@ -300,11 +345,11 @@ export const submitEvictionStep2Async = createAsyncThunk<
 >("eviction/submitStep2", async (payload, { rejectWithValue }) => {
   try {
     setAuthToken();
-
+    console.log("payload", payload)
     const formData = new FormData();
-    const { __fromPay, ...apiPayload } = payload;
+    const { __fromPay, __stayOnStep2, ...apiPayload } = payload;
 
-    console.log("payload step2", payload);
+    console.log("payload step2", payload, __stayOnStep2);
 
     formData.append("eviction_id", apiPayload.eviction_id);
 
@@ -355,6 +400,9 @@ export const submitEvictionStep2Async = createAsyncThunk<
     appendFileOrString("proof_of_service", apiPayload.proof_of_service);
     appendFileOrString("eviction_citation_proof", apiPayload.eviction_citation_proof);
 
+    if (apiPayload.represented_by_attorney) {
+      formData.append("represented_by_attorney", apiPayload.represented_by_attorney);
+    }
     if (apiPayload.tenant_email) {
       formData.append("tenant_email", apiPayload.tenant_email);
     }
@@ -378,10 +426,10 @@ export const submitEvictionStep2Async = createAsyncThunk<
       formData.append("rent_a_mailbox", String(apiPayload.rent_a_mailbox));
     }
     if (apiPayload.days !== undefined) {
-      formData.append("days", String(apiPayload.days));
+      formData.append("days", String(apiPayload.days)); 
     }
     if (apiPayload.date !== undefined) {
-      formData.append("date", String(apiPayload.date));
+      formData.append("days_counter", String(apiPayload.days_counter));
     }
     if (apiPayload.court_venue) {
       formData.append("court_venue", apiPayload.court_venue);

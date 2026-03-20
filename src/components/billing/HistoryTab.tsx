@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import React, { useMemo } from "react";
@@ -105,8 +107,7 @@ export const HistoryTab: React.FC = () => {
                   <td className="py-3 text-sm text-gray-700">
                     <div className="font-semibold text-slate-900">{orderTitle(p)}</div>
                     <div className="mt-1 text-xs text-gray-500">
-                      Items: {(p.items || []).reduce((sum, x) => sum + (x.quantity || 0), 0)}
-                    </div>
+                      Items: {(p.items || []).reduce((sum: number, x: any) => sum + (x.quantity || 0), 0)}                    </div>
                   </td>
                   <td className="py-3 text-sm font-semibold text-gray-900">{fmtMoney(p.total_amount)}</td>
                   <td className="py-3">

@@ -11,7 +11,7 @@ import {
   submitEvictionStep4Async,
   downloadPetitionAsync,
 } from "@/services/evicton/asyncthunk";
-import {  filingMethodOptions } from "@/services/evicton/endpoints";
+import { filingMethodOptions } from "@/services/evicton/endpoints";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { clearReceipt } from "@/redux/slices/evictionSlice";
 
@@ -150,7 +150,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   );
 
   const evictionId = router.query.eviction_id as string;
-  const [selectedFilingMethod, setSelectedFilingMethod] = useState<string>("");
+  const [selectedFilingMethod, setSelectedFilingMethod] = useState("In-person Filing");
   const [editedPetitionHtml, setEditedPetitionHtml] = useState<string>("");
   const [hasPetition, setHasPetition] = useState(false);
 
@@ -269,8 +269,8 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                   <label
                     key={option.value}
                     className={`flex items-center justify-between rounded-md border-gray-200 border p-3 transition ${isDisabled
-                        ? "cursor-not-allowed opacity-70"
-                        : "cursor-pointer hover:bg-gray-50"
+                      ? "cursor-not-allowed opacity-70"
+                      : "cursor-pointer hover:bg-gray-50"
                       }`}
                   >
                     <div className="flex items-center">

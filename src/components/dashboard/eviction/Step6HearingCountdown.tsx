@@ -176,7 +176,7 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
           </div>
         </div>
 
-        {isHearingCountdownCompleted ? (
+        {isHearingCountdownCompleted === false ? (
           <div className="mt-6 bg-green-50 border border-green-200 rounded-md p-4">
             <div className="flex">
               <div className="flex-shrink-0">
@@ -219,7 +219,7 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
               <div className="ml-3">
                 <p className="text-sm text-yellow-800">
                   You cannot proceed until{" "}
-                  <strong>remaining_days_for_hearing</strong> becomes{" "}
+                  <strong>remaining days</strong> becomes{" "}
                   <strong>0</strong> and hearing countdown is completed.
                 </p>
               </div>

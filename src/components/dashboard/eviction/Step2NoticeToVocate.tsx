@@ -6,6 +6,7 @@ import {
   createEvictionCheckoutSessionAsync,
   getEvictionByIdAsync,
   submitEvictionStep2Async,
+  verifyProofOfServiceAsync,
 } from "@/services/evicton/asyncthunk";
 import { LegalNoticeServed, Step2FormValues } from "@/types/home";
 import {
@@ -14,14 +15,20 @@ import {
   getParam,
   pickEvictionBase,
 } from "@/constants/eviction";
-
+import Toast from "@/components/Toast";
 import Step2NoticeToVacateForm from "./form/Step2NoticeToVocate";
 
-export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () => void }) {
+export default function Step2NoticeToVacateContainer({
+  onNext,
+}: {
+  onNext: () => void;
+}) {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { loading, error, currentEviction } = useAppSelector((s) => s.eviction) as any;
-
+  const { loading, error, currentEviction } = useAppSelector(
+    (s) => s.eviction
+  ) as any;
+ console.log(onNext)
   const evictionId = useMemo(() => {
     return (
       currentEviction?.eviction_id ||
@@ -38,6 +45,7 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
   const existingDeliveryProofs = useMemo(() => {
     const base = pickEvictionBase(currentEviction);
     if (!base) return undefined;
+
     return {
       certified_mail_proofs: (base as any).certified_mail_proofs ?? {},
       in_person_delivery_proofs: (base as any).in_person_delivery_proofs ?? {},
@@ -45,8 +53,22 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
     };
   }, [currentEviction]);
 
-  const [initialValues, setInitialValues] = useState<Step2FormValues>(defaultValues);
-  const [legalNoticeServed, setLegalNoticeServed] = useState<LegalNoticeServed>("");
+  const verificationComment = useMemo(() => {
+    return (
+      currentEviction?.proof_of_service_verification?.comment ||
+      currentEviction?.verification?.comment ||
+      ""
+    );
+  }, [currentEviction]);
+
+  const proofOfServiceValid = useMemo(() => {
+    return Boolean(currentEviction?.proof_of_service_valid);
+  }, [currentEviction]);
+
+  const [initialValues, setInitialValues] =
+    useState<Step2FormValues>(defaultValues);
+  const [legalNoticeServed, setLegalNoticeServed] =
+    useState<LegalNoticeServed>("");
   const [legalNoticeError, setLegalNoticeError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,26 +85,66 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
 
   const onGoLegalNotice = useCallback(
     async (values?: Step2FormValues) => {
-
-      const payload = values
-
       await dispatch(
         submitEvictionStep2Async({
           eviction_id: evictionId,
-          ...payload,
+          ...values,
           __fromPay: true,
         } as any)
       );
 
       router.push("/dashboard/pages/legalNotice");
     },
-    [router, dispatch, evictionId, initialValues]
+    [router, dispatch, evictionId]
+  );
+
+  const onVerifyProofOfService = useCallback(
+    async (file: File, values: Step2FormValues) => {
+      if (!evictionId) {
+        Toast.fire("Eviction id not found.");
+        return null;
+      }
+      console.log("values", values)
+      const saveResult = await dispatch(
+        submitEvictionStep2Async({
+          eviction_id: evictionId,
+          ...values,
+          __fromPay: true,
+          __stayOnStep2: true,
+          proof_of_service: file,
+        } as any)
+      );
+
+      if (!submitEvictionStep2Async.fulfilled.match(saveResult)) {
+        throw new Error(
+          (saveResult as any)?.payload || "Failed to save step 2 before verification."
+        );
+      }
+
+      const result = await dispatch(
+        verifyProofOfServiceAsync({
+          eviction_id: evictionId,
+          proof_of_service: file,
+        }) as any
+      );
+
+      if (verifyProofOfServiceAsync.fulfilled.match(result)) {
+        Toast.fire("Proof of service verified successfully.");
+        await dispatch(getEvictionByIdAsync(evictionId));
+        return result.payload;
+      }
+
+      throw new Error(
+        (result as any)?.payload || "Failed to verify proof of service."
+      );
+    },
+    [dispatch, evictionId]
   );
 
   const onSubmit = useCallback(
     async (values: Step2FormValues) => {
-      console.log("values", values)
       setLegalNoticeError(null);
+
       if (!evictionId) return;
 
       const result = await dispatch(
@@ -90,10 +152,17 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
       );
 
       if (submitEvictionStep2Async.fulfilled.match(result)) {
-        router.push(`/dashboard/pages/eviction/${evictionId}?step=3`)
+        if (proofOfServiceValid) {
+          Toast.fire(
+            "Proof of service is already marked valid. Staying on this step."
+          );
+          return;
+        }
+        console.log("running")
+        router.push(`/dashboard/pages/eviction/${evictionId}?step=3`);
       }
     },
-    [dispatch, evictionId, onNext]
+    [dispatch, evictionId, proofOfServiceValid]
   );
 
   const onPayCourtFee = useCallback(
@@ -109,7 +178,9 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
       );
 
       if (!submitEvictionStep2Async.fulfilled.match(saveResult)) {
-        throw new Error((saveResult as any)?.payload || "Failed to save step 2 before payment.");
+        throw new Error(
+          (saveResult as any)?.payload || "Failed to save step 2 before payment."
+        );
       }
 
       const successUrl = `${window.location.origin}/dashboard/pages/eviction/${evictionId}?step=2&paid=1`;
@@ -135,7 +206,7 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
 
   return (
     <Step2NoticeToVacateForm
-      initialValues={initialValues}
+      initialValues={initialValues }
       loading={loading.submitStep2}
       submitError={error.submitStep2}
       legalNoticeServed={legalNoticeServed}
@@ -148,6 +219,11 @@ export default function Step2NoticeToVacateContainer({ onNext }: { onNext: () =>
       evictionId={evictionId ?? ""}
       existingDocuments={existingDocuments}
       existingDeliveryProofs={existingDeliveryProofs}
+      onVerifyProofOfService={onVerifyProofOfService}
+      verifyProofLoading={loading.verifyProofOfService}
+      verifyProofError={error.verifyProofOfService}
+      proofOfServiceComment={verificationComment}
+      proofOfServiceValid={proofOfServiceValid}
     />
   );
 }

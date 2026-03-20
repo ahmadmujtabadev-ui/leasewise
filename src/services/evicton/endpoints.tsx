@@ -55,6 +55,24 @@ export interface DownloadWritResponse {
   message?: string;
 }
 
+export interface ProofOfServiceVerification {
+  is_valid: boolean;
+  document_type: string;
+  notice_days: number | null;
+  notice_date: string | null;
+  comment: string;
+}
+
+export interface ProofOfServiceVerificationResponse {
+  success: boolean;
+  status?: number;
+  message?: string;
+  data: {
+    proof_of_service_url: string;
+    verification: ProofOfServiceVerification;
+  };
+}
+
 export enum FilingMethod {
   E_FILE = "E-file (Electronic Filing)",
   IN_PERSON = "In-person Filing",
@@ -92,30 +110,28 @@ export interface Eviction {
   step_1_data?: Step1Data;
   step_2_data?: Step2Data;
   step_3_data?: Step3Data;
-
   petition_text?: string;
   petition_html?: string;
   petition_url?: string;
 
-  // receipt fields
   hearing_date?: string;
   hearing_time?: string;
   case_number?: string;
 
-  // NEW: step 6 (hearing judgment)
   hearing_outcome?: HearingOutcome | string;
   judgment_date?: string;
 
-  // NEW: post-judgment / constable lock-out
   lock_out_date?: string;
   lock_out_time?: string;
   confirm_date?: boolean;
   confirm_time?: boolean;
 
-  // optional: backend may return appeal docs/urls
   appeal_petition_url?: string;
   appeal_petition_html?: string;
   appeal_petition_text?: string;
+
+  proof_of_service_url?: string;
+  proof_of_service_verification?: ProofOfServiceVerification;
 }
 
 export interface Step1Data {
@@ -429,6 +445,9 @@ class EvictionService extends HttpService {
       headers: { "Content-Type": "application/json" },
       ...options,
     });
+
+  verifyProofOfService = (formData: FormData, options = {}): Promise<ProofOfServiceVerificationResponse> =>
+    this.post(`/${this.prefix}/proof_of_service_verification`, formData, options);
 
   uploadSupportingDocuments = (
     evictionId: string,

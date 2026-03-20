@@ -19,6 +19,7 @@ import React, {
 import Toast from "@/components/Toast";
 import { FILE_RULES, validateFile } from "@/utils/fileValidation";
 import { LeaseProcessingOverlay } from "../lease/loaders/LeaseProcesssingOverlay";
+import { US_STATES } from "@/constants/states";
 
 type LeaseOption = {
   lease_id: string;
@@ -55,6 +56,8 @@ const ALLOWED_LEASE_TYPES = ".pdf";
 const ALLOWED_SUPPORTING_TYPES = ".pdf";
 const PDF_ONLY_RULE = FILE_RULES.PDF_ONLY;
 
+const LOCKED_STATE = "Texas";
+const LOCKED_STATE_CODE = "TX";
 type MonthRentRow = { month: string; rent: string };
 
 type SupportingDocItem = {
@@ -146,7 +149,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
 
   const [formData, setFormData] = useState<Step1FormData>({
     title: "",
-    juridiction: "",
+    juridiction: LOCKED_STATE,
     county: "",
     eviction_reason: "",
     event_date: "",
@@ -191,6 +194,11 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     return { valid, invalidMessages };
   };
 
+  useEffect(() => {
+    if (formData.juridiction !== LOCKED_STATE) {
+      setFormData((prev) => ({ ...prev, juridiction: LOCKED_STATE }));
+    }
+  }, [formData.juridiction]);
 
   useEffect(() => {
     dispatch(getUserLeasesAsync());
@@ -237,7 +245,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     },
     []
   );
- 
+
   useEffect(() => {
     if (supportingDocs.length > 0) {
       setSupportingDocsError(null);
@@ -569,7 +577,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Title <span className="text-red-500">*</span>
+                Title of Eviction<span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
@@ -577,22 +585,30 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 value={formData.title}
                 onChange={handleInputChange}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Enter title"
+                placeholder="Enter title of eviction"
               />
             </div>
-
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 State <span className="text-red-500">*</span>
               </label>
-              <input
-                type="text"
+
+              <select
                 name="juridiction"
                 value={formData.juridiction}
-                onChange={handleInputChange}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Enter state"
-              />
+                disabled
+                className="w-full px-3 py-2 border border-gray-300 rounded-md bg-gray-100 text-gray-700 cursor-not-allowed focus:outline-none"
+              >
+                {US_STATES.map((state) => (
+                  <option key={state} value={state}>
+                    {state === LOCKED_STATE ? `${state} (${LOCKED_STATE_CODE})` : state}
+                  </option>
+                ))}
+              </select>
+
+              {/* <p className="mt-1 text-xs text-gray-500">
+                State is locked to Texas (TX).
+              </p> */}
             </div>
           </div>
 
@@ -815,7 +831,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Event date <span className="text-red-500">*</span>
+                Default date <span className="text-red-500">*</span>
               </label>
               <input
                 type="date"
@@ -834,71 +850,77 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 <div>
                   <h3 className="text-sm font-medium text-gray-900">Months & Rent</h3>
                   <p className="text-xs text-gray-600">
-                    Add each month and the rent amount. This will be sent as <b>months_in_defected</b>.
+                    Add each month and the rent amount in which the default occurred.
                   </p>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={addMonthRow}
-                  className="text-sm text-blue-600 hover:text-blue-700"
-                >
-                  + Add month
-                </button>
               </div>
 
               <div className="space-y-3">
                 {monthsRows.map((row, idx) => (
-                  <div key={idx} className="grid grid-cols-12 gap-3 items-end">
-                    <div className="col-span-6">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Month <span className="text-red-500">*</span>
-                      </label>
-                      <select
-                        value={row.month}
-                        onChange={(e) => updateMonthRow(idx, "month", e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      >
-                        <option value="">Select month</option>
-                        {MONTH_OPTIONS.map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
+                  <div key={idx}>
+                    <div className="grid grid-cols-12 gap-3 items-end">
+                      <div className="col-span-6">
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Month <span className="text-red-500">*</span>
+                        </label>
+                        <select
+                          value={row.month}
+                          onChange={(e) => updateMonthRow(idx, "month", e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="">Select month</option>
+                          {MONTH_OPTIONS.map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="col-span-5">
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Rent Amount <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={row.rent}
+                          onChange={(e) => updateMonthRow(idx, "rent", e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          placeholder="e.g. 1300"
+                        />
+                      </div>
+
+                      <div className="col-span-1 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => removeMonthRow(idx)}
+                          className="text-red-600 hover:text-red-800"
+                          title="Remove"
+                        >
+                          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path
+                              fillRule="evenodd"
+                              d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
+                              clipRule="evenodd"
+                            />
+                          </svg>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="col-span-5">
-                      <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Rent Amount <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={row.rent}
-                        onChange={(e) => updateMonthRow(idx, "rent", e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                        placeholder="e.g. 1300"
-                      />
-                    </div>
-
-                    <div className="col-span-1 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => removeMonthRow(idx)}
-                        className="text-red-600 hover:text-red-800"
-                        title="Remove"
-                      >
-                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                          <path
-                            fillRule="evenodd"
-                            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </button>
-                    </div>
+                    {idx === monthsRows.length - 1 && (
+                      <div className="mt-3 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={addMonthRow}
+                          className="text-sm text-blue-600 hover:text-blue-700"
+                        >
+                          + Add month
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
