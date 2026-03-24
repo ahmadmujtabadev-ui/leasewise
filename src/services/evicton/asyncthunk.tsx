@@ -349,7 +349,7 @@ export const submitEvictionStep2Async = createAsyncThunk<
     const formData = new FormData();
     const { __fromPay, __stayOnStep2, ...apiPayload } = payload;
 
-    console.log("payload step2", payload, __stayOnStep2);
+    console.log("stay on step 2", __stayOnStep2);
 
     formData.append("eviction_id", apiPayload.eviction_id);
 

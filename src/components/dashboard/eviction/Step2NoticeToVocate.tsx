@@ -28,7 +28,7 @@ export default function Step2NoticeToVacateContainer({
   const { loading, error, currentEviction } = useAppSelector(
     (s) => s.eviction
   ) as any;
- console.log(onNext)
+  console.log(onNext)
   const evictionId = useMemo(() => {
     return (
       currentEviction?.eviction_id ||
@@ -104,7 +104,6 @@ export default function Step2NoticeToVacateContainer({
         Toast.fire("Eviction id not found.");
         return null;
       }
-      console.log("values", values)
       const saveResult = await dispatch(
         submitEvictionStep2Async({
           eviction_id: evictionId,
@@ -148,7 +147,7 @@ export default function Step2NoticeToVacateContainer({
       if (!evictionId) return;
 
       const result = await dispatch(
-        submitEvictionStep2Async({ eviction_id: evictionId, ...values } as any)
+        submitEvictionStep2Async({ eviction_id: evictionId, ...values, __stayOnStep2: false, } as any)
       );
 
       if (submitEvictionStep2Async.fulfilled.match(result)) {
@@ -158,7 +157,7 @@ export default function Step2NoticeToVacateContainer({
           );
           return;
         }
-        console.log("running")
+
         router.push(`/dashboard/pages/eviction/${evictionId}?step=3`);
       }
     },
@@ -206,7 +205,7 @@ export default function Step2NoticeToVacateContainer({
 
   return (
     <Step2NoticeToVacateForm
-      initialValues={initialValues }
+      initialValues={initialValues}
       loading={loading.submitStep2}
       submitError={error.submitStep2}
       legalNoticeServed={legalNoticeServed}

@@ -326,6 +326,7 @@ const evictionSlice = createSlice({
         state.currentEviction = action.payload;
 
         if (!action.meta.arg?.__stayOnStep2) {
+          console.log("stay on step", !action.meta.arg?.__stayOnStep2 )
           state.currentStep = 3;
         } else {
           state.currentStep = 2;
