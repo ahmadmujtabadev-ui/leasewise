@@ -325,12 +325,10 @@ const evictionSlice = createSlice({
         state.loading.submitStep2 = false;
         state.currentEviction = action.payload;
 
-        if (!action.meta.arg?.__stayOnStep2) {
-          console.log("stay on step", !action.meta.arg?.__stayOnStep2 )
-          state.currentStep = 3;
-        } else {
-          state.currentStep = 2;
-        }
+        // Move to step 3 only if __stayOnStep2 is false
+        state.currentStep = action.meta.arg?.__stayOnStep2 ? 2 : 3;
+
+        console.log("Current step after submit:", state.currentStep);
       })
       .addCase(submitEvictionStep2Async.rejected, (state, action) => {
         state.loading.submitStep2 = false;

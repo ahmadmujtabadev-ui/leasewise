@@ -151,13 +151,6 @@ export default function Step2NoticeToVacateContainer({
       );
 
       if (submitEvictionStep2Async.fulfilled.match(result)) {
-        if (proofOfServiceValid) {
-          Toast.fire(
-            "Proof of service is already marked valid. Staying on this step."
-          );
-          return;
-        }
-
         router.push(`/dashboard/pages/eviction/${evictionId}?step=3`);
       }
     },
