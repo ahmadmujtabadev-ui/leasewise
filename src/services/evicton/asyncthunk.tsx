@@ -28,7 +28,13 @@ import {
   GenerateDossierResponse,
   ProofOfServiceVerificationResponse,
   ProofOfServiceVerification,
+  feedbackService,
+  FeedbackItem,
+  FeedbackByIdResponse,
+  FeedbackListResponse,
+  SolveFeedbackResponse,
 } from "./endpoints";
+import Toast from "@/components/Toast";
 
 
 export type MonthsInDefected = Record<string, number>;
@@ -185,9 +191,11 @@ export const verifyProofOfServiceAsync = createAsyncThunk<
       });
 
     if (!response?.success || response?.status === 400) {
-      return rejectWithValue(
-        response?.message || "Failed to verify proof of service"
-      );
+      Toast.fire(response.message);
+    }
+
+    if (response?.status === 200) {
+      Toast.fire(response.message);
     }
 
     return response.data;
@@ -426,7 +434,7 @@ export const submitEvictionStep2Async = createAsyncThunk<
       formData.append("rent_a_mailbox", String(apiPayload.rent_a_mailbox));
     }
     if (apiPayload.days !== undefined) {
-      formData.append("days", String(apiPayload.days)); 
+      formData.append("days", String(apiPayload.days));
     }
     if (apiPayload.date !== undefined) {
       formData.append("days_counter", String(apiPayload.days_counter));
@@ -984,6 +992,124 @@ export const generateDossierAsync = createAsyncThunk<
       error?.response?.data?.message ||
       error?.message ||
       "Failed to generate dossier"
+    );
+  }
+});
+
+// ─── Feedback ────────────────────────────────────────────────────────────────
+
+export interface SubmitFeedbackPayload {
+  feedback_title: string;
+  feedback_text: string;
+  workflow: string;
+  feedback_file?: File | null;
+}
+
+export const submitFeedbackAsync = createAsyncThunk<
+  { feedback_id: string },
+  SubmitFeedbackPayload,
+  { rejectValue: string }
+>("feedback/submit", async (payload, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const formData = new FormData();
+    formData.append("feedback_title", payload.feedback_title);
+    formData.append("feedback_text", payload.feedback_text);
+    formData.append("workflow", payload.workflow);
+    if (payload.feedback_file) {
+      formData.append("feedback_file", payload.feedback_file);
+    }
+
+    const response: any = await feedbackService.submitFeedback(formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to submit feedback");
+    }
+
+    Toast.fire(response.message || "Your feedback has been submitted successfully. Thank you!");
+
+    return response.data!;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to submit feedback"
+    );
+  }
+});
+
+export const getFeedbacksAsync = createAsyncThunk<
+  { feedbacks: FeedbackItem[]; pagination: any },
+  { page?: number; limit?: number },
+  { rejectValue: string }
+>("feedback/getList", async (params, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const response: FeedbackListResponse = await feedbackService.getFeedbacks(params);
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to fetch feedbacks");
+    }
+
+    return {
+      feedbacks: response?.data?.feedbacks ?? [],
+      pagination: response?.data?.pagination ?? {
+        current_page: 1,
+        limit: params?.limit ?? 10,
+        total_items: 0,
+        total_pages: 1,
+      },
+    };
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to fetch feedbacks"
+    );
+  }
+});
+
+export const getFeedbackByIdAsync = createAsyncThunk<
+  FeedbackItem,
+  string,
+  { rejectValue: string }
+>("feedback/getById", async (id, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const response: FeedbackByIdResponse = await feedbackService.getFeedbackById(id);
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to fetch feedback");
+    }
+
+    return response.data!;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to fetch feedback"
+    );
+  }
+});
+
+export const solveFeedbackAsync = createAsyncThunk<
+  { feedback_id: string; solved?: boolean; feedback?: FeedbackItem },
+  string,
+  { rejectValue: string }
+>("feedback/solve", async (id, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+
+    const response: SolveFeedbackResponse = await feedbackService.solveFeedback(id);
+
+    if (!response?.success || response?.status === 400) {
+      return rejectWithValue(response?.message || "Failed to solve feedback");
+    }
+
+    Toast.fire(response.message || "Feedback marked as solved");
+    return response.data!;
+  } catch (error: any) {
+    return rejectWithValue(
+      error?.response?.data?.message || error?.message || "Failed to solve feedback"
     );
   }
 });

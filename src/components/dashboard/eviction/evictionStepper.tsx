@@ -20,7 +20,8 @@ const steps: Step[] = [
   { number: 6, label: 'Hearing Countdown' },
   { number: 7, label: 'Hearing & Judgment' },
   { number: 8, label: 'Post-Judgment' },
-  { number: 9, label: 'Review' }
+  { number: 9, label: 'Review' },
+  { number: 10, label: 'Feedback' }
 ];
 
 export const EvictionStepper: React.FC<EvictionStepperProps> = ({ currentStep }) => {

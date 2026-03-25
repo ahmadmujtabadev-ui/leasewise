@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -6,9 +7,9 @@ import type { RootState } from "@/redux/store";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
 import { LogoutModal } from "../modals/logoutModel";
 import { userLogout } from "../../redux/slices/userSlice";
-import { LoggedInUser } from "@/types/user";
+// import { LoggedInUser } from "@/types/user";
 import { useDashboardBoot } from "@/hooks/useDashboradBoot";
-import { NAV_LANDLORD, NAV_TENANT, NavItem } from "../dashboardlayout/nav";
+import { NAV_ADMIN, NAV_LANDLORD, NAV_TENANT, NavItem } from "../dashboardlayout/nav";
 import { DesktopSidebar } from "../dashboardlayout/desktopSidebar";
 import { DesktopHeader, MobileTopBar } from "../dashboardlayout/topBars";
 import { MobileSidebar } from "../dashboardlayout/mobileSidebar";
@@ -20,7 +21,7 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
+  const loggedInUser = useAppSelector((s: RootState) => s.dashboard.loggedInUser) as any | null;
 
   useDashboardBoot(dispatch);
 
@@ -28,7 +29,9 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   const isActive = (href: string) => asPath === href || asPath.startsWith(href + "/");
 
   const nav = useMemo<NavItem[]>(() => {
-    return loggedInUser?.role === "landlord" ? NAV_LANDLORD : NAV_TENANT;
+    if (loggedInUser?.role === "admin") return NAV_ADMIN;
+    if (loggedInUser?.role === "landlord") return NAV_LANDLORD;
+    return NAV_TENANT;
   }, [loggedInUser?.role]);
 
   const pageTitle = useMemo(() => {
@@ -42,34 +45,34 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   return (
-  <ProtectedRoute>
-    <div className="min-h-screen bg-gray-50 md:grid md:grid-cols-[14rem_1fr] lg:grid-cols-[15rem_1fr]">
-      <LogoutModal
-        isOpen={showLogoutModal}
-        onConfirm={confirmLogout}
-        onCancel={() => setShowLogoutModal(false)}
-      />
+    <ProtectedRoute>
+      <div className="min-h-screen bg-gray-50 md:grid md:grid-cols-[14rem_1fr] lg:grid-cols-[15rem_1fr]">
+        <LogoutModal
+          isOpen={showLogoutModal}
+          onConfirm={confirmLogout}
+          onCancel={() => setShowLogoutModal(false)}
+        />
 
-      <DesktopSidebar nav={nav} isActive={isActive} onLogout={() => setShowLogoutModal(true)} />
+        <DesktopSidebar nav={nav} isActive={isActive} onLogout={() => setShowLogoutModal(true)} />
 
-      {/* ✅ no margin-left needed */}
-      <div className="min-w-0 flex flex-col">
-        <MobileTopBar onOpenSidebar={() => setSidebarOpen(true)} loggedInUser={loggedInUser} />
-        <DesktopHeader title={pageTitle} loggedInUser={loggedInUser} />
+        {/* ✅ no margin-left needed */}
+        <div className="min-w-0 flex flex-col">
+          <MobileTopBar onOpenSidebar={() => setSidebarOpen(true)} loggedInUser={loggedInUser} />
+          <DesktopHeader title={pageTitle} loggedInUser={loggedInUser} />
 
-        <main className="flex-1 min-w-0 overflow-y-auto bg-[#FAFAFA] p-3">{children}</main>
+          <main className="flex-1 min-w-0 overflow-y-auto bg-[#FAFAFA] p-3">{children}</main>
+        </div>
+
+        <MobileSidebar
+          open={sidebarOpen}
+          nav={nav}
+          isActive={isActive}
+          onClose={() => setSidebarOpen(false)}
+          onLogout={() => setShowLogoutModal(true)}
+        />
       </div>
 
-      <MobileSidebar
-        open={sidebarOpen}
-        nav={nav}
-        isActive={isActive}
-        onClose={() => setSidebarOpen(false)}
-        onLogout={() => setShowLogoutModal(true)}
-      />
-    </div>
-
-    <style jsx global>{`
+      <style jsx global>{`
       /* Default: hide scrollbar */
       .sidebar-scroll {
         scrollbar-width: none;
@@ -104,8 +107,8 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
         background-color: #1d4ed8;
       }
     `}</style>
-  </ProtectedRoute>
-)
+    </ProtectedRoute>
+  )
 };
 
 export default DashboardLayout;

@@ -16,6 +16,7 @@ export interface Step6NewResponse {
   data: {
     eviction_id: string;
     eviction: Eviction;
+    feedback_attached_url?: string | null;
   };
   message?: string;
 }
@@ -465,3 +466,65 @@ class EvictionService extends HttpService {
 }
 
 export const evictionService = new EvictionService();
+
+// ─── Feedback ────────────────────────────────────────────────────────────────
+
+export interface FeedbackItem {
+  _id: string;
+  feedback_title: string;
+  feedback_text: string;
+  workflow: string;
+  feedback_file?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  solved?: boolean;
+}
+
+export interface SolveFeedbackResponse {
+  status?: number;
+  success: boolean;
+  message?: string;
+  data?: {
+    feedback_id: string;
+    solved?: boolean;
+    feedback?: FeedbackItem;
+  };
+}
+
+export interface FeedbackListResponse {
+  status?: number;
+  success: boolean;
+  message?: string;
+  data?: {
+    feedbacks: FeedbackItem[];
+    pagination?: {
+      current_page: number;
+      limit: number;
+      total_items: number;
+      total_pages: number;
+    };
+  };
+}
+
+export interface FeedbackByIdResponse {
+  status?: number;
+  success: boolean;
+  message?: string;
+  data?: FeedbackItem;
+}
+
+class FeedbackService extends HttpService {
+  submitFeedback = (formData: FormData, options = {}): Promise<any> =>
+    this.post(`/feedback`, formData, options);
+
+  getFeedbacks = (params: { page?: number; limit?: number } = {}): Promise<FeedbackListResponse> =>
+    this.get(`/feedback/get`, params);
+
+  getFeedbackById = (id: string): Promise<FeedbackByIdResponse> =>
+    this.get(`/feedback/${encodeURIComponent(id)}`, {});
+
+  solveFeedback = (id: string, options = {}): Promise<SolveFeedbackResponse> =>
+    this.get(`/feedback/solve/${encodeURIComponent(id)}`, options);
+}
+
+export const feedbackService = new FeedbackService();

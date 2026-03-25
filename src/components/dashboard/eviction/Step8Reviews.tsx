@@ -79,7 +79,12 @@ function DocumentRow({
   );
 }
 
-function Step8Reviews() {
+type Props = {
+  onNext?: () => void;
+  onBack?: () => void;
+};
+
+function Step8Reviews({ onNext, onBack }: Props) {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
@@ -243,6 +248,23 @@ function Step8Reviews() {
             </div>
           </div>
         )}
+
+        <div className="mt-6 flex items-center justify-between">
+          {/* <button
+            type="button"
+            onClick={onBack}
+            className="px-4 py-2 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50"
+          >
+            Back
+          </button> */}
+          <button
+            type="button"
+            onClick={onNext}
+            className="px-5 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </div>
   );

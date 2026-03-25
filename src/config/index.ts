@@ -26,13 +26,12 @@ const stag: ConfigType = {
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT: "https://api.fairleases.com",
+  API_ENDPOINT: "https://f1f3-154-192-132-4.ngrok-free.app",
   MAX_RETRIES: 1,
   DEBUG: false,
 };
 
-// Pa$$w0rd!
-
+// Pa$$w0rd!  
 
 const stage = process.env.NEXT_PUBLIC_STAGE;
 const validStages = ['local', 'dev', 'stag', 'prod'];

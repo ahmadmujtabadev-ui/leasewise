@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import React, { useState } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/router";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, Tag, Copy, Check, Sparkles, Clock } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppSelector } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
@@ -55,6 +55,206 @@ const ago = (iso?: string) => {
 const greeting = () => {
     const h = new Date().getHours();
     return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+//  COUPON BANNER
+// ─────────────────────────────────────────────────────────────────────────────
+const COUPON_CODE = "FREEACCESS";
+const EXPIRY_DATE = new Date("2026-04-25T23:59:59");
+
+function useCountdown(target: Date) {
+    const calc = () => {
+        const diff = Math.max(0, target.getTime() - Date.now());
+        return {
+            days: Math.floor(diff / 86_400_000),
+            hours: Math.floor((diff % 86_400_000) / 3_600_000),
+            mins: Math.floor((diff % 3_600_000) / 60_000),
+            secs: Math.floor((diff % 60_000) / 1_000),
+        };
+    };
+    const [t, setT] = useState(calc);
+    useEffect(() => {
+        const id = setInterval(() => setT(calc()), 1000);
+        return () => clearInterval(id);
+    }, []);
+    return t;
+}
+
+const CouponBanner = () => {
+    const [copied, setCopied] = useState(false);
+    const [dismissed, setDismissed] = useState(false);
+    const { days, hours, mins, secs } = useCountdown(EXPIRY_DATE);
+
+    const handleCopy = useCallback(() => {
+        navigator.clipboard.writeText(COUPON_CODE).catch(() => {});
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2200);
+    }, []);
+
+    if (dismissed) return null;
+
+    const pad = (n: number) => String(n).padStart(2, "0");
+
+    return (
+        <div
+            className="relative mb-4 sm:mb-5 rounded-2xl overflow-hidden"
+            style={{
+                background: "linear-gradient(135deg, #0d9e6e 0%, #16a34a 40%, #15803d 70%, #14532d 100%)",
+                boxShadow: "0 4px 24px rgba(22,163,74,0.28), 0 1px 4px rgba(0,0,0,0.08)",
+            }}
+        >
+            {/* Decorative blobs */}
+            <div
+                className="absolute -top-8 -right-8 w-40 h-40 rounded-full pointer-events-none"
+                style={{ background: "rgba(255,255,255,0.07)" }}
+            />
+            <div
+                className="absolute -bottom-10 -left-6 w-32 h-32 rounded-full pointer-events-none"
+                style={{ background: "rgba(255,255,255,0.05)" }}
+            />
+            <div
+                className="absolute top-2 right-24 w-16 h-16 rounded-full pointer-events-none"
+                style={{ background: "rgba(255,255,255,0.04)" }}
+            />
+
+            {/* Sparkle dots */}
+            <div className="absolute top-3 left-1/2 w-1 h-1 rounded-full bg-white opacity-40 pointer-events-none" />
+            <div className="absolute top-6 left-[55%] w-1.5 h-1.5 rounded-full bg-white opacity-20 pointer-events-none" />
+
+            {/* Dismiss */}
+            <button
+                onClick={() => setDismissed(true)}
+                className="absolute top-2.5 right-3 sm:top-3 sm:right-4 text-white/50 hover:text-white/90 transition-colors text-lg leading-none font-light z-10 bg-transparent border-none cursor-pointer"
+                aria-label="Dismiss"
+            >
+                ×
+            </button>
+
+            <div className="relative px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
+
+                {/* Left: icon + text */}
+                <div className="flex items-start gap-3 flex-1 min-w-0">
+                    {/* Icon bubble */}
+                    <div
+                        className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center mt-0.5"
+                        style={{ background: "rgba(255,255,255,0.18)", backdropFilter: "blur(6px)" }}
+                    >
+                        <Tag size={20} className="text-white" strokeWidth={2} />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-[14px] sm:text-[15px] font-extrabold text-white tracking-[-0.2px] leading-tight">
+                                Limited Time Offer
+                            </span>
+                            <span
+                                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-[2px] rounded-full"
+                                style={{ background: "rgba(255,255,255,0.22)", color: "#fff" }}
+                            >
+                                <Sparkles size={9} strokeWidth={2.5} />
+                                Active
+                            </span>
+                        </div>
+                        <p className="text-[12px] sm:text-[13px] text-white/80 mt-0.5 mb-0 leading-snug">
+                            Use coupon code and enjoy our service{" "}
+                            <strong className="text-white font-bold">completely free</strong>{" "}
+                            for a limited time.
+                        </p>
+
+                        {/* Code + copy — shown inline on mobile */}
+                        <div className="flex items-center gap-2 mt-2.5 sm:hidden">
+                            <div
+                                className="flex items-center px-3 py-1.5 rounded-lg"
+                                style={{
+                                    border: "1.5px dashed rgba(255,255,255,0.55)",
+                                    background: "rgba(255,255,255,0.10)",
+                                }}
+                            >
+                                <span className="text-[13px] font-black text-white tracking-[0.18em]">{COUPON_CODE}</span>
+                            </div>
+                            <button
+                                onClick={handleCopy}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all duration-200 cursor-pointer border-none"
+                                style={{
+                                    background: copied ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.22)",
+                                    color: copied ? "#15803d" : "#fff",
+                                    backdropFilter: "blur(4px)",
+                                }}
+                            >
+                                {copied ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} strokeWidth={2} />}
+                                {copied ? "Copied!" : "Copy"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Desktop: code + copy */}
+                <div className="hidden sm:flex items-center gap-2.5 shrink-0">
+                    <div
+                        className="flex items-center px-4 py-2 rounded-xl"
+                        style={{
+                            border: "1.5px dashed rgba(255,255,255,0.55)",
+                            background: "rgba(255,255,255,0.10)",
+                        }}
+                    >
+                        <span className="text-[14px] font-black text-white tracking-[0.22em]">{COUPON_CODE}</span>
+                    </div>
+                    <button
+                        onClick={handleCopy}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-bold transition-all duration-200 cursor-pointer border-none"
+                        style={{
+                            background: copied ? "rgba(255,255,255,0.96)" : "rgba(255,255,255,0.22)",
+                            color: copied ? "#15803d" : "#fff",
+                            backdropFilter: "blur(4px)",
+                            boxShadow: copied ? "none" : "0 1px 6px rgba(0,0,0,0.12)",
+                        }}
+                    >
+                        {copied ? <Check size={14} strokeWidth={2.5} /> : <Copy size={14} strokeWidth={2} />}
+                        {copied ? "Copied!" : "Copy code"}
+                    </button>
+                </div>
+
+                {/* Countdown */}
+                <div
+                    className="shrink-0 flex flex-col items-end sm:items-end gap-1 sm:gap-1.5 sm:min-w-[110px]"
+                >
+                    <div className="flex items-center gap-1 text-white/60 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide">
+                        <Clock size={10} strokeWidth={2.5} />
+                        Expires in
+                    </div>
+                    <div
+                        className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-xl"
+                        style={{ background: "rgba(0,0,0,0.22)", backdropFilter: "blur(8px)" }}
+                    >
+                        <span className="text-[13px] sm:text-[15px] font-black text-white tabular-nums leading-none">
+                            {pad(days)}d {pad(hours)}h {pad(mins)}m {pad(secs)}s
+                        </span>
+                    </div>
+                    <div className="text-[10px] sm:text-[11px] text-white/50 font-medium">
+                        April 25, 2026
+                    </div>
+                </div>
+            </div>
+
+            {/* Shimmering bottom strip */}
+            <div
+                className="h-[3px] w-full"
+                style={{
+                    background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 40%, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0.4) 60%, transparent 100%)",
+                    backgroundSize: "200% 100%",
+                    animation: "shimmer 2.4s linear infinite",
+                }}
+            />
+
+            <style>{`
+                @keyframes shimmer {
+                    0%   { background-position: 200% center; }
+                    100% { background-position: -200% center; }
+                }
+            `}</style>
+        </div>
+    );
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -142,7 +342,6 @@ const PageHeader = ({
                 {isLoading && (
                     <div className="w-4 h-4 border-2 border-[#2D8EEF] border-t-transparent rounded-full animate-spin" />
                 )}
-           
             </div>
         </div>
     );
@@ -183,8 +382,6 @@ const DocsTable = ({
 
     return (
         <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0] flex flex-col">
-
-            {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-[#EAECF0]">
                 <span className="text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">
                     Recent Documents
@@ -207,26 +404,22 @@ const DocsTable = ({
                 </div>
             </div>
 
-            {/* Desktop column headers */}
             <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-[10px] border-b border-[#EAECF0]">
                 {["Document", "Type", "Status", "Updated"].map(h => (
                     <span key={h} className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
                 ))}
             </div>
 
-            {/* Mobile column headers */}
             <div className="sm:hidden grid grid-cols-[1fr_auto] px-3 py-2 border-b border-[#EAECF0]">
                 {["Document", "Updated"].map(h => (
                     <span key={h} className="text-[9px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
                 ))}
             </div>
 
-            {/* Rows — flex-1 grows to fill available space, pushing chart to bottom */}
             <div className="flex-1">
                 {isLoading ? (
                     Array.from({ length: 5 }).map((_, i) => (
                         <div key={i} className="px-3 sm:px-6 py-3 border-b border-[#F8F9FB] animate-pulse">
-                            {/* Mobile skeleton */}
                             <div className="sm:hidden flex justify-between items-center gap-2">
                                 <div className="flex flex-col gap-1.5 flex-1">
                                     <div className="h-[10px] rounded w-3/4 bg-[#F0F4F8]" />
@@ -237,7 +430,6 @@ const DocsTable = ({
                                 </div>
                                 <div className="h-[10px] rounded w-10 bg-[#F0F4F8]" />
                             </div>
-                            {/* Desktop skeleton */}
                             <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] items-center gap-2">
                                 <div className="h-[11px] rounded w-[130px] bg-[#F0F4F8]" />
                                 <div className="h-5 rounded-full w-[70px] bg-[#F0F4F8]" />
@@ -261,7 +453,6 @@ const DocsTable = ({
                                     i < rows.length - 1 ? "border-b border-[#EAECF0]" : "",
                                 ].join(" ")}
                             >
-                                {/* Mobile row */}
                                 <div className="sm:hidden px-3 py-2.5 grid grid-cols-[1fr_auto] gap-2 items-start">
                                     <div className="flex flex-col gap-1 min-w-0">
                                         <span className="text-[12px] font-medium text-[#0D1B2A] truncate">{doc.title}</span>
@@ -280,7 +471,6 @@ const DocsTable = ({
                                     <span className="text-[10px] text-[#9AA5B4] shrink-0 pt-0.5">{ago(doc.updated_at)}</span>
                                 </div>
 
-                                {/* Desktop row */}
                                 <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-3 items-center">
                                     <span className="text-[13px] font-medium text-[#0D1B2A] truncate pr-3">{doc.title}</span>
                                     <span className="inline-flex text-[11px] font-semibold px-[10px] py-[3px] rounded-full bg-[#EBF5FF] text-[#2D8EEF] w-fit">
@@ -300,7 +490,6 @@ const DocsTable = ({
                 )}
             </div>
 
-            {/* Activity Chart — pinned to bottom via flex-col + flex-1 above */}
             {!isLoading && (
                 <div className="border-t border-[#EAECF0] mt-auto">
                     <ActivityChart statCards={statCards} />
@@ -311,7 +500,7 @@ const DocsTable = ({
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  SIDEBAR — stacks below table on mobile, beside on lg+
+//  SIDEBAR
 // ─────────────────────────────────────────────────────────────────────────────
 const Sidebar = ({
     statCards, roleFeatures, onAction,
@@ -325,14 +514,11 @@ const Sidebar = ({
 
     return (
         <div className="flex flex-col gap-3 sm:gap-3.5">
-
-            {/* Quick Actions */}
             <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0]">
                 <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
                     <p className="m-0 text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">Quick Actions</p>
                     <p className="mt-0.5 mb-0 text-[11px] sm:text-xs text-[#9AA5B4]">Start a new document</p>
                 </div>
-                {/* Mobile: horizontal scroll chips */}
                 <div className="sm:hidden flex gap-2 px-3 py-3 overflow-x-auto">
                     {roleFeatures.map(f => (
                         <button
@@ -347,7 +533,6 @@ const Sidebar = ({
                         </button>
                     ))}
                 </div>
-                {/* Desktop: vertical list */}
                 <div className="hidden sm:block p-3">
                     {roleFeatures.map(f => (
                         <button
@@ -365,12 +550,10 @@ const Sidebar = ({
                 </div>
             </div>
 
-            {/* Workflows */}
             <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0]">
                 <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
                     <p className="m-0 text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">Workflows</p>
                 </div>
-                {/* Mobile: 2-col compact grid */}
                 <div className="sm:hidden grid grid-cols-2 gap-2 p-3">
                     {statCards.map(card => (
                         <div key={card.key} className="flex items-center justify-between bg-[#F8F9FB] rounded-lg px-2.5 py-2 border border-[#EAECF0]">
@@ -382,7 +565,6 @@ const Sidebar = ({
                         </div>
                     ))}
                 </div>
-                {/* Desktop: progress bars */}
                 <div className="hidden sm:block px-5 py-4">
                     {statCards.map(card => {
                         const pct = total > 0 ? Math.round((card.count / total) * 100) : 0;
@@ -417,7 +599,6 @@ const Sidebar = ({
                         </div>
                     )}
                 </div>
-                {/* Mobile coming soon */}
                 {upcoming.length > 0 && (
                     <div className="sm:hidden px-3 pb-3">
                         <p className="text-[9px] font-bold text-[#9AA5B4] uppercase tracking-[0.08em] m-0 mb-1.5">Coming Soon</p>
@@ -444,12 +625,23 @@ export default function MainPage() {
 
     const loggedInUser = useAppSelector(
         (s: RootState) => s.dashboard.loggedInUser
-    ) as LoggedInUser | null;
+    ) as any | null;
 
-    const role: UserRole = loggedInUser?.role === "tenant" ? "tenant" : "landlord";
+    const role: any =
+        loggedInUser?.role === "admin"
+            ? "admin"
+            : loggedInUser?.role === "tenant"
+                ? "tenant"
+                : "landlord";
 
-    const { statCards, recentDocs, enabledTotal, totalDocuments, isLoading, roleFeatures } =
-        useDocStorageDashboard({ role });
+    const {
+        statCards,
+        recentDocs,
+        enabledTotal,
+        totalDocuments,
+        isLoading,
+        roleFeatures,
+    } = useDocStorageDashboard({ role });
 
     return (
         <DashboardLayout>
@@ -463,7 +655,10 @@ export default function MainPage() {
                         isLoading={isLoading}
                     />
 
-                    {/* Stat Cards: 2 cols mobile → 3 cols tablet → auto on desktop */}
+                    {/* ── Coupon Banner ── */}
+                    <CouponBanner />
+
+                    {/* Stat Cards */}
                     {(isLoading || statCards.length > 0) && (
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-8 gap-2 sm:gap-3 lg:gap-4 mb-3 sm:mb-4 lg:mb-5">
                             {isLoading
@@ -477,7 +672,7 @@ export default function MainPage() {
                         </div>
                     )}
 
-                    {/* Table + Sidebar: stacked on mobile, side-by-side on lg+ */}
+                    {/* Table + Sidebar */}
                     <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] xl:grid-cols-[1fr_280px] gap-3 sm:gap-4">
                         <DocsTable
                             docs={recentDocs}

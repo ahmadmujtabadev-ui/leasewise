@@ -11,6 +11,7 @@ class DocStorageService extends HttpService {
     doc_type?: DocType | null; // "all" allowed
     sort?: string;
   }) => this.get(`docstorage/get`, params ?? {})
+  
   getDashboard = (params: {
     page?: number;
     page_size?: number;

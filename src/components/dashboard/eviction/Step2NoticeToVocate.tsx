@@ -127,8 +127,8 @@ export default function Step2NoticeToVacateContainer({
         }) as any
       );
 
+      console.log("result 130",result)
       if (verifyProofOfServiceAsync.fulfilled.match(result)) {
-        Toast.fire("Proof of service verified successfully.");
         await dispatch(getEvictionByIdAsync(evictionId));
         return result.payload;
       }

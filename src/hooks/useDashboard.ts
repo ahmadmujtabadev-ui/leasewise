@@ -5,7 +5,15 @@ import { RootState } from "@/redux/store";
 import { FeatureConfig, FeatureKey, RecentDoc, StatCard, UserRole } from "@/types/dashboardstat";
 import { fetchDashboardAsync } from "@/services/docStorage/asyncThunk";
 
-export const FEATURE_REGISTRY: FeatureConfig[] = [
+export const FEATURE_REGISTRY: any[] = [
+   {
+    key: "feedbacks",
+    label: "Feedbacks",
+    viewAllRoute: "/dashboard/pages/feedbacks",
+    createRoute: "/dashboard/pages/feedbacks",
+    accent: "amber",
+    roles: ["admin"],
+  },
   {
     key: "evictions",
     label: "Evictions",

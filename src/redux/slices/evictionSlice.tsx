@@ -26,9 +26,10 @@ import {
   uploadSupportingDocumentsAsync,
   generateDossierAsync,
   verifyProofOfServiceAsync,
+  solveFeedbackAsync,
 } from '@/services/evicton/asyncthunk';
 
-interface LoadingState {
+type LoadingState = {
   getEvictions: boolean;
   getEvictionById: boolean;
   deleteEviction: boolean;
@@ -43,17 +44,18 @@ interface LoadingState {
   updatePetitionText: boolean;
   downloadPetition: boolean;
   uploadReceipt: boolean;
-  downloadWrit: boolean,
-  cureload: boolean,
+  downloadWrit: boolean;
+  cureload: boolean;
   createCheckoutSession: boolean;
   filingFeeByCourtVenue: boolean;
-  submitStep6New: boolean,
+  submitStep6New: boolean;
   uploadSupportingDocuments: boolean;
   generateDossier: boolean;
   verifyProofOfService: boolean;
-}
+  solve: boolean;
+};
 
-interface ErrorState {
+type ErrorState = {
   getEvictions: string | null;
   getEvictionById: string | null;
   deleteEviction: string | null;
@@ -76,7 +78,8 @@ interface ErrorState {
   filingFeeByCourtVenue: string | null;
   uploadSupportingDocuments: string | null;
   verifyProofOfService: string | null;
-}
+  solve: string | null;
+};
 
 interface PetitionState {
   petition_text: string | null;
@@ -94,6 +97,8 @@ interface ReceiptState {
 }
 
 interface EvictionState {
+  currentFeedback: any | null;
+  feedbacks: any[];
   evictions: Eviction[];
   currentEviction: Eviction | null;
   loading: LoadingState;
@@ -116,6 +121,8 @@ const initialState: EvictionState = {
   evictions: [],
   currentEviction: null,
   pagination: { current_page: 1, limit: 10, total_items: 0, total_pages: 1 },
+  currentFeedback: null,
+  feedbacks: [],
   loading: {
     getEvictions: false,
     getEvictionById: false,
@@ -125,6 +132,7 @@ const initialState: EvictionState = {
     submitStep3: false,
     submitStep4: false,
     submitStep5: false,
+    solve: false,
     submitStep6New: false,
     downloadWrit: false,
     submitStep6: false,
@@ -143,6 +151,7 @@ const initialState: EvictionState = {
   error: {
     getEvictions: null,
     getEvictionById: null,
+    solve: null,
     deleteEviction: null,
     submitStep1: null,
     submitStep2: null,
@@ -645,6 +654,27 @@ const evictionSlice = createSlice({
         state.loading.uploadSupportingDocuments = false;
         state.error.uploadSupportingDocuments =
           action.payload || "Failed to upload supporting documents";
+      })
+      .addCase(solveFeedbackAsync.pending, (state) => {
+        state.loading.solve = true;
+        state.error.solve = null;
+      })
+      .addCase(solveFeedbackAsync.fulfilled, (state, action) => {
+        state.loading.solve = false;
+
+        const solvedId = action.payload.feedback_id;
+
+        if (state.currentFeedback?._id === solvedId) {
+          state.currentFeedback = {
+            ...state.currentFeedback,
+            solved: true,
+            ...(action.payload.feedback ?? {}),
+          };
+        }
+      })
+      .addCase(solveFeedbackAsync.rejected, (state, action) => {
+        state.loading.solve = false;
+        state.error.solve = action.payload || "Failed to solve feedback";
       })
   },
 });
