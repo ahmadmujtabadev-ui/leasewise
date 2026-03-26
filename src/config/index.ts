@@ -26,7 +26,7 @@ const stag: ConfigType = {
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT: "https://f1f3-154-192-132-4.ngrok-free.app",
+  API_ENDPOINT: "https://api.fairleases.com",
   MAX_RETRIES: 1,
   DEBUG: false,
 };
