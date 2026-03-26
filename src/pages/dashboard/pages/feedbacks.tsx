@@ -23,7 +23,7 @@ const FeedbacksPage: React.FC = () => {
   const [totalItems, setTotalItems] = useState(0);
 
   const [selectedFeedback, setSelectedFeedback] = useState<FeedbackItem | null>(null);
-
+  console.log("Selected Feedback:", selectedFeedback);
   const fetchFeedbacks = async (p = page) => {
     setLoading(true);
     setError(null);

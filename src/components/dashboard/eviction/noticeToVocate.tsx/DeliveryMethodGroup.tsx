@@ -11,8 +11,8 @@ const METHOD_FIELD_MAP: Partial<Record<DeliveryMethod, string>> = {
   [DeliveryMethod.POSTING_ON_DOOR]: "posting_on_door_proofs",
 };
 
-const ACCEPTED = ".png,.jpg,.jpeg,.pdf,.docx";
-const ACCEPTED_LABEL = "PNG, JPG, PDF, or DOCX";
+// const ACCEPTED = ".png,.jpg,.jpeg,.pdf,.docx";
+// const ACCEPTED_LABEL = "PNG, JPG, PDF, or DOCX";
 
 interface ExistingProofs {
   certified_mail_proofs?: Record<string, string> | string[] | undefined;
@@ -192,7 +192,7 @@ export default function DeliveryMethodGroup({
 }: DeliveryMethodGroupProps) {
   const [field, meta, helpers] = useField<DeliveryMethod[]>("delivery_method");
   const { setFieldTouched, setFieldValue } = useFormikContext<any>();
-  console.log(setFieldValue)
+  console.log(setFieldValue,meta)
   const [showInfo, setShowInfo] = useState(false);
   const infoRef = useRef<HTMLDivElement | null>(null);
 
@@ -297,7 +297,7 @@ export default function DeliveryMethodGroup({
           const isChecked = selected.includes(method);
           const existingCount = existingCountMap[method] ?? 0;
           const proofMeta = proofField ? proofMetaMap[method] : null;
-
+          console.log(proofMeta)
           return (
             <div key={method}>
               <label className="flex items-center cursor-pointer">

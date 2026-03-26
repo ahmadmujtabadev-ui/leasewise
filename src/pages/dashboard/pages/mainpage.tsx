@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/router";
-import { FileText, Plus, Tag, Copy, Check, Sparkles, Clock } from "lucide-react";
+import { FileText, Plus, Tag, Copy, Check, Clock, ChevronDown } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppSelector } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
-import type { LoggedInUser } from "@/types/user";
+// import type { LoggedInUser } from "@/types/user";
 import {
     FEATURE_REGISTRY,
     useDocStorageDashboard,
@@ -16,7 +16,7 @@ import LegalIcon from "@/icons/legal.svg";
 import AmmendmentIcon from "@/icons/ammendment-icon.svg";
 import { getStatusPill } from "@/utils/globallstatus";
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { FeatureConfig, RecentDoc, StatCard, UserRole } from "@/types/dashboardstat";
+import { FeatureConfig, RecentDoc, StatCard } from "@/types/dashboardstat";
 
 // ─── Feature Icons ────────────────────────────────────────────────────────────
 const FICONS: Record<string, React.ElementType> = {
@@ -60,7 +60,7 @@ const greeting = () => {
 // ─────────────────────────────────────────────────────────────────────────────
 //  COUPON BANNER
 // ─────────────────────────────────────────────────────────────────────────────
-const COUPON_CODE = "FREEACCESS";
+const COUPON_CODE = "FAIREVICTIONS";
 const EXPIRY_DATE = new Date("2026-04-25T23:59:59");
 
 function useCountdown(target: Date) {
@@ -81,179 +81,229 @@ function useCountdown(target: Date) {
     return t;
 }
 
-const CouponBanner = () => {
+export const CouponBanner = () => {
     const [copied, setCopied] = useState(false);
-    const [dismissed, setDismissed] = useState(false);
+    const [expanded, setExpanded] = useState(false);
     const { days, hours, mins, secs } = useCountdown(EXPIRY_DATE);
 
     const handleCopy = useCallback(() => {
-        navigator.clipboard.writeText(COUPON_CODE).catch(() => {});
+        navigator.clipboard.writeText(COUPON_CODE).catch(() => { });
         setCopied(true);
         setTimeout(() => setCopied(false), 2200);
     }, []);
 
-    if (dismissed) return null;
-
     const pad = (n: number) => String(n).padStart(2, "0");
 
+    const segments = [
+        { val: pad(days), label: "Days" },
+        { val: pad(hours), label: "Hrs" },
+        { val: pad(mins), label: "Min" },
+        { val: pad(secs), label: "Sec" },
+    ];
+
     return (
-        <div
-            className="relative mb-4 sm:mb-5 rounded-2xl overflow-hidden"
-            style={{
-                background: "linear-gradient(135deg, #0d9e6e 0%, #16a34a 40%, #15803d 70%, #14532d 100%)",
-                boxShadow: "0 4px 24px rgba(22,163,74,0.28), 0 1px 4px rgba(0,0,0,0.08)",
-            }}
-        >
-            {/* Decorative blobs */}
-            <div
-                className="absolute -top-8 -right-8 w-40 h-40 rounded-full pointer-events-none"
-                style={{ background: "rgba(255,255,255,0.07)" }}
-            />
-            <div
-                className="absolute -bottom-10 -left-6 w-32 h-32 rounded-full pointer-events-none"
-                style={{ background: "rgba(255,255,255,0.05)" }}
-            />
-            <div
-                className="absolute top-2 right-24 w-16 h-16 rounded-full pointer-events-none"
-                style={{ background: "rgba(255,255,255,0.04)" }}
-            />
+        <>
+            <style>{`
+        @keyframes cb-flip {
+          0% { transform: translateY(-20%) scaleY(0.88); opacity: 0; }
+          100% { transform: translateY(0) scaleY(1); opacity: 1; }
+        }
 
-            {/* Sparkle dots */}
-            <div className="absolute top-3 left-1/2 w-1 h-1 rounded-full bg-white opacity-40 pointer-events-none" />
-            <div className="absolute top-6 left-[55%] w-1.5 h-1.5 rounded-full bg-white opacity-20 pointer-events-none" />
+        @keyframes cb-dropdown {
+          0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+          100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
 
-            {/* Dismiss */}
-            <button
-                onClick={() => setDismissed(true)}
-                className="absolute top-2.5 right-3 sm:top-3 sm:right-4 text-white/50 hover:text-white/90 transition-colors text-lg leading-none font-light z-10 bg-transparent border-none cursor-pointer"
-                aria-label="Dismiss"
+        .cb-digit {
+          animation: cb-flip 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .cb-dropdown {
+          animation: cb-dropdown 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .cb-copy-btn:active {
+          transform: scale(0.97);
+        }
+      `}</style>
+
+            {/* move to right side of top header */}
+            <div
+                className="fixed top-3 right-24 sm:right-20 lg:right-36 z-50 px-2"
+                style={{ zIndex: 999 }}
             >
-                ×
-            </button>
-
-            <div className="relative px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5">
-
-                {/* Left: icon + text */}
-                <div className="flex items-start gap-3 flex-1 min-w-0">
-                    {/* Icon bubble */}
-                    <div
-                        className="shrink-0 w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center mt-0.5"
-                        style={{ background: "rgba(255,255,255,0.18)", backdropFilter: "blur(6px)" }}
-                    >
-                        <Tag size={20} className="text-white" strokeWidth={2} />
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[14px] sm:text-[15px] font-extrabold text-white tracking-[-0.2px] leading-tight">
-                                Limited Time Offer
-                            </span>
-                            <span
-                                className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-[2px] rounded-full"
-                                style={{ background: "rgba(255,255,255,0.22)", color: "#fff" }}
-                            >
-                                <Sparkles size={9} strokeWidth={2.5} />
-                                Active
-                            </span>
-                        </div>
-                        <p className="text-[12px] sm:text-[13px] text-white/80 mt-0.5 mb-0 leading-snug">
-                            Use coupon code and enjoy our service{" "}
-                            <strong className="text-white font-bold">completely free</strong>{" "}
-                            for a limited time.
-                        </p>
-
-                        {/* Code + copy — shown inline on mobile */}
-                        <div className="flex items-center gap-2 mt-2.5 sm:hidden">
-                            <div
-                                className="flex items-center px-3 py-1.5 rounded-lg"
-                                style={{
-                                    border: "1.5px dashed rgba(255,255,255,0.55)",
-                                    background: "rgba(255,255,255,0.10)",
-                                }}
-                            >
-                                <span className="text-[13px] font-black text-white tracking-[0.18em]">{COUPON_CODE}</span>
-                            </div>
-                            <button
-                                onClick={handleCopy}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold transition-all duration-200 cursor-pointer border-none"
-                                style={{
-                                    background: copied ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.22)",
-                                    color: copied ? "#15803d" : "#fff",
-                                    backdropFilter: "blur(4px)",
-                                }}
-                            >
-                                {copied ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} strokeWidth={2} />}
-                                {copied ? "Copied!" : "Copy"}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Desktop: code + copy */}
-                <div className="hidden sm:flex items-center gap-2.5 shrink-0">
-                    <div
-                        className="flex items-center px-4 py-2 rounded-xl"
-                        style={{
-                            border: "1.5px dashed rgba(255,255,255,0.55)",
-                            background: "rgba(255,255,255,0.10)",
-                        }}
-                    >
-                        <span className="text-[14px] font-black text-white tracking-[0.22em]">{COUPON_CODE}</span>
-                    </div>
+                <div className="relative">
                     <button
-                        onClick={handleCopy}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-bold transition-all duration-200 cursor-pointer border-none"
+                        type="button"
+                        onClick={() => setExpanded((p) => !p)}
+                        className="flex items-center gap-2 rounded-full px-3 py-1.5 transition-all duration-200 max-w-[calc(100vw-140px)]"
                         style={{
-                            background: copied ? "rgba(255,255,255,0.96)" : "rgba(255,255,255,0.22)",
-                            color: copied ? "#15803d" : "#fff",
-                            backdropFilter: "blur(4px)",
-                            boxShadow: copied ? "none" : "0 1px 6px rgba(0,0,0,0.12)",
+                            background: "rgba(255,255,255,0.96)",
+                            border: "1px solid #CFE3F7",
+                            boxShadow: "0 8px 22px rgba(15, 23, 42, 0.08)",
+                            backdropFilter: "blur(10px)",
                         }}
                     >
-                        {copied ? <Check size={14} strokeWidth={2.5} /> : <Copy size={14} strokeWidth={2} />}
-                        {copied ? "Copied!" : "Copy code"}
-                    </button>
-                </div>
+                        <div
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
+                            style={{
+                                background: "linear-gradient(135deg, #3B82F6 0%, #10B981 100%)",
+                            }}
+                        >
+                            <Tag size={10} color="#fff" strokeWidth={2.4} />
+                        </div>
 
-                {/* Countdown */}
-                <div
-                    className="shrink-0 flex flex-col items-end sm:items-end gap-1 sm:gap-1.5 sm:min-w-[110px]"
-                >
-                    <div className="flex items-center gap-1 text-white/60 text-[10px] sm:text-[11px] font-semibold uppercase tracking-wide">
-                        <Clock size={10} strokeWidth={2.5} />
-                        Expires in
-                    </div>
-                    <div
-                        className="flex items-center gap-0.5 px-2.5 py-1.5 rounded-xl"
-                        style={{ background: "rgba(0,0,0,0.22)", backdropFilter: "blur(8px)" }}
-                    >
-                        <span className="text-[13px] sm:text-[15px] font-black text-white tabular-nums leading-none">
-                            {pad(days)}d {pad(hours)}h {pad(mins)}m {pad(secs)}s
+                        <span className="hidden sm:inline whitespace-nowrap text-[11px] font-bold text-[#1E3A5F]">
+                            Free Access
                         </span>
-                    </div>
-                    <div className="text-[10px] sm:text-[11px] text-white/50 font-medium">
-                        April 25, 2026
-                    </div>
+
+                        {/* full timer inside banner */}
+                        <div
+                            className="flex items-center gap-1 rounded-full px-2 py-[3px]"
+                            style={{
+                                background: "#F8F9FB",
+                                border: "1px solid #E5E7EB",
+                            }}
+                        >
+                            <span className="text-[10px] font-bold text-black tabular-nums">
+                                {pad(days)}D
+                            </span>
+                            <span className="text-[10px] font-bold text-black tabular-nums">
+                                {pad(hours)}H
+                            </span>
+                            <span className="hidden md:inline text-[10px] font-bold text-black tabular-nums">
+                                {pad(mins)}M
+                            </span>
+                            <span className="hidden lg:inline text-[10px] font-bold text-black tabular-nums">
+                                {pad(secs)}S
+                            </span>
+                        </div>
+
+                        <ChevronDown
+                            size={14}
+                            strokeWidth={2.5}
+                            className="shrink-0 transition-transform duration-200"
+                            style={{
+                                color: "#2563EB",
+                                transform: expanded ? "rotate(180deg)" : "rotate(0deg)",
+                            }}
+                        />
+                    </button>
+
+                    {expanded && (
+                        <div
+                            className="cb-dropdown absolute right-0 mt-2 w-[min(92vw,360px)] overflow-hidden rounded-2xl"
+                            style={{
+                                background: "#ffffff",
+                                border: "1px solid #DCEAF7",
+                                boxShadow: "0 18px 40px rgba(15, 23, 42, 0.12)",
+                            }}
+                        >
+                            <div
+                                className="h-1 w-full"
+                                style={{
+                                    background:
+                                        "bg-[#F8F9FB]",
+                                }}
+                            />
+
+                            <div className="px-4 py-4">
+                                <div className="mb-3">
+                                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                                        <span className="text-[15px] font-bold tracking-[-0.2px] text-[#10233B]">
+                                            Free Access
+                                        </span>
+                                        <span
+                                            className="rounded-full px-2 py-[3px] text-[9px] font-bold uppercase tracking-[0.1em]"
+                                            style={{
+                                                background: "#F2FBF7",
+                                                color: "#0F8A5F",
+                                                border: "1px solid #CDEFE0",
+                                            }}
+                                        >
+                                            Expires Apr 25
+                                        </span>
+                                    </div>
+
+                                    <p className="m-0 text-[11px] leading-relaxed text-[#6B7280] sm:text-[12px]">
+                                        Use this eviction coupon code for free until the offer expires.
+                                    </p>
+                                </div>
+
+                                <div className="mb-4 flex flex-col items-stretch gap-2 sm:flex-row">
+                                    <div
+                                        className="flex min-w-0 flex-1 items-center rounded-xl px-3 py-2.5"
+                                        style={{
+                                            background: "#F7FBFF",
+                                            border: "1px dashed #B9DDF8",
+                                        }}
+                                    >
+                                        <span className="truncate text-[12px] font-black tracking-[0.16em] text-[#2563EB]">
+                                            {COUPON_CODE}
+                                        </span>
+                                    </div>
+
+                                    <button
+                                        type="button"
+                                        onClick={handleCopy}
+                                        className="cb-copy-btn flex shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[11px] font-bold transition-all duration-200"
+                                        style={{
+                                            background: copied ? "#ECFDF5" : "#EFF6FF",
+                                            color: copied ? "#059669" : "#2563EB",
+                                            border: copied
+                                                ? "1px solid #BBF7D0"
+                                                : "1px solid #BFDBFE",
+                                        }}
+                                    >
+                                        {copied ? (
+                                            <Check size={12} strokeWidth={3} />
+                                        ) : (
+                                            <Copy size={12} strokeWidth={2.5} />
+                                        )}
+                                        {copied ? "Copied!" : "Copy"}
+                                    </button>
+                                </div>
+
+                                <div
+                                    className="rounded-xl p-3"
+                                    style={{
+                                        background: "#FAFCFF",
+                                        border: "1px solid #E5EEF8",
+                                    }}
+                                >
+                                    <div className="mb-2 flex items-center gap-2">
+                                        <Clock size={11} className="shrink-0 text-[#60A5FA]" />
+                                        <span className="text-[10px] font-semibold text-[#7C8A9A]">
+                                            Expires in
+                                        </span>
+                                    </div>
+
+                                    <div className="grid grid-cols-4 gap-2">
+                                        {segments.map((seg) => (
+                                            <div
+                                                key={seg.label}
+                                                className="flex flex-col items-center rounded-lg px-2 py-2"
+                                                style={{
+                                                    background: "#FFFFFF",
+                                                    border: "1px solid #DCEAF7",
+                                                }}
+                                            >
+                                                <span className="cb-digit tabular-nums text-[13px] font-black leading-none text-[#1D4ED8] sm:text-[14px]">
+                                                    {seg.val}
+                                                </span>
+                                                <span className="mt-1 text-[7px] font-semibold uppercase tracking-wider leading-none text-[#10B981] sm:text-[8px]">
+                                                    {seg.label}
+                                                </span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </div>
-
-            {/* Shimmering bottom strip */}
-            <div
-                className="h-[3px] w-full"
-                style={{
-                    background: "linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.4) 40%, rgba(255,255,255,0.7) 50%, rgba(255,255,255,0.4) 60%, transparent 100%)",
-                    backgroundSize: "200% 100%",
-                    animation: "shimmer 2.4s linear infinite",
-                }}
-            />
-
-            <style>{`
-                @keyframes shimmer {
-                    0%   { background-position: 200% center; }
-                    100% { background-position: -200% center; }
-                }
-            `}</style>
-        </div>
+        </>
     );
 };
 
@@ -517,7 +567,7 @@ const Sidebar = ({
             <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0]">
                 <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
                     <p className="m-0 text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">Quick Actions</p>
-                    <p className="mt-0.5 mb-0 text-[11px] sm:text-xs text-[#9AA5B4]">Start a new document</p>
+                    {/* <p className="mt-0.5 mb-0 text-[11px] sm:text-xs text-[#9AA5B4]">Start a new document</p> */}
                 </div>
                 <div className="sm:hidden flex gap-2 px-3 py-3 overflow-x-auto">
                     {roleFeatures.map(f => (
@@ -543,7 +593,7 @@ const Sidebar = ({
                             <div className="w-8 h-8 rounded-[9px] bg-[#2D8EEF] flex items-center justify-center shrink-0">
                                 <FIcon k={f.key} size={42} color="#fff" />
                             </div>
-                            <span className="flex-1 text-[13px] font-medium text-[#0D1B2A] text-left">New {f.label}</span>
+                            <span className="flex-1 text-[13px] font-medium text-[#0D1B2A] text-left">View {f.label}</span>
                             <Plus size={13} className="text-[#9AA5B4]" />
                         </button>
                     ))}
@@ -646,6 +696,8 @@ export default function MainPage() {
     return (
         <DashboardLayout>
             <div className="min-h-screen bg-[#F8F9FB]">
+
+                <CouponBanner />
                 <div className="w-full px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-12">
 
                     <PageHeader
@@ -654,9 +706,6 @@ export default function MainPage() {
                         enabledTotal={enabledTotal}
                         isLoading={isLoading}
                     />
-
-                    {/* ── Coupon Banner ── */}
-                    <CouponBanner />
 
                     {/* Stat Cards */}
                     {(isLoading || statCards.length > 0) && (
@@ -694,3 +743,5 @@ export default function MainPage() {
         </DashboardLayout>
     );
 }
+
+

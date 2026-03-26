@@ -2,7 +2,7 @@
 import { useEffect, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
-import { FeatureConfig, FeatureKey, RecentDoc, StatCard, UserRole } from "@/types/dashboardstat";
+import { FeatureKey, RecentDoc, StatCard, UserRole } from "@/types/dashboardstat";
 import { fetchDashboardAsync } from "@/services/docStorage/asyncThunk";
 
 export const FEATURE_REGISTRY: any[] = [

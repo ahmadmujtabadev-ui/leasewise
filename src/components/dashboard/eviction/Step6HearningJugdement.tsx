@@ -219,7 +219,7 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <p className="text-xs text-gray-500 mt-1">
-                    Saved as ISO datetime (YYYY-MM-DDTHH:MM:SS)
+                    Saved as ISO datetime DD-MM-YYYY
                 </p>
             </div>
 

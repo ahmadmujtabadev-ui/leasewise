@@ -1,11 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import React, { useState } from "react";
 import { useAppDispatch } from "@/hooks/hooks";
-import { FeedbackItem } from "@/services/evicton/endpoints";
+// import { FeedbackItem } from "@/services/evicton/endpoints";
 import { solveFeedbackAsync } from "@/services/evicton/asyncthunk";
 import Toast from "@/components/Toast";
 
 interface FeedbackDetailModalProps {
-  item: FeedbackItem;
+  item: any;
   onClose: () => void;
   onStatusChange?: (id: string, solved: boolean) => void;
 }
@@ -24,7 +26,8 @@ export const FeedbackDetailModal: React.FC<FeedbackDetailModalProps> = ({
 }) => {
   const dispatch = useAppDispatch();
   const [isUpdating, setIsUpdating] = useState(false);
-  const [isSolved, setIsSolved] = useState(!!item.solved);
+  const [isSolved, setIsSolved] = useState(!!item.feedback_solve);
+  console.log(isSolved, item.feedback_solve);
 
   const handleToggleStatus = async () => {
     if (!item?._id || isUpdating || isSolved) return;

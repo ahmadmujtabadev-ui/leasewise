@@ -84,7 +84,7 @@ type Props = {
   onBack?: () => void;
 };
 
-function Step8Reviews({ onNext, onBack }: Props) {
+function Step8Reviews({ onNext }: Props) {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
