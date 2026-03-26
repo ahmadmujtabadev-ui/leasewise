@@ -129,7 +129,7 @@ export const CouponBanner = () => {
 
             {/* move to right side of top header */}
             <div
-                className="fixed top-3 right-24 sm:right-20 lg:right-36 z-50 px-2"
+                className="fixed top-3 right-40 sm:right-40 lg:right-44 z-50 px-2"
                 style={{ zIndex: 999 }}
             >
                 <div className="relative">
