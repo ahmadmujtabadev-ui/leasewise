@@ -136,11 +136,12 @@ export function WorkflowVideoSection() {
       label: "Eviction",
       description: "Eviction workflow walkthrough.",
       icon: Gavel,
-      videoSrc: "/videos/eviction.mp4",
+      videoSrc: "/videos/FAIR_Eviction_Walkthrough_FINAL.mp4",
     },
   ];
 
-  const [selectedKey, setSelectedKey] = useState<WorkflowKey>("lease-review");
+  // ✅ Eviction is now the default selected workflow
+  const [selectedKey, setSelectedKey] = useState<WorkflowKey>("eviction");
   const selected = workflows.find((w) => w.key === selectedKey) ?? workflows[0];
   const SelectedIcon = selected.icon;
 
@@ -192,7 +193,14 @@ export function WorkflowVideoSection() {
             {/* Video */}
             <div className="mt-8 w-full">
               <div className="overflow-hidden rounded-3xl bg-black shadow-[0_18px_60px_rgba(0,0,0,0.12)]">
-                <video key={selected.videoSrc} className="w-full" controls preload="metadata">
+                <video
+                  key={selected.videoSrc}
+                  className="w-full"
+                  controls
+                  autoPlay
+                  muted
+                  preload="auto"
+                >
                   <source src={selected.videoSrc} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>

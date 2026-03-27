@@ -2,17 +2,19 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/router";
+import Script from "next/script";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import type { RootState } from "@/redux/store";
 import { ProtectedRoute } from "../layouts/protectedRoutes";
 import { LogoutModal } from "../modals/logoutModel";
 import { userLogout } from "../../redux/slices/userSlice";
-// import { LoggedInUser } from "@/types/user";
 import { useDashboardBoot } from "@/hooks/useDashboradBoot";
 import { NAV_ADMIN, NAV_LANDLORD, NAV_TENANT, NavItem } from "../dashboardlayout/nav";
 import { DesktopSidebar } from "../dashboardlayout/desktopSidebar";
 import { DesktopHeader, MobileTopBar } from "../dashboardlayout/topBars";
 import { MobileSidebar } from "../dashboardlayout/mobileSidebar";
+
+const GA_MEASUREMENT_ID = "G-KRWDT1RJYR";
 
 export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const router = useRouter();
@@ -46,6 +48,20 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
   return (
     <ProtectedRoute>
+      {/* ── Google Analytics ── */}
+      <Script
+        src={`https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`}
+        strategy="afterInteractive"
+      />
+      <Script id="google-analytics" strategy="afterInteractive">
+        {`
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '${GA_MEASUREMENT_ID}');
+        `}
+      </Script>
+
       <div className="min-h-screen bg-gray-50 md:grid md:grid-cols-[14rem_1fr] lg:grid-cols-[15rem_1fr]">
         <LogoutModal
           isOpen={showLogoutModal}
@@ -55,7 +71,6 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
 
         <DesktopSidebar nav={nav} isActive={isActive} onLogout={() => setShowLogoutModal(true)} />
 
-        {/* ✅ no margin-left needed */}
         <div className="min-w-0 flex flex-col">
           <MobileTopBar onOpenSidebar={() => setSidebarOpen(true)} loggedInUser={loggedInUser} />
           <DesktopHeader title={pageTitle} loggedInUser={loggedInUser} />
@@ -73,42 +88,42 @@ export const DashboardLayout: React.FC<{ children: React.ReactNode }> = ({ child
       </div>
 
       <style jsx global>{`
-      /* Default: hide scrollbar */
-      .sidebar-scroll {
-        scrollbar-width: none;
-        scrollbar-color: transparent transparent;
-      }
-      .sidebar-scroll::-webkit-scrollbar {
-        width: 0 !important;
-        height: 0 !important;
-      }
-      .sidebar-scroll::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      .sidebar-scroll::-webkit-scrollbar-thumb {
-        background: transparent;
-        border-radius: 999px;
-      }
+        /* Default: hide scrollbar */
+        .sidebar-scroll {
+          scrollbar-width: none;
+          scrollbar-color: transparent transparent;
+        }
+        .sidebar-scroll::-webkit-scrollbar {
+          width: 0 !important;
+          height: 0 !important;
+        }
+        .sidebar-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+          background: transparent;
+          border-radius: 999px;
+        }
 
-      /* Show ONLY when hovering sidebar */
-      .sidebar-shell:hover .sidebar-scroll {
-        scrollbar-width: thin;
-        scrollbar-color: #2d8eef transparent;
-      }
-      .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar {
-        width: 3px !important;
-        height: 3px !important;
-      }
-      .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar-thumb {
-        background-color: #2d8eef;
-        border-radius: 999px;
-      }
-      .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar-thumb:hover {
-        background-color: #1d4ed8;
-      }
-    `}</style>
+        /* Show ONLY when hovering sidebar */
+        .sidebar-shell:hover .sidebar-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: #2d8eef transparent;
+        }
+        .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar {
+          width: 3px !important;
+          height: 3px !important;
+        }
+        .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar-thumb {
+          background-color: #2d8eef;
+          border-radius: 999px;
+        }
+        .sidebar-shell:hover .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+          background-color: #1d4ed8;
+        }
+      `}</style>
     </ProtectedRoute>
-  )
+  );
 };
 
 export default DashboardLayout;

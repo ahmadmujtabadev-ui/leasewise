@@ -34,11 +34,11 @@ const normalizeTime = (t: string) => {
   return t;
 };
 
-const openUrl = (url?: string | null) => {
-  if (!url) return false;
-  window.open(url, "_blank", "noopener,noreferrer");
-  return true;
-};
+// const openUrl = (url?: string | null) => {
+//   if (!url) return false;
+//   window.open(url, "_blank", "noopener,noreferrer");
+//   return true;
+// };
 
 const onlyISODate = (v?: string | null) => {
   if (!v || typeof v !== "string") return "";
@@ -120,8 +120,8 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
     useAppSelector((s: any) => s.eviction?.loading?.rescheduleConstable) || false;
   const errorSchedule =
     useAppSelector((s: any) => s.eviction?.error?.rescheduleConstable) || "";
-  const loadingWrit =
-    useAppSelector((s: any) => s.eviction?.loading?.downloadWrit) || false;
+  // const loadingWrit =
+  //   useAppSelector((s: any) => s.eviction?.loading?.downloadWrit) || false;
   const errorWrit =
     useAppSelector((s: any) => s.eviction?.error?.downloadWrit) || "";
   const loadingUploadWrit =
@@ -314,14 +314,14 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
     }
   };
 
-  const handleRequestOrDownloadWrit = async () => {
-    if (!evictionId) return safeToast("Eviction id not found.");
-    console.log("writUrl", writUrl)
-    if (writUrl) {
-      openUrl(writUrl);
-      return;
-    }
-  };
+  // const handleRequestOrDownloadWrit = async () => {
+  //   if (!evictionId) return safeToast("Eviction id not found.");
+  //   console.log("writUrl", writUrl)
+  //   if (writUrl) {
+  //     openUrl(writUrl);
+  //     return;
+  //   }
+  // };
 
   const openScheduleModal = () => setIsScheduleModalOpen(true);
   const closeScheduleModal = () => setIsScheduleModalOpen(false);
@@ -613,7 +613,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
               Writ of Possession
             </div>
           </div>
-
+{/* 
           <button
             type="button"
             disabled={loadingWrit}
@@ -629,7 +629,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
             ) : (
               "Request Draft Writ"
             )}
-          </button>
+          </button> */}
         </div>
 
         {errorWrit && <div className="mt-4 text-sm text-red-600">{errorWrit}</div>}
@@ -645,7 +645,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
                 {writFile ? writFile.name : "Choose file"}
               </div>
               <div className="text-xs text-gray-500 mt-1">
-                Upload is required to enable Complete Eviction.
+                Once the court issues your Writ of Possession, upload it here to complete the eviction
               </div>
             </div>
 
