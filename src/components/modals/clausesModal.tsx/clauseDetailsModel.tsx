@@ -203,7 +203,7 @@ export default function ClauseDetailsModel({
     "";
 
   const suggestiontype = effectiveHistory?.suggestion_type ?? clause?.suggestion_type ?? "—";
-  const languageType = effectiveHistory?.language_updated ?? clause?.language_updated ?? "";
+  // const languageType = effectiveHistory?.language_updated ?? clause?.language_updated ?? "";
 
   // const initialCurrent =
   //   effectiveHistory?.current_version ??
