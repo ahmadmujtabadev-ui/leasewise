@@ -112,7 +112,7 @@ export default function Footer() {
                     );
 
                     const isInternalRoute = item.href.startsWith("/");
-                    const isAnchorLink = item.href.startsWith("#");
+                    // const isAnchorLink = item.href.startsWith("#");
                     const isExternalLink = item.href.startsWith("http");
 
                     return (
