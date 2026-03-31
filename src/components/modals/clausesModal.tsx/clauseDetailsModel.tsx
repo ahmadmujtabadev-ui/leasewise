@@ -474,20 +474,22 @@ export default function ClauseDetailsModel({
 
                 {(suggestiontype === "approved") && (
                   <>
-                    <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 p-5 flex-1">
-                      <div className="flex items-center gap-2 mb-3">
-                        <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center">
-                          <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+
+
+                    <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
+                          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
                           </svg>
                         </div>
-                        <h3 className="font-semibold text-indigo-900 text-sm tracking-wide uppercase">
+                        <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">
                           AI Comment
-                        </h3>
+                        </h4>
                       </div>
+
                       <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
                         This clause is already consistent with customary real estate industry standards.
-
                       </p>
                     </div>
                   </>
