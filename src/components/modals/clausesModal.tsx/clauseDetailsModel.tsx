@@ -485,11 +485,10 @@ export default function ClauseDetailsModel({
                           AI Comment
                         </h3>
                       </div>
-                      <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                      <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
                         This clause is already consistent with customary real estate industry standards.
 
                       </p>
-
                     </div>
                   </>
                 )}
