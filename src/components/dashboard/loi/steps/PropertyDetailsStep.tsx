@@ -28,7 +28,6 @@ type MaintenanceKey =
   | "nonStructural"
   | "hvac"
   | "plumbing"
-  | "electrical"
   | "commonAreas"
   | "utilities"
   | "specialEquipment";
@@ -48,7 +47,6 @@ export const MAINTENANCE_CATEGORIES = [
   { key: "nonStructural", label: "Non-Structural Repairs (interior walls, ceilings, flooring)" },
   { key: "hvac", label: "HVAC" },
   { key: "plumbing", label: "Plumbing" },
-  { key: "electrical", label: "Electrical" },
   { key: "commonAreas", label: "Common Areas (lobbies, parking lots, landscaping)" },
   { key: "utilities", label: "Utilities (gas, water, electricity connections)" },
   { key: "specialEquipment", label: "Special Equipment / Fixtures (if applicable)" },
@@ -350,7 +348,7 @@ export const PropertyDetailsStep: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm text-gray-800 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { name: "utilities.electricity", label: "Electricity" },
+            // { name: "utilities.electricity", label: "Electricity" },
             { name: "utilities.waterSewer", label: "Water/Sewer" },
             { name: "utilities.naturalGas", label: "Natural Gas" },
             { name: "utilities.internetCable", label: "Internet/Cable" },
