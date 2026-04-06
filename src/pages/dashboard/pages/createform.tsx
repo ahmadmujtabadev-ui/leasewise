@@ -59,10 +59,10 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
   const router = useRouter();
 
   const { currentStep, nextStep, prevStep, isStepComplete, steps } = useFormStepper();
-  const gate = useFeatureGate(FEATURE_IDS.DRAFT_LOI, {
-    title: "Draft-LOI is a paid feature",
-    redirectTo: "/dashboard/pages/billings",
-  });
+  // const gate = useFeatureGate(FEATURE_IDS.DRAFT_LOI, {
+  //   title: "Draft-LOI is a paid feature",
+  //   redirectTo: "/dashboard/pages/billings",
+  // });
 
   const [initialData, setInitialData] = useState<FormValues | null>(null);
   const [saving, setSaving] = useState(false);
@@ -144,15 +144,15 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
     }
   }, [mode, loiId, dispatch]);
 
-  useEffect(() => {
-    if (!router.isReady) return;
-    if (!gate.ready) return;
+  // useEffect(() => {
+  //   if (!router.isReady) return;
+  //   // if (!gate.ready) return;
 
-    if (!gate.allowed) {
-      gate.requireAccess();
-      router.replace("/dashboard/pages/start");
-    }
-  }, [router.isReady, gate.ready, gate.allowed, gate.requireAccess, router]);
+  //   // if (!gate.allowed) {
+  //   //   gate.requireAccess();
+  //   //   router.replace("/dashboard/pages/start");
+  //   // }
+  // }, [router.isReady, gate.ready, gate.allowed, gate.requireAccess, router]);
 
   const extractLoiId = (resp: any): string | null => {
     const id =
