@@ -92,7 +92,7 @@ export default function Login() {
     []
   );
 
-  const clientId = "715393898386-22dad8hp400710k46dg79k7f1m97is8d.apps.googleusercontent.com";
+  const clientId = "1024696928545-afrtj4ggljfq8g0i5dnb3shpg9t3jeo1.apps.googleusercontent.com";
 
 
   const loginUser = async (userData: Partial<LoginUserData>) => {
