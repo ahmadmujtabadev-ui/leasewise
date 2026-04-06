@@ -6,6 +6,7 @@ import ls from "localstorage-slim";
 import BillingGateModal from "@/components/billing/BillingGateModal";
 import { useEffect } from "react";
 import * as billingThunks from "@/services/billing/asyncThunk";
+import "react-datepicker/dist/react-datepicker.css";
 
 function AppBoot() {
   useEffect(() => {

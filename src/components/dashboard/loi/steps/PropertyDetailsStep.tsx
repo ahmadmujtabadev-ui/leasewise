@@ -28,7 +28,7 @@ type MaintenanceKey =
   | "nonStructural"
   | "hvac"
   | "plumbing"
-  | "electrical"
+  // | "electrical"
   | "commonAreas"
   | "utilities"
   | "specialEquipment";
@@ -48,7 +48,7 @@ export const MAINTENANCE_CATEGORIES = [
   { key: "nonStructural", label: "Non-Structural Repairs (interior walls, ceilings, flooring)" },
   { key: "hvac", label: "HVAC" },
   { key: "plumbing", label: "Plumbing" },
-  { key: "electrical", label: "Electrical" },
+  // { key: "electrical", label: "Electrical" },
   { key: "commonAreas", label: "Common Areas (lobbies, parking lots, landscaping)" },
   { key: "utilities", label: "Utilities (gas, water, electricity connections)" },
   { key: "specialEquipment", label: "Special Equipment / Fixtures (if applicable)" },

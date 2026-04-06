@@ -1,4 +1,4 @@
-// import LoiIcon from "@/icons/doc-icon.svg";
+import LoiIcon from "@/icons/doc-icon.svg";
 // import leaseIcon from "@/icons/leases.svg";
 // import uploadLeaseIcon from "@/icons/upload-lease-icon.svg";
 import BillingIcon from "@/icons/billing.svg";
@@ -16,7 +16,7 @@ export type NavItem = { name: string; href: string; icon: unknown };
 
 export const NAV_TENANT: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
-  // { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
+  { name: "LOI", href: "/dashboard/pages/start", icon: LoiIcon },
   // { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon },
   // { name: "Lease Review", href: "/dashboard/pages/leaseReviews", icon: leaseIcon },
   // { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon },
@@ -31,8 +31,8 @@ export const NAV_TENANT: NavItem[] = [
 
 export const NAV_LANDLORD: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
-  // { name: "Letter of Intents", href: "/landlordDashboard/pages/letterofIntent", icon: LoiIcon },
-  // { name: "Draft LOI", href: "/dashboard/pages/start", icon: LoiIcon },
+  { name: "Letter of Intents", href: "/landlordDashboard/pages/letterofIntent", icon: LoiIcon },
+  { name: "Draft LOI", href: "/dashboard/pages/start", icon: LoiIcon },
   // { name: "Draft Lease", href: "/dashboard/pages/uploadLeaseform", icon: uploadLeaseIcon },
   // { name: "Lease Review", href: "/dashboard/pages/leaseReviews", icon: leaseIcon },
   // { name: "Assignments", href: "/dashboard/pages/assignments", icon: AssignmentIcon },

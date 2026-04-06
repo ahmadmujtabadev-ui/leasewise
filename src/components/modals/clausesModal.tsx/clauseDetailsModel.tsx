@@ -193,8 +193,6 @@ export default function ClauseDetailsModel({
   const aiSuggested =
     effectiveHistory?.ai_suggested_clause_details ??
     clause?.ai_suggested_clause_details ??
-    clause?.aiSuggestion ??
-    clause?.ai_suggested_clause_details_landlord ??
     "—";
 
   const whysuggested =
@@ -205,7 +203,7 @@ export default function ClauseDetailsModel({
     "";
 
   const suggestiontype = effectiveHistory?.suggestion_type ?? clause?.suggestion_type ?? "—";
-  const languageType = effectiveHistory?.language_updated ?? clause?.language_updated ?? "";
+  // const languageType = effectiveHistory?.language_updated ?? clause?.language_updated ?? "";
 
   // const initialCurrent =
   //   effectiveHistory?.current_version ??
@@ -223,8 +221,6 @@ export default function ClauseDetailsModel({
     clause?.details ||
     "";
 
-  console.log("current 219", initialCurrent)
-
   const aiScore =
     typeof effectiveHistory?.ai_confidence_score === "number"
       ? `${Math.round(effectiveHistory.ai_confidence_score * 100)}%`
@@ -240,7 +236,6 @@ export default function ClauseDetailsModel({
   }, [clause?.comments, effectiveHistory?.comment]);
 
   const [currentText, setCurrentText] = useState<string>(initialCurrent);
-  console.log("currentText", currentText)
 
   useEffect(() => {
     setCurrentText(initialCurrent);
@@ -418,27 +413,8 @@ export default function ClauseDetailsModel({
               </div>
 
               <div className="rounded-2xl overflow-hidden shadow-md border border-slate-200 w-full flex flex-col">
-                {languageType && whyText.length > 0 && suggestiontype !== "missing_data" && (
-                  <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 p-5 flex-1">
-                    <div className="flex items-center gap-2 mb-3">
-                      <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center">
-                        <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                        </svg>
-                      </div>
-                      <h3 className="font-semibold text-indigo-900 text-sm tracking-wide uppercase">
-                        AI Suggestion
-                      </h3>
-                    </div>
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                      {aiSuggested}
-                    </p>
-                  </div>
-                )}
-
-                {(suggestiontype === "approved" ||
-                  suggestiontype === "missing_data" ||
-                  suggestiontype === "language_updated") && (
+                {(suggestiontype === "missing_data") && (
+                  <>
                     <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
                       <div className="flex items-center gap-2 mb-2">
                         <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
@@ -455,7 +431,69 @@ export default function ClauseDetailsModel({
                         {displayWhy}
                       </p>
                     </div>
-                  )}
+                  </>
+                )}
+
+                {(suggestiontype === "language_updated") && (
+                  <>
+                    <div className="bg-gradient-to-br from-indigo-50 via-blue-50 to-cyan-50 p-5 flex-1">
+                      <div className="flex items-center gap-2 mb-3">
+                        <div className="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center">
+                          <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                          </svg>
+                        </div>
+                        <h3 className="font-semibold text-indigo-900 text-sm tracking-wide uppercase">
+                          AI Suggestion
+                        </h3>
+                      </div>
+                      <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
+                        {aiSuggested}
+                      </p>
+
+                    </div>
+                    <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
+                          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
+                          </svg>
+                        </div>
+                        <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">
+                          AI Comment
+                        </h4>
+                      </div>
+
+                      <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
+                        {displayWhy}
+                      </p>
+                    </div>
+                  </>
+                )}
+
+
+                {(suggestiontype === "approved") && (
+                  <>
+
+
+                    <div className="bg-amber-50 border-t border-amber-200 px-5 py-4 flex-1 flex flex-col">
+                      <div className="flex items-center gap-2 mb-2">
+                        <div className="w-5 h-5 rounded-full bg-amber-400 flex items-center justify-center">
+                          <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 110 20A10 10 0 0112 2z" />
+                          </svg>
+                        </div>
+                        <h4 className="font-semibold text-amber-800 text-sm tracking-wide uppercase">
+                          AI Comment
+                        </h4>
+                      </div>
+
+                      <p className="text-sm text-amber-900 leading-relaxed whitespace-pre-wrap pl-7">
+                        This clause is already consistent with customary real estate industry standards.
+                      </p>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100">

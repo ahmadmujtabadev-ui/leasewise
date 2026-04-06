@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/router";
 import { FileText, Plus, Tag, Copy, Check, Clock, ChevronDown } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
-import { useAppSelector } from "@/hooks/hooks";
+import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 import { RootState } from "@/redux/store";
 // import type { LoggedInUser } from "@/types/user";
 import {
@@ -14,9 +14,12 @@ import {
 import EvictionIcon from "@/icons/law-icon.svg";
 import LegalIcon from "@/icons/legal.svg";
 import AmmendmentIcon from "@/icons/ammendment-icon.svg";
-import { getStatusPill } from "@/utils/globallstatus";
-import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
-import { FeatureConfig, RecentDoc, StatCard } from "@/types/dashboardstat";
+// import { getStatusPill } from "@/utils/globallstatus";
+// import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
+import { FeatureConfig,  StatCard } from "@/types/dashboardstat";
+import LOITable from "@/components/dashboard/dashboardMain/LOITable";
+import { clearErrors } from "@/redux/slices/dashboardSlice";
+import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
 
 // ─── Feature Icons ────────────────────────────────────────────────────────────
 const FICONS: Record<string, React.ElementType> = {
@@ -38,20 +41,20 @@ const FIcon = ({ k, size = 15, color }: { k: string; size?: number; color?: stri
     );
 };
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-const fmt = (iso?: string) => {
-    if (!iso) return "—";
-    const d = new Date(iso);
-    return isNaN(d.getTime()) ? "—" : d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
-};
-const ago = (iso?: string) => {
-    if (!iso) return "";
-    const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
-    if (m < 1) return "just now";
-    if (m < 60) return `${m}m ago`;
-    if (m < 1440) return `${Math.floor(m / 60)}h ago`;
-    return `${Math.floor(m / 1440)}d ago`;
-};
+// // ─── Helpers ──────────────────────────────────────────────────────────────────
+// const fmt = (iso?: string) => {
+//     if (!iso) return "—";
+//     const d = new Date(iso);
+//     return isNaN(d.getTime()) ? "—" : d.toLocaleDateString(undefined, { day: "2-digit", month: "short", year: "numeric" });
+// };
+// const ago = (iso?: string) => {
+//     if (!iso) return "";
+//     const m = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+//     if (m < 1) return "just now";
+//     if (m < 60) return `${m}m ago`;
+//     if (m < 1440) return `${Math.floor(m / 60)}h ago`;
+//     return `${Math.floor(m / 1440)}d ago`;
+// };
 const greeting = () => {
     const h = new Date().getHours();
     return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
@@ -310,65 +313,65 @@ export const CouponBanner = () => {
 // ─────────────────────────────────────────────────────────────────────────────
 //  ACTIVITY CHART
 // ─────────────────────────────────────────────────────────────────────────────
-const ActivityChart = ({ statCards }: { statCards: StatCard[] }) => {
-    const months = ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
-    const data = months.map((month, i) => ({
-        month,
-        docs: Math.max(1, Math.round((statCards.reduce((s, c) => s + c.count, 0) / 6) * (0.5 + i * 0.12))),
-    }));
+// const ActivityChart = ({ statCards }: { statCards: StatCard[] }) => {
+//     const months = ["Oct", "Nov", "Dec", "Jan", "Feb", "Mar"];
+//     const data = months.map((month, i) => ({
+//         month,
+//         docs: Math.max(1, Math.round((statCards.reduce((s, c) => s + c.count, 0) / 6) * (0.5 + i * 0.12))),
+//     }));
 
-    return (
-        <div className="bg-white overflow-hidden">
-            <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
-                <p className="m-0 text-[14px] sm:text-[15px] font-bold text-[#0D1B2A] tracking-[-0.2px]">Activity</p>
-                <p className="mt-0.5 mb-0 text-[11px] sm:text-xs text-[#9AA5B4]">Documents over 6 months</p>
-            </div>
-            <div className="px-3 sm:px-4 pt-4 pb-3">
-                <ResponsiveContainer width="100%" height={110}>
-                    <BarChart data={data} barSize={16} margin={{ top: 0, right: 0, left: -28, bottom: 0 }}>
-                        <XAxis
-                            dataKey="month"
-                            tick={{ fontSize: 11, fill: "#081930", fontWeight: 600 }}
-                            axisLine={false}
-                            tickLine={false}
-                        />
-                        <Tooltip
-                            cursor={{ fill: "#F2F8FF", radius: 4 }}
-                            contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #EAECF0", padding: "4px 10px", color: "#0D1B2A" }}
-                            formatter={(v: any) => [`${v} docs`, ""]}
-                            labelStyle={{ display: "none" }}
-                        />
-                        <Bar dataKey="docs" radius={[4, 4, 0, 0]}>
-                            {data.map((_, i) => (
-                                <Cell key={i} fill={i === data.length - 1 ? "#2D8EEF" : "#767a83"} />
-                            ))}
-                        </Bar>
-                    </BarChart>
-                </ResponsiveContainer>
-                <div className="flex justify-between items-center mt-2 pt-3 border-t border-[#EAECF0]">
-                    <div className="text-center">
-                        <div className="text-[16px] sm:text-[18px] font-bold text-[#0D1B2A] leading-none">
-                            {statCards.reduce((s, c) => s + c.count, 0)}
-                        </div>
-                        <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">Total</div>
-                    </div>
-                    <div className="text-center">
-                        <div className="text-[16px] sm:text-[18px] font-bold text-[#2D8EEF] leading-none">
-                            {data[data.length - 1].docs}
-                        </div>
-                        <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">This Month</div>
-                    </div>
-                    <div className="text-center">
-                        <div className="text-[16px] sm:text-[18px] font-bold text-emerald-600 leading-none">
-                            +{Math.round(((data[5].docs - data[4].docs) / Math.max(data[4].docs, 1)) * 100)}%
-                        </div>
-                        <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">vs Last</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    );
-};
+//     return (
+//         <div className="bg-white overflow-hidden">
+//             <div className="px-4 sm:px-5 py-3 sm:py-4 border-b border-[#EAECF0]">
+//                 <p className="m-0 text-[14px] sm:text-[15px] font-bold text-[#0D1B2A] tracking-[-0.2px]">Activity</p>
+//                 <p className="mt-0.5 mb-0 text-[11px] sm:text-xs text-[#9AA5B4]">Documents over 6 months</p>
+//             </div>
+//             <div className="px-3 sm:px-4 pt-4 pb-3">
+//                 <ResponsiveContainer width="100%" height={110}>
+//                     <BarChart data={data} barSize={16} margin={{ top: 0, right: 0, left: -28, bottom: 0 }}>
+//                         <XAxis
+//                             dataKey="month"
+//                             tick={{ fontSize: 11, fill: "#081930", fontWeight: 600 }}
+//                             axisLine={false}
+//                             tickLine={false}
+//                         />
+//                         <Tooltip
+//                             cursor={{ fill: "#F2F8FF", radius: 4 }}
+//                             contentStyle={{ fontSize: 11, borderRadius: 8, border: "1px solid #EAECF0", padding: "4px 10px", color: "#0D1B2A" }}
+//                             formatter={(v: any) => [`${v} docs`, ""]}
+//                             labelStyle={{ display: "none" }}
+//                         />
+//                         <Bar dataKey="docs" radius={[4, 4, 0, 0]}>
+//                             {data.map((_, i) => (
+//                                 <Cell key={i} fill={i === data.length - 1 ? "#2D8EEF" : "#767a83"} />
+//                             ))}
+//                         </Bar>
+//                     </BarChart>
+//                 </ResponsiveContainer>
+//                 <div className="flex justify-between items-center mt-2 pt-3 border-t border-[#EAECF0]">
+//                     <div className="text-center">
+//                         <div className="text-[16px] sm:text-[18px] font-bold text-[#0D1B2A] leading-none">
+//                             {statCards.reduce((s, c) => s + c.count, 0)}
+//                         </div>
+//                         <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">Total</div>
+//                     </div>
+//                     <div className="text-center">
+//                         <div className="text-[16px] sm:text-[18px] font-bold text-[#2D8EEF] leading-none">
+//                             {data[data.length - 1].docs}
+//                         </div>
+//                         <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">This Month</div>
+//                     </div>
+//                     <div className="text-center">
+//                         <div className="text-[16px] sm:text-[18px] font-bold text-emerald-600 leading-none">
+//                             +{Math.round(((data[5].docs - data[4].docs) / Math.max(data[4].docs, 1)) * 100)}%
+//                         </div>
+//                         <div className="text-[9px] sm:text-[10px] text-[#9AA5B4] mt-0.5 font-medium uppercase tracking-wide">vs Last</div>
+//                     </div>
+//                 </div>
+//             </div>
+//         </div>
+//     );
+// };
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  PAGE HEADER
@@ -417,137 +420,137 @@ const StatCardItem = ({ card, onClick }: { card: StatCard; onClick: () => void }
 // ─────────────────────────────────────────────────────────────────────────────
 //  RECENT DOCS TABLE
 // ─────────────────────────────────────────────────────────────────────────────
-const DocsTable = ({
-    docs, isLoading, activeFilter, onFilterChange, roleFeatures, statCards,
-}: {
-    docs: RecentDoc[];
-    isLoading: boolean;
-    activeFilter: string;
-    onFilterChange: (f: string) => void;
-    roleFeatures: FeatureConfig[];
-    statCards: StatCard[];
-}) => {
-    const tabs = [{ key: "all", label: "All" }, ...roleFeatures.map(f => ({ key: f.key, label: f.label }))];
-    const rows = activeFilter === "all" ? docs : docs.filter(d => d.doc_type === activeFilter);
+// const DocsTable = ({
+//     docs, isLoading, activeFilter, onFilterChange, roleFeatures, statCards,
+// }: {
+//     docs: RecentDoc[];
+//     isLoading: boolean;
+//     activeFilter: string;
+//     onFilterChange: (f: string) => void;
+//     roleFeatures: FeatureConfig[];
+//     statCards: StatCard[];
+// }) => {
+//     const tabs = [{ key: "all", label: "All" }, ...roleFeatures.map(f => ({ key: f.key, label: f.label }))];
+//     const rows = activeFilter === "all" ? docs : docs.filter(d => d.doc_type === activeFilter);
 
-    return (
-        <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0] flex flex-col">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-[#EAECF0]">
-                <span className="text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">
-                    Recent Documents
-                </span>
-                <div className="flex items-center gap-1 rounded-full p-1 bg-[#F8F9FB] border border-[#EAECF0] overflow-x-auto max-w-full">
-                    {tabs.map(t => (
-                        <button
-                            key={t.key}
-                            onClick={() => onFilterChange(t.key)}
-                            className={[
-                                "px-2.5 sm:px-4 py-1 sm:py-[5px] rounded-full text-[10px] sm:text-xs font-semibold border-none cursor-pointer transition-all duration-[140ms] whitespace-nowrap shrink-0",
-                                activeFilter === t.key
-                                    ? "bg-[#2D8EEF] text-white shadow-[0_1px_4px_rgba(45,142,239,0.25)]"
-                                    : "bg-transparent text-[#4A5568]",
-                            ].join(" ")}
-                        >
-                            {t.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
+//     return (
+//         <div className="rounded-lg overflow-hidden bg-white border border-[#EAECF0] flex flex-col">
+//             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-3 sm:px-6 py-3 sm:py-4 border-b border-[#EAECF0]">
+//                 <span className="text-[13px] sm:text-[15px] font-bold text-[#555555] tracking-[-0.2px]">
+//                     Recent Documents
+//                 </span>
+//                 <div className="flex items-center gap-1 rounded-full p-1 bg-[#F8F9FB] border border-[#EAECF0] overflow-x-auto max-w-full">
+//                     {tabs.map(t => (
+//                         <button
+//                             key={t.key}
+//                             onClick={() => onFilterChange(t.key)}
+//                             className={[
+//                                 "px-2.5 sm:px-4 py-1 sm:py-[5px] rounded-full text-[10px] sm:text-xs font-semibold border-none cursor-pointer transition-all duration-[140ms] whitespace-nowrap shrink-0",
+//                                 activeFilter === t.key
+//                                     ? "bg-[#2D8EEF] text-white shadow-[0_1px_4px_rgba(45,142,239,0.25)]"
+//                                     : "bg-transparent text-[#4A5568]",
+//                             ].join(" ")}
+//                         >
+//                             {t.label}
+//                         </button>
+//                     ))}
+//                 </div>
+//             </div>
 
-            <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-[10px] border-b border-[#EAECF0]">
-                {["Document", "Type", "Status", "Updated"].map(h => (
-                    <span key={h} className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
-                ))}
-            </div>
+//             <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-[10px] border-b border-[#EAECF0]">
+//                 {["Document", "Type", "Status", "Updated"].map(h => (
+//                     <span key={h} className="text-[10px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
+//                 ))}
+//             </div>
 
-            <div className="sm:hidden grid grid-cols-[1fr_auto] px-3 py-2 border-b border-[#EAECF0]">
-                {["Document", "Updated"].map(h => (
-                    <span key={h} className="text-[9px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
-                ))}
-            </div>
+//             <div className="sm:hidden grid grid-cols-[1fr_auto] px-3 py-2 border-b border-[#EAECF0]">
+//                 {["Document", "Updated"].map(h => (
+//                     <span key={h} className="text-[9px] font-bold tracking-[0.08em] uppercase text-[#9AA5B4]">{h}</span>
+//                 ))}
+//             </div>
 
-            <div className="flex-1">
-                {isLoading ? (
-                    Array.from({ length: 5 }).map((_, i) => (
-                        <div key={i} className="px-3 sm:px-6 py-3 border-b border-[#F8F9FB] animate-pulse">
-                            <div className="sm:hidden flex justify-between items-center gap-2">
-                                <div className="flex flex-col gap-1.5 flex-1">
-                                    <div className="h-[10px] rounded w-3/4 bg-[#F0F4F8]" />
-                                    <div className="flex gap-1.5">
-                                        <div className="h-4 rounded-full w-12 bg-[#F0F4F8]" />
-                                        <div className="h-4 rounded-full w-12 bg-[#F0F4F8]" />
-                                    </div>
-                                </div>
-                                <div className="h-[10px] rounded w-10 bg-[#F0F4F8]" />
-                            </div>
-                            <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] items-center gap-2">
-                                <div className="h-[11px] rounded w-[130px] bg-[#F0F4F8]" />
-                                <div className="h-5 rounded-full w-[70px] bg-[#F0F4F8]" />
-                                <div className="h-5 rounded-full w-20 bg-[#F0F4F8]" />
-                                <div className="h-[11px] rounded w-[55px] bg-[#F0F4F8]" />
-                            </div>
-                        </div>
-                    ))
-                ) : rows.length === 0 ? (
-                    <div className="py-12 text-center text-[13px] text-[#9AA5B4]">
-                        No documents found
-                    </div>
-                ) : (
-                    rows.map((doc, i) => {
-                        const pill = getStatusPill(doc.status);
-                        return (
-                            <div
-                                key={doc.id}
-                                className={[
-                                    "cursor-pointer transition-colors duration-100 hover:bg-[#F2F8FF]",
-                                    i < rows.length - 1 ? "border-b border-[#EAECF0]" : "",
-                                ].join(" ")}
-                            >
-                                <div className="sm:hidden px-3 py-2.5 grid grid-cols-[1fr_auto] gap-2 items-start">
-                                    <div className="flex flex-col gap-1 min-w-0">
-                                        <span className="text-[12px] font-medium text-[#0D1B2A] truncate">{doc.title}</span>
-                                        <div className="flex items-center gap-1.5 flex-wrap">
-                                            <span className="text-[10px] font-semibold px-2 py-[2px] rounded-full bg-[#EBF5FF] text-[#2D8EEF]">
-                                                {doc.featureLabel}
-                                            </span>
-                                            <span
-                                                className={`${pill.className} whitespace-nowrap`}
-                                                style={{ fontSize: 10, padding: "2px 7px" }}
-                                            >
-                                                {pill.label}
-                                            </span>
-                                        </div>
-                                    </div>
-                                    <span className="text-[10px] text-[#9AA5B4] shrink-0 pt-0.5">{ago(doc.updated_at)}</span>
-                                </div>
+//             <div className="flex-1">
+//                 {isLoading ? (
+//                     Array.from({ length: 5 }).map((_, i) => (
+//                         <div key={i} className="px-3 sm:px-6 py-3 border-b border-[#F8F9FB] animate-pulse">
+//                             <div className="sm:hidden flex justify-between items-center gap-2">
+//                                 <div className="flex flex-col gap-1.5 flex-1">
+//                                     <div className="h-[10px] rounded w-3/4 bg-[#F0F4F8]" />
+//                                     <div className="flex gap-1.5">
+//                                         <div className="h-4 rounded-full w-12 bg-[#F0F4F8]" />
+//                                         <div className="h-4 rounded-full w-12 bg-[#F0F4F8]" />
+//                                     </div>
+//                                 </div>
+//                                 <div className="h-[10px] rounded w-10 bg-[#F0F4F8]" />
+//                             </div>
+//                             <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] items-center gap-2">
+//                                 <div className="h-[11px] rounded w-[130px] bg-[#F0F4F8]" />
+//                                 <div className="h-5 rounded-full w-[70px] bg-[#F0F4F8]" />
+//                                 <div className="h-5 rounded-full w-20 bg-[#F0F4F8]" />
+//                                 <div className="h-[11px] rounded w-[55px] bg-[#F0F4F8]" />
+//                             </div>
+//                         </div>
+//                     ))
+//                 ) : rows.length === 0 ? (
+//                     <div className="py-12 text-center text-[13px] text-[#9AA5B4]">
+//                         No documents found
+//                     </div>
+//                 ) : (
+//                     rows.map((doc, i) => {
+//                         const pill = getStatusPill(doc.status);
+//                         return (
+//                             <div
+//                                 key={doc.id}
+//                                 className={[
+//                                     "cursor-pointer transition-colors duration-100 hover:bg-[#F2F8FF]",
+//                                     i < rows.length - 1 ? "border-b border-[#EAECF0]" : "",
+//                                 ].join(" ")}
+//                             >
+//                                 <div className="sm:hidden px-3 py-2.5 grid grid-cols-[1fr_auto] gap-2 items-start">
+//                                     <div className="flex flex-col gap-1 min-w-0">
+//                                         <span className="text-[12px] font-medium text-[#0D1B2A] truncate">{doc.title}</span>
+//                                         <div className="flex items-center gap-1.5 flex-wrap">
+//                                             <span className="text-[10px] font-semibold px-2 py-[2px] rounded-full bg-[#EBF5FF] text-[#2D8EEF]">
+//                                                 {doc.featureLabel}
+//                                             </span>
+//                                             <span
+//                                                 className={`${pill.className} whitespace-nowrap`}
+//                                                 style={{ fontSize: 10, padding: "2px 7px" }}
+//                                             >
+//                                                 {pill.label}
+//                                             </span>
+//                                         </div>
+//                                     </div>
+//                                     <span className="text-[10px] text-[#9AA5B4] shrink-0 pt-0.5">{ago(doc.updated_at)}</span>
+//                                 </div>
 
-                                <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-3 items-center">
-                                    <span className="text-[13px] font-medium text-[#0D1B2A] truncate pr-3">{doc.title}</span>
-                                    <span className="inline-flex text-[11px] font-semibold px-[10px] py-[3px] rounded-full bg-[#EBF5FF] text-[#2D8EEF] w-fit">
-                                        {doc.featureLabel}
-                                    </span>
-                                    <div className="flex items-center">
-                                        <span className={`${pill.className} whitespace-nowrap w-fit`}>{pill.label}</span>
-                                    </div>
-                                    <div>
-                                        <div className="text-xs text-[#4A5568]">{fmt(doc.updated_at)}</div>
-                                        <div className="text-[11px] text-[#9AA5B4] mt-px">{ago(doc.updated_at)}</div>
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })
-                )}
-            </div>
+//                                 <div className="hidden sm:grid sm:grid-cols-[1fr_110px_130px_110px] px-6 py-3 items-center">
+//                                     <span className="text-[13px] font-medium text-[#0D1B2A] truncate pr-3">{doc.title}</span>
+//                                     <span className="inline-flex text-[11px] font-semibold px-[10px] py-[3px] rounded-full bg-[#EBF5FF] text-[#2D8EEF] w-fit">
+//                                         {doc.featureLabel}
+//                                     </span>
+//                                     <div className="flex items-center">
+//                                         <span className={`${pill.className} whitespace-nowrap w-fit`}>{pill.label}</span>
+//                                     </div>
+//                                     <div>
+//                                         <div className="text-xs text-[#4A5568]">{fmt(doc.updated_at)}</div>
+//                                         <div className="text-[11px] text-[#9AA5B4] mt-px">{ago(doc.updated_at)}</div>
+//                                     </div>
+//                                 </div>
+//                             </div>
+//                         );
+//                     })
+//                 )}
+//             </div>
 
-            {!isLoading && (
-                <div className="border-t border-[#EAECF0] mt-auto">
-                    <ActivityChart statCards={statCards} />
-                </div>
-            )}
-        </div>
-    );
-};
+//             {!isLoading && (
+//                 <div className="border-t border-[#EAECF0] mt-auto">
+//                     <ActivityChart statCards={statCards} />
+//                 </div>
+//             )}
+//         </div>
+//     );
+// };
 
 // ─────────────────────────────────────────────────────────────────────────────
 //  SIDEBAR
@@ -671,8 +674,11 @@ const Sidebar = ({
 // ─────────────────────────────────────────────────────────────────────────────
 export default function MainPage() {
     const router = useRouter();
-    const [filter, setFilter] = useState("all");
+    const dispatch = useAppDispatch();
 
+    const handleStartNewLOI = () => {
+        router.push('/dashboard/pages/createform');
+    };
     const loggedInUser = useAppSelector(
         (s: RootState) => s.dashboard.loggedInUser
     ) as any | null;
@@ -686,12 +692,20 @@ export default function MainPage() {
 
     const {
         statCards,
-        recentDocs,
         enabledTotal,
         totalDocuments,
-        isLoading,
         roleFeatures,
     } = useDocStorageDashboard({ role });
+
+    const { myLOIs, isLoading, isLoadingLOIs, loiError } =
+        useAppSelector((state) => state.dashboard);
+
+    const toErrorMessage = (err: unknown): string | null =>
+        err == null ? null : typeof err === 'string' ? err : String(err);
+     
+    useEffect(() => {
+        dispatch(getDashboardStatsAsync());
+    }, [dispatch]);
 
     return (
         <DashboardLayout>
@@ -723,13 +737,14 @@ export default function MainPage() {
 
                     {/* Table + Sidebar */}
                     <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] xl:grid-cols-[1fr_280px] gap-3 sm:gap-4">
-                        <DocsTable
-                            docs={recentDocs}
-                            isLoading={isLoading}
-                            activeFilter={filter}
-                            onFilterChange={setFilter}
-                            roleFeatures={roleFeatures}
-                            statCards={statCards}
+                        <LOITable
+                            lois={myLOIs}
+                            isLoading={isLoading || isLoadingLOIs}
+                            error={toErrorMessage(loiError)}
+                            onViewAll={() => router.push(`/dashboard/pages/loi/view`)}
+
+                            onAddNew={handleStartNewLOI}
+                            onClearError={() => dispatch(clearErrors())}
                         />
                         <Sidebar
                             statCards={statCards}

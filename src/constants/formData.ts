@@ -293,7 +293,7 @@ export const VALIDATION_SCHEMAS = {
       .transform((val, orig) => (orig === "" || orig == null ? undefined : val))
       .typeError("Enter months between increases")
       .integer("Use whole months")
-      .min(1, "Minimum 1 month")
+      .min(0, "Minimum 1 month")
       .max(600, "Keep under 600 months")
       .required("Rent escalation (months) is required"),
 
