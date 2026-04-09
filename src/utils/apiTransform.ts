@@ -65,17 +65,22 @@ const buildEscalationPieces = (v: any): EscalationPieces => {
 };
 
 export const transformToApiPayload = (values: any, loiId?: string, isDownload?: boolean): any => {
-const effectiveDocId = loiId ?? values?.doc_id;
-const rawUtilities = values?.propertyDetails?.utilities ?? values?.utilities;
-const selectedUtilities = mapUtilitiesToLabels(rawUtilities);
+  console.log("Transforming form values to API payload...", { values });
+  const effectiveDocId = loiId ?? values?.doc_id;
+  const rawUtilities = values?.propertyDetails?.utilities ?? values?.utilities;
+  const maintencefromApi = values?.propertyDetails?.maintenance;
+  console.log("Raw maintenance (from API):", maintencefromApi);
+  const maintencefromValues = values?.propertyDetails?.maintenance;
+  console.log("Raw maintenance (from values):", maintencefromValues);
+  const selectedUtilities = mapUtilitiesToLabels(rawUtilities);
 
   const rawContingencies =
-  values?.additionalDetails?.contingencies ??
-  values?.contingencies ??
-  values?.additionalDetails ??
-  values;
+    values?.additionalDetails?.contingencies ??
+    values?.contingencies ??
+    values?.additionalDetails ??
+    values;
 
-const contingencies = buildContingencies(rawContingencies);
+  const contingencies = buildContingencies(rawContingencies);
   const miscItems = buildMiscList(values);
   const tenantImprovement =
     (values?.improvementAllowanceEnabled || values?.additionalDetails?.improvementAllowanceEnabled) &&
@@ -126,12 +131,13 @@ const contingencies = buildContingencies(rawContingencies);
       exclusiveUse: values?.exclusiveUse ?? values?.propertyDetails?.exclusiveUse,
       propertyType: values?.propertyType ?? values?.propertyDetails?.propertyType,
       hasExtraSpace: !!values?.hasExtraSpace || !!values?.propertyDetails?.hasExtraSpace,
-      // patio: values?.patio ?? values?.propertyDetails?.patio,
-      amenities: values?.parkingSpaces ?? values?.propertyDetails?.parkingSpaces,
+      patio: values?.patio ?? values?.propertyDetails?.patio,
+      amenities: values?.parkingSpaces ?? values?.propertyDetails?.amenities,
       utilities: selectedUtilities,
       deliveryCondition: (values?.deliveryCondition ?? values?.propertyDetails?.deliveryCondition ?? "").trim(),
-      maintenance:
-        mapMaintenanceToDTO(values?.maintenance) || mapMaintenanceToDTO(values?.propertyDetails?.maintenance),
+      maintenance: mapMaintenanceToDTO(
+        values?.maintenance ?? values?.propertyDetails?.maintenance
+      ),
       patioSize: values?.patioSize ?? values?.propertyDetails?.patioSize,
     },
     additionalDetails: {
