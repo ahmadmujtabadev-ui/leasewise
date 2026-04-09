@@ -331,9 +331,9 @@ export function PricingSection() {
         () => [
             {
                 id: "loi",
-                name: "Letter of Intent (LOI)",
+                name: "Free Letter of Intent (LOI)",
                 description: "Professional LOI generation",
-                price: 9.99,
+                price: 0.00,
                 icon: FileText,
                 popular: false,
             },

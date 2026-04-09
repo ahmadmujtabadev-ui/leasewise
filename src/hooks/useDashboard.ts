@@ -34,7 +34,7 @@ export const FEATURE_REGISTRY: any[] = [
     key: "loi",
     label: "LOIs",
     viewAllRoute: "/dashboard/pages/loi/view",
-    createRoute: "/dashboard/pages/createform",
+    createRoute: "/dashboard/pages/loi/view",
     accent: "blue",
     roles: ["landlord", "tenant"],
   },
