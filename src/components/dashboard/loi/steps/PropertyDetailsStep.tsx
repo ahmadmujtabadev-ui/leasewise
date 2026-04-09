@@ -173,7 +173,7 @@ export const PropertyDetailsStep: React.FC = () => {
             <span className="text-sm font-medium text-gray-700">Is there any outer space?</span>
           </label>
 
-          {/* Patio */}
+          {/* Patio
           {values?.hasExtraSpace && (
             <div>
               <label className="mb-2 block text-sm font-medium">Patio *</label>
@@ -187,7 +187,7 @@ export const PropertyDetailsStep: React.FC = () => {
               <ErrorMessage name="patio" component="div" className="mt-1 text-sm text-red-500" />
             </div>
             
-          )}
+          )} */}
    
           {/* Patio */}
           {values?.hasExtraSpace && (

@@ -98,6 +98,7 @@ export const buildMiscList = (v: any): string[] => {
 };
 
 export const mapMaintenanceToDTO = (m?: MaintenanceDTO): FormValues["maintenance"] => {
+  console.log("Mapping maintenance data to DTO...", { m });
   const src: MaintenanceDTO = m ?? {};
   const result = (Object.keys(EMPTY_MAINT) as MaintKey[]).reduce((acc, k) => {
     const v = src[k] ?? {};
