@@ -77,7 +77,7 @@ export type SubmitStep2Payload = {
   landlord_email?: string;
   property_address?: string;
   service_address?: string;
-  represented_by_attorney?: string;
+  represented_by_attorney?: boolean;
   rent_a_mailbox?: boolean;
   days?: number | string;
   days_counter?: string;  // ← add this
@@ -408,8 +408,8 @@ export const submitEvictionStep2Async = createAsyncThunk<
     appendFileOrString("proof_of_service", apiPayload.proof_of_service);
     appendFileOrString("eviction_citation_proof", apiPayload.eviction_citation_proof);
 
-    if (apiPayload.represented_by_attorney) {
-      formData.append("represented_by_attorney", apiPayload.represented_by_attorney);
+    if (apiPayload.represented_by_attorney !== undefined) {
+      formData.append("represented_by_attorney", String(apiPayload.represented_by_attorney));
     }
     if (apiPayload.tenant_email) {
       formData.append("tenant_email", apiPayload.tenant_email);

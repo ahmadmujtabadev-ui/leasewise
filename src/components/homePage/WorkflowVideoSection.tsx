@@ -59,7 +59,7 @@ export function WorkflowVideoSection() {
       label: "LOI",
       description: "Create and export LOIs quickly with clear fields.",
       icon: ClipboardList,
-      videoSrc: "/videos/loi.mp4",
+      videoSrc: "/videos/FAIR_LOI_Walkthrough_v2_FINAL.mp4",
     },
     {
       key: "assignments",

@@ -194,17 +194,9 @@ export default function Step2NoticeToVacateForm({
                                         <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                                             <input
                                                 type="checkbox"
-                                                checked={representedByAttorney === "yes"}
+                                                checked={representedByAttorney === true || representedByAttorney === "yes"}
                                                 onChange={() =>
-                                                    setFieldValue(
-                                                        "represented_by_attorney",
-                                                        representedByAttorney === "yes" ? "" : "yes"
-                                                    )
-                                                }
-                                                onBlur={() =>
-                                                    // manually mark touched since it's not a standard field
-                                                    (touched as any).represented_by_attorney === undefined &&
-                                                    setFieldValue("represented_by_attorney", representedByAttorney)
+                                                    setFieldValue("represented_by_attorney", true)
                                                 }
                                                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                                             />
@@ -214,12 +206,9 @@ export default function Step2NoticeToVacateForm({
                                         <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
                                             <input
                                                 type="checkbox"
-                                                checked={representedByAttorney === "no"}
+                                                checked={representedByAttorney === false || representedByAttorney === "no"}
                                                 onChange={() =>
-                                                    setFieldValue(
-                                                        "represented_by_attorney",
-                                                        representedByAttorney === "no" ? "" : "no"
-                                                    )
+                                                    setFieldValue("represented_by_attorney", false)
                                                 }
                                                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                                             />

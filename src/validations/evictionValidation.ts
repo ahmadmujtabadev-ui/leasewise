@@ -24,8 +24,8 @@ export const Step2Schema = Yup.object({
       schema.min(1, "In-person delivery proof is required"),
     otherwise: (schema) => schema.notRequired(),
   }),
-  represented_by_attorney: Yup.string()
-    .oneOf(["yes", "no"], "Please select an option")
+  represented_by_attorney: Yup.boolean()
+    .typeError("Please select an option")
     .required("Please select whether you are represented by an attorney"),
   posting_on_door_proofs: proofArraySchema.when("delivery_method", {
     is: (methods: DeliveryMethod[] = []) =>

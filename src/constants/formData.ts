@@ -359,9 +359,9 @@ export const VALIDATION_SCHEMAS = {
       .min(0, "Must be ≥ 0")
       .required("Property size is required"),
     hasExtraSpace: Yup.boolean(),
-    patio: Yup.string().when("hasExtraSpace", {
+    patioSize: Yup.string().when("hasExtraSpace", {
       is: true,
-      then: (s) => s.min(2, "Please describe the outer space").required("Patio is required"),
+      then: (s) => s.required("Patio Size is required"),
       otherwise: (s) => s.strip(),
     }),
     intendedUse: Yup.string().required("Intended use is required"),

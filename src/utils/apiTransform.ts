@@ -126,7 +126,7 @@ const contingencies = buildContingencies(rawContingencies);
       exclusiveUse: values?.exclusiveUse ?? values?.propertyDetails?.exclusiveUse,
       propertyType: values?.propertyType ?? values?.propertyDetails?.propertyType,
       hasExtraSpace: !!values?.hasExtraSpace || !!values?.propertyDetails?.hasExtraSpace,
-      patio: values?.patio ?? values?.propertyDetails?.patio,
+      // patio: values?.patio ?? values?.propertyDetails?.patio,
       amenities: values?.parkingSpaces ?? values?.propertyDetails?.parkingSpaces,
       utilities: selectedUtilities,
       deliveryCondition: (values?.deliveryCondition ?? values?.propertyDetails?.deliveryCondition ?? "").trim(),
