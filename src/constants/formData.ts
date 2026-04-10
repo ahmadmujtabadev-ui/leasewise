@@ -14,6 +14,28 @@ export const STEPS: Step[] = [
   { id: 5, title: "Review & Submit", subtitle: "Final review" },
 ];
 
+const isValidDDMMYYYY = (value?: string | null) => {
+  if (!value) return false;
+
+  const regex = /^\d{2}:\d{2}:\d{4}$/;
+  if (!regex.test(value)) return false;
+
+  const [dayStr, monthStr, yearStr] = value.split(":");
+  const day = Number(dayStr);
+  const month = Number(monthStr);
+  const year = Number(yearStr);
+
+  if (!day || !month || !year) return false;
+
+  const date = new Date(year, month - 1, day);
+
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
+};
+
 export const INITIAL_VALUES: FormValues = {
   title: "",
   addFileNumber: false,
@@ -337,8 +359,19 @@ export const VALIDATION_SCHEMAS = {
         otherwise: (s) => s.strip(),
       }),
 
-    startDate: Yup.date().required("Start Date is required"),
-    rentstartDate: Yup.date().nullable(),
+    startDate: Yup.string()
+      .required("Start Date is required")
+      .test("valid-start-date", "Enter a valid date in dd:mm:yyyy format", (value) =>
+        isValidDDMMYYYY(value)
+      ),
+
+    rentstartDate: Yup.string()
+      .required("Rent Commencement Date is required")
+      .nullable()
+      .test("valid-rent-start-date", "Enter a valid date in dd:mm:yyyy format", (value) => {
+        if (!value || value.trim() === "") return true;
+        return isValidDDMMYYYY(value);
+      }),
     percentageLeasePercent: Yup.number()
       .transform((val, orig) => (orig === "" || orig == null ? undefined : val))
       .when("leaseType", {
