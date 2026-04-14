@@ -31,6 +31,7 @@ export default function HomePage() {
         style={{ backgroundColor: COLORS.bg, color: COLORS.ink }}
       >
         <Header />
+        {/* Eviction-led hero replaces lease-review hero for ad traffic */}
         <HeroSection />
         <WorkflowVideoSection />
         <MetricsSection />
