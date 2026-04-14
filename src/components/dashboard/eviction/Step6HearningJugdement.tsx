@@ -218,9 +218,9 @@ const Step6HearingJudgment: React.FC<Props> = ({ onNext }) => {
                     onChange={(e) => setJudgmentDate(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                {/* <p className="text-xs text-gray-500 mt-1">
                     Saved as ISO datetime DD-MM-YYYY
-                </p>
+                </p> */}
             </div>
 
             {Array.isArray(currentEviction?.fee_govt_history) &&

@@ -29,7 +29,7 @@ type EvictionIdSource = {
   dosier_doc?: string;
 };
 
-const ACCEPTED = ".png,.tif,.tiff";
+const ACCEPTED = ".png,.tif,.tiff,.application/pdf";
 
 const getParam = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
@@ -315,7 +315,7 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
     <div className="w-full mx-auto p-8">
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
         <div className="mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Upload Filling Receipt</h2>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Upload Filing Receipt</h2>
           <p className="text-sm text-gray-600">
             Upload court receipt. System will fetch hearing date, time, and case number (you can edit them if needed).
           </p>
@@ -338,7 +338,7 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
                 {fileUpload?.name || "Drag & drop file here, or choose file"}
               </div>
 
-              <div className="text-xs text-gray-500 mt-1">PNG, TIFF</div>
+              <div className="text-xs text-gray-500 mt-1">PNG, TIFF, PDF</div>
 
               {fileUpload?.size ? (
                 <div className="text-xs text-gray-400 mt-1">{fileUpload.size}</div>

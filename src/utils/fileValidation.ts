@@ -62,11 +62,12 @@ export const FILE_RULES = {
   } satisfies FileRule,
 
   PNG_TIFF: {
-    exts: ["png", "tif", "tiff"],
-    mimes: ["image/png", "image/tiff"],
+    exts: ["png", "tif", "tiff", "pdf"],
+    mimes: ["image/png", "image/tiff", "application/pdf"],
     maxBytes: 10 * 1024 * 1024,
-    label: "PNG / TIFF",
+    label: "PNG / TIFF / PDF",
   } satisfies FileRule,
+  
   PDF_DOCX_IMAGE: {
     exts: ["pdf", "docx", "png", "jpg", "jpeg"],
     mimes: [

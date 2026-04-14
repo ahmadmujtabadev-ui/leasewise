@@ -14,18 +14,26 @@ export const STEPS: Step[] = [
   { id: 5, title: "Review & Submit", subtitle: "Final review" },
 ];
 
+const isoToFormDate = (iso: string): string => {
+  if (!iso) return "";
+  const parts = iso.split("-");
+  if (parts.length !== 3) return "";
+  const [year, month, day] = parts;
+  return `${day}-${month}-${year}`;
+};
+
 const isValidDDMMYYYY = (value?: string | null) => {
-  if (!value) return false;
+  if (!value || !value.trim()) return false;
 
-  const regex = /^\d{2}:\d{2}:\d{4}$/;
-  if (!regex.test(value)) return false;
+  const normalized = value.trim().replace(/:/g, "-");
+  const match = normalized.match(/^(\d{2})-(\d{2})-(\d{4})$/);
 
-  const [dayStr, monthStr, yearStr] = value.split(":");
+  if (!match) return false;
+
+  const [, dayStr, monthStr, yearStr] = match;
   const day = Number(dayStr);
   const month = Number(monthStr);
   const year = Number(yearStr);
-
-  if (!day || !month || !year) return false;
 
   const date = new Date(year, month - 1, day);
 
@@ -211,9 +219,9 @@ export const EDIT_INITIAL_VALUES = (loi: LoiDTO): FormValues => {
     renewalOptionsCount: lt.renewalOptionsCount ?? "",
     renewalYears: lt.renewalYears ?? "",
     escalationBasis: lt.escalationBasis ?? "",
-    startDate: (lt.startDate ?? "").split("T")[0] || "",
-    rentstartDate: (lt.rentstartDate ?? "").split("T")[0] || "",
-    rentStartMode: (lt.rentStartMode ?? "").split("T")[0] || "",
+    startDate: isoToFormDate((lt.startDate ?? "").split("T")[0]),
+    rentstartDate: isoToFormDate((lt.rentstartDate ?? "").split("T")[0]),
+    rentStartMode: (lt.rentStartMode as RentStartMode) ?? "all",
 
     propertySize: pd.propertySize ?? "",
     hasExtraSpace: !!pd.hasExtraSpace,
@@ -361,17 +369,36 @@ export const VALIDATION_SCHEMAS = {
 
     startDate: Yup.string()
       .required("Start Date is required")
-      .test("valid-start-date", "Enter a valid date in dd:mm:yyyy format", (value) =>
-        isValidDDMMYYYY(value)
+      .test(
+        "valid-start-date",
+        "Enter a valid date in dd-mm-yyyy format",
+        (value) => isValidDDMMYYYY(value)
       ),
 
     rentstartDate: Yup.string()
-      .required("Rent Commencement Date is required")
       .nullable()
-      .test("valid-rent-start-date", "Enter a valid date in dd:mm:yyyy format", (value) => {
-        if (!value || value.trim() === "") return true;
-        return isValidDDMMYYYY(value);
-      }),
+      .required("Rent Commencement Date is required")
+      .test(
+        "valid-rent-start-date",
+        "Enter a valid date in dd-mm-yyyy format",
+        (value) => {
+          if (!value || value.trim() === "") return true;
+          return isValidDDMMYYYY(value);
+        }
+      )
+      .test(
+        "rent-start-not-in-past",
+        "Rent Commencement Date cannot be in the past",
+        (value) => {
+          if (!value || value.trim() === "") return true;
+          if (!isValidDDMMYYYY(value)) return true;
+          const [day, month, year] = value.split("-").map(Number);
+          const picked = new Date(year, month - 1, day);
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          return picked >= today;
+        }
+      ),
     percentageLeasePercent: Yup.number()
       .transform((val, orig) => (orig === "" || orig == null ? undefined : val))
       .when("leaseType", {

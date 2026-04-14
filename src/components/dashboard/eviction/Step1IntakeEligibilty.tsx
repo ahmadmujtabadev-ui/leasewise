@@ -727,7 +727,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                       </span>{" "}
                       or drag and drop 30 MB
                     </p>
-                    <p className="text-xs text-gray-500">PDF, DOC, DOCX</p>
+                    <p className="text-xs text-gray-500">PDF</p>
 
                     {formData.base_lease_id && (
                       <p className="text-xs text-gray-500 mt-2">
