@@ -49,7 +49,7 @@ export function Header() {
                     }}
                 >
                     {/* ── Tighter banner (reduced py from 2.5 → 1.5) ── */}
-                    <div className="relative mx-auto flex items-center justify-center max-w-[1240px] px-10 py-1.5 gap-3 flex-wrap">
+                    <div className="relative mx-auto flex items-center justify-center max-w-[1240px] px-4 sm:px-10 py-1.5 gap-2 sm:gap-3 flex-wrap">
 
                         {/* Left label */}
                         <div className="flex items-center gap-2">
@@ -160,9 +160,9 @@ export function Header() {
             {/* ── Main nav ── */}
             <div className="mx-auto max-w-[1240px] px-6">
                 <div className="flex items-center justify-between py-5">
-                    <div className="flex items-center gap-3">
-                        <Image src="/logo.png" alt="Fairleases Logo" width={70} height={70} />
-                        <span className="text-[26px] font-semibold tracking-[-0.02em]">Fairleases</span>
+                    <div className="flex items-center gap-2 sm:gap-3">
+                        <Image src="/logo.png" alt="Fairleases Logo" width={70} height={70} className="w-8 h-8 sm:w-12 sm:h-12 lg:w-[70px] lg:h-[70px]" />
+                        <span className="text-[18px] sm:text-[22px] lg:text-[26px] font-semibold tracking-[-0.02em]">Fairleases</span>
                     </div>
 
                     <nav className="hidden items-center gap-8 text-[22px] font-medium text-[#1C212B] lg:flex">
@@ -171,23 +171,22 @@ export function Header() {
                         <Link href="#pricing" className={navLinkClass}>Pricing</Link>
                     </nav>
 
-                    {/* ── Login + Sign up (NEW) ── */}
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 sm:gap-3">
                         <Link href="/auth/login">
                             <button
                                 type="button"
-                                className="h-11 rounded-full border border-[#1C212B] bg-white cursor-pointer px-6 text-[14px] font-medium hover:bg-[#2d8eef] hover:text-white transition-all ease-in-out"
+                                className="h-9 sm:h-11 rounded-full border border-[#1C212B] bg-white cursor-pointer px-4 sm:px-6 text-[13px] sm:text-[14px] font-medium hover:bg-[#2d8eef] hover:text-white transition-all ease-in-out whitespace-nowrap"
                             >
                                 Login
                             </button>
                         </Link>
-                        {/* NEW: Sign up free */}
                         <Link href="/auth/signup">
                             <button
                                 type="button"
-                                className="h-11 rounded-full bg-[#2d8eef] text-white cursor-pointer px-6 text-[14px] font-semibold shadow-[0_4px_14px_rgba(45,142,239,0.35)] hover:bg-[#1a6fd4] transition-all ease-in-out"
+                                className="h-9 sm:h-11 rounded-full bg-[#2d8eef] text-white cursor-pointer px-4 sm:px-6 text-[13px] sm:text-[14px] font-semibold shadow-[0_4px_14px_rgba(45,142,239,0.35)] hover:bg-[#1a6fd4] transition-all ease-in-out whitespace-nowrap"
                             >
-                                Sign up free
+                                <span className="sm:hidden">Sign up</span>
+                                <span className="hidden sm:inline">Sign up free</span>
                             </button>
                         </Link>
                     </div>
