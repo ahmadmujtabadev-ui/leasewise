@@ -125,7 +125,7 @@ export function HeroSection() {
 
           {/* CTAs */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            <Link href="/auth/login" className="w-full sm:w-auto">
+            <Link href="/auth/signup" className="w-full sm:w-auto">
               <button
                 type="button"
                 className="group inline-flex h-13 w-full sm:w-auto items-center justify-center gap-3 rounded-full px-8 sm:px-10 text-[15px] font-semibold text-white shadow-[0_12px_30px_rgba(45,142,239,0.30)] transition-transform hover:-translate-y-0.5 focus:outline-none"
@@ -243,7 +243,7 @@ export function HeroSection() {
 
       {/* Mobile sticky CTA */}
       <div className="fixed bottom-0 left-0 right-0 z-50 sm:hidden px-4 pb-4 pt-2 bg-white/90 backdrop-blur-sm border-t border-black/5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
-        <Link href="/auth/login">
+        <Link href="/auth/register">
           <button
             type="button"
             className="w-full h-12 rounded-full bg-[#2d8eef] text-white text-[15px] font-semibold shadow-[0_8px_20px_rgba(45,142,239,0.3)] flex items-center justify-center gap-2"

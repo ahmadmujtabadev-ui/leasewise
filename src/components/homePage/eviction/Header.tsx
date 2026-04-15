@@ -128,7 +128,7 @@ export function Header() {
                         </div>
 
                         {/* Banner CTA — "Start now" links straight to sign-up */}
-                        <Link href="/auth/login">
+                        <Link href="/auth/signup">
                             <button
                                 type="button"
                                 className="hidden sm:inline-flex items-center gap-1.5 px-3 py-0.5 rounded-lg text-[11px] font-bold border-none cursor-pointer transition-all duration-200"
@@ -182,7 +182,7 @@ export function Header() {
                             </button>
                         </Link>
                         {/* NEW: Sign up free */}
-                        <Link href="/auth/login">
+                        <Link href="/auth/signup">
                             <button
                                 type="button"
                                 className="h-11 rounded-full bg-[#2d8eef] text-white cursor-pointer px-6 text-[14px] font-semibold shadow-[0_4px_14px_rgba(45,142,239,0.35)] hover:bg-[#1a6fd4] transition-all ease-in-out"
