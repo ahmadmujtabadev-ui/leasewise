@@ -243,7 +243,7 @@ export function HeroSection() {
 
       {/* Mobile sticky CTA */}
       <div className="fixed bottom-0 left-0 right-0 z-50 sm:hidden px-4 pb-4 pt-2 bg-white/90 backdrop-blur-sm border-t border-black/5 shadow-[0_-4px_20px_rgba(0,0,0,0.08)]">
-        <Link href="/auth/register">
+        <Link href="/auth/signup">
           <button
             type="button"
             className="w-full h-12 rounded-full bg-[#2d8eef] text-white text-[15px] font-semibold shadow-[0_8px_20px_rgba(45,142,239,0.3)] flex items-center justify-center gap-2"
