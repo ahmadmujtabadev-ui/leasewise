@@ -102,7 +102,7 @@ export function WorkflowSection() {
 
             {/* CTA */}
             <div className="flex-shrink-0">
-              <Link href="/auth/register">
+              <Link href="/auth/login">
                 <button
                   type="button"
                   className="group inline-flex items-center gap-2 rounded-2xl bg-white text-[#1a6fd4] px-7 py-3.5 text-[15px] font-bold shadow-[0_8px_24px_rgba(0,0,0,0.15)] hover:shadow-[0_12px_32px_rgba(0,0,0,0.2)] transition-all duration-200 hover:-translate-y-0.5"
