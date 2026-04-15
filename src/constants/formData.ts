@@ -237,9 +237,9 @@ export const EDIT_INITIAL_VALUES = (loi: LoiDTO): FormValues => {
 
     renewalOption: !!ad.renewalOption,
     renewalOptionDetails: "",
-    rightOfFirstRefusal: !!ad.rightOfFirstRefusal,
+    rightOfFirstRefusal: !!(ad.rightOfFirstRefusal || ad.Miscellaneous_items?.includes("Right of First Refusal")),
     rightOfFirstRefusalDetails: "",
-    leaseToPurchase: !!ad.leaseToPurchase,
+    leaseToPurchase: !!(ad.leaseToPurchase || ad.Miscellaneous_items?.includes("Lease to Purchase")),
     leaseToPurchaseDetails: "",
     leaseToPurchaseDuration: ad.leaseToPurchaseDuration ?? "",
 
@@ -397,6 +397,21 @@ export const VALIDATION_SCHEMAS = {
           const today = new Date();
           today.setHours(0, 0, 0, 0);
           return picked >= today;
+        }
+      )
+      .test(
+        "rent-start-after-commencement",
+        "Rent Commencement Date cannot be before Commencement Date",
+        function (value) {
+          if (!value || value.trim() === "") return true;
+          if (!isValidDDMMYYYY(value)) return true;
+          const startDate: string = this.parent.startDate;
+          if (!startDate || !isValidDDMMYYYY(startDate)) return true;
+          const [rentDay, rentMonth, rentYear] = value.split("-").map(Number);
+          const [startDay, startMonth, startYear] = startDate.split("-").map(Number);
+          const rentPicked = new Date(rentYear, rentMonth - 1, rentDay);
+          const startPicked = new Date(startYear, startMonth - 1, startDay);
+          return rentPicked >= startPicked;
         }
       ),
     percentageLeasePercent: Yup.number()

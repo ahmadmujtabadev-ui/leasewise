@@ -7,7 +7,7 @@ import { useFileUpload } from "@/hooks/useFileUpload";
 import Toast from "@/components/Toast";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
-const ACCEPTED = ".png,.jpg,.jpeg,.pdf";
+const ACCEPTED = ".pdf";
 
 type Props = {
   onVerify: (file: File) => Promise<any>;

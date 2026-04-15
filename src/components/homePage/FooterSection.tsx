@@ -27,7 +27,7 @@ const footerData: FooterSection[] = [
   {
     title: "Links",
     items: [
-      { name: "About", href: "#about" },
+      { name: "About", href: "/about" },
       { name: "How it works", href: "#how-it-works" },
       { name: "Pricing", href: "#pricing" },
       { name: "Contact", href: "#contact" },

@@ -286,6 +286,8 @@ const EvictionsListPage: React.FC = () => {
             >
               <ActionsDropdown
                 onDelete={() => openDeleteModal(id)}
+                onView={() => navigateToEviction(eviction)}
+                showView={true}
                 showEdit={false}
               />
             </div>
@@ -377,6 +379,8 @@ const EvictionsListPage: React.FC = () => {
             <div onClick={(e) => e.stopPropagation()}>
               <ActionsDropdown
                 onDelete={() => openDeleteModal(id)}
+                onView={() => navigateToEviction(eviction)}
+                showView={true}
                 showEdit={false}
               />
             </div>

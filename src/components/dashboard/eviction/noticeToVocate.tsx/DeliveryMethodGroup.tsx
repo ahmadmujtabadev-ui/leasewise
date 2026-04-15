@@ -331,14 +331,14 @@ export default function DeliveryMethodGroup({
                     required={isChecked}
                   />
 
-                  {/* {isChecked &&
+                  {isChecked &&
                     proofMeta?.touched &&
                     proofMeta?.error &&
                     typeof proofMeta.error === "string" && (
                       <p className="mt-1 ml-6 text-xs text-red-600">
                         {proofMeta.error}
                       </p>
-                    )} */}
+                    )}
                 </div>
               )}
             </div>
@@ -346,7 +346,9 @@ export default function DeliveryMethodGroup({
         })}
       </div>
 
-   
+      {meta.touched && meta.error && typeof meta.error === "string" && (
+        <p className="mt-2 text-xs text-red-600">{meta.error}</p>
+      )}
     </div>
   );
 }

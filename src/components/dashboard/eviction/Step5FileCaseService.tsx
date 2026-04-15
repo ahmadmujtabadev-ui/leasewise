@@ -29,7 +29,7 @@ type EvictionIdSource = {
   dosier_doc?: string;
 };
 
-const ACCEPTED = ".png,.tif,.tiff,.application/pdf";
+const ACCEPTED = ".png,.tif,.tiff,.pdf";
 
 const getParam = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
