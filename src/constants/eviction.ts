@@ -28,6 +28,7 @@ export const defaultValues: any = {
   delivery_method: [],
   // (File | string)[] — strings = existing S3 URLs, Files = new uploads
   represented_by_attorney: false,
+  email_delivery_proofs: [],
   certified_mail_proofs: [],
   in_person_delivery_proofs: [],
   posting_on_door_proofs: [],
@@ -111,6 +112,7 @@ export function buildPrefilledValues(base: any): any {
 
     // ── delivery ──────────────────────────────────────────────────────────────
     delivery_method: normalizeDeliveryMethods(base.delivery_method),
+    email_delivery_proofs: urlRecordToArray((base as any).email_delivery_proofs),
     certified_mail_proofs: urlRecordToArray((base as any).certified_mail_proofs),
     in_person_delivery_proofs: urlRecordToArray((base as any).in_person_delivery_proofs),
     posting_on_door_proofs: urlRecordToArray((base as any).posting_on_door_proofs),

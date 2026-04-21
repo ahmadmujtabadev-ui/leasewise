@@ -47,6 +47,7 @@ export default function Step2NoticeToVacateContainer({
     if (!base) return undefined;
 
     return {
+      email_delivery_proofs: (base as any).email_delivery_proofs ?? {},
       certified_mail_proofs: (base as any).certified_mail_proofs ?? {},
       in_person_delivery_proofs: (base as any).in_person_delivery_proofs ?? {},
       posting_on_door_proofs: (base as any).posting_on_door_proofs ?? {},
@@ -209,6 +210,7 @@ export default function Step2NoticeToVacateContainer({
       onGoLegalNotice={onGoLegalNotice}
       onSubmit={onSubmit}
       evictionId={evictionId ?? ""}
+      currentEviction={currentEviction}
       existingDocuments={existingDocuments}
       existingDeliveryProofs={existingDeliveryProofs}
       onVerifyProofOfService={onVerifyProofOfService}

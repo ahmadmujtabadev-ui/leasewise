@@ -30,6 +30,7 @@ type Props = {
     proofOfServiceComment?: string;
     proofOfServiceValid?: boolean;
     evictionId: string;
+    currentEviction?: any;
     existingDocuments?: Record<
         string,
         {
@@ -40,6 +41,7 @@ type Props = {
         }
     > | null;
     existingDeliveryProofs?: {
+        email_delivery_proofs?: Record<string, string>;
         certified_mail_proofs?: Record<string, string>;
         in_person_delivery_proofs?: Record<string, string>;
         posting_on_door_proofs?: Record<string, string>;
@@ -99,6 +101,7 @@ export default function Step2NoticeToVacateForm({
     proofOfServiceComment,
     proofOfServiceValid,
     evictionId,
+    currentEviction,
     existingDocuments,
     existingDeliveryProofs,
 }: Props) {
@@ -143,6 +146,18 @@ export default function Step2NoticeToVacateForm({
             {({ handleSubmit, status, values, setFieldValue, errors, touched }) => {
                 const representedByAttorney = (values as any).represented_by_attorney ?? "";
                 const attorneyError = (touched as any).represented_by_attorney && (errors as any).represented_by_attorney;
+                const handleLegalNoticeChange = (next: LegalNoticeServed) => {
+                    setLegalNoticeServed(next);
+
+                    if (next === "no") {
+                        setFieldValue("delivery_method", []);
+                        setFieldValue("email_delivery_proofs", []);
+                        setFieldValue("certified_mail_proofs", []);
+                        setFieldValue("in_person_delivery_proofs", []);
+                        setFieldValue("posting_on_door_proofs", []);
+                    }
+                };
+
                 return (
                     <Form onSubmit={handleSubmit} className="w-full mx-auto p-4 sm:p-8">
                         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6">
@@ -304,9 +319,11 @@ export default function Step2NoticeToVacateForm({
 
                                 <LegalNoticeCard
                                     value={legalNoticeServed}
-                                    onChange={setLegalNoticeServed}
+                                    onChange={handleLegalNoticeChange}
                                     onGoLegalNotice={() => onGoLegalNotice(values)}
                                     error={legalNoticeError}
+                                    evictionId={evictionId}
+                                    currentEviction={currentEviction}
                                 />
 
                                 <ProofOfServiceUpload
@@ -316,7 +333,10 @@ export default function Step2NoticeToVacateForm({
                                     verificationComment={proofOfServiceComment}
                                     proofOfServiceValid={proofOfServiceValid}
                                 />
-                                <DeliveryMethodGroup existingProofs={existingDeliveryProofs} />
+
+                                {legalNoticeServed === "yes" && (
+                                    <DeliveryMethodGroup existingProofs={existingDeliveryProofs} />
+                                )}
 
                                 <EvictionCitationProof />
 

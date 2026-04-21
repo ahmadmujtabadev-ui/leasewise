@@ -362,6 +362,41 @@ export type CreateEvictionCheckoutResponse = {
   };
 };
 
+export interface GenerateNoticePayload {
+  lease_date?: string;
+  Late_fee?: string;
+  Attorney_fee?: string;
+  default_type?: string;
+  other_reason_for_eviction?: string | null;
+  months_in_defected?: Record<string, number>;
+  cure_notice_period?: number;
+  delivery_method?: string[];
+  county?: string;
+  Notice_Clause?: string;
+}
+
+export interface GenerateNoticeResponse {
+  success: boolean;
+  status?: number;
+  message?: string;
+  data?: {
+    eviction_notice_url?: string;
+    eviction_notice_html?: string;
+    eviction?: any;
+    picture?: string;
+  };
+}
+
+export interface VerifyNoticeResponse {
+  success: boolean;
+  status?: number;
+  message?: string;
+  data?: {
+    proof_of_service_valid?: boolean;
+    eviction?: any;
+  };
+}
+
 class EvictionService extends HttpService {
   private readonly prefix = "eviction";
 
@@ -463,6 +498,21 @@ class EvictionService extends HttpService {
 
   generateDossier = (evictionId: string, options = {}): Promise<GenerateDossierResponse> =>
     this.post(`/${this.prefix}/dossier_generate/${encodeURIComponent(evictionId)}`, {}, options);
+
+  generateNotice = (evictionId: string, payload: GenerateNoticePayload, options = {}): Promise<GenerateNoticeResponse> =>
+    this.post(`/${this.prefix}/generate_notice/${encodeURIComponent(evictionId)}`, payload, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+
+  updateLegalNotice = (evictionId: string, payload: { html_notice: string }, options = {}): Promise<GenerateNoticeResponse> =>
+    this.post(`/${this.prefix}/update_legal_notice/${encodeURIComponent(evictionId)}`, payload, {
+      headers: { "Content-Type": "application/json" },
+      ...options,
+    });
+
+  verifyNotice = (evictionId: string, options = {}): Promise<VerifyNoticeResponse> =>
+    this.post(`/${this.prefix}/verify_notice/${encodeURIComponent(evictionId)}`, {}, options);
 }
 
 export const evictionService = new EvictionService();

@@ -153,7 +153,10 @@ export const transformToApiPayload = (values: any, loiId?: string, isDownload?: 
         values?.improvementAllowanceAmount ?? values?.additionalDetails?.improvementAllowanceAmount ?? "",
       specialConditions: values?.specialConditions ?? values?.additionalDetails?.specialConditions ?? "",
       contingencies,
-      ...(values?.rightOfFirstRefusal || values?.additionalDetails?.rightOfFirstRefusal
+      ...(values?.rightOfFirstRefusal ||
+        values?.additionalDetails?.rightOfFirstRefusal ||
+        (Array.isArray(values?.additionalDetails?.Miscellaneous_items) &&
+          values.additionalDetails.Miscellaneous_items.includes("Right of First Refusal"))
         ? { rightOfFirstRefusal: true }
         : {}),
       leaseToPurchase: !!values?.leaseToPurchase || !!values?.additionalDetails?.leaseToPurchase,

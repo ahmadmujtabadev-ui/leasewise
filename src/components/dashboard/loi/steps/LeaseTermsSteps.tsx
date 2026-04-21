@@ -420,6 +420,7 @@ export const LeaseTermsStep: React.FC = () => {
             label="Commencement Date"
             required
             placeholder={`dd${DATE_SEPARATOR}mm${DATE_SEPARATOR}yyyy`}
+            minDate={new Date()}
           />
 
           <div className="space-y-2 border border-gray-200 p-3">
@@ -428,7 +429,7 @@ export const LeaseTermsStep: React.FC = () => {
               required
               label="Rent Commencement Date"
               placeholder={`dd${DATE_SEPARATOR}mm${DATE_SEPARATOR}yyyy`}
-              minDate={new Date()}
+              minDate={parseDDMMYYYYToDate(values.startDate) || new Date()}
             />
 
             <div className="mt-2 grid gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">

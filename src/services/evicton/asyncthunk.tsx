@@ -33,6 +33,7 @@ import {
   FeedbackByIdResponse,
   FeedbackListResponse,
   SolveFeedbackResponse,
+  GenerateNoticePayload,
 } from "./endpoints";
 import Toast from "@/components/Toast";
 
@@ -86,6 +87,7 @@ export type SubmitStep2Payload = {
   verify_tel_court_number?: boolean;
   verify_court_vanue?: boolean;
   date?: string;
+  email_delivery_proofs?: File[];
   in_person_delivery_proofs?: File[];
   certified_mail_proofs?: File[];
   posting_on_door_proofs?: File[];
@@ -401,6 +403,7 @@ export const submitEvictionStep2Async = createAsyncThunk<
       }
     };
 
+    appendProofArray("email_delivery_proofs", apiPayload.email_delivery_proofs);
     appendProofArray("certified_mail_proofs", apiPayload.certified_mail_proofs);
     appendProofArray("in_person_delivery_proofs", apiPayload.in_person_delivery_proofs);
     appendProofArray("posting_on_door_proofs", apiPayload.posting_on_door_proofs);
@@ -436,7 +439,7 @@ export const submitEvictionStep2Async = createAsyncThunk<
     if (apiPayload.days !== undefined) {
       formData.append("days", String(apiPayload.days));
     }
-    if (apiPayload.date !== undefined) {
+    if (apiPayload.days_counter !== undefined) {
       formData.append("days_counter", String(apiPayload.days_counter));
     }
     if (apiPayload.court_venue) {
@@ -993,6 +996,53 @@ export const generateDossierAsync = createAsyncThunk<
       error?.message ||
       "Failed to generate dossier"
     );
+  }
+});
+
+// ─── Notice Generation ───────────────────────────────────────────────────────
+
+export const generateNoticeAsync = createAsyncThunk<
+  { eviction_notice_url?: string; eviction_notice_html?: string; eviction?: any; picture?: string },
+  { evictionId: string; payload: GenerateNoticePayload },
+  { rejectValue: string }
+>("eviction/generateNotice", async ({ evictionId, payload }, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+    const response = await evictionService.generateNotice(evictionId, payload);
+    if (!response?.success) return rejectWithValue(response?.message || "Failed to generate notice");
+    return response.data as any;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to generate notice");
+  }
+});
+
+export const updateLegalNoticeAsync = createAsyncThunk<
+  { eviction_notice_url?: string; eviction_notice_html?: string; eviction?: any },
+  { evictionId: string; html_notice: string },
+  { rejectValue: string }
+>("eviction/updateLegalNotice", async ({ evictionId, html_notice }, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+    const response = await evictionService.updateLegalNotice(evictionId, { html_notice });
+    if (!response?.success) return rejectWithValue(response?.message || "Failed to update legal notice");
+    return response.data as any;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to update legal notice");
+  }
+});
+
+export const verifyNoticeAsync = createAsyncThunk<
+  { proof_of_service_valid?: boolean; eviction?: any },
+  string,
+  { rejectValue: string }
+>("eviction/verifyNotice", async (evictionId, { rejectWithValue }) => {
+  try {
+    setAuthToken();
+    const response = await evictionService.verifyNotice(evictionId);
+    if (!response?.success) return rejectWithValue(response?.message || "Failed to verify notice");
+    return response.data as any;
+  } catch (error: any) {
+    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to verify notice");
   }
 });
 

@@ -9,6 +9,14 @@ export const Step2Schema = Yup.object({
   // property_address: Yup.string().trim().required("Property address is required"),
   service_address: Yup.string().trim(),
 
+  email_delivery_proofs: proofArraySchema.when("delivery_method", {
+    is: (methods: DeliveryMethod[] = []) =>
+      methods.includes(DeliveryMethod.EMAIL),
+    then: (schema) =>
+      schema.min(1, "Email proof is required"),
+    otherwise: (schema) => schema.notRequired(),
+  }),
+
   certified_mail_proofs: proofArraySchema.when("delivery_method", {
     is: (methods: DeliveryMethod[] = []) =>
       methods.includes(DeliveryMethod.CERTIFIED_MAIL),
@@ -49,7 +57,7 @@ export const Step2Schema = Yup.object({
   verify_tel_court_number: Yup.boolean().oneOf([true], "Please verify the court phone number").required(),
   verify_court_vanue: Yup.boolean().oneOf([true], "Please verify the court venue").required(),
 
-  date: Yup.string().trim().required("Notice served date is required"),
+  days_counter: Yup.string().trim().required("Notice served date is required"),
 
   proof_of_service: Yup.mixed().required("Please upload proof of service"),
 });

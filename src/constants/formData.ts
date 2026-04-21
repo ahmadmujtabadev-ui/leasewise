@@ -373,6 +373,19 @@ export const VALIDATION_SCHEMAS = {
         "valid-start-date",
         "Enter a valid date in dd-mm-yyyy format",
         (value) => isValidDDMMYYYY(value)
+      )
+      .test(
+        "commencement-date-not-in-past",
+        "Commencement Date cannot be in the past",
+        (value) => {
+          if (!value || value.trim() === "") return true;
+          if (!isValidDDMMYYYY(value)) return true;
+          const [day, month, year] = value.split("-").map(Number);
+          const picked = new Date(year, month - 1, day);
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          return picked >= today;
+        }
       ),
 
     rentstartDate: Yup.string()
@@ -384,19 +397,6 @@ export const VALIDATION_SCHEMAS = {
         (value) => {
           if (!value || value.trim() === "") return true;
           return isValidDDMMYYYY(value);
-        }
-      )
-      .test(
-        "rent-start-not-in-past",
-        "Rent Commencement Date cannot be in the past",
-        (value) => {
-          if (!value || value.trim() === "") return true;
-          if (!isValidDDMMYYYY(value)) return true;
-          const [day, month, year] = value.split("-").map(Number);
-          const picked = new Date(year, month - 1, day);
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          return picked >= today;
         }
       )
       .test(

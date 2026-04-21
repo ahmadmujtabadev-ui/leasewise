@@ -6,15 +6,21 @@ import { DeliveryMethod } from "@/services/evicton/endpoints";
 import { FILE_RULES, validateFile } from "@/utils/fileValidation";
 
 const METHOD_FIELD_MAP: Partial<Record<DeliveryMethod, string>> = {
+  [DeliveryMethod.EMAIL]: "email_delivery_proofs",
   [DeliveryMethod.CERTIFIED_MAIL]: "certified_mail_proofs",
   [DeliveryMethod.IN_PERSON]: "in_person_delivery_proofs",
   [DeliveryMethod.POSTING_ON_DOOR]: "posting_on_door_proofs",
 };
 
-// const ACCEPTED = ".png,.jpg,.jpeg,.pdf,.docx";
-// const ACCEPTED_LABEL = "PNG, JPG, PDF, or DOCX";
+const PROOF_HINTS: Partial<Record<DeliveryMethod, string>> = {
+  [DeliveryMethod.EMAIL]: "Screenshot of sent email or forwarded confirmation",
+  [DeliveryMethod.CERTIFIED_MAIL]: "USPS receipt / tracking number screenshot",
+  [DeliveryMethod.IN_PERSON]: "Signed acknowledgment from tenant",
+  [DeliveryMethod.POSTING_ON_DOOR]: "Photo of notice affixed to door",
+};
 
 interface ExistingProofs {
+  email_delivery_proofs?: Record<string, string> | string[] | undefined;
   certified_mail_proofs?: Record<string, string> | string[] | undefined;
   in_person_delivery_proofs?: Record<string, string> | string[] | undefined;
   posting_on_door_proofs?: Record<string, string> | string[] | undefined;
@@ -30,7 +36,7 @@ interface ProofUploaderProps {
   required?: boolean;
 }
 
- function DeliveryProofUploader({
+function DeliveryProofUploader({
   fieldName,
   label,
   required = false,
@@ -65,21 +71,22 @@ interface ProofUploaderProps {
   const shortName = (url: string) => url.split("/").pop() || url;
 
   return (
-    <div className="mt-3 pl-6 border-l-2 border-blue-100">
-      <p className="text-xs font-medium text-gray-600 mb-2">
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-gray-600">
         {label} {required && <span className="text-red-500">*</span>}
         <span className="text-gray-400 font-normal">
           {" "}
-          (single or multiple · {FILE_RULES.PDF_DOCX_IMAGE.label})
+          (single or multiple - {FILE_RULES.PDF_DOCX_IMAGE.label})
         </span>
       </p>
 
       {items.length > 0 && (
-        <ul className="mb-2 space-y-1">
+        <ul className="space-y-1">
           {items.map((f, i) => {
             const isFile = f instanceof File;
             const name = isFile ? f.name : (f as string);
             const size = isFile ? `(${(f.size / 1024).toFixed(0)} KB)` : "";
+
             return (
               <li
                 key={`${name}-${i}`}
@@ -111,10 +118,10 @@ interface ProofUploaderProps {
                     />
                   )}
                   <span className="truncate">{shortName(name)}</span>
+                  {isFile && <span className="text-gray-400 shrink-0">{size}</span>}
                   {isFile && (
-                    <span className="text-gray-400 shrink-0">{size}</span>
+                    <span className="text-blue-600 font-medium shrink-0">New</span>
                   )}
-                  {isFile && <span className="text-blue-600 font-medium shrink-0">New</span>}
                 </div>
 
                 <button
@@ -123,7 +130,7 @@ interface ProofUploaderProps {
                   className="ml-2 text-red-400 hover:text-red-600 shrink-0"
                   title="Remove"
                 >
-                  ×
+                  x
                 </button>
               </li>
             );
@@ -143,8 +150,10 @@ interface ProofUploaderProps {
           addFiles(e.dataTransfer.files);
         }}
         onClick={() => inputRef.current?.click()}
-        className={`flex items-center gap-2 rounded-md border-2 border-dashed px-3 py-2 cursor-pointer transition-colors ${
-          dragOver ? "border-blue-400 bg-blue-50" : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
+        className={`flex min-h-[68px] items-center justify-center gap-2 rounded-md border-2 border-dashed px-3 py-4 cursor-pointer transition-colors ${
+          dragOver
+            ? "border-blue-400 bg-blue-50"
+            : "border-blue-200 hover:border-blue-400 hover:bg-blue-50"
         }`}
       >
         <svg
@@ -159,8 +168,7 @@ interface ProofUploaderProps {
         <span className="text-xs text-blue-600 font-medium">
           {items.length === 0 ? "Upload file(s)" : "Add more files"}
         </span>
-
-        <span className="text-xs text-gray-400">or drag &amp; drop</span>
+        <span className="text-xs text-gray-400">or drag & drop</span>
 
         <input
           ref={inputRef}
@@ -173,7 +181,7 @@ interface ProofUploaderProps {
       </div>
 
       {meta.touched && meta.error && (
-        <p className="mt-1 text-xs text-red-600">{meta.error as string}</p>
+        <p className="text-xs text-red-600">{meta.error as string}</p>
       )}
     </div>
   );
@@ -191,8 +199,7 @@ export default function DeliveryMethodGroup({
   existingProofs,
 }: DeliveryMethodGroupProps) {
   const [field, meta, helpers] = useField<DeliveryMethod[]>("delivery_method");
-  const { setFieldTouched, setFieldValue } = useFormikContext<any>();
-  console.log(setFieldValue,meta)
+  const { setFieldTouched } = useFormikContext<any>();
   const [showInfo, setShowInfo] = useState(false);
   const infoRef = useRef<HTMLDivElement | null>(null);
 
@@ -202,39 +209,35 @@ export default function DeliveryMethodGroup({
         setShowInfo(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
   const selected: DeliveryMethod[] = field.value || [];
-  // const isError = meta.touched && !!meta.error;
-  const [certField, certMeta] = useField<(File | string)[]>("certified_mail_proofs");
-  const [inPersonField, inPersonMeta] = useField<(File | string)[]>("in_person_delivery_proofs");
-  const [postingField, postingMeta] = useField<(File | string)[]>("posting_on_door_proofs");
+  const [emailField] = useField<(File | string)[]>("email_delivery_proofs");
+  const [certField] = useField<(File | string)[]>("certified_mail_proofs");
+  const [inPersonField] = useField<(File | string)[]>("in_person_delivery_proofs");
+  const [postingField] = useField<(File | string)[]>("posting_on_door_proofs");
 
   const existingCountMap: Partial<Record<DeliveryMethod, number>> = {
+    [DeliveryMethod.EMAIL]:
+      (emailField.value || []).filter((i) => typeof i === "string").length ||
+      getExistingProofCount(existingProofs?.email_delivery_proofs),
     [DeliveryMethod.CERTIFIED_MAIL]:
       (certField.value || []).filter((i) => typeof i === "string").length ||
       getExistingProofCount(existingProofs?.certified_mail_proofs),
-
     [DeliveryMethod.IN_PERSON]:
       (inPersonField.value || []).filter((i) => typeof i === "string").length ||
       getExistingProofCount(existingProofs?.in_person_delivery_proofs),
-
     [DeliveryMethod.POSTING_ON_DOOR]:
       (postingField.value || []).filter((i) => typeof i === "string").length ||
       getExistingProofCount(existingProofs?.posting_on_door_proofs),
   };
 
-  const proofMetaMap: Partial<Record<DeliveryMethod, any>> = {
-    [DeliveryMethod.CERTIFIED_MAIL]: certMeta,
-    [DeliveryMethod.IN_PERSON]: inPersonMeta,
-    [DeliveryMethod.POSTING_ON_DOOR]: postingMeta,
-  };
-
   const toggle = (method: DeliveryMethod) => {
     const proofField = METHOD_FIELD_MAP[method];
     const isCurrentlyChecked = selected.includes(method);
-
     const next = isCurrentlyChecked
       ? selected.filter((x) => x !== method)
       : [...selected, method];
@@ -243,23 +246,13 @@ export default function DeliveryMethodGroup({
     helpers.setTouched(true);
 
     if (!proofField) return;
-
-    if (!isCurrentlyChecked) {
-      // checked → make proof field immediately validate/show as required
-      setFieldTouched(proofField, true, true);
-    } else {
-      // unchecked → clear touched/error state and optionally clear files
-      setFieldTouched(proofField, false, false);
-
-      // Uncomment this if you want to clear proofs when unchecked:
-      // setFieldValue(proofField, []);
-    }
+    setFieldTouched(proofField, !isCurrentlyChecked, !isCurrentlyChecked);
   };
 
   return (
-    <div>
-      <div className="flex items-center gap-2 mb-3 relative" ref={infoRef}>
-        <label className="block text-sm font-medium text-gray-700">
+    <div className="rounded-lg border border-gray-200 bg-white p-4 space-y-4">
+      <div className="flex items-center gap-2 relative" ref={infoRef}>
+        <label className="block text-sm font-semibold text-gray-900">
           Delivery Methods <span className="text-red-500">*</span>
         </label>
 
@@ -276,78 +269,87 @@ export default function DeliveryMethodGroup({
         {showInfo && (
           <div className="absolute left-0 top-full z-20 mt-2 w-[340px] rounded-md border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-lg">
             <p className="font-semibold text-gray-800 mb-1">
-              Minimum Requirement — Texas Law
+              Minimum Requirement - Texas Law
             </p>
             <p>
-              You may deliver the notice using any one valid method (e.g.,
-              personal delivery, posting, or mail). In certain situations where
-              access to the property is restricted, Texas law requires{" "}
-              <span className="font-medium">
-                both posting the notice on the exterior and mailing it on the same day
-              </span>
-              .
+              You may deliver the notice using any one valid method. In certain
+              situations where access is restricted, Texas law requires both
+              posting the notice on the exterior and mailing it on the same day.
             </p>
           </div>
         )}
       </div>
 
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
         {Object.values(DeliveryMethod).map((method) => {
-          const proofField = METHOD_FIELD_MAP[method];
           const isChecked = selected.includes(method);
           const existingCount = existingCountMap[method] ?? 0;
-          const proofMeta = proofField ? proofMetaMap[method] : null;
-          console.log(proofMeta)
+
           return (
-            <div key={method}>
-              <label className="flex items-center cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={isChecked}
-                  onChange={() => toggle(method)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                />
-
-                <span className="ml-2 text-sm text-gray-700">{method}</span>
-
-                {existingCount > 0 && (
-                  <span className="ml-2 text-xs text-emerald-600 font-medium">
-                    ({existingCount} file{existingCount !== 1 ? "s" : ""} uploaded)
-                  </span>
-                )}
-
-                {isChecked && proofField && (
-                  <span className="ml-2 text-xs text-red-500 font-medium">
-                    Proof required
-                  </span>
-                )}
-              </label>
-
-              {proofField && (isChecked || existingCount > 0) && (
-                <div>
-                  <DeliveryProofUploader
-                    fieldName={proofField}
-                    label={`${method} Proof`}
-                    required={isChecked}
-                  />
-
-                  {isChecked &&
-                    proofMeta?.touched &&
-                    proofMeta?.error &&
-                    typeof proofMeta.error === "string" && (
-                      <p className="mt-1 ml-6 text-xs text-red-600">
-                        {proofMeta.error}
-                      </p>
-                    )}
-                </div>
+            <label
+              key={method}
+              className="flex min-h-[34px] items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700 cursor-pointer hover:bg-gray-50"
+            >
+              <input
+                type="checkbox"
+                checked={isChecked}
+                onChange={() => toggle(method)}
+                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+              />
+              <span>{method}</span>
+              {existingCount > 0 && (
+                <span className="ml-auto text-xs text-emerald-600 font-medium">
+                  {existingCount} uploaded
+                </span>
               )}
-            </div>
+            </label>
           );
         })}
       </div>
 
       {meta.touched && meta.error && typeof meta.error === "string" && (
-        <p className="mt-2 text-xs text-red-600">{meta.error}</p>
+        <p className="text-xs text-red-600">{meta.error}</p>
+      )}
+
+      {selected.some((method) => METHOD_FIELD_MAP[method]) && (
+        <div className="space-y-4 pt-2">
+          <div>
+            <h3 className="text-base font-semibold text-gray-800">Proof of Service</h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Upload proof for each delivery method you selected.
+            </p>
+          </div>
+
+          {selected.map((method) => {
+            const proofField = METHOD_FIELD_MAP[method];
+            if (!proofField) return null;
+
+            const existingCount = existingCountMap[method] ?? 0;
+
+            return (
+              <div key={method} className="rounded-md border border-gray-200 p-4 space-y-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-gray-800">{method}</span>
+                  <span className="px-1.5 py-0.5 text-xs bg-red-600 text-white rounded">
+                    Proof required
+                  </span>
+                  {existingCount > 0 && (
+                    <span className="text-xs text-emerald-600 font-medium">
+                      {existingCount} file{existingCount !== 1 ? "s" : ""} uploaded
+                    </span>
+                  )}
+                </div>
+
+                <DeliveryProofUploader
+                  fieldName={proofField}
+                  label={PROOF_HINTS[method] ?? `${method} proof`}
+                  required
+                />
+
+              </div>
+            );
+          })}
+        </div>
       )}
     </div>
   );
