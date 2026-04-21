@@ -37,6 +37,7 @@ export interface Step2FormValues {
   verify_court_vanue: boolean;
   date: string;
   days_counter: string;
+  email_proofs?: Array<File | string>;
   email_delivery_proofs?: Array<File | string>;
   certified_mail_proofs?: Array<File | string>;
   in_person_delivery_proofs?: Array<File | string>;

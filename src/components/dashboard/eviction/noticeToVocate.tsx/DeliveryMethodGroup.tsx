@@ -6,7 +6,7 @@ import { DeliveryMethod } from "@/services/evicton/endpoints";
 import { FILE_RULES, validateFile } from "@/utils/fileValidation";
 
 const METHOD_FIELD_MAP: Partial<Record<DeliveryMethod, string>> = {
-  [DeliveryMethod.EMAIL]: "email_delivery_proofs",
+  [DeliveryMethod.EMAIL]: "email_proofs",
   [DeliveryMethod.CERTIFIED_MAIL]: "certified_mail_proofs",
   [DeliveryMethod.IN_PERSON]: "in_person_delivery_proofs",
   [DeliveryMethod.POSTING_ON_DOOR]: "posting_on_door_proofs",
@@ -21,6 +21,7 @@ const PROOF_HINTS: Partial<Record<DeliveryMethod, string>> = {
 
 interface ExistingProofs {
   email_delivery_proofs?: Record<string, string> | string[] | undefined;
+  email_proofs?: Record<string, string> | string[] | undefined;
   certified_mail_proofs?: Record<string, string> | string[] | undefined;
   in_person_delivery_proofs?: Record<string, string> | string[] | undefined;
   posting_on_door_proofs?: Record<string, string> | string[] | undefined;
@@ -28,6 +29,7 @@ interface ExistingProofs {
 
 interface DeliveryMethodGroupProps {
   existingProofs?: ExistingProofs;
+  allowedMethods?: string[];
 }
 
 interface ProofUploaderProps {
@@ -197,6 +199,7 @@ const getExistingProofCount = (
 
 export default function DeliveryMethodGroup({
   existingProofs,
+  allowedMethods,
 }: DeliveryMethodGroupProps) {
   const [field, meta, helpers] = useField<DeliveryMethod[]>("delivery_method");
   const { setFieldTouched } = useFormikContext<any>();
@@ -215,7 +218,10 @@ export default function DeliveryMethodGroup({
   }, []);
 
   const selected: DeliveryMethod[] = field.value || [];
-  const [emailField] = useField<(File | string)[]>("email_delivery_proofs");
+  const allowedSet = Array.isArray(allowedMethods) && allowedMethods.length > 0
+    ? new Set(allowedMethods)
+    : null;
+  const [emailField] = useField<(File | string)[]>("email_proofs");
   const [certField] = useField<(File | string)[]>("certified_mail_proofs");
   const [inPersonField] = useField<(File | string)[]>("in_person_delivery_proofs");
   const [postingField] = useField<(File | string)[]>("posting_on_door_proofs");
@@ -223,6 +229,7 @@ export default function DeliveryMethodGroup({
   const existingCountMap: Partial<Record<DeliveryMethod, number>> = {
     [DeliveryMethod.EMAIL]:
       (emailField.value || []).filter((i) => typeof i === "string").length ||
+      getExistingProofCount(existingProofs?.email_proofs) ||
       getExistingProofCount(existingProofs?.email_delivery_proofs),
     [DeliveryMethod.CERTIFIED_MAIL]:
       (certField.value || []).filter((i) => typeof i === "string").length ||
@@ -284,16 +291,22 @@ export default function DeliveryMethodGroup({
         {Object.values(DeliveryMethod).map((method) => {
           const isChecked = selected.includes(method);
           const existingCount = existingCountMap[method] ?? 0;
+          const isDisabled = Boolean(allowedSet && !allowedSet.has(method));
 
           return (
             <label
               key={method}
-              className="flex min-h-[34px] items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700 cursor-pointer hover:bg-gray-50"
+              className={`flex min-h-[34px] items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700 ${
+                isDisabled ? "cursor-not-allowed bg-gray-50 opacity-50" : "cursor-pointer hover:bg-gray-50"
+              }`}
             >
               <input
                 type="checkbox"
                 checked={isChecked}
-                onChange={() => toggle(method)}
+                onChange={() => {
+                  if (!isDisabled) toggle(method);
+                }}
+                disabled={isDisabled}
                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
               />
               <span>{method}</span>

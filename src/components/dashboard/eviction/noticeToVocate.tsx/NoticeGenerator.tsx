@@ -8,8 +8,9 @@ import {
   verifyNoticeAsync,
 } from "@/services/evicton/asyncthunk";
 import Toast from "@/components/Toast";
+import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
-type GeneratorStep = "form" | "preview" | "proof";
+type GeneratorStep = "form" | "preview";
 type MonthRentRow = { month: string; rent: string };
 
 interface NoticeFormValues {
@@ -31,13 +32,6 @@ const DELIVERY_OPTIONS = [
   DeliveryMethod.POSTING_ON_DOOR,
 ];
 
-const PROOF_HINTS: Record<string, string> = {
-  [DeliveryMethod.EMAIL]: "Screenshot of sent email or forwarded confirmation",
-  [DeliveryMethod.CERTIFIED_MAIL]: "USPS receipt / tracking number screenshot",
-  [DeliveryMethod.IN_PERSON]: "Signed acknowledgment from tenant",
-  [DeliveryMethod.POSTING_ON_DOOR]: "Photo of notice affixed to door",
-};
-
 const MONTH_OPTIONS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
@@ -56,6 +50,21 @@ function extractNoticeFields(payload: any): { html: string; url: string } {
   return {
     html: eviction?.eviction_notice_html || payload?.eviction_notice_html || "",
     url: eviction?.eviction_notice_url || payload?.eviction_notice_url || "",
+  };
+}
+
+function getEvictionBase(currentEviction: any): any {
+  return currentEviction?.evictions || currentEviction?.eviction || currentEviction || {};
+}
+
+function getExistingNotice(currentEviction: any): { html: string; url: string; hasNotice: boolean } {
+  const base = getEvictionBase(currentEviction);
+  const html = base?.eviction_notice_html || "";
+  const url = base?.eviction_notice_url || "";
+  return {
+    html,
+    url,
+    hasNotice: Boolean(base?.have_already_legal_Notice && (html || url)),
   };
 }
 
@@ -283,21 +292,24 @@ function NoticeHtmlEditor({
 export default function NoticeGenerator({
   evictionId,
   currentEviction,
+  onBeforeGenerate,
   onNoticeVerified,
 }: {
   evictionId: string;
   currentEviction: any;
-  onNoticeVerified?: () => void;
+  onBeforeGenerate?: (deliveryMethods: string[]) => Promise<boolean>;
+  onNoticeVerified?: (deliveryMethods: string[]) => void;
 }) {
   const dispatch = useAppDispatch();
 
+  const existingNotice = useMemo(() => getExistingNotice(currentEviction), [currentEviction]);
   const lockedMethods = useMemo(() => buildLockedMethods(currentEviction), [currentEviction]);
   const [values, setValues] = useState<NoticeFormValues>(() => buildInitialValues(currentEviction));
   const [monthRows, setMonthRows] = useState<MonthRentRow[]>(() => buildInitialMonthRows(currentEviction));
 
-  const [step, setStep] = useState<GeneratorStep>("form");
-  const [noticeHtml, setNoticeHtml] = useState<string>("");
-  const [noticeUrl, setNoticeUrl] = useState<string>("");
+  const [step, setStep] = useState<GeneratorStep>(existingNotice.hasNotice ? "preview" : "form");
+  const [noticeHtml, setNoticeHtml] = useState<string>(existingNotice.html);
+  const [noticeUrl, setNoticeUrl] = useState<string>(existingNotice.url);
   const [editingHtml, setEditingHtml] = useState(false);
 
   const [isGenerating, setIsGenerating] = useState(false);
@@ -307,17 +319,51 @@ export default function NoticeGenerator({
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [proofOfServiceValid, setProofOfServiceValid] = useState<boolean | null>(null);
-  const [proofFiles, setProofFiles] = useState<Record<string, File[]>>({});
 
   const needsMonths =
     values.default_type === "Non-payment of Rent" ||
     values.default_type === "Holdover Tenant";
+
+  const validateGenerateForm = useCallback(() => {
+    const missing: string[] = [];
+
+    if (!values.delivery_method.length) missing.push("Delivery method");
+    if (!values.lease_date) missing.push("Lease date");
+    if (!values.county.trim()) missing.push("County");
+    if (!values.Late_fee.trim()) missing.push("Late fee");
+    if (!values.Attorney_fee.trim()) missing.push("Attorney fee");
+    if (!values.default_type) missing.push("Default type");
+    if (!values.cure_notice_period.trim()) missing.push("Notice days");
+    if (values.default_type === "Other" && !values.other_reason_for_eviction.trim()) {
+      missing.push("Other reason for eviction");
+    }
+
+    if (needsMonths) {
+      if (!monthRows.length) {
+        missing.push("Months & rent");
+      } else {
+        monthRows.forEach((row, idx) => {
+          if (!row.month) missing.push(`Month ${idx + 1}`);
+          if (!row.rent) missing.push(`Rent amount ${idx + 1}`);
+        });
+      }
+    }
+
+    return missing;
+  }, [monthRows, needsMonths, values]);
 
   useEffect(() => {
     if (step !== "form") return;
     setValues(buildInitialValues(currentEviction));
     setMonthRows(buildInitialMonthRows(currentEviction));
   }, [currentEviction, step]);
+
+  useEffect(() => {
+    if (!existingNotice.hasNotice) return;
+    setNoticeHtml(existingNotice.html);
+    setNoticeUrl(existingNotice.url);
+    setStep("preview");
+  }, [existingNotice.hasNotice, existingNotice.html, existingNotice.url]);
 
   const setField = useCallback(<K extends keyof NoticeFormValues>(key: K, val: NoticeFormValues[K]) => {
     setValues((prev) => ({ ...prev, [key]: val }));
@@ -346,44 +392,62 @@ export default function NoticeGenerator({
   const handleGenerate = useCallback(async () => {
     if (!evictionId) { Toast.fire("Eviction ID missing."); return; }
     setGenerateError(null);
+
+    const missing = validateGenerateForm();
+    if (missing.length) {
+      setGenerateError(`Please fill required fields: ${missing.join(", ")}.`);
+      return;
+    }
+
     setIsGenerating(true);
 
-    const months_in_defected: Record<string, number> = {};
-    if (needsMonths) {
-      monthRows.forEach(({ month, rent }) => {
-        if (month && rent) months_in_defected[month] = parseFloat(rent) || 0;
-      });
+    try {
+      if (onBeforeGenerate) {
+        const saved = await onBeforeGenerate(values.delivery_method);
+        if (!saved) {
+          setIsGenerating(false);
+          return;
+        }
+      }
+
+      const months_in_defected: Record<string, number> = {};
+      if (needsMonths) {
+        monthRows.forEach(({ month, rent }) => {
+          if (month && rent) months_in_defected[month] = parseFloat(rent) || 0;
+        });
+      }
+
+      const payload: any = {
+        lease_date: values.lease_date,
+        Late_fee: values.Late_fee,
+        Attorney_fee: values.Attorney_fee,
+        default_type: values.default_type,
+        other_reason_for_eviction:
+          values.default_type === "Other" ? values.other_reason_for_eviction : null,
+        cure_notice_period: values.cure_notice_period ? Number(values.cure_notice_period) : undefined,
+        delivery_method: values.delivery_method,
+        county: values.county,
+        Notice_Clause: values.Notice_Clause || undefined,
+      };
+
+      if (needsMonths && Object.keys(months_in_defected).length > 0) {
+        payload.months_in_defected = months_in_defected;
+      }
+
+      const result = await dispatch(generateNoticeAsync({ evictionId, payload }));
+
+      if (generateNoticeAsync.fulfilled.match(result)) {
+        const { html, url } = extractNoticeFields(result.payload);
+        setNoticeHtml(html);
+        setNoticeUrl(url);
+        setStep("preview");
+      } else {
+        setGenerateError((result as any)?.payload || "Failed to generate notice.");
+      }
+    } finally {
+      setIsGenerating(false);
     }
-
-    const payload: any = {
-      lease_date: values.lease_date,
-      Late_fee: values.Late_fee,
-      Attorney_fee: values.Attorney_fee,
-      default_type: values.default_type,
-      other_reason_for_eviction:
-        values.default_type === "Other" ? values.other_reason_for_eviction : null,
-      cure_notice_period: values.cure_notice_period ? Number(values.cure_notice_period) : undefined,
-      delivery_method: values.delivery_method,
-      county: values.county,
-      Notice_Clause: values.Notice_Clause || undefined,
-    };
-
-    if (needsMonths && Object.keys(months_in_defected).length > 0) {
-      payload.months_in_defected = months_in_defected;
-    }
-
-    const result = await dispatch(generateNoticeAsync({ evictionId, payload }));
-    setIsGenerating(false);
-
-    if (generateNoticeAsync.fulfilled.match(result)) {
-      const { html, url } = extractNoticeFields(result.payload);
-      setNoticeHtml(html);
-      setNoticeUrl(url);
-      setStep("preview");
-    } else {
-      setGenerateError((result as any)?.payload || "Failed to generate notice.");
-    }
-  }, [dispatch, evictionId, values, needsMonths, monthRows]);
+  }, [dispatch, evictionId, values, needsMonths, monthRows, onBeforeGenerate, validateGenerateForm]);
 
   // ─── Update HTML (called by editor's Save) ────────────────────────────────
   const handleUpdateHtml = useCallback(async (htmlContent: string) => {
@@ -419,39 +483,27 @@ export default function NoticeGenerator({
       setProofOfServiceValid(valid);
       if (valid) {
         Toast.fire("Notice verified successfully.");
-        onNoticeVerified?.();
+        onNoticeVerified?.(values.delivery_method);
       } else {
         setVerifyError("Proof of service could not be verified.");
       }
     } else {
       setVerifyError((result as any)?.payload || "Failed to verify notice.");
     }
-  }, [dispatch, evictionId, onNoticeVerified]);
-
-  const handleProofFile = useCallback((method: string, files: FileList | null) => {
-    if (!files) return;
-    setProofFiles((prev) => ({
-      ...prev,
-      [method]: [...(prev[method] ?? []), ...Array.from(files)],
-    }));
-  }, []);
-
-  const removeProofFile = useCallback((method: string, idx: number) => {
-    setProofFiles((prev) => ({
-      ...prev,
-      [method]: (prev[method] ?? []).filter((_, i) => i !== idx),
-    }));
-  }, []);
+  }, [dispatch, evictionId, onNoticeVerified, values.delivery_method]);
 
   // ─── STEP: FORM ─────────────────────────────────────────────────────────────
   if (step === "form") {
     return (
       <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-5">
+        <LoadingOverlay visible={isGenerating} message="Generating legal notice..." />
         <h3 className="text-base font-semibold text-blue-900">Generate Notice to Vacate</h3>
 
         {/* Delivery Methods */}
         <div className="rounded-md border border-gray-200 bg-white p-4 space-y-3">
-          <div className="text-sm font-medium text-gray-800">Select Delivery Methods</div>
+          <div className="text-sm font-medium text-gray-800">
+            Select Delivery Methods <span className="text-red-500">*</span>
+          </div>
           {lockedMethods.length > 0 && (
             <div className="text-xs text-blue-700 bg-blue-50 rounded px-2 py-1">
               Lease clause requires: {lockedMethods.join(", ")}
@@ -485,12 +537,12 @@ export default function NoticeGenerator({
         <div className="rounded-md border border-gray-200 bg-white p-4 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Lease Date</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Lease Date <span className="text-red-500">*</span></label>
               <input type="date" value={values.lease_date} onChange={(e) => setField("lease_date", e.target.value)}
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">County</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">County <span className="text-red-500">*</span></label>
               <input type="text" value={values.county} onChange={(e) => setField("county", e.target.value)}
                 placeholder="e.g. Harris county"
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -499,13 +551,13 @@ export default function NoticeGenerator({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Late Fee ($)</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Late Fee ($) <span className="text-red-500">*</span></label>
               <input type="text" value={values.Late_fee} onChange={(e) => setField("Late_fee", e.target.value)}
                 placeholder="e.g. 50"
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Attorney Fee ($)</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Attorney Fee ($) <span className="text-red-500">*</span></label>
               <input type="text" value={values.Attorney_fee} onChange={(e) => setField("Attorney_fee", e.target.value)}
                 placeholder="e.g. 200"
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
@@ -514,7 +566,7 @@ export default function NoticeGenerator({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Default Type</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Default Type <span className="text-red-500">*</span></label>
               <select value={values.default_type}
                 onChange={(e) => {
                   const v = e.target.value;
@@ -530,7 +582,7 @@ export default function NoticeGenerator({
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                Notice Days <span className="text-gray-400 font-normal">(cure_notice_period)</span>
+                Notice Days <span className="text-red-500">*</span> <span className="text-gray-400 font-normal">(cure_notice_period)</span>
               </label>
               <input type="number" value={values.cure_notice_period}
                 onChange={(e) => setField("cure_notice_period", e.target.value)} placeholder="e.g. 10"
@@ -540,7 +592,7 @@ export default function NoticeGenerator({
 
           {values.default_type === "Other" && (
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Other Reason for Eviction</label>
+              <label className="block text-xs font-medium text-gray-700 mb-1">Other Reason for Eviction <span className="text-red-500">*</span></label>
               <input type="text" value={values.other_reason_for_eviction}
                 onChange={(e) => setField("other_reason_for_eviction", e.target.value)}
                 placeholder="Describe the reason"
@@ -612,7 +664,7 @@ export default function NoticeGenerator({
 
         <div className="flex items-center gap-3 flex-wrap">
           <button type="button" onClick={handleGenerate}
-            disabled={isGenerating || !values.delivery_method.length}
+            disabled={isGenerating}
             className="px-5 py-2 bg-blue-900 text-white text-sm font-medium rounded-md hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed">
             {isGenerating ? "Generating…" : "Generate Notice to Vacate"}
           </button>
@@ -647,12 +699,18 @@ export default function NoticeGenerator({
               <div className="px-4 py-2 bg-gray-50 border-b border-gray-200 text-xs text-gray-500 font-medium tracking-wide">
                 NOTICE PREVIEW
               </div>
-              <div
-                className="p-4 text-sm max-h-96 overflow-y-auto"
-                dangerouslySetInnerHTML={{
-                  __html: noticeHtml || "<p style='color:#9ca3af'>No preview available.</p>",
-                }}
-              />
+              {noticeHtml ? (
+                <div
+                  className="p-4 text-sm max-h-96 overflow-y-auto"
+                  dangerouslySetInnerHTML={{ __html: noticeHtml }}
+                />
+              ) : noticeUrl ? (
+                <div className="p-4 text-sm text-gray-700">
+                  Existing notice document is available.
+                </div>
+              ) : (
+                <div className="p-4 text-sm text-gray-400">No preview available.</div>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-2 items-center">
@@ -671,9 +729,11 @@ export default function NoticeGenerator({
                 className="px-4 py-2 border border-gray-300 bg-white text-sm rounded hover:bg-gray-50">
                 Copy Text
               </button>
-              <button type="button" onClick={() => setStep("proof")}
-                className="px-4 py-2 bg-green-700 text-white text-sm rounded hover:bg-green-800 ml-auto">
-                Continue to Proof Upload →
+              {verifyError && <div className="text-sm text-red-600 ml-auto">{verifyError}</div>}
+              <button type="button" onClick={handleVerify}
+                disabled={isVerifying || proofOfServiceValid === true}
+                className="px-4 py-2 bg-green-700 text-white text-sm rounded hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed ml-auto">
+                {isVerifying ? "Verifying..." : proofOfServiceValid ? "Notice Verified" : "Verify Notice"}
               </button>
             </div>
           </>
@@ -682,60 +742,5 @@ export default function NoticeGenerator({
     );
   }
 
-  // ─── STEP: PROOF UPLOAD ─────────────────────────────────────────────────────
-  return (
-    <div className="mt-4 rounded-lg border border-gray-200 bg-white p-4 space-y-5">
-      <div>
-        <h3 className="text-base font-semibold text-gray-800">Proof of Service</h3>
-        <p className="text-xs text-gray-500 mt-0.5">Upload proof for each delivery method you selected.</p>
-      </div>
-
-      {values.delivery_method.map((method) => (
-        <div key={method} className="rounded-md border border-gray-200 p-4 space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-gray-800">{method}</span>
-            {lockedMethods.includes(method) && (
-              <span className="px-1.5 py-0.5 text-xs bg-blue-800 text-white rounded font-medium">LEASE</span>
-            )}
-            <span className="px-1.5 py-0.5 text-xs bg-red-600 text-white rounded">Proof required</span>
-          </div>
-
-          <label className="flex flex-col items-center justify-center border-2 border-dashed border-blue-200 rounded-md p-6 cursor-pointer hover:bg-blue-50 transition-colors">
-            <span className="text-2xl text-blue-400 mb-1">↑</span>
-            <span className="text-xs text-blue-600">{PROOF_HINTS[method] ?? "Upload proof file"}</span>
-            <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.docx" className="hidden"
-              onChange={(e) => handleProofFile(method, e.target.files)} />
-          </label>
-
-          {(proofFiles[method] ?? []).map((file, idx) => (
-            <div key={idx} className="flex items-center justify-between text-xs bg-gray-50 rounded px-2 py-1">
-              <span className="truncate max-w-[260px] text-gray-700">{file.name}</span>
-              <button type="button" onClick={() => removeProofFile(method, idx)}
-                className="text-red-500 hover:text-red-700 ml-2 flex-shrink-0">✕</button>
-            </div>
-          ))}
-        </div>
-      ))}
-
-      {verifyError && <div className="text-sm text-red-600">{verifyError}</div>}
-
-      {proofOfServiceValid === true && (
-        <div className="rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
-          ✓ Proof of service verified successfully.
-        </div>
-      )}
-
-      <div className="flex justify-between pt-2">
-        <button type="button" onClick={() => setStep("preview")}
-          className="px-4 py-2 border border-gray-300 text-sm rounded hover:bg-gray-50">
-          ← Back
-        </button>
-        <button type="button" onClick={handleVerify}
-          disabled={isVerifying || proofOfServiceValid === true}
-          className="px-5 py-2 bg-blue-900 text-white text-sm font-medium rounded hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed">
-          {isVerifying ? "Verifying…" : proofOfServiceValid ? "Verified ✓" : "Save & Verify →"}
-        </button>
-      </div>
-    </div>
-  );
+  return null;
 }

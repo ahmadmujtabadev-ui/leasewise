@@ -47,6 +47,7 @@ export default function Step2NoticeToVacateContainer({
     if (!base) return undefined;
 
     return {
+      email_proofs: (base as any).email_proofs ?? (base as any).email_delivery_proofs ?? {},
       email_delivery_proofs: (base as any).email_delivery_proofs ?? {},
       certified_mail_proofs: (base as any).certified_mail_proofs ?? {},
       in_person_delivery_proofs: (base as any).in_person_delivery_proofs ?? {},
@@ -82,6 +83,9 @@ export default function Step2NoticeToVacateContainer({
     const base = pickEvictionBase(currentEviction);
     if (!base) return;
     setInitialValues(buildPrefilledValues(base));
+    if ((base as any).have_already_legal_Notice && (base as any).eviction_notice_url) {
+      setLegalNoticeServed("no");
+    }
   }, [currentEviction]);
 
   const onGoLegalNotice = useCallback(
@@ -97,6 +101,33 @@ export default function Step2NoticeToVacateContainer({
       router.push("/dashboard/pages/legalNotice");
     },
     [router, dispatch, evictionId]
+  );
+
+  const onGenerateLegalNotice = useCallback(
+    async (values: Step2FormValues, deliveryMethods?: string[]) => {
+      if (!evictionId) {
+        Toast.fire("Eviction id not found.");
+        return false;
+      }
+
+      const result = await dispatch(
+        submitEvictionStep2Async({
+          eviction_id: evictionId,
+          ...values,
+          delivery_method: deliveryMethods || values.delivery_method,
+          __fromPay: true,
+          __stayOnStep2: true,
+        } as any)
+      );
+
+      if (submitEvictionStep2Async.fulfilled.match(result)) {
+        return true;
+      }
+
+      Toast.fire((result as any)?.payload || "Failed to save step 2 before generating notice.");
+      return false;
+    },
+    [dispatch, evictionId]
   );
 
   const onVerifyProofOfService = useCallback(
@@ -208,6 +239,7 @@ export default function Step2NoticeToVacateContainer({
       onPayCourtFee={onPayCourtFee}
       legalNoticeError={legalNoticeError}
       onGoLegalNotice={onGoLegalNotice}
+      onGenerateLegalNotice={onGenerateLegalNotice}
       onSubmit={onSubmit}
       evictionId={evictionId ?? ""}
       currentEviction={currentEviction}

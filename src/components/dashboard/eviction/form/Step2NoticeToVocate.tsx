@@ -13,6 +13,7 @@ import CheckboxField from "../noticeToVocate.tsx/CheckboxFeild";
 import SupportingDocumentsUpload from "../noticeToVocate.tsx/SupportingDocumentsUpload";
 import ProofOfServiceUpload from "../noticeToVocate.tsx/ProofUpload";
 import EvictionCitationProof from "../noticeToVocate.tsx/Evictioncitationproof";
+import Toast from "@/components/Toast";
 
 type Props = {
     initialValues: Step2FormValues;
@@ -23,6 +24,7 @@ type Props = {
     setLegalNoticeServed: (v: LegalNoticeServed) => void;
     legalNoticeError?: string | null;
     onGoLegalNotice: (values?: Step2FormValues) => void;
+    onGenerateLegalNotice: (values: Step2FormValues, deliveryMethods?: string[]) => Promise<boolean>;
     onPayCourtFee: (values: Step2FormValues) => Promise<void>;
     onSubmit: (values: Step2FormValues) => Promise<void>;
     onVerifyProofOfService: (file: File, values: Step2FormValues) => Promise<any>; verifyProofLoading: boolean;
@@ -41,6 +43,7 @@ type Props = {
         }
     > | null;
     existingDeliveryProofs?: {
+        email_proofs?: Record<string, string>;
         email_delivery_proofs?: Record<string, string>;
         certified_mail_proofs?: Record<string, string>;
         in_person_delivery_proofs?: Record<string, string>;
@@ -94,6 +97,7 @@ export default function Step2NoticeToVacateForm({
     setLegalNoticeServed,
     legalNoticeError,
     onGoLegalNotice,
+    onGenerateLegalNotice,
     onSubmit,
     onVerifyProofOfService,
     verifyProofLoading,
@@ -107,6 +111,8 @@ export default function Step2NoticeToVacateForm({
 }: Props) {
     const [showNoticePeriodInfo, setShowNoticePeriodInfo] = useState(false);
     const [showServiceAddressInfo, setShowServiceAddressInfo] = useState(false);
+    const [noNoticeVerified, setNoNoticeVerified] = useState(false);
+    const [generatedDeliveryMethods, setGeneratedDeliveryMethods] = useState<string[]>([]);
 
     const noticeInfoRef = useRef<HTMLDivElement | null>(null);
     const serviceAddressInfoRef = useRef<HTMLDivElement | null>(null);
@@ -143,18 +149,70 @@ export default function Step2NoticeToVacateForm({
                 await onSubmit(values);
             }}
         >
-            {({ handleSubmit, status, values, setFieldValue, errors, touched }) => {
+            {({
+                handleSubmit,
+                status,
+                values,
+                setFieldValue,
+                errors,
+                touched,
+                validateForm,
+                setTouched,
+                submitForm,
+            }) => {
                 const representedByAttorney = (values as any).represented_by_attorney ?? "";
                 const attorneyError = (touched as any).represented_by_attorney && (errors as any).represented_by_attorney;
+                const showProofUploads = legalNoticeServed === "yes" || noNoticeVerified;
+                const showMissingToast = (messages: string[]) => {
+                    const unique = Array.from(new Set(messages)).filter(Boolean);
+
+                    if (!unique.length) return;
+
+                    Toast.fire({
+                        icon: "error",
+                        title: "Missing required fields",
+                        html: unique.slice(0, 8).join("<br />"),
+                    } as any);
+                };
+
+                const handleNextClick = async () => {
+                    const validationErrors = await validateForm();
+                    const manualErrors: string[] = [];
+
+                    if (!legalNoticeServed) {
+                        manualErrors.push("Legal notice served: Please select Yes or No.");
+                    }
+
+                    if (legalNoticeServed === "yes" && !(values as any).proof_of_service) {
+                        manualErrors.push("Legal notice / notice to vacate PDF is required.");
+                    }
+
+                    const validationMessages = flattenFormikErrors(validationErrors);
+
+                    if (validationMessages.length || manualErrors.length) {
+                        setTouched(touchFromErrors(validationErrors), true);
+                        showMissingToast([...manualErrors, ...validationMessages]);
+                        return;
+                    }
+
+                    await submitForm();
+                };
+
                 const handleLegalNoticeChange = (next: LegalNoticeServed) => {
                     setLegalNoticeServed(next);
 
                     if (next === "no") {
                         setFieldValue("delivery_method", []);
+                        setFieldValue("email_proofs", []);
                         setFieldValue("email_delivery_proofs", []);
                         setFieldValue("certified_mail_proofs", []);
                         setFieldValue("in_person_delivery_proofs", []);
                         setFieldValue("posting_on_door_proofs", []);
+                        setNoNoticeVerified(false);
+                        setGeneratedDeliveryMethods([]);
+                    } else if (next === "yes") {
+                        setNoNoticeVerified(false);
+                        setGeneratedDeliveryMethods([]);
                     }
                 };
 
@@ -321,21 +379,36 @@ export default function Step2NoticeToVacateForm({
                                     value={legalNoticeServed}
                                     onChange={handleLegalNoticeChange}
                                     onGoLegalNotice={() => onGoLegalNotice(values)}
+                                    onGenerateLegalNotice={(deliveryMethods) =>
+                                        onGenerateLegalNotice(values, deliveryMethods)
+                                    }
+                                    onNoticeVerified={(deliveryMethods) => {
+                                        setGeneratedDeliveryMethods(deliveryMethods);
+                                        setFieldValue("delivery_method", deliveryMethods);
+                                        setNoNoticeVerified(true);
+                                    }}
                                     error={legalNoticeError}
                                     evictionId={evictionId}
                                     currentEviction={currentEviction}
                                 />
 
-                                <ProofOfServiceUpload
-                                    onVerify={(file) => onVerifyProofOfService(file, values)}
-                                    verifyLoading={verifyProofLoading}
-                                    verifyError={verifyProofError}
-                                    verificationComment={proofOfServiceComment}
-                                    proofOfServiceValid={proofOfServiceValid}
-                                />
-
                                 {legalNoticeServed === "yes" && (
-                                    <DeliveryMethodGroup existingProofs={existingDeliveryProofs} />
+                                    <ProofOfServiceUpload
+                                        onVerify={(file) => onVerifyProofOfService(file, values)}
+                                        verifyLoading={verifyProofLoading}
+                                        verifyError={verifyProofError}
+                                        verificationComment={proofOfServiceComment}
+                                        proofOfServiceValid={proofOfServiceValid}
+                                    />
+                                )}
+
+                                {showProofUploads && (
+                                    <DeliveryMethodGroup
+                                        existingProofs={existingDeliveryProofs}
+                                        allowedMethods={
+                                            noNoticeVerified ? generatedDeliveryMethods : undefined
+                                        }
+                                    />
                                 )}
 
                                 <EvictionCitationProof />
@@ -411,7 +484,8 @@ export default function Step2NoticeToVacateForm({
 
                         <div className="flex justify-end mt-6 gap-3">
                             <button
-                                type="submit"
+                                type="button"
+                                onClick={handleNextClick}
                                 disabled={loading || !(values as any).paid}
                                 className={[
                                     "px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700",
@@ -432,4 +506,53 @@ export default function Step2NoticeToVacateForm({
             }}
         </Formik>
     );
+}
+
+const FIELD_LABELS: Record<string, string> = {
+    represented_by_attorney: "Attorney representation",
+    delivery_method: "Delivery methods",
+    email_proofs: "Email proof",
+    email_delivery_proofs: "Email proof",
+    certified_mail_proofs: "Certified mail proof",
+    in_person_delivery_proofs: "In-person delivery proof",
+    posting_on_door_proofs: "Posting on door proof",
+    rent_a_mailbox: "Rent a mailbox",
+    days: "Notice period",
+    days_counter: "Date notice was served",
+    verify_tel_court_number: "Court phone number verification",
+    verify_court_vanue: "Court venue verification",
+    proof_of_service: "Legal notice / notice to vacate PDF",
+};
+
+function flattenFormikErrors(errors: any, prefix = ""): string[] {
+    if (!errors) return [];
+
+    if (typeof errors === "string") {
+        const label = FIELD_LABELS[prefix] || prefix || "Field";
+        return [`${label}: ${errors}`];
+    }
+
+    if (Array.isArray(errors)) {
+        return errors.flatMap((item, index) =>
+            flattenFormikErrors(item, prefix ? `${prefix}.${index}` : String(index))
+        );
+    }
+
+    if (typeof errors === "object") {
+        return Object.entries(errors).flatMap(([key, value]) =>
+            flattenFormikErrors(value, prefix ? `${prefix}.${key}` : key)
+        );
+    }
+
+    return [];
+}
+
+function touchFromErrors(errors: any): any {
+    if (!errors || typeof errors !== "object") return true;
+    if (Array.isArray(errors)) return errors.map(touchFromErrors);
+
+    return Object.keys(errors).reduce((acc: any, key) => {
+        acc[key] = touchFromErrors(errors[key]);
+        return acc;
+    }, {});
 }

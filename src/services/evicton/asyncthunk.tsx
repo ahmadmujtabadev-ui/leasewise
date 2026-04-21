@@ -87,6 +87,7 @@ export type SubmitStep2Payload = {
   verify_tel_court_number?: boolean;
   verify_court_vanue?: boolean;
   date?: string;
+  email_proofs?: File[];
   email_delivery_proofs?: File[];
   in_person_delivery_proofs?: File[];
   certified_mail_proofs?: File[];
@@ -403,7 +404,7 @@ export const submitEvictionStep2Async = createAsyncThunk<
       }
     };
 
-    appendProofArray("email_delivery_proofs", apiPayload.email_delivery_proofs);
+    appendProofArray("email_proofs", apiPayload.email_proofs || apiPayload.email_delivery_proofs);
     appendProofArray("certified_mail_proofs", apiPayload.certified_mail_proofs);
     appendProofArray("in_person_delivery_proofs", apiPayload.in_person_delivery_proofs);
     appendProofArray("posting_on_door_proofs", apiPayload.posting_on_door_proofs);

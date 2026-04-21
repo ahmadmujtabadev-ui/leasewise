@@ -7,6 +7,8 @@ export default function LegalNoticeCard({
   value,
   onChange,
   onGoLegalNotice,
+  onGenerateLegalNotice,
+  onNoticeVerified,
   error,
   evictionId,
   currentEviction,
@@ -14,6 +16,8 @@ export default function LegalNoticeCard({
   value: LegalNoticeServed;
   onChange: (v: LegalNoticeServed) => void;
   onGoLegalNotice: () => void;
+  onGenerateLegalNotice?: (deliveryMethods: string[]) => Promise<boolean>;
+  onNoticeVerified?: (deliveryMethods: string[]) => void;
   error?: string | null;
   evictionId?: string;
   currentEviction?: any;
@@ -53,7 +57,8 @@ export default function LegalNoticeCard({
         <NoticeGenerator
           evictionId={evictionId}
           currentEviction={currentEviction}
-          onNoticeVerified={() => onChange("yes")}
+          onBeforeGenerate={onGenerateLegalNotice}
+          onNoticeVerified={onNoticeVerified}
         />
       )}
 

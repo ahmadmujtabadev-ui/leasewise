@@ -9,7 +9,7 @@ export const Step2Schema = Yup.object({
   // property_address: Yup.string().trim().required("Property address is required"),
   service_address: Yup.string().trim(),
 
-  email_delivery_proofs: proofArraySchema.when("delivery_method", {
+  email_proofs: proofArraySchema.when("delivery_method", {
     is: (methods: DeliveryMethod[] = []) =>
       methods.includes(DeliveryMethod.EMAIL),
     then: (schema) =>
@@ -59,6 +59,6 @@ export const Step2Schema = Yup.object({
 
   days_counter: Yup.string().trim().required("Notice served date is required"),
 
-  proof_of_service: Yup.mixed().required("Please upload proof of service"),
+  proof_of_service: Yup.mixed().notRequired(),
 });
 
