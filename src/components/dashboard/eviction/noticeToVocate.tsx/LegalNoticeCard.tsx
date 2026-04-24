@@ -6,7 +6,6 @@ import NoticeGenerator from "./NoticeGenerator";
 export default function LegalNoticeCard({
   value,
   onChange,
-  onGoLegalNotice,
   onGenerateLegalNotice,
   onNoticeVerified,
   error,

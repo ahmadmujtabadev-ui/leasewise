@@ -135,6 +135,7 @@ export default function Step2NoticeToVacateForm({
     const noticeInfoRef = useRef<HTMLDivElement | null>(null);
     const serviceAddressInfoRef = useRef<HTMLDivElement | null>(null);
     const noticeToVacateClause = resolveNoticeToVacateClause(currentEviction);
+    const initialNoticePeriodValue = String(initialValues.days ?? "").trim();
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -187,6 +188,11 @@ export default function Step2NoticeToVacateForm({
                 const representedByAttorney = (values as any).represented_by_attorney ?? "";
                 const attorneyError = (touched as any).represented_by_attorney && (errors as any).represented_by_attorney;
                 const showProofUploads = legalNoticeServed === "yes" || noNoticeVerified;
+                const currentNoticePeriodValue = String((values as any).days ?? "").trim();
+                const showManualNoticePeriodValidation =
+                    noticePeriodManuallyEdited &&
+                    currentNoticePeriodValue !== "" &&
+                    currentNoticePeriodValue !== initialNoticePeriodValue;
                 const showMissingToast = (messages: string[]) => {
                     const unique = Array.from(new Set(messages)).filter(Boolean);
 
@@ -238,6 +244,19 @@ export default function Step2NoticeToVacateForm({
                         setNoNoticeVerified(false);
                         setGeneratedDeliveryMethods([]);
                     }
+                };
+
+                const handleGenerateLegalNoticeClick = async (deliveryMethods?: string[]) => {
+                    const validationErrors = await validateForm();
+                    const validationMessages = flattenFormikErrors(validationErrors);
+
+                    if (validationMessages.length) {
+                        setTouched(touchFromErrors(validationErrors), true);
+                        showMissingToast(validationMessages);
+                        return false;
+                    }
+
+                    return onGenerateLegalNotice(values, deliveryMethods);
                 };
 
                 return (
@@ -407,7 +426,7 @@ export default function Step2NoticeToVacateForm({
                                             <div className="mt-2 text-xs text-gray-600">
                                                 {noticeToVacateClause}
                                             </div>
-                                            {noticePeriodManuallyEdited && String((values as any).days ?? "").trim() !== "" && (
+                                            {showManualNoticePeriodValidation && (
                                                 <div className="mt-2 text-xs text-amber-700">
                                                     Please provide a valid value in accordance with the lease or applicable law (3 as Texas Property Code Section 24.005(a)).
                                                 </div>
@@ -428,7 +447,7 @@ export default function Step2NoticeToVacateForm({
                                     onChange={handleLegalNoticeChange}
                                     onGoLegalNotice={() => onGoLegalNotice(values)}
                                     onGenerateLegalNotice={(deliveryMethods) =>
-                                        onGenerateLegalNotice(values, deliveryMethods)
+                                        handleGenerateLegalNoticeClick(deliveryMethods)
                                     }
                                     onNoticeVerified={(deliveryMethods) => {
                                         setGeneratedDeliveryMethods(deliveryMethods);

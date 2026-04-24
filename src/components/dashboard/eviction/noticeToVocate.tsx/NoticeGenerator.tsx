@@ -47,6 +47,10 @@ const STANDARD_REASONS = [
 
 const NOTICE_TO_VACATE_FALLBACK_CLAUSE =
   "Lease lacks a cure period; 3-day notice given per Texas Property Code Section 24.005(a).";
+const LATE_FEE_VALIDATION_HELPER =
+  "Please select the late fee as specified in the lease and in accordance with Texas Property Code Section 92.019.";
+const LATE_FEE_PERCENT_VALIDATION_HELPER =
+  "Please select the late fee percentage as specified in the lease and in accordance with Texas Property Code Section 92.019.";
 
 /** Extract eviction_notice_html/url from various response shapes */
 function extractNoticeFields(payload: any): { html: string; url: string } {
@@ -323,6 +327,18 @@ export default function NoticeGenerator({
   const existingNotice = useMemo(() => getExistingNotice(currentEviction), [currentEviction]);
   const lockedMethods = useMemo(() => buildLockedMethods(currentEviction), [currentEviction]);
   const noticeToVacateClause = useMemo(() => getNoticeToVacateClause(currentEviction), [currentEviction]);
+  const initialLateFee = useMemo(
+    () => buildInitialValues(currentEviction).Late_fee.trim(),
+    [currentEviction]
+  );
+  const initialLateFeePercent = useMemo(
+    () => buildInitialValues(currentEviction).late_fee_percent.trim(),
+    [currentEviction]
+  );
+  const initialCureNoticePeriod = useMemo(
+    () => buildInitialValues(currentEviction).cure_notice_period.trim(),
+    [currentEviction]
+  );
   const [values, setValues] = useState<NoticeFormValues>(() => buildInitialValues(currentEviction));
   const [monthRows, setMonthRows] = useState<MonthRentRow[]>(() => buildInitialMonthRows(currentEviction));
 
@@ -338,7 +354,21 @@ export default function NoticeGenerator({
   const [updateError, setUpdateError] = useState<string | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [proofOfServiceValid, setProofOfServiceValid] = useState<boolean | null>(null);
+  const [lateFeeManuallyEdited, setLateFeeManuallyEdited] = useState(false);
+  const [lateFeePercentManuallyEdited, setLateFeePercentManuallyEdited] = useState(false);
   const [noticeDaysManuallyEdited, setNoticeDaysManuallyEdited] = useState(false);
+  const showManualLateFeeValidation =
+    lateFeeManuallyEdited &&
+    values.Late_fee.trim() !== "" &&
+    values.Late_fee.trim() !== initialLateFee;
+  const showManualLateFeePercentValidation =
+    lateFeePercentManuallyEdited &&
+    values.late_fee_percent.trim() !== "" &&
+    values.late_fee_percent.trim() !== initialLateFeePercent;
+  const showManualNoticeDaysValidation =
+    noticeDaysManuallyEdited &&
+    values.cure_notice_period.trim() !== "" &&
+    values.cure_notice_period.trim() !== initialCureNoticePeriod;
 
   const needsMonths =
     values.default_type === "Non-payment of Rent" ||
@@ -377,6 +407,8 @@ export default function NoticeGenerator({
     if (step !== "form") return;
     setValues(buildInitialValues(currentEviction));
     setMonthRows(buildInitialMonthRows(currentEviction));
+    setLateFeeManuallyEdited(false);
+    setLateFeePercentManuallyEdited(false);
     setNoticeDaysManuallyEdited(false);
   }, [currentEviction, step]);
 
@@ -575,15 +607,31 @@ export default function NoticeGenerator({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Late Fee ($) <span className="text-red-500">*</span></label>
-              <input type="text" value={values.Late_fee} onChange={(e) => setField("Late_fee", e.target.value)}
+              <input type="text" value={values.Late_fee} onChange={(e) => {
+                setLateFeeManuallyEdited(true);
+                setField("Late_fee", e.target.value);
+              }}
                 placeholder="per day"
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              {showManualLateFeeValidation && (
+                <div className="mt-2 text-xs text-amber-700">
+                  {LATE_FEE_VALIDATION_HELPER}
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Late Fee Percent (%) <span className="text-red-500">*</span></label>
-              <input type="text" value={values.late_fee_percent} onChange={(e) => setField("late_fee_percent", e.target.value)}
+              <input type="text" value={values.late_fee_percent} onChange={(e) => {
+                setLateFeePercentManuallyEdited(true);
+                setField("late_fee_percent", e.target.value);
+              }}
                 placeholder="per %"
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              {showManualLateFeePercentValidation && (
+                <div className="mt-2 text-xs text-amber-700">
+                  {LATE_FEE_PERCENT_VALIDATION_HELPER}
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">Attorney Fee ($) <span className="text-red-500">*</span></label>
@@ -620,7 +668,7 @@ export default function NoticeGenerator({
                 }} placeholder="e.g. 10"
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
               <div className="mt-2 text-xs text-gray-600">{noticeToVacateClause}</div>
-              {noticeDaysManuallyEdited && values.cure_notice_period.trim() !== "" && (
+              {showManualNoticeDaysValidation && (
                 <div className="mt-2 text-xs text-amber-700">
                   Please provide a valid value in accordance with the lease or applicable law (3 as Texas Property Code Section 24.005(a)).
                 </div>
