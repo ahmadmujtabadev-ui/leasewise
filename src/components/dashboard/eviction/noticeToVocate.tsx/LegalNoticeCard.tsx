@@ -53,28 +53,13 @@ export default function LegalNoticeCard({
         </label>
       </div>
 
-      {value === "no" && evictionId && (
+      {value === "no" && (
         <NoticeGenerator
-          evictionId={evictionId}
+          evictionId={evictionId || ""}
           currentEviction={currentEviction}
           onBeforeGenerate={onGenerateLegalNotice}
           onNoticeVerified={onNoticeVerified}
         />
-      )}
-
-      {value === "no" && !evictionId && (
-        <div className="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
-          <div className="text-sm text-amber-800">
-            Save the form first to enable notice generation.
-          </div>
-          <button
-            type="button"
-            onClick={onGoLegalNotice}
-            className="mt-3 inline-flex items-center px-3 py-2 rounded-md bg-amber-600 text-white text-sm hover:bg-amber-700"
-          >
-            Go to Legal Notice
-          </button>
-        </div>
       )}
 
       {error ? <div className="mt-3 text-sm text-red-600">{error}</div> : null}

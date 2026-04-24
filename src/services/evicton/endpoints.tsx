@@ -365,6 +365,7 @@ export type CreateEvictionCheckoutResponse = {
 export interface GenerateNoticePayload {
   lease_date?: string;
   Late_fee?: string;
+  late_fee_percent?: string;
   Attorney_fee?: string;
   default_type?: string;
   other_reason_for_eviction?: string | null;

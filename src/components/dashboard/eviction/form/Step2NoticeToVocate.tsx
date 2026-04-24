@@ -51,6 +51,23 @@ type Props = {
     };
 };
 
+const NOTICE_TO_VACATE_FALLBACK_CLAUSE =
+    "Lease lacks a cure period; 3-day notice given per Texas Property Code Section 24.005(a).";
+
+function resolveNoticeToVacateClause(currentEviction?: any): string {
+    const base = currentEviction?.evictions || currentEviction?.eviction || currentEviction || {};
+    const lease = base?.leaseData || base?.lease_data || base?.Lease_data || {};
+    const clause = [
+        base?.Notice_to_Vacate_clause,
+        base?.notice_to_vacate_clause,
+        lease?.Notice_to_Vacate_clause,
+        lease?.notice_to_vacate_clause,
+    ].find((value) => typeof value === "string");
+
+    const normalized = typeof clause === "string" ? clause.trim() : "";
+    return normalized || NOTICE_TO_VACATE_FALLBACK_CLAUSE;
+}
+
 function InlineTextField({
     name,
     label,
@@ -113,9 +130,11 @@ export default function Step2NoticeToVacateForm({
     const [showServiceAddressInfo, setShowServiceAddressInfo] = useState(false);
     const [noNoticeVerified, setNoNoticeVerified] = useState(false);
     const [generatedDeliveryMethods, setGeneratedDeliveryMethods] = useState<string[]>([]);
+    const [noticePeriodManuallyEdited, setNoticePeriodManuallyEdited] = useState(false);
 
     const noticeInfoRef = useRef<HTMLDivElement | null>(null);
     const serviceAddressInfoRef = useRef<HTMLDivElement | null>(null);
+    const noticeToVacateClause = resolveNoticeToVacateClause(currentEviction);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -139,6 +158,10 @@ export default function Step2NoticeToVacateForm({
         };
     }, []);
 
+    useEffect(() => {
+        setNoticePeriodManuallyEdited(false);
+    }, [initialValues.days]);
+
     return (
         <Formik
             initialValues={initialValues}
@@ -158,6 +181,7 @@ export default function Step2NoticeToVacateForm({
                 touched,
                 validateForm,
                 setTouched,
+                setFieldTouched,
                 submitForm,
             }) => {
                 const representedByAttorney = (values as any).represented_by_attorney ?? "";
@@ -359,12 +383,36 @@ export default function Step2NoticeToVacateForm({
                                             </div>
                                         )}
 
-                                        <InlineTextField
-                                            name="days"
-                                            label=""
-                                            type="number"
-                                            placeholder="Enter notice period"
-                                        />
+                                        <div>
+                                            <input
+                                                name="days"
+                                                type="number"
+                                                value={(values as any).days ?? ""}
+                                                onChange={(e) => {
+                                                    setNoticePeriodManuallyEdited(true);
+                                                    setFieldValue("days", e.target.value === "" ? "" : Number(e.target.value));
+                                                }}
+                                                onBlur={() => setFieldTouched("days", true)}
+                                                placeholder="Enter notice period"
+                                                className={[
+                                                    "h-[42px] w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2",
+                                                    (touched as any).days && (errors as any).days
+                                                        ? "border-red-300 focus:ring-red-500"
+                                                        : "border-gray-300 focus:ring-blue-500",
+                                                ].join(" ")}
+                                            />
+                                            {(touched as any).days && (errors as any).days ? (
+                                                <div className="mt-1 text-xs text-red-600">{(errors as any).days}</div>
+                                            ) : null}
+                                            <div className="mt-2 text-xs text-gray-600">
+                                                {noticeToVacateClause}
+                                            </div>
+                                            {noticePeriodManuallyEdited && String((values as any).days ?? "").trim() !== "" && (
+                                                <div className="mt-2 text-xs text-amber-700">
+                                                    Please provide a valid value in accordance with the lease or applicable law (3 as Texas Property Code Section 24.005(a)).
+                                                </div>
+                                            )}
+                                        </div>
                                     </div>
 
                                     <TextField
