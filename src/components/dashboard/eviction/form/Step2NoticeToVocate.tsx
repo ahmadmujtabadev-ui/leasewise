@@ -247,12 +247,13 @@ export default function Step2NoticeToVacateForm({
                 };
 
                 const handleGenerateLegalNoticeClick = async (deliveryMethods?: string[]) => {
-                    const validationErrors = await validateForm();
-                    const validationMessages = flattenFormikErrors(validationErrors);
-
-                    if (validationMessages.length) {
-                        setTouched(touchFromErrors(validationErrors), true);
-                        showMissingToast(validationMessages);
+                    if (!String((values as any).days_counter ?? "").trim()) {
+                        setFieldTouched("days_counter", true, true);
+                        Toast.fire({
+                            icon: "error",
+                            title: "Missing required field",
+                            text: "Date notice was served is required.",
+                        } as any);
                         return false;
                     }
 
