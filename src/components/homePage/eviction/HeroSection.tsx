@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { ArrowRight, Play, CheckCircle2, Shield, Copy, Check, Gavel } from "lucide-react";
 import Link from "next/link";
+import {
+  EVICTION_COUPON_CODE,
+  EVICTION_PROMO_EXPIRY,
+  EVICTION_PROMO_LONG_DATE,
+} from "@/constants/promo";
 
-const COUPON_CODE = "FAIREVICTIONS";
-const EXPIRY_DATE = new Date("2026-04-25T23:59:59");
+const COUPON_CODE = EVICTION_COUPON_CODE;
+const EXPIRY_DATE = EVICTION_PROMO_EXPIRY;
 
 const COLORS = {
   primary: "#2d8eef",
@@ -77,8 +82,8 @@ export function HeroSection() {
           {/* Sub-copy */}
           <p className="text-[15px] sm:text-[17px] leading-7 text-[#2F3640] max-w-[580px]">
             Generate a compliant Texas eviction notice and guided workflow in minutes.
-            Use code <span className="font-bold text-[#1C232B]">FAIREVICTIONS</span> at checkout.{" "}
-            <span className="font-semibold text-red-600">Offer ends April 25.</span>
+            Use code <span className="font-bold text-[#1C232B]">{COUPON_CODE}</span> at checkout.{" "}
+            <span className="font-semibold text-red-600">Offer ends {EVICTION_PROMO_LONG_DATE}.</span>
           </p>
 
           {/* Promo code + countdown */}
@@ -92,7 +97,7 @@ export function HeroSection() {
               </span>
               <button
                 onClick={handleCopy}
-                aria-label="Copy promo code FAIREVICTIONS"
+                aria-label={`Copy promo code ${COUPON_CODE}`}
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-bold cursor-pointer transition-all duration-200"
                 style={{ background: copied ? "rgba(16,185,129,0.9)" : "#2d8eef", color: "#fff" }}
               >

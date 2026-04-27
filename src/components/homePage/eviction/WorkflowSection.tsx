@@ -5,6 +5,10 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import Link from "next/link";
+import {
+  EVICTION_COUPON_CODE,
+  EVICTION_PROMO_LONG_DATE,
+} from "@/constants/promo";
 
 // Secondary features grid — all except Eviction
 // const items = [
@@ -68,7 +72,7 @@ export function WorkflowSection() {
               {/* Free badge */}
               <div className="inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-white mb-4 ring-1 ring-white/30">
                 <span className="h-1.5 w-1.5 rounded-full bg-green-300 animate-pulse" />
-                Free this week · FAIREVICTIONS
+                Free this week · {EVICTION_COUPON_CODE}
               </div>
 
               <div className="flex items-center gap-3 mb-3">
@@ -112,7 +116,7 @@ export function WorkflowSection() {
                 </button>
               </Link>
               <p className="mt-2 text-[11px] text-white/60 text-center">
-                Ends April 25
+                Ends {EVICTION_PROMO_LONG_DATE}
               </p>
             </div>
           </div>

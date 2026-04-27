@@ -2,9 +2,14 @@ import React, { useState, useCallback, useEffect } from "react";
 import { X, Copy, Check, Zap } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
+import {
+    EVICTION_COUPON_CODE,
+    EVICTION_PROMO_EXPIRY,
+    EVICTION_PROMO_SHORT_DATE,
+} from "@/constants/promo";
 
-const COUPON_CODE = "FAIREVICTIONS";
-const EXPIRY_DATE = new Date("2026-04-25T23:59:59");
+const COUPON_CODE = EVICTION_COUPON_CODE;
+const EXPIRY_DATE = EVICTION_PROMO_EXPIRY;
 
 function useCountdown(target: Date) {
     const calc = () => {
@@ -58,7 +63,7 @@ export function Header() {
                             </div>
                             {/* Updated copy: shorter & action-oriented */}
                             <span className="text-[12px] font-semibold text-white whitespace-nowrap">
-                                FAIREVICTIONS — free eviction workflow · ends Apr 25
+                                {COUPON_CODE} — free eviction workflow · ends {EVICTION_PROMO_SHORT_DATE}
                             </span>
                         </div>
 

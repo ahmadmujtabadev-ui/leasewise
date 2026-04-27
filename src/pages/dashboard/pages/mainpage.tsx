@@ -20,6 +20,11 @@ import { FeatureConfig,  StatCard } from "@/types/dashboardstat";
 import LOITable from "@/components/dashboard/dashboardMain/LOITable";
 import { clearErrors } from "@/redux/slices/dashboardSlice";
 import { getDashboardStatsAsync } from "@/services/dashboard/asyncThunk";
+import {
+    EVICTION_COUPON_CODE,
+    EVICTION_PROMO_EXPIRY,
+    EVICTION_PROMO_SHORT_DATE,
+} from "@/constants/promo";
 
 // ─── Feature Icons ────────────────────────────────────────────────────────────
 const FICONS: Record<string, React.ElementType> = {
@@ -63,8 +68,8 @@ const greeting = () => {
 // ─────────────────────────────────────────────────────────────────────────────
 //  COUPON BANNER
 // ─────────────────────────────────────────────────────────────────────────────
-const COUPON_CODE = "FAIREVICTIONS";
-const EXPIRY_DATE = new Date("2026-04-25T23:59:59");
+const COUPON_CODE = EVICTION_COUPON_CODE;
+const EXPIRY_DATE = EVICTION_PROMO_EXPIRY;
 
 function useCountdown(target: Date) {
     const calc = () => {
@@ -224,7 +229,7 @@ export const CouponBanner = () => {
                                                 border: "1px solid #CDEFE0",
                                             }}
                                         >
-                                            Expires Apr 25
+                                            Expires {EVICTION_PROMO_SHORT_DATE}
                                         </span>
                                     </div>
 

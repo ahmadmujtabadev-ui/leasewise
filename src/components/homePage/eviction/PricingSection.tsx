@@ -19,6 +19,10 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/router";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
+import {
+    EVICTION_COUPON_CODE,
+    EVICTION_PROMO_SHORT_DATE,
+} from "@/constants/promo";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -308,9 +312,9 @@ export function PricingSection() {
                 featureName: "Eviction",
                 // ── PROMO fields ──
                 promoPrice: "$0.00",
-                promoBadge: "Free · FAIREVICTIONS",
-                promoCode: "FAIREVICTIONS",
-                promoExpiry: "Apr 25",
+                promoBadge: `Free · ${EVICTION_COUPON_CODE}`,
+                promoCode: EVICTION_COUPON_CODE,
+                promoExpiry: EVICTION_PROMO_SHORT_DATE,
             },
         ],
         []
@@ -535,7 +539,7 @@ export function PricingSection() {
                                     </div>
                                     {cart["eviction"] && (
                                         <p className="mb-3 text-[12px] text-center text-green-700 font-medium bg-green-50 rounded-xl px-3 py-2">
-                                            🎉 FAIREVICTIONS applied — Eviction workflow is free!
+                                            🎉 {EVICTION_COUPON_CODE} applied — Eviction workflow is free!
                                         </p>
                                     )}
                                     <button
@@ -559,7 +563,7 @@ export function PricingSection() {
                             available.
                             {promoActive && (
                                 <span className="block mt-2 text-green-700 font-semibold">
-                                    🎉 Code FAIREVICTIONS automatically applied — Eviction workflow is free until Apr 25.
+                                    🎉 Code {EVICTION_COUPON_CODE} automatically applied — Eviction workflow is free until {EVICTION_PROMO_SHORT_DATE}.
                                 </span>
                             )}
                         </p>
