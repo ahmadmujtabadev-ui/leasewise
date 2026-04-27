@@ -9,6 +9,7 @@ import { WorkflowVideoSection } from "@/components/homePage/eviction/WorkflowVid
 // import { MetricsSection } from "@/components/homePage/MetricsSection";
 import { WorkflowSection } from "@/components/homePage/eviction/WorkflowSection";
 import { PricingSection } from "@/components/homePage/eviction/PricingSection";
+import { FeedbackSection } from "@/components/homePage/eviction/FeedbackSection";
 
 
 export default function HomePage() {
@@ -39,6 +40,7 @@ export default function HomePage() {
         {/* <MetricsSection /> */}
         <WorkflowSection />
         <PricingSection />
+        <FeedbackSection />
         <Footer />
       </div>
     </>

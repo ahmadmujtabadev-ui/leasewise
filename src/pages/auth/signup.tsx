@@ -216,25 +216,10 @@ interface SignUpFormData extends Record<string, unknown> {
     role: string;
 }
 
-interface UserData {
-    id: string;
-    firstName?: string;
-    lastName?: string;
-    email: string;
-    role?: string;
-    isVerified?: boolean;
-    createdAt?: string;
-    updatedAt?: string;
-}
-
 interface SignUpResponse {
     message: string;
-    success: boolean;
-    data?: {
-        user: UserData;
-        token?: string;
-        refreshToken?: string;
-    };
+  status: number;
+  email: string;
 }
 
 const SignUp = () => {
@@ -285,13 +270,12 @@ const SignUp = () => {
         Toast.fire({
             icon: "success",
             title: signUpResponse.message || 'Registration successful',
-            text: `Registration Success, ${signUpResponse?.data?.user?.firstName || 'User'}!`
+            text: "Please check your email for the verification code."
         });
 
         // Reset form
         formikActions.setSubmitting(false);
         formikActions.resetForm();
-
 
         router.push(`/auth/verify-otp?flow=signup&email=${encodeURIComponent(email)}`);
     };

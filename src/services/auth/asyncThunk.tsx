@@ -22,39 +22,65 @@ interface UserData {
   updatedAt?: string;
 }
 
+interface StatusResponse {
+  status: number;
+  message: string;
+  email: string;
+}
+
+const getApiBody = (res: any) => {
+  if (!res || typeof res !== "object") return res;
+
+  const hasEnvelopeFields =
+    "success" in res || "message" in res || "status" in res;
+
+  if (hasEnvelopeFields) return res;
+
+  if ("data" in res && res.data && typeof res.data === "object") {
+    return res.data;
+  }
+
+  return res;
+};
+
 // Throw on API-level failures even if HTTP 200
 const unwrapAndGuard = (res: any, fallbackMsg: string) => {
-  const body = res?.data ?? res;
-  if (body?.success === false || (body?.status ?? 200) >= 400) {
+  const body = getApiBody(res);
+  if (body?.success === false || Number(body?.status ?? 200) >= 400) {
     throw new Error(body?.message || fallbackMsg);
   }
   return body;
 };
 
 
-export const userSignUpAsync = createAsyncThunk(
+export const userSignUpAsync = createAsyncThunk<
+  StatusResponse,
+  UserData,
+  { rejectValue: string }
+>(
   "/auth/sign-Up",
   async (data: UserData, { rejectWithValue }) => {
     try {
-      const response = await authBaseService.signUp(data);
-      console.log("response 26", response)
-      // console.log("response.data[0].success", response.sucess[0].success)
+      const response = await authBaseService.signUpWithResponse(data);
+      const body = getApiBody(response?.data ?? response) ?? {};
+      const status = Number(body?.status ?? response?.status ?? 200);
 
-      // Additional check for API-level errors
-      if (response.success == false && response.status == 400) {
-        return rejectWithValue(response.message);
+      if (body?.success === false || status >= 400) {
+        return rejectWithValue(body?.message || "Signup failed");
       }
 
-      return response.data;
+      return {
+        status,
+        message: body?.message || "Verification code sent",
+        email: data.email,
+      };
     } catch (error: any) {
-      // Handle different error scenarios
-      if (error.response?.message) {
-        return rejectWithValue(error.response.message);
-      } else if (error.message) {
-        return rejectWithValue(error.message);
-      } else {
-        return rejectWithValue('An unexpected error occurred');
-      }
+      return rejectWithValue(
+        error?.response?.data?.message ||
+          error?.response?.message ||
+          error?.message ||
+          "An unexpected error occurred"
+      );
     }
   }
 );
@@ -132,14 +158,17 @@ export const userVerifyOTPAsync = createAsyncThunk<
   async ({ email, otp }, { rejectWithValue }) => {
     try {
       const res = await authBaseService.verifyResetOtp({ email, OTP: otp });
-      const body = res?.data ?? res;
+      const body = getApiBody(res);
 
-      // Treat API-level failures as errors even if HTTP=200
-      if (body?.success === false || (body?.status ?? 200) >= 400) {
+      if (Number(body?.status) !== 204) {
         return rejectWithValue(body?.message ?? "Invalid code");
       }
 
-      return { message: body?.message ?? "Code verified", email, otp };
+      return {
+        message: body?.message ?? "Code verified",
+        email,
+        otp,
+      };
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
@@ -150,26 +179,70 @@ export const userVerifyOTPAsync = createAsyncThunk<
   }
 );
 
-export const signupVerifyOtpAsync = createAsyncThunk(
+export const signupVerifyOtpAsync = createAsyncThunk<
+  StatusResponse & { otp: string },
+  { email: string; otp: string },
+  { rejectValue: string }
+>(
   "/auth/signup/verify-otp",
   async (
     { email, otp }: { email: string; otp: string },
     { rejectWithValue }
   ) => {
     try {
-      // Backend expects { email, OTP }
-      const body = unwrapAndGuard(
-        await authBaseService.verifySignupOtp({ email, OTP: otp }),
-        "Invalid or expired verification code"
-      );
+      const response = await authBaseService.verifySignupOtpWithResponse({
+        email,
+        OTP: otp,
+      });
+      const body = response?.data ?? {};
+      const status = response?.status ?? body?.status;
 
-      // Normalize what reducers/components need
-      return { message: body.message, email, otp };
+      if (status !== 204) {
+        return rejectWithValue(body?.message || "Invalid or expired verification code");
+      }
+
+      return {
+        status,
+        message: body?.message || "Email verified",
+        email,
+        otp,
+      };
     } catch (e: any) {
       return rejectWithValue(
         e?.response?.data?.message ||
         e?.message ||
         "Invalid or expired verification code"
+      );
+    }
+  }
+);
+
+export const signupResendOtpAsync = createAsyncThunk<
+  StatusResponse,
+  { email: string },
+  { rejectValue: string }
+>(
+  "/auth/signup/resend-otp",
+  async ({ email }, { rejectWithValue }) => {
+    try {
+      const response = await authBaseService.resendSignupOtp({ email });
+      const body = response?.data ?? {};
+      const status = response?.status ?? body?.status;
+
+      if (status !== 204) {
+        return rejectWithValue(body?.message || "Could not resend verification code");
+      }
+
+      return {
+        status,
+        message: body?.message || "A new verification code has been sent",
+        email,
+      };
+    } catch (e: any) {
+      return rejectWithValue(
+        e?.response?.data?.message ||
+          e?.message ||
+          "Could not resend verification code"
       );
     }
   }

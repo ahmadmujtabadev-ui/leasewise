@@ -11,7 +11,6 @@ import {
 } from "@/services/auth/asyncThunk";
 import { createSlice } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
-import Router from "next/router";
 
 export const userSlice = createSlice({
   name: "user",
@@ -135,24 +134,15 @@ export const userSlice = createSlice({
       .addCase(userVerifyOTPAsync.pending, (state: any) => { state.isLoading = true; })
       .addCase(userVerifyOTPAsync.fulfilled, (state: any, action: any) => {
         state.isLoading = false;
-        Toast.fire({ icon: "success", title: action.payload.message });
-        const obj: any = ls.get("request", { decrypt: true }) || {};
-        obj["otp"] = action.payload.otp;       
-        obj["verifiedAt"] = Date.now();         
-        ls.set("request", obj, { encrypt: true });
         state.otp = action.payload.otp;
-        Router.push("/auth/reset-password");
       })
       .addCase(userVerifyOTPAsync.rejected, (state: any, a: any) => {
         state.isLoading = false; state.authError = a.payload; Toast.fire({ icon: "error", title: a.payload });
       })
 
       .addCase(userResetPasswordAsync.pending, (s: any) => { s.isLoading = true; })
-      .addCase(userResetPasswordAsync.fulfilled, (s: any, a: any) => {
+      .addCase(userResetPasswordAsync.fulfilled, (s: any) => {
         s.isLoading = false; s.otp = ""; s.resetSuccess = true;
-        ls.remove("request");
-        Toast.fire({ icon: "success", title: a.payload?.message || "Password updated" });
-        Router.push("/auth/login");
       })
       .addCase(userResetPasswordAsync.rejected, (s: any, a: any) => {
         s.isLoading = false; s.authError = a.payload; Toast.fire({ icon: "error", title: a.payload });

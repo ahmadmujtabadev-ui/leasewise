@@ -135,7 +135,8 @@ export interface DownloadWritPayload {
 }
 
 const setAuthToken = () => {
-  const token = `${ls.get("access_token", { decrypt: true })}`;
+  const token = ls.get("access_token", { decrypt: true });
+  if (!token || typeof token !== "string") return;
   HttpService.setToken(token);
 };
 
