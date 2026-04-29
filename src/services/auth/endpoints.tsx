@@ -29,7 +29,7 @@ class AuthBaseService extends HttpService {
     this.getInstance().post(`${this.prefix}/email_varification`, data);
 
   resendSignupOtp = (data: { email: string; flow: "signup" | "reset" }) =>
-    this.getInstance().post(`${this.prefix}/resent_otp`, data);
+    this.getInstance().post(`${this.prefix}/resend_otp`, data);
 
   // 3) change password
   setNewPassword = (data: { email: string; OTP: string | number; newPassword: string , confirmPassword: string}) =>
