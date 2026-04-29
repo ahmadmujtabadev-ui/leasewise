@@ -3,11 +3,15 @@
 import React, { useState } from "react";
 import { FeedbackItem } from "@/services/evicton/endpoints";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
+import type { FeedbackSourceFilter } from "@/services/evicton/asyncthunk";
 
 interface FeedbackTableProps {
   feedbacks: any[];
   loading: boolean;
   onViewClick: (item: FeedbackItem) => void;
+  activeFilter: FeedbackSourceFilter;
+  onFilterChange: (filter: FeedbackSourceFilter) => void;
+  showTabs?: boolean;
 }
 
 function formatDate(v?: string) {
@@ -31,7 +35,14 @@ const WorkflowBadge: React.FC<{ workflow: string }> = ({ workflow }) => {
   );
 };
 
-export const FeedbackTable: React.FC<FeedbackTableProps> = ({ feedbacks, loading, onViewClick }) => {
+export const FeedbackTable: React.FC<FeedbackTableProps> = ({
+  feedbacks,
+  loading,
+  onViewClick,
+  activeFilter,
+  onFilterChange,
+  showTabs = true,
+}) => {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   if (loading) return <LoadingOverlay visible />;
@@ -39,13 +50,19 @@ export const FeedbackTable: React.FC<FeedbackTableProps> = ({ feedbacks, loading
   return (
     <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
       {/* Tab bar */}
-      <div className="border-b border-gray-200">
-        <div className="flex">
-          <button className="px-4 sm:px-6 py-3 text-sm font-medium border-b-2 border-blue-600 text-blue-600">
-            All Feedbacks
-          </button>
+      {showTabs && (
+        <div className="border-b border-gray-200">
+          <div className="flex overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => onFilterChange(activeFilter)}
+              className="px-4 sm:px-6 py-3 text-sm font-medium border-b-2 border-blue-600 text-blue-600 whitespace-nowrap"
+            >
+              All Feedbacks
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="p-3 sm:p-6">
         {/* <p className="text-xs sm:text-sm text-gray-600 mb-4">

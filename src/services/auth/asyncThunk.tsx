@@ -28,6 +28,16 @@ interface StatusResponse {
   email: string;
 }
 
+interface SignInResponse {
+  status?: number;
+  message?: string;
+  email?: string;
+  access_token?: string;
+  refresh_token?: string;
+  profile?: unknown;
+  requiresOtp?: boolean;
+}
+
 const getApiBody = (res: any) => {
   if (!res || typeof res !== "object") return res;
 
@@ -85,19 +95,46 @@ export const userSignUpAsync = createAsyncThunk<
   }
 );
 
-export const userSignInAsync = createAsyncThunk(
+export const userSignInAsync = createAsyncThunk<
+  SignInResponse,
+  LoginUserData,
+  { rejectValue: string }
+>(
   "/auth/sign-in",
   async (data: LoginUserData, { rejectWithValue }) => {
     try {
       const res = await authBaseService.signIn(data);
+      const body = getApiBody(res) ?? {};
+      const status = Number(body?.status ?? 200);
 
-      if (res?.success === false) {
-        return rejectWithValue(res?.message || "Sign in failed");
+      if (status === 204) {
+        return {
+          status,
+          message: body?.message || "Please verify your email",
+          email: data.email,
+          requiresOtp: true,
+        };
+      }
+
+      if (body?.success === false) {
+        return rejectWithValue(body?.message || "Sign in failed");
       }
 
       // Return only what reducers need (normalize shape)
-      const { access_token, profile } = res?.data ?? {};
-      return { access_token, profile };
+      const { access_token, refresh_token, profile, user } = body?.data ?? {};
+
+      if (!access_token) {
+        return rejectWithValue(body?.message || "Access token missing in login response");
+      }
+
+      return {
+        status,
+        message: body?.message,
+        email: data.email,
+        access_token,
+        refresh_token,
+        profile: profile ?? user,
+      };
     } catch (error: any) {
       const msg =
         error?.response?.data?.message ||
@@ -158,9 +195,11 @@ export const userVerifyOTPAsync = createAsyncThunk<
   async ({ email, otp }, { rejectWithValue }) => {
     try {
       const res = await authBaseService.verifyResetOtp({ email, OTP: otp });
-      const body = getApiBody(res);
+      const body = getApiBody(res?.data ?? res) ?? {};
+      const status = Number(body?.status ?? res?.status ?? 200);
+      const isSuccess = body?.success !== false && (status === 200 || status === 204);
 
-      if (Number(body?.status) !== 204) {
+      if (!isSuccess) {
         return rejectWithValue(body?.message ?? "Invalid code");
       }
 
@@ -195,9 +234,10 @@ export const signupVerifyOtpAsync = createAsyncThunk<
         OTP: otp,
       });
       const body = response?.data ?? {};
-      const status = response?.status ?? body?.status;
+      const status = Number(response?.status ?? body?.status ?? 200);
+      const isSuccess = body?.success !== false && (status === 200 || status === 204);
 
-      if (status !== 204) {
+      if (!isSuccess) {
         return rejectWithValue(body?.message || "Invalid or expired verification code");
       }
 
@@ -219,13 +259,13 @@ export const signupVerifyOtpAsync = createAsyncThunk<
 
 export const signupResendOtpAsync = createAsyncThunk<
   StatusResponse,
-  { email: string },
+  { email: string; flow: "signup" | "reset" },
   { rejectValue: string }
 >(
   "/auth/signup/resend-otp",
-  async ({ email }, { rejectWithValue }) => {
+  async ({ email, flow }, { rejectWithValue }) => {
     try {
-      const response = await authBaseService.resendSignupOtp({ email });
+      const response = await authBaseService.resendSignupOtp({ email, flow });
       const body = response?.data ?? {};
       const status = response?.status ?? body?.status;
 

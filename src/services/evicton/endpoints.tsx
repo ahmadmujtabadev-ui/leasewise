@@ -522,10 +522,22 @@ export const evictionService = new EvictionService();
 
 export interface FeedbackItem {
   _id: string;
+  name?: string;
+  email?: string;
+  user_id?: string;
   feedback_title: string;
   feedback_text: string;
   workflow: string;
   feedback_file?: string | null;
+  feedback_attached_url?: string | null;
+  user?: {
+    username?: string;
+    email?: string;
+  };
+  source?: "anonymous" | "registered" | "all" | string;
+  feedback_type?: "anonymous" | "registered" | string;
+  feedback_solve?: boolean;
+  Read?: boolean;
   created_at?: string;
   updated_at?: string;
   solved?: boolean;
@@ -571,11 +583,21 @@ class FeedbackService extends HttpService {
   getFeedbacks = (params: { page?: number; limit?: number } = {}): Promise<FeedbackListResponse> =>
     this.get(`/feedback/get`, params);
 
+  getAnonymousFeedbackById = (feedbackId: string): Promise<FeedbackByIdResponse> =>
+    this.get(`/feedback/${encodeURIComponent(feedbackId)}/anonymous`, {});
+
+  getRegisteredFeedbackById = (feedbackId: string): Promise<FeedbackByIdResponse> =>
+    this.get(`/feedback/${encodeURIComponent(feedbackId)}/registered`, {});
+
   getFeedbackById = (id: string): Promise<FeedbackByIdResponse> =>
     this.get(`/feedback/${encodeURIComponent(id)}`, {});
 
-  solveFeedback = (id: string, options = {}): Promise<SolveFeedbackResponse> =>
-    this.get(`/feedback/solve/${encodeURIComponent(id)}`, options);
+  solveFeedback = (
+    id: string,
+    params?: { feedback_type?: "anonymous" | "registered" | string },
+    options = {}
+  ): Promise<SolveFeedbackResponse> =>
+    this.get(`/feedback/solve/${encodeURIComponent(id)}`, params ?? options);
 }
 
 export const feedbackService = new FeedbackService();

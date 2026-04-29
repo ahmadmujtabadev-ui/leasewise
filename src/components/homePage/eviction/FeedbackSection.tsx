@@ -13,6 +13,9 @@ export function FeedbackSection() {
   const dispatch = useAppDispatch();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const workflow = "All";
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [feedbackTitle, setFeedbackTitle] = useState("");
   const [feedbackText, setFeedbackText] = useState("");
   const [feedbackFile, setFeedbackFile] = useState<File | null>(null);
@@ -29,6 +32,8 @@ export function FeedbackSection() {
   };
 
   const resetForm = () => {
+    setName("");
+    setEmail("");
     setFeedbackTitle("");
     setFeedbackText("");
     setFeedbackFile(null);
@@ -36,6 +41,16 @@ export function FeedbackSection() {
   };
 
   const handleSubmit = async () => {
+    if (!name.trim()) {
+      Toast.fire("Please enter your name.");
+      return;
+    }
+
+    if (!email.trim()) {
+      Toast.fire("Please enter your email.");
+      return;
+    }
+
     if (!feedbackTitle.trim()) {
       Toast.fire("Please enter a feedback title.");
       return;
@@ -51,9 +66,11 @@ export function FeedbackSection() {
     try {
       await dispatch(
         submitFeedbackAsync({
+          name: name.trim(),
+          email: email.trim(),
           feedback_title: feedbackTitle.trim(),
           feedback_text: feedbackText.trim(),
-          workflow: "All",
+          workflow,
           feedback_file: feedbackFile ?? undefined,
         })
       ).unwrap();
@@ -118,6 +135,34 @@ export function FeedbackSection() {
               </div>
             ) : (
               <div className="space-y-5">
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                      Name
+                    </label>
+                    <input
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Your name"
+                      className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#2d8eef] focus:ring-4 focus:ring-[#2d8eef]/10"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-slate-700">
+                      Email
+                    </label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@example.com"
+                      className="w-full rounded-2xl border border-slate-300 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-[#2d8eef] focus:ring-4 focus:ring-[#2d8eef]/10"
+                    />
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-700">
                     Feedback title

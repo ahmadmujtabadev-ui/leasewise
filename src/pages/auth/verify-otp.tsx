@@ -135,11 +135,10 @@ export default function VerifyOtp() {
   const handleResend = async () => {
     if (!displayEmail || cooldown) return;
     try {
-      // You can also branch resend by flow here if needed.
       const res: { message?: string } = await dispatch(
         isSignup
-          ? signupResendOtpAsync({ email: signupEmail })
-          : signupResendOtpAsync({ email: resetEmail })
+          ? signupResendOtpAsync({ email: signupEmail, flow: "signup" })
+          : signupResendOtpAsync({ email: resetEmail, flow: "reset" })
       ).unwrap();
 
       Toast.fire({ icon: "success", title: res?.message || "New code sent to your email" });

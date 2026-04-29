@@ -13,7 +13,7 @@ interface PublicRouteProps {
 
 export const PublicRoute: React.FC<PublicRouteProps> = ({ 
   children, 
-  redirectTo = '/dashboard' 
+  redirectTo = '/dashboard/pages/mainpage' 
 }) => {
   const router = useRouter();
   const { profile } = useSelector(selectUser);

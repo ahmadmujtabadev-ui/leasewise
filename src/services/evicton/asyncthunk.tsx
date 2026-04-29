@@ -1051,6 +1051,8 @@ export const verifyNoticeAsync = createAsyncThunk<
 // ─── Feedback ────────────────────────────────────────────────────────────────
 
 export interface SubmitFeedbackPayload {
+  name?: string;
+  email?: string;
   feedback_title: string;
   feedback_text: string;
   workflow: string;
@@ -1066,6 +1068,12 @@ export const submitFeedbackAsync = createAsyncThunk<
     setAuthToken();
 
     const formData = new FormData();
+    if (payload.name?.trim()) {
+      formData.append("name", payload.name.trim());
+    }
+    if (payload.email?.trim()) {
+      formData.append("email", payload.email.trim());
+    }
     formData.append("feedback_title", payload.feedback_title);
     formData.append("feedback_text", payload.feedback_text);
     formData.append("workflow", payload.workflow);
@@ -1091,29 +1099,55 @@ export const submitFeedbackAsync = createAsyncThunk<
   }
 });
 
-export const getFeedbacksAsync = createAsyncThunk<
+export type FeedbackSourceFilter = "all" | "anonymous" | "registered";
+export type FeedbackDetailSource = "anonymous" | "registered";
+
+const normalizeFeedbackListResponse = (
+  response: FeedbackListResponse,
+  source: FeedbackSourceFilter,
+  page?: number,
+  limit?: number
+) => {
+  const rawData = response?.data;
+  const feedbackList = Array.isArray(rawData)
+    ? rawData
+    : Array.isArray(rawData?.feedbacks)
+    ? rawData.feedbacks
+    : [];
+
+  const pagination =
+    !Array.isArray(rawData) && rawData?.pagination
+      ? rawData.pagination
+      : {
+          current_page: page ?? 1,
+          limit: limit ?? 10,
+          total_items: feedbackList.length,
+          total_pages: 1,
+        };
+
+  return {
+    feedbacks: feedbackList.map((item) => ({
+      ...item,
+      source: item.source ?? item.feedback_type ?? source,
+    })),
+    pagination,
+  };
+};
+
+export const getAllFeedbacksAsync = createAsyncThunk<
   { feedbacks: FeedbackItem[]; pagination: any },
   { page?: number; limit?: number },
   { rejectValue: string }
->("feedback/getList", async (params, { rejectWithValue }) => {
+>("feedback/getAll", async (params, { rejectWithValue }) => {
   try {
     setAuthToken();
-
     const response: FeedbackListResponse = await feedbackService.getFeedbacks(params);
 
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to fetch feedbacks");
     }
 
-    return {
-      feedbacks: response?.data?.feedbacks ?? [],
-      pagination: response?.data?.pagination ?? {
-        current_page: 1,
-        limit: params?.limit ?? 10,
-        total_items: 0,
-        total_pages: 1,
-      },
-    };
+    return normalizeFeedbackListResponse(response, "all", params.page, params.limit);
   } catch (error: any) {
     return rejectWithValue(
       error?.response?.data?.message || error?.message || "Failed to fetch feedbacks"
@@ -1123,13 +1157,18 @@ export const getFeedbacksAsync = createAsyncThunk<
 
 export const getFeedbackByIdAsync = createAsyncThunk<
   FeedbackItem,
-  string,
+  { id: string; feedbackType?: FeedbackDetailSource },
   { rejectValue: string }
->("feedback/getById", async (id, { rejectWithValue }) => {
+>("feedback/getById", async ({ id, feedbackType }, { rejectWithValue }) => {
   try {
     setAuthToken();
 
-    const response: FeedbackByIdResponse = await feedbackService.getFeedbackById(id);
+    const response: FeedbackByIdResponse =
+      feedbackType === "anonymous"
+        ? await feedbackService.getAnonymousFeedbackById(id)
+        : feedbackType === "registered"
+        ? await feedbackService.getRegisteredFeedbackById(id)
+        : await feedbackService.getFeedbackById(id);
 
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to fetch feedback");
@@ -1145,13 +1184,15 @@ export const getFeedbackByIdAsync = createAsyncThunk<
 
 export const solveFeedbackAsync = createAsyncThunk<
   { feedback_id: string; solved?: boolean; feedback?: FeedbackItem },
-  string,
+  { id: string; feedbackType?: FeedbackDetailSource | string },
   { rejectValue: string }
->("feedback/solve", async (id, { rejectWithValue }) => {
+>("feedback/solve", async ({ id, feedbackType }, { rejectWithValue }) => {
   try {
     setAuthToken();
 
-    const response: SolveFeedbackResponse = await feedbackService.solveFeedback(id);
+    const response: SolveFeedbackResponse = await feedbackService.solveFeedback(id, {
+      feedback_type: feedbackType,
+    });
 
     if (!response?.success || response?.status === 400) {
       return rejectWithValue(response?.message || "Failed to solve feedback");

@@ -94,11 +94,25 @@ export const userSlice = createSlice({
       })
       .addCase(userSignInAsync.fulfilled, (state: any, action: any) => {
         state.isLoading = false;
-        // console.log("payload", action.payload)
-        ls?.set("access_token", action.payload.access_token, {
-          encrypt: true,
-        });
-        state.profile = action.payload.profile;
+        if (action.payload?.access_token) {
+          ls?.set("access_token", action.payload.access_token, {
+            encrypt: true,
+          });
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem("access_token", action.payload.access_token);
+          }
+        }
+        if (action.payload?.refresh_token) {
+          ls?.set("refresh_token", action.payload.refresh_token, {
+            encrypt: true,
+          });
+          if (typeof window !== "undefined") {
+            window.localStorage.setItem("refresh_token", action.payload.refresh_token);
+          }
+        }
+        if (action.payload?.profile) {
+          state.profile = action.payload.profile;
+        }
       })
       .addCase(userSignInAsync.rejected, (state: any, action: any) => {
         state.isLoading = false;
