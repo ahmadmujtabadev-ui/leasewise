@@ -41,6 +41,11 @@ export const defaultValues: any = {
   verify_tel_court_number: false,
   verify_court_vanue: false,
   days_counter: "",
+  Late_fee: "",
+  late_fee_percent: "",
+  Attorney_fee: "",
+  months_in_defected: undefined,
+  paid_amounts_by_month: undefined,
   proof_of_service: null,        // string URL | File | null
   eviction_citation_proof: null, // string URL | File | null
   paid: false,
@@ -139,5 +144,20 @@ export function buildPrefilledValues(base: any): any {
     // ── FIX: add days_counter here ────────────────────────────────────────────
     days_counter: toDateInput((base as any)?.days_counter),
     represented_by_attorney : (base.represented_by_attorney),
+    Late_fee: String(base?.late_fee ?? base?.leaseData?.late_fee ?? ""),
+    late_fee_percent: String(base?.late_fee_percent ?? base?.leaseData?.late_fee_percent ?? ""),
+    Attorney_fee: String(base?.attorney_fee ?? base?.leaseData?.attorney_fee ?? ""),
+    months_in_defected:
+      (base as any).months_in_defected &&
+      typeof (base as any).months_in_defected === "object" &&
+      !Array.isArray((base as any).months_in_defected)
+        ? (base as any).months_in_defected
+        : undefined,
+    paid_amounts_by_month:
+      (base as any).paid_amounts_by_month &&
+      typeof (base as any).paid_amounts_by_month === "object" &&
+      !Array.isArray((base as any).paid_amounts_by_month)
+        ? (base as any).paid_amounts_by_month
+        : undefined,
   };
 }

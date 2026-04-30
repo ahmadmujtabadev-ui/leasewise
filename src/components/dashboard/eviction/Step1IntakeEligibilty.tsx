@@ -58,7 +58,7 @@ const PDF_ONLY_RULE = FILE_RULES.PDF_ONLY;
 
 const LOCKED_STATE = "Texas";
 const LOCKED_STATE_CODE = "TX";
-type MonthRentRow = { month: string; rent: string };
+type MonthRentRow = { month: string; rent: string; paid_rent: string };
 
 type SupportingDocItem = {
   id: string;
@@ -210,7 +210,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
       setMonthsError(null);
       return;
     }
-    setMonthsRows((prev) => (prev.length ? prev : [{ month: "", rent: "" }]));
+    setMonthsRows((prev) => (prev.length ? prev : [{ month: "", rent: "", paid_rent: "" }]));
     setMonthsError(null);
   }, [requiresMonthsInDefected]);
 
@@ -230,7 +230,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
   }, []);
 
   const addMonthRow = useCallback(() => {
-    setMonthsRows((prev) => [...prev, { month: "", rent: "" }]);
+    setMonthsRows((prev) => [...prev, { month: "", rent: "", paid_rent: "" }]);
   }, []);
 
   const removeMonthRow = useCallback((index: number) => {
@@ -465,29 +465,42 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
     // Build payload (same as you have)
     // -----------------------------
 
-    let months_in_defected: Record<string, number> | undefined = undefined;
+    let months_in_defected:
+      | Record<string, { rent: number; paid_rent: number }>
+      | undefined = undefined;
 
     if (requiresMonthsInDefected) {
       const cleaned = monthsRows
-        .map((r) => ({ month: r.month.trim(), rent: r.rent.trim() }))
-        .filter((r) => r.month && r.rent !== "");
+        .map((r) => ({
+          month: r.month.trim(),
+          rent: r.rent.trim(),
+          paid_rent: r.paid_rent.trim(),
+        }))
+        .filter((r) => r.month || r.rent !== "" || r.paid_rent !== "");
 
       if (!cleaned.length) {
-        setMonthsError("Please add at least one month and rent amount.");
+        setMonthsError("Please add at least one month, rent, and paid amount.");
         return;
       }
 
       const seen = new Set<string>();
-      const map: Record<string, number> = {};
+      const map: Record<string, { rent: number; paid_rent: number }> = {};
 
       for (const r of cleaned) {
+        if (!r.month || r.rent === "" || r.paid_rent === "") {
+          setMonthsError("Each row must include month, rent, and paid amount.");
+          return;
+        }
         if (seen.has(r.month)) {
           setMonthsError(`Duplicate month found: ${r.month}. Please select each month only once.`);
           return;
         }
         seen.add(r.month);
 
-        map[r.month] = Number(r.rent);
+        map[r.month] = {
+          rent: Number(r.rent),
+          paid_rent: Number(r.paid_rent),
+        };
       }
 
       months_in_defected = map;
@@ -848,9 +861,9 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
             <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
               <div className="flex items-center justify-between mb-3">
                 <div>
-                  <h3 className="text-sm font-medium text-gray-900">Months & Rent</h3>
+                  <h3 className="text-sm font-medium text-gray-900">Months, Rent & Paid Amount</h3>
                   <p className="text-xs text-gray-600">
-                    Add each month and the rent amount in which the default occurred.
+                    Add each month with rent and paid amount in which the default occurred.
                   </p>
                 </div>
               </div>
@@ -859,7 +872,7 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                 {monthsRows.map((row, idx) => (
                   <div key={idx}>
                     <div className="grid grid-cols-12 gap-3 items-end">
-                      <div className="col-span-6">
+                      <div className="col-span-4">
                         <label className="block text-xs font-medium text-gray-700 mb-1">
                           Month <span className="text-red-500">*</span>
                         </label>
@@ -877,9 +890,9 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                         </select>
                       </div>
 
-                      <div className="col-span-5">
+                      <div className="col-span-4">
                         <label className="block text-xs font-medium text-gray-700 mb-1">
-                          Rent Amount <span className="text-red-500">*</span>
+                          Rent  <span className="text-red-500">*</span>
                         </label>
                         <input
                           type="number"
@@ -889,6 +902,21 @@ export const Step1IntakeEligibility: React.FC<Step1IntakeEligibilityProps> = ({
                           onChange={(e) => updateMonthRow(idx, "rent", e.target.value)}
                           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                           placeholder="e.g. 1300"
+                        />
+                      </div>
+
+                      <div className="col-span-3">
+                        <label className="block text-xs font-medium text-gray-700 mb-1">
+                          Paid Amount <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          value={row.paid_rent}
+                          onChange={(e) => updateMonthRow(idx, "paid_rent", e.target.value)}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          placeholder="e.g. 1200"
                         />
                       </div>
 

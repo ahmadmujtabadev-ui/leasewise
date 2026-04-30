@@ -27,7 +27,8 @@ type Props = {
     onGenerateLegalNotice: (values: Step2FormValues, deliveryMethods?: string[]) => Promise<boolean>;
     onPayCourtFee: (values: Step2FormValues) => Promise<void>;
     onSubmit: (values: Step2FormValues) => Promise<void>;
-    onVerifyProofOfService: (file: File, values: Step2FormValues) => Promise<any>; verifyProofLoading: boolean;
+    onVerifyProofOfService: (file: File, values: Step2FormValues) => Promise<any>;
+    verifyProofLoading: boolean;
     verifyProofError?: string | null;
     proofOfServiceComment?: string;
     proofOfServiceValid?: boolean;
@@ -53,6 +54,11 @@ type Props = {
 
 const NOTICE_TO_VACATE_FALLBACK_CLAUSE =
     "Lease lacks a cure period; 3-day notice given per Texas Property Code Section 24.005(a).";
+const REASONS_WITH_FEE_FIELDS = new Set(["Non-payment of Rent", "Holdover Tenant"]);
+const LATE_FEE_VALIDATION_HELPER =
+    "Please select the late fee as specified in the lease and in accordance with Texas Property Code Section 92.019.";
+const LATE_FEE_PERCENT_VALIDATION_HELPER =
+    "Please select the late fee percentage as specified in the lease and in accordance with Texas Property Code Section 92.019.";
 
 function resolveNoticeToVacateClause(currentEviction?: any): string {
     const base = currentEviction?.evictions || currentEviction?.eviction || currentEviction || {};
@@ -66,6 +72,17 @@ function resolveNoticeToVacateClause(currentEviction?: any): string {
 
     const normalized = typeof clause === "string" ? clause.trim() : "";
     return normalized || NOTICE_TO_VACATE_FALLBACK_CLAUSE;
+}
+
+function getEvictionReason(currentEviction?: any): string {
+    const base = currentEviction?.evictions || currentEviction?.eviction || currentEviction || {};
+    return String(
+        base?.reason_for_eviction ||
+        base?.eviction_reason ||
+        base?.step_1_data?.eviction_reason ||
+        currentEviction?.step_1_data?.eviction_reason ||
+        ""
+    ).trim();
 }
 
 function InlineTextField({
@@ -131,11 +148,17 @@ export default function Step2NoticeToVacateForm({
     const [noNoticeVerified, setNoNoticeVerified] = useState(false);
     const [generatedDeliveryMethods, setGeneratedDeliveryMethods] = useState<string[]>([]);
     const [noticePeriodManuallyEdited, setNoticePeriodManuallyEdited] = useState(false);
-
     const noticeInfoRef = useRef<HTMLDivElement | null>(null);
     const serviceAddressInfoRef = useRef<HTMLDivElement | null>(null);
     const noticeToVacateClause = resolveNoticeToVacateClause(currentEviction);
     const initialNoticePeriodValue = String(initialValues.days ?? "").trim();
+    const initialLateFeeValue = String((initialValues as any).Late_fee ?? "").trim();
+    const initialLateFeePercentValue = String((initialValues as any).late_fee_percent ?? "").trim();
+    const evictionReason = getEvictionReason(currentEviction);
+    const shouldShowFeeFields =
+        legalNoticeServed === "yes" && REASONS_WITH_FEE_FIELDS.has(evictionReason);
+    const [lateFeeManuallyEdited, setLateFeeManuallyEdited] = useState(false);
+    const [lateFeePercentManuallyEdited, setLateFeePercentManuallyEdited] = useState(false);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -162,6 +185,14 @@ export default function Step2NoticeToVacateForm({
     useEffect(() => {
         setNoticePeriodManuallyEdited(false);
     }, [initialValues.days]);
+
+    useEffect(() => {
+        setLateFeeManuallyEdited(false);
+    }, [initialValues.Late_fee]);
+
+    useEffect(() => {
+        setLateFeePercentManuallyEdited(false);
+    }, [initialValues.late_fee_percent]);
 
     return (
         <Formik
@@ -193,6 +224,17 @@ export default function Step2NoticeToVacateForm({
                     noticePeriodManuallyEdited &&
                     currentNoticePeriodValue !== "" &&
                     currentNoticePeriodValue !== initialNoticePeriodValue;
+                const currentLateFeeValue = String((values as any).Late_fee ?? "").trim();
+                const currentLateFeePercentValue = String((values as any).late_fee_percent ?? "").trim();
+                const showManualLateFeeValidation =
+                    lateFeeManuallyEdited &&
+                    currentLateFeeValue !== "" &&
+                    currentLateFeeValue !== initialLateFeeValue;
+                const showManualLateFeePercentValidation =
+                    lateFeePercentManuallyEdited &&
+                    currentLateFeePercentValue !== "" &&
+                    currentLateFeePercentValue !== initialLateFeePercentValue;
+
                 const showMissingToast = (messages: string[]) => {
                     const unique = Array.from(new Set(messages)).filter(Boolean);
 
@@ -365,7 +407,7 @@ export default function Step2NoticeToVacateForm({
                                     {showServiceAddressInfo && (
                                         <div className="absolute left-0 top-full z-20 mt-2 w-full max-w-[360px] rounded-md border border-gray-200 bg-white p-3 text-xs text-gray-700 shadow-lg">
                                             If the notice is being delivered to an address different
-                                            from the rental property (e.g., tenant’s mailing or
+                                            from the rental property (e.g., tenant&apos;s mailing or
                                             alternate address), enter it here. Otherwise, leave blank.
                                         </div>
                                     )}
@@ -468,6 +510,71 @@ export default function Step2NoticeToVacateForm({
                                         verificationComment={proofOfServiceComment}
                                         proofOfServiceValid={proofOfServiceValid}
                                     />
+                                )}
+
+                                {shouldShowFeeFields && (
+                                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-4">
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                    Late Fee ($) <span className="text-red-500">*</span>
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    value={(values as any).Late_fee ?? ""}
+                                                    onChange={(e) => {
+                                                        setLateFeeManuallyEdited(true);
+                                                        setFieldValue("Late_fee", e.target.value);
+                                                    }}
+                                                    placeholder="e.g. 20"
+                                                    className="h-[42px] w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                />
+                                                {showManualLateFeeValidation && (
+                                                    <div className="mt-2 text-xs text-amber-700">
+                                                        {LATE_FEE_VALIDATION_HELPER}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                    Late Fee Percent (%) <span className="text-red-500">*</span>
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    value={(values as any).late_fee_percent ?? ""}
+                                                    onChange={(e) => {
+                                                        setLateFeePercentManuallyEdited(true);
+                                                        setFieldValue("late_fee_percent", e.target.value);
+                                                    }}
+                                                    placeholder="e.g. 10"
+                                                    className="h-[42px] w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                />
+                                                {showManualLateFeePercentValidation && (
+                                                    <div className="mt-2 text-xs text-amber-700">
+                                                        {LATE_FEE_PERCENT_VALIDATION_HELPER}
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div>
+                                                <label className="block text-sm font-medium text-gray-700 mb-2">
+                                                    Attorney Fee ($) <span className="text-red-500">*</span>
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.01"
+                                                    value={(values as any).Attorney_fee ?? ""}
+                                                    onChange={(e) => setFieldValue("Attorney_fee", e.target.value)}
+                                                    placeholder="e.g. 0"
+                                                    className="h-[42px] w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
                                 )}
 
                                 {showProofUploads && (

@@ -38,7 +38,10 @@ import {
 import Toast from "@/components/Toast";
 
 
-export type MonthsInDefected = Record<string, number>;
+export type MonthsInDefected = Record<
+  string,
+  number | { rent: number; paid_rent: number }
+>;
 
 export interface AppealPayload {
   eviction_id: string;
@@ -81,7 +84,12 @@ export type SubmitStep2Payload = {
   represented_by_attorney?: boolean;
   rent_a_mailbox?: boolean;
   days?: number | string;
-  days_counter?: string;  // ← add this
+  days_counter?: string;
+  Late_fee?: string;
+  late_fee_percent?: string;
+  Attorney_fee?: string;
+  months_in_defected?: Record<string, number>;
+  paid_amounts_by_month?: Record<string, number>;
   court_venue?: string;
   court_tel_no?: string;
   verify_tel_court_number?: boolean;
@@ -443,6 +451,21 @@ export const submitEvictionStep2Async = createAsyncThunk<
     }
     if (apiPayload.days_counter !== undefined) {
       formData.append("days_counter", String(apiPayload.days_counter));
+    }
+    if (apiPayload.Late_fee !== undefined) {
+      formData.append("Late_fee", String(apiPayload.Late_fee));
+    }
+    if (apiPayload.late_fee_percent !== undefined) {
+      formData.append("late_fee_percent", String(apiPayload.late_fee_percent));
+    }
+    if (apiPayload.Attorney_fee !== undefined) {
+      formData.append("Attorney_fee", String(apiPayload.Attorney_fee));
+    }
+    if (apiPayload.months_in_defected && Object.keys(apiPayload.months_in_defected).length) {
+      formData.append("months_in_defected", JSON.stringify(apiPayload.months_in_defected));
+    }
+    if (apiPayload.paid_amounts_by_month && Object.keys(apiPayload.paid_amounts_by_month).length) {
+      formData.append("paid_amounts_by_month", JSON.stringify(apiPayload.paid_amounts_by_month));
     }
     if (apiPayload.court_venue) {
       formData.append("court_venue", apiPayload.court_venue);

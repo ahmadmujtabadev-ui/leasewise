@@ -37,6 +37,14 @@ export interface Step2FormValues {
   verify_court_vanue: boolean;
   date: string;
   days_counter: string;
+  Late_fee?: string;
+  late_fee_percent?: string;
+  Attorney_fee?: string;
+  months_in_defected?: Record<
+    string,
+    number | { rent: number; paid_rent: number }
+  >;
+  paid_amounts_by_month?: Record<string, number>;
   email_proofs?: Array<File | string>;
   email_delivery_proofs?: Array<File | string>;
   certified_mail_proofs?: Array<File | string>;

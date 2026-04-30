@@ -27,6 +27,16 @@ function isUrl(v: any) {
   return typeof v === "string" && /^https?:\/\//i.test(v);
 }
 
+function firstNonBlankString(...values: any[]) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
+  }
+
+  return null;
+}
+
 function fileNameFromUrl(url: string) {
   try {
     const u = new URL(url);
@@ -119,9 +129,14 @@ function Step8Reviews({ onNext }: Props) {
 
   const documents = useMemo(() => {
     const docs: Array<{ title: string; url?: string | null }> = [];
+    const proofOfServiceUrl = firstNonBlankString(
+      ev?.proof_of_service,
+      ev?.proof_of_service_url,
+      ev?.eviction_notice_url
+    );
 
     docs.push({ title: "Lease", url: ev?.lease_url });
-    docs.push({ title: "Proof of Service", url: ev?.proof_of_service });
+    docs.push({ title: "Proof of Service", url: proofOfServiceUrl });
     docs.push({ title: "Eviction Petition (PDF)", url: ev?.eviction_petition_url || ev?.petition_url });
     docs.push({ title: "Filing Receipt", url: ev?.upload_fill_receipt });
     docs.push({ title: "Dossier Document", url: ev?.dosier_doc });

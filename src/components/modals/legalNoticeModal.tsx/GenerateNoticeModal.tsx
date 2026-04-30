@@ -1217,7 +1217,7 @@ const GenerateNoticeModal: React.FC<GenerateNoticeModalProps> = ({
 
                     <div className="col-span-5">
                       <label className="block text-xs font-medium text-gray-700 mb-1">
-                        Rent Amount <span className="text-red-500">*</span>
+                        Rent  <span className="text-red-500">*</span>
                       </label>
                       <input
                         type="number"

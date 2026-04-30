@@ -11,7 +11,7 @@ import Toast from "@/components/Toast";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 
 type GeneratorStep = "form" | "preview";
-type MonthRentRow = { month: string; rent: string };
+type MonthRentRow = { month: string; rent: string; paid_rent: string };
 
 interface NoticeFormValues {
   delivery_method: string[];
@@ -124,7 +124,10 @@ function buildInitialValues(currentEviction: any): NoticeFormValues {
     late_fee_percent: String(lease?.late_fee_percent ?? ""),
     Attorney_fee: String(lease?.attorney_fee ?? ""),
     default_type: base?.reason_for_eviction || base?.eviction_reason || "",
-    other_reason_for_eviction: "",
+    other_reason_for_eviction: firstPresent(
+      base?.other_reason_for_eviction,
+      lease?.other_reason_for_eviction
+    ),
     cure_notice_period: firstPresent(
       lease?.cure_notice_period,
       lease?.Notice_days,
@@ -156,13 +159,23 @@ function buildInitialMonthRows(currentEviction: any): MonthRentRow[] {
 
   const raw = base?.months_in_defected;
   if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-    const rows = Object.entries(raw).map(([month, rent]) => ({
-      month,
-      rent: String(rent ?? ""),
-    }));
-    return rows.length ? rows : [{ month: "", rent: "" }];
+    const rows = Object.entries(raw).map(([month, value]) => {
+      if (value && typeof value === "object") {
+        return {
+          month,
+          rent: String((value as any).rent ?? ""),
+          paid_rent: String((value as any).paid_rent ?? ""),
+        };
+      }
+      return {
+        month,
+        rent: String(value ?? ""),
+        paid_rent: "",
+      };
+    });
+    return rows.length ? rows : [{ month: "", rent: "", paid_rent: "" }];
   }
-  return [{ month: "", rent: "" }];
+  return [{ month: "", rent: "", paid_rent: "" }];
 }
 
 function buildLockedMethods(currentEviction: any): string[] {
@@ -395,7 +408,7 @@ export default function NoticeGenerator({
       } else {
         monthRows.forEach((row, idx) => {
           if (!row.month) missing.push(`Month ${idx + 1}`);
-          if (!row.rent) missing.push(`Rent amount ${idx + 1}`);
+          if (!row.rent) missing.push(`Rent ${idx + 1}`);
         });
       }
     }
@@ -436,7 +449,7 @@ export default function NoticeGenerator({
     });
   }, [lockedMethods]);
 
-  const addMonthRow = useCallback(() => setMonthRows((p) => [...p, { month: "", rent: "" }]), []);
+  const addMonthRow = useCallback(() => setMonthRows((p) => [...p, { month: "", rent: "", paid_rent: "" }]), []);
   const removeMonthRow = useCallback((idx: number) => setMonthRows((p) => p.filter((_, i) => i !== idx)), []);
   const updateMonthRow = useCallback((idx: number, key: keyof MonthRentRow, val: string) => {
     setMonthRows((p) => p.map((row, i) => (i === idx ? { ...row, [key]: val } : row)));
@@ -464,10 +477,15 @@ export default function NoticeGenerator({
         }
       }
 
-      const months_in_defected: Record<string, number> = {};
+      const months_in_defected: Record<string, { rent: number; paid_rent: number }> = {};
       if (needsMonths) {
-        monthRows.forEach(({ month, rent }) => {
-          if (month && rent) months_in_defected[month] = parseFloat(rent) || 0;
+        monthRows.forEach(({ month, rent, paid_rent }) => {
+          if (month && rent) {
+            months_in_defected[month] = {
+              rent: parseFloat(rent) || 0,
+              paid_rent: parseFloat(paid_rent) || 0,
+            };
+          }
         });
       }
 
@@ -650,7 +668,7 @@ export default function NoticeGenerator({
                   setField("default_type", v);
                   if (v !== "Other") setField("other_reason_for_eviction", "");
                   if (v !== "Non-payment of Rent" && v !== "Holdover Tenant") setMonthRows([]);
-                  else if (monthRows.length === 0) setMonthRows([{ month: "", rent: "" }]);
+                  else if (monthRows.length === 0) setMonthRows([{ month: "", rent: "", paid_rent: "" }]);
                 }}
                 className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <option value="">Select reason</option>
@@ -690,13 +708,13 @@ export default function NoticeGenerator({
           {needsMonths && (
             <div className="rounded-md border border-gray-200 p-4 space-y-3">
               <div>
-                <p className="text-sm font-medium text-gray-800">Months &amp; Rent</p>
-                <p className="text-xs text-blue-600 mt-0.5">Add each month and the rent amount in which the default occurred.</p>
+                <p className="text-sm font-medium text-gray-800">Months, Rent &amp; Paid Amount</p>
+                <p className="text-xs text-blue-600 mt-0.5">Add each month with rent and paid amount in which the default occurred.</p>
               </div>
 
               {monthRows.map((row, idx) => (
                 <div key={idx}>
-                  <div className="grid grid-cols-[1fr_1fr_auto] gap-3 items-end">
+                  <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-3 items-end">
                     <div>
                       <label className="block text-xs font-medium text-gray-700 mb-1">Month <span className="text-red-500">*</span></label>
                       <select value={row.month} onChange={(e) => updateMonthRow(idx, "month", e.target.value)}
@@ -706,9 +724,15 @@ export default function NoticeGenerator({
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-700 mb-1">Rent Amount <span className="text-red-500">*</span></label>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Rent <span className="text-red-500">*</span></label>
                       <input type="number" step="0.01" value={row.rent}
                         onChange={(e) => updateMonthRow(idx, "rent", e.target.value)} placeholder="e.g. 1300"
+                        className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-700 mb-1">Paid Amount <span className="text-red-500">*</span></label>
+                      <input type="number" step="0.01" value={row.paid_rent}
+                        onChange={(e) => updateMonthRow(idx, "paid_rent", e.target.value)} placeholder="e.g. 1200"
                         className="h-[38px] w-full rounded border border-gray-300 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
                     </div>
                     <button type="button" onClick={() => removeMonthRow(idx)}

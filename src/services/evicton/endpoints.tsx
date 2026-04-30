@@ -156,6 +156,11 @@ export interface Step2Data {
   delivery_method: DeliveryMethod;
   rent_a_mailbox?: boolean;
   days?: number;
+  Late_fee?: string;
+  late_fee_percent?: string;
+  Attorney_fee?: string;
+  months_in_defected?: Record<string, MonthDefaultValue>;
+  paid_amounts_by_month?: Record<string, number>;
   court_venue?: string;
   verify_tel_court_number?: boolean;
   verify_court_vanue?: boolean;
@@ -369,7 +374,7 @@ export interface GenerateNoticePayload {
   Attorney_fee?: string;
   default_type?: string;
   other_reason_for_eviction?: string | null;
-  months_in_defected?: Record<string, number>;
+  months_in_defected?: Record<string, MonthDefaultValue>;
   cure_notice_period?: number;
   delivery_method?: string[];
   county?: string;
@@ -542,6 +547,13 @@ export interface FeedbackItem {
   updated_at?: string;
   solved?: boolean;
 }
+
+export type MonthDefaultValue =
+  | number
+  | {
+      rent: number;
+      paid_rent: number;
+    };
 
 export interface SolveFeedbackResponse {
   status?: number;
