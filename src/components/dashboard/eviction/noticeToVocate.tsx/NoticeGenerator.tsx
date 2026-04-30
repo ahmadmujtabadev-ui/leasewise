@@ -26,6 +26,15 @@ interface NoticeFormValues {
   Notice_Clause: string;
 }
 
+export interface NoticeGeneratorStep2Draft {
+  delivery_method: string[];
+  Late_fee: string;
+  late_fee_percent: string;
+  Attorney_fee: string;
+  months_in_defected?: Record<string, number>;
+  paid_amounts_by_month?: Record<string, number>;
+}
+
 const DELIVERY_OPTIONS = [
   DeliveryMethod.EMAIL,
   DeliveryMethod.CERTIFIED_MAIL,
@@ -332,7 +341,7 @@ export default function NoticeGenerator({
 }: {
   evictionId: string;
   currentEviction: any;
-  onBeforeGenerate?: (deliveryMethods: string[]) => Promise<boolean>;
+  onBeforeGenerate?: (draft: NoticeGeneratorStep2Draft) => Promise<boolean>;
   onNoticeVerified?: (deliveryMethods: string[]) => void;
 }) {
   const dispatch = useAppDispatch();
@@ -469,8 +478,33 @@ export default function NoticeGenerator({
     setIsGenerating(true);
 
     try {
+      const monthsInDefectedForStep2: Record<string, number> = {};
+      const paidAmountsByMonthForStep2: Record<string, number> = {};
+
+      if (needsMonths) {
+        monthRows.forEach(({ month, rent, paid_rent }) => {
+          if (month && rent) {
+            monthsInDefectedForStep2[month] = parseFloat(rent) || 0;
+            paidAmountsByMonthForStep2[month] = parseFloat(paid_rent) || 0;
+          }
+        });
+      }
+
       if (onBeforeGenerate) {
-        const saved = await onBeforeGenerate(values.delivery_method);
+        const saved = await onBeforeGenerate({
+          delivery_method: values.delivery_method,
+          Late_fee: values.Late_fee,
+          late_fee_percent: values.late_fee_percent,
+          Attorney_fee: values.Attorney_fee,
+          months_in_defected:
+            Object.keys(monthsInDefectedForStep2).length > 0
+              ? monthsInDefectedForStep2
+              : undefined,
+          paid_amounts_by_month:
+            Object.keys(paidAmountsByMonthForStep2).length > 0
+              ? paidAmountsByMonthForStep2
+              : undefined,
+        });
         if (!saved) {
           setIsGenerating(false);
           return;

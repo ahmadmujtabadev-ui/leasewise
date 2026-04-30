@@ -13,6 +13,7 @@ import CheckboxField from "../noticeToVocate.tsx/CheckboxFeild";
 import SupportingDocumentsUpload from "../noticeToVocate.tsx/SupportingDocumentsUpload";
 import ProofOfServiceUpload from "../noticeToVocate.tsx/ProofUpload";
 import EvictionCitationProof from "../noticeToVocate.tsx/Evictioncitationproof";
+import { NoticeGeneratorStep2Draft } from "../noticeToVocate.tsx/NoticeGenerator";
 import Toast from "@/components/Toast";
 
 type Props = {
@@ -24,7 +25,7 @@ type Props = {
     setLegalNoticeServed: (v: LegalNoticeServed) => void;
     legalNoticeError?: string | null;
     onGoLegalNotice: (values?: Step2FormValues) => void;
-    onGenerateLegalNotice: (values: Step2FormValues, deliveryMethods?: string[]) => Promise<boolean>;
+    onGenerateLegalNotice: (values: Step2FormValues, draft?: NoticeGeneratorStep2Draft) => Promise<boolean>;
     onPayCourtFee: (values: Step2FormValues) => Promise<void>;
     onSubmit: (values: Step2FormValues) => Promise<void>;
     onVerifyProofOfService: (file: File, values: Step2FormValues) => Promise<any>;
@@ -288,7 +289,7 @@ export default function Step2NoticeToVacateForm({
                     }
                 };
 
-                const handleGenerateLegalNoticeClick = async (deliveryMethods?: string[]) => {
+                const handleGenerateLegalNoticeClick = async (draft?: NoticeGeneratorStep2Draft) => {
                     if (!String((values as any).days_counter ?? "").trim()) {
                         setFieldTouched("days_counter", true, true);
                         Toast.fire({
@@ -299,7 +300,7 @@ export default function Step2NoticeToVacateForm({
                         return false;
                     }
 
-                    return onGenerateLegalNotice(values, deliveryMethods);
+                    return onGenerateLegalNotice(values, draft);
                 };
 
                 return (
@@ -489,8 +490,8 @@ export default function Step2NoticeToVacateForm({
                                     value={legalNoticeServed}
                                     onChange={handleLegalNoticeChange}
                                     onGoLegalNotice={() => onGoLegalNotice(values)}
-                                    onGenerateLegalNotice={(deliveryMethods) =>
-                                        handleGenerateLegalNoticeClick(deliveryMethods)
+                                    onGenerateLegalNotice={(draft) =>
+                                        handleGenerateLegalNoticeClick(draft)
                                     }
                                     onNoticeVerified={(deliveryMethods) => {
                                         setGeneratedDeliveryMethods(deliveryMethods);

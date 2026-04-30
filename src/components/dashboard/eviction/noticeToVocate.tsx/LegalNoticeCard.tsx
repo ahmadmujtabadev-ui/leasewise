@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { LegalNoticeServed } from "@/types/home";
-import NoticeGenerator from "./NoticeGenerator";
+import NoticeGenerator, { NoticeGeneratorStep2Draft } from "./NoticeGenerator";
 
 export default function LegalNoticeCard({
   value,
@@ -15,7 +15,7 @@ export default function LegalNoticeCard({
   value: LegalNoticeServed;
   onChange: (v: LegalNoticeServed) => void;
   onGoLegalNotice: () => void;
-  onGenerateLegalNotice?: (deliveryMethods: string[]) => Promise<boolean>;
+  onGenerateLegalNotice?: (draft: NoticeGeneratorStep2Draft) => Promise<boolean>;
   onNoticeVerified?: (deliveryMethods: string[]) => void;
   error?: string | null;
   evictionId?: string;

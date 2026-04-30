@@ -17,6 +17,7 @@ import {
 } from "@/constants/eviction";
 import Toast from "@/components/Toast";
 import Step2NoticeToVacateForm from "./form/Step2NoticeToVocate";
+import { NoticeGeneratorStep2Draft } from "./noticeToVocate.tsx/NoticeGenerator";
 
 export default function Step2NoticeToVacateContainer({
   onNext,
@@ -104,7 +105,7 @@ export default function Step2NoticeToVacateContainer({
   );
 
   const onGenerateLegalNotice = useCallback(
-    async (values: Step2FormValues, deliveryMethods?: string[]) => {
+    async (values: Step2FormValues, draft?: NoticeGeneratorStep2Draft) => {
       if (!evictionId) {
         Toast.fire("Eviction id not found.");
         return false;
@@ -114,7 +115,8 @@ export default function Step2NoticeToVacateContainer({
         submitEvictionStep2Async({
           eviction_id: evictionId,
           ...values,
-          delivery_method: deliveryMethods || values.delivery_method,
+          ...draft,
+          delivery_method: draft?.delivery_method || values.delivery_method,
           __fromPay: true,
           __stayOnStep2: true,
         } as any)
