@@ -38,6 +38,77 @@ interface SignInResponse {
   requiresOtp?: boolean;
 }
 
+export type AdminUserPurchaseItem = {
+  item_id?: string;
+  name?: string;
+  kind?: string;
+  quantity?: number;
+  unit_price?: number;
+  total_price?: number;
+};
+
+export type AdminUserPurchase = {
+  purchase_id?: string;
+  items?: AdminUserPurchaseItem[];
+  total_amount?: number;
+  status?: string;
+  created_at?: string;
+};
+
+export type AdminUserPlan = {
+  item_id?: string;
+  name?: string;
+  kind?: string;
+  quantity?: number;
+  unit_price?: number;
+  total_spent?: number;
+  first_purchased_at?: string;
+  last_purchased_at?: string;
+  purchase_count?: number;
+  status?: string;
+};
+
+export type AdminUser = {
+  user_id: string;
+  email: string;
+  role: string;
+  social?: boolean;
+  blocked?: boolean;
+  verified_email?: boolean;
+  purchases?: AdminUserPurchase[];
+  purchased_plans?: {
+    plans?: AdminUserPlan[];
+  };
+  created_time?: string;
+};
+
+export type AdminUsersParams = {
+  page?: number;
+  page_size?: number;
+  sort_by?: string;
+  sort_order?: "asc" | "desc";
+  role?: string;
+  blocked?: boolean;
+  social?: boolean;
+  date_from?: string;
+  date_to?: string;
+};
+
+export type AdminUsersPagination = {
+  page: number;
+  page_size: number;
+  total: number;
+  total_pages: number;
+  has_next: boolean;
+  has_prev: boolean;
+};
+
+export type AdminUsersResult = {
+  users: AdminUser[];
+  pagination: AdminUsersPagination;
+  filters_applied?: Record<string, unknown>;
+};
+
 const getApiBody = (res: any) => {
   if (!res || typeof res !== "object") return res;
 
@@ -252,6 +323,47 @@ export const signupVerifyOtpAsync = createAsyncThunk<
         e?.response?.data?.message ||
         e?.message ||
         "Invalid or expired verification code"
+      );
+    }
+  }
+);
+
+export const getAllUsersForAdminAsync = createAsyncThunk<
+  AdminUsersResult,
+  AdminUsersParams | void,
+  { rejectValue: string }
+>(
+  "auth/getAllUsersForAdmin",
+  async (params, { rejectWithValue }) => {
+    try {
+      const response = await authBaseService.getAllUsersForAdmin(params || undefined);
+      const body = getApiBody(response) ?? {};
+
+      if (body?.success === false || Number(body?.status ?? 200) >= 400) {
+        return rejectWithValue(body?.message || "Failed to fetch users");
+      }
+
+      const data = body?.data ?? body ?? {};
+      const users = Array.isArray(data?.users) ? data.users : [];
+      const pagination = data?.pagination ?? {};
+
+      return {
+        users,
+        pagination: {
+          page: Number(pagination.page ?? params?.page ?? 1),
+          page_size: Number(pagination.page_size ?? params?.page_size ?? users.length ?? 10),
+          total: Number(pagination.total ?? users.length),
+          total_pages: Number(pagination.total_pages ?? 1),
+          has_next: Boolean(pagination.has_next),
+          has_prev: Boolean(pagination.has_prev),
+        },
+        filters_applied: data?.filters_applied,
+      };
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.response?.data?.message ||
+          error?.message ||
+          "Failed to fetch users"
       );
     }
   }

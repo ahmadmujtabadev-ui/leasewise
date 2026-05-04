@@ -13,6 +13,8 @@ class AuthBaseService extends HttpService {
   // NEW: fetch lists
   getAllLandlords = (): Promise<any> => this.get(`${this.prefix}/get_all_landlord`);
   getAllTenants = (): Promise<any> => this.get(`${this.prefix}/get_all_tenants`);
+  getAllUsersForAdmin = (params?: Record<string, unknown>): Promise<any> =>
+    this.get(`${this.prefix}/get_all_users_for_admin`, params);
 
   // Password reset FLOW (match backend)
   // 1) email -> send OTP

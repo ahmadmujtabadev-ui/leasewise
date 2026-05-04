@@ -8,6 +8,7 @@ import {
   userVerifyOTPAsync,
   socialSignInAsync,
   signupVerifyOtpAsync,
+  getAllUsersForAdminAsync,
 } from "@/services/auth/asyncThunk";
 import { createSlice } from "@reduxjs/toolkit";
 import ls from "localstorage-slim";
@@ -28,6 +29,19 @@ export const userSlice = createSlice({
     newsAlerts: {},
     bills: [],
     reports: [],
+    adminUsers: [],
+    adminUsersError: "",
+    adminUsersLoaded: false,
+    adminUsersLoading: false,
+    adminUsersPagination: {
+      page: 1,
+      page_size: 5,
+      total: 0,
+      total_pages: 1,
+      has_next: false,
+      has_prev: false,
+    },
+    adminUsersFiltersApplied: {},
   },
   reducers: {
     setProfile: (state: any, action: any) => {
@@ -170,6 +184,23 @@ export const userSlice = createSlice({
       state.isLoading = false;
       state.authError = action.payload;
     })
+      .addCase(getAllUsersForAdminAsync.pending, (state: any) => {
+        state.adminUsersLoading = true;
+        state.adminUsersError = "";
+      })
+      .addCase(getAllUsersForAdminAsync.fulfilled, (state: any, action: any) => {
+        state.adminUsersLoading = false;
+        state.adminUsers = action.payload?.users ?? [];
+        state.adminUsersPagination = action.payload?.pagination ?? state.adminUsersPagination;
+        state.adminUsersFiltersApplied = action.payload?.filters_applied ?? {};
+        state.adminUsersLoaded = true;
+      })
+      .addCase(getAllUsersForAdminAsync.rejected, (state: any, action: any) => {
+        state.adminUsersLoading = false;
+        state.adminUsers = [];
+        state.adminUsersError = action.payload || "Failed to fetch users";
+        Toast.fire({ icon: "error", title: action.payload || "Failed to fetch users" });
+      })
 },
 });
 

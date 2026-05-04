@@ -8,6 +8,7 @@ import EvictionIcon from "@/icons/law-icon.svg";
 // import AssignmentIcon from "@/icons/assignment.svg";
 // import AmmendmentIcon from "@/icons/ammendment-icon.svg";
 import LegalIcon from "@/icons/legal.svg";
+import { CircleUserRound } from "lucide-react";
 // import EstoppelIcon from "@/icons/estoppel.svg";
 // import SubleaseIcon from "@/icons/sublease.svg";
 // import ReminderIcon from '@/icons/reminder.svg'
@@ -47,6 +48,7 @@ export const NAV_LANDLORD: NavItem[] = [
 
 export const NAV_ADMIN: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
+  { name: "Users", href: "/dashboard/pages/users", icon: CircleUserRound },
   { name: "Feedbacks", href: "/dashboard/pages/feedbacks", icon: LegalIcon },
 ];
 

@@ -25,6 +25,7 @@ import {
     EVICTION_PROMO_EXPIRY,
     EVICTION_PROMO_SHORT_DATE,
 } from "@/constants/promo";
+import { UsersAdminContent } from "@/components/dashboard/users/UsersAdminPage";
 
 // ─── Feature Icons ────────────────────────────────────────────────────────────
 const FICONS: Record<string, React.ElementType> = {
@@ -714,6 +715,9 @@ export default function MainPage() {
 
     return (
         <DashboardLayout>
+            {role === "admin" ? (
+                <UsersAdminContent />
+            ) : (
             <div className="min-h-screen bg-[#F8F9FB]">
 
                 <CouponBanner />
@@ -760,6 +764,7 @@ export default function MainPage() {
 
                 </div>
             </div>
+            )}
         </DashboardLayout>
     );
 }
