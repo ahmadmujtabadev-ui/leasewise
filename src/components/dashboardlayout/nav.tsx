@@ -8,7 +8,6 @@ import EvictionIcon from "@/icons/law-icon.svg";
 // import AssignmentIcon from "@/icons/assignment.svg";
 // import AmmendmentIcon from "@/icons/ammendment-icon.svg";
 import LegalIcon from "@/icons/legal.svg";
-import { CircleUserRound } from "lucide-react";
 // import EstoppelIcon from "@/icons/estoppel.svg";
 // import SubleaseIcon from "@/icons/sublease.svg";
 // import ReminderIcon from '@/icons/reminder.svg'
