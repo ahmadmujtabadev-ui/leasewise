@@ -48,7 +48,7 @@ export const NAV_LANDLORD: NavItem[] = [
 
 export const NAV_ADMIN: NavItem[] = [
   { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
-  { name: "Users", href: "/dashboard/pages/users", icon: CircleUserRound },
+  { name: "Users", href: "/dashboard/pages/users", icon: StorageIcon },
   { name: "Feedbacks", href: "/dashboard/pages/feedbacks", icon: LegalIcon },
 ];
 
