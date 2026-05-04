@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
 //   LayoutDashboard,
 //   FileText,
@@ -40,6 +40,7 @@ type WorkflowVideo = {
 };
 
 export function WorkflowVideoSection() {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const workflows: WorkflowVideo[] = [
     // ✅ Eviction is FIRST in the list and default selected
     {
@@ -47,7 +48,7 @@ export function WorkflowVideoSection() {
       label: "Eviction",
       description: "Texas-compliant eviction notices and guided workflow — ready-to-file documents.",
       icon: Gavel,
-      videoSrc: "/videos/FAIR_Eviction_Walkthrough_FINAL.mp4",
+      videoSrc: "/videos/FAIR_Eviction_Walkthrough_v2026-05-04 (1).mp4",
     },
   ];
 
@@ -55,6 +56,23 @@ export function WorkflowVideoSection() {
   const [selectedKey, setSelectedKey] = useState<WorkflowKey>("eviction");
   const selected = workflows.find((w) => w.key === selectedKey) ?? workflows[0];
   const SelectedIcon = selected.icon;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const keepVideoMuted = () => {
+      video.muted = true;
+      video.volume = 0;
+    };
+
+    keepVideoMuted();
+    video.addEventListener("volumechange", keepVideoMuted);
+
+    return () => {
+      video.removeEventListener("volumechange", keepVideoMuted);
+    };
+  }, [selected.videoSrc]);
 
   return (
     <section id="how-it-works" className="w-full py-10">
@@ -105,6 +123,7 @@ export function WorkflowVideoSection() {
             <div className="mt-8 w-full">
               <div className="overflow-hidden rounded-3xl bg-black shadow-[0_18px_60px_rgba(0,0,0,0.12)]">
                 <video
+                  ref={videoRef}
                   key={selected.videoSrc}
                   className="w-full"
                   controls
