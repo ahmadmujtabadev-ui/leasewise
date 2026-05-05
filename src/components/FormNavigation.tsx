@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import React from "react";
@@ -37,6 +36,7 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
 
   const handleNextClick = async () => {
     if (isSubmitting) return;
+    Toast.close();
 
     if (nextDisabled) {
       Toast.fire({
@@ -60,30 +60,6 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
         bullets: [
           "Charges happen immediately when you continue.",
           "Make sure the basic Information, Lease term, Property details, Additional terms",
-          "This action cannot be reversed.",
-        ],
-        checkboxLabel: "I understand and want to continue",
-        cancelText: "Cancel",
-        confirmText: "I agree, continue",
-        variant: "danger",
-      });
-
-      if (!confirmed) return;
-    }
-
-    if (currentmodule === "lease" && currentStep === 6) {
-      const confirmed = await confirm({
-        title: "Confirm before continuing",
-        description: (
-          <>
-            Please double-check your lease details. Continuing will{" "}
-            <span className="font-semibold">deduct credits</span> and{" "}
-            <span className="font-semibold">cannot be undone</span>.
-          </>
-        ),
-        bullets: [
-          "Charges happen immediately when you continue.",
-         "Make sure the basic information, property details, term and timing , rent and economics , operation and maintenance, right options and conditions are correct.",
           "This action cannot be reversed.",
         ],
         checkboxLabel: "I understand and want to continue",
@@ -143,7 +119,10 @@ export const FormNavigation: React.FC<FormNavigationProps> = ({
             {showBack ? (
               <button
                 type="button"
-                onClick={onPrevStep}
+                onClick={() => {
+                  Toast.close();
+                  onPrevStep();
+                }}
                 disabled={backDisabled}
                 className={[
                   "flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium",

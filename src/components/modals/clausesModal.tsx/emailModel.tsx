@@ -41,6 +41,7 @@ export default function EmailModal({
       ? "Submit to Landlord for review"
       : "Submit to Tenant for review";
   }, [title, target]);
+  const submitLabel = target === "landlord" ? "Submit to Landlord" : "Submit to Tenant";
 
   useEffect(() => {
     if (!isOpen) return;
@@ -120,7 +121,7 @@ export default function EmailModal({
               disabled={!email.trim() || loading}
               className="w-full py-3 bg-blue-600 text-white font-medium rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {loading ? "Sending..." : "Submit"}
+              {loading ? "Sending..." : submitLabel}
             </button>
           </div>
         </form>

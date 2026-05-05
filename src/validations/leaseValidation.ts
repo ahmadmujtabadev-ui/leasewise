@@ -116,6 +116,8 @@ const step4Schema = Yup.object({
 
   // security_deposit: positiveNumber().optional(),
   // prepaid_rent: positiveNumber().optional(),
+  late_fee: asNumber().min(0, "Cannot be negative").optional(),
+  grace_period: wholeNumber().min(0, "Cannot be negative").optional(),
   schedule_basis: Yup.string().optional(),
 
   // Operating Expenses / NNN Structure
@@ -242,6 +244,7 @@ const step6Schema = Yup.object({
     then: (s) => s.required("Terms window is required").moreThan(0, "Must be positive"),
     otherwise: (s) => s.optional(),
   }),
+  cure_period_days: wholeNumber().min(0, "Cannot be negative").optional(),
 
   non_disturbance_required: Yup.string(),
   nondisturbance_condition: Yup.string().when("non_disturbance_required", {

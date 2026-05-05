@@ -125,6 +125,27 @@ export const LeaseRentEconomicsStep: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium mb-2">
+              Late Fee ($)
+            </label>
+            <Field
+              name="late_fee"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="35"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            <ErrorMessage
+              name="late_fee"
+              component="div"
+              className="text-red-500 text-sm mt-1"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div>
+            <label className="block text-sm font-medium mb-2">
               Prepaid Rent ($)
             </label>
             <Field
@@ -132,6 +153,25 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               type="number"
               placeholder="0"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Grace Period (days)
+            </label>
+            <Field
+              name="grace_period"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="10"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            <ErrorMessage
+              name="grace_period"
+              component="div"
+              className="text-red-500 text-sm mt-1"
             />
           </div>
         </div>

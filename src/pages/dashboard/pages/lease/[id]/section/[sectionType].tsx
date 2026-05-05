@@ -38,6 +38,8 @@ import { getLoggedInUserAsync } from "@/services/dashboard/asyncThunk";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction"; // adjust path if different
 import { LoggedInUser } from "@/types/user";
 
+type SendTarget = "landlord" | "tenant";
+
 export const clauseKey = (clause: any) => {
   if (clause?.id) return String(clause.id);
   const s = clause?.section ?? clause?.section_key ?? "";
@@ -53,6 +55,7 @@ export default function SectionClausesPage() {
   const [isSubmittingLoi, setIsSubmittingLoi] = useState(false);
   const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
   const [sendEmailOpen, setSendEmailOpen] = useState(false);
+  const [sendEmailTarget, setSendEmailTarget] = useState<SendTarget>("landlord");
   const [addClauseOpen, setAddClauseOpen] = useState(false);
   const [isAddingClause, setIsAddingClause] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -90,6 +93,13 @@ export default function SectionClausesPage() {
   const loggedInUser = useAppSelector(
     (s: RootState) => s.dashboard.loggedInUser
   ) as LoggedInUser | null;
+  const userRole = String(loggedInUser?.role ?? "").toLowerCase();
+  const defaultSendTarget: SendTarget = userRole === "landlord" ? "tenant" : "landlord";
+
+  useEffect(() => {
+    if (sendEmailOpen) return;
+    setSendEmailTarget(defaultSendTarget);
+  }, [defaultSendTarget, sendEmailOpen]);
 
   const displayClauses = useMemo(() => {
     return originalClauses.map((clause: any) => {
@@ -458,7 +468,7 @@ export default function SectionClausesPage() {
                   </div>
                 </button>
 
-                {loggedInUser?.role === "tenant" && (
+                {userRole === "tenant" && (
                   <button
                     type="button"
                     onClick={handleSubmitLOI}
@@ -474,7 +484,7 @@ export default function SectionClausesPage() {
                   </button>
                 )}
 
-                {loggedInUser?.role === "landlord" && (
+                {userRole === "landlord" && (
                   <button
                     type="button"
                     onClick={handleSubmitLOI}
@@ -518,7 +528,10 @@ export default function SectionClausesPage() {
                 onEditClause={(clause) => openDetailsModalForClause(clause)}
                 onCommentClause={(clause) => openDetailsModalForClause(clause)}
                 onsubmit={handleSubmitLOI}
-                onSendClick={() => setSendEmailOpen(true)}
+                onSendClick={(args) => {
+                  setSendEmailTarget(args?.target ?? defaultSendTarget);
+                  setSendEmailOpen(true);
+                }}
               />
 
               <div ref={bottomAnchorRef} />
@@ -566,7 +579,7 @@ export default function SectionClausesPage() {
         loading={loading}
         isOpen={sendEmailOpen}
         onClose={() => setSendEmailOpen(false)}
-        target="landlord"
+        target={sendEmailTarget}
         defaultEmail=""
         onContinue={handleEmailContinue}
       />

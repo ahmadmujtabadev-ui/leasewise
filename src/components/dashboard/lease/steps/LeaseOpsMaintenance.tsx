@@ -144,13 +144,14 @@ export const LeaseOpsMaintenanceStep: React.FC = () => {
           </div>
 
           <div className="rounded-lg border border-gray-200 divide-y divide-gray-200">
-            {INSURANCE_CATEGORIES.map(({ key, label, help, limitOptions }) => (
+            {INSURANCE_CATEGORIES.map(({ key, label, help, limitOptions, defaultLimit }) => (
               <InsuranceRow
                 key={key}
                 rowKey={key}
                 label={label}
                 help={help}
                 limitOptions={limitOptions}
+                defaultLimit={key === "cgl" ? defaultLimit : undefined}
               />
             ))}
 

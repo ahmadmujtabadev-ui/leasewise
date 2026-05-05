@@ -481,6 +481,19 @@ export const UseHoursExclusivesSection = () => {
             )}
           </div>
 
+          <div>
+            <label className="block text-sm font-medium mb-2">Cure Period (days)</label>
+            <Field
+              name="cure_period_days"
+              type="number"
+              min="0"
+              step="1"
+              placeholder="10"
+              className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+            />
+            <ErrorMessage name="cure_period_days" component="div" className="text-red-500 text-sm mt-1" />
+          </div>
+
           {/*         
           <div className="space-y-2">
             <div className="flex items-center gap-3">

@@ -853,6 +853,8 @@ export function normalizeLease(values: any, id?: string) {
           : undefined,
       security_deposit: n((values as any).security_deposit),
       prepaid_rent: n((values as any).prepaid_rent),
+      late_fee: n((values as any).late_fee),
+      grace_period: n((values as any).grace_period),
 
       base_rent_schedule_rows: ((values as any).base_rent_schedule_rows ?? []).map((r: any) => ({
         period: r.period ?? "",
@@ -963,6 +965,12 @@ export function normalizeLease(values: any, id?: string) {
         (values as any).ltp_yes === "Yes"
           ? n((values as any).ltp_terms_window_days)
           : undefined,
+      noteLeasetoPurchase:
+        (values as any).ltp_yes === "Yes"
+          ? s((values as any).ltp_notes)
+          : undefined,
+
+      cure_period_days: n((values as any).cure_period_days),
 
       snda_required: b((values as any).snda_required),
     },

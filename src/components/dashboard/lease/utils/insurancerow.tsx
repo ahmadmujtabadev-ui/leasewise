@@ -2,7 +2,7 @@
 
 // components/dashboard/lease/utils/insurancerow.tsx
 import React from "react";
-import { Field } from "formik";
+import { Field, useFormikContext } from "formik";
 
 // type InsuranceKey =
 //   | "cgl"
@@ -17,6 +17,7 @@ type Props = {
   label: string;
   help?: string;
   limitOptions: { label: string; value: string }[];
+  defaultLimit?: string;
 };
 
 
@@ -25,10 +26,19 @@ export const InsuranceRow: React.FC<Props> = ({
   label,
   help,
   limitOptions,
+  defaultLimit,
 }) => {
   // NEW: flat field names instead of insurance_requirements.*
   const limitPath = `insurance_limit_${rowKey}`;
   const customPath = `insurance_custom_limit_${rowKey}`;
+  const { values, setFieldValue } = useFormikContext<any>();
+  const currentLimit = (values as any)?.[limitPath];
+
+  React.useEffect(() => {
+    if (!defaultLimit) return;
+    if (currentLimit) return;
+    setFieldValue(limitPath, defaultLimit, false);
+  }, [currentLimit, defaultLimit, limitPath, setFieldValue]);
 
   return (
     <div className="grid grid-cols-12 items-start border-b border-gray-200 last:border-b-0">

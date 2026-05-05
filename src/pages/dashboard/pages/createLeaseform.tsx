@@ -30,6 +30,7 @@ import axios from "axios";
 import { API_ENDPOINT } from "@/config";
 import { FormHeader } from "@/components/FormHeader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
+import { useConfirmDeduction } from "@/hooks/useDectionModal";
 // import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 // import { FEATURE_IDS } from "@/constants/featureIds";
 
@@ -41,7 +42,8 @@ interface Props {
 type SubmitStatus = "Draft" | "Continue" | "Submitted";
 
 const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
-  const { currentStep, nextStep, prevStep, isStepComplete, steps } = useFormStepper();
+  const { currentStep, nextStep, prevStep, isStepComplete, steps, jumpToStep } = useFormStepper();
+  const { confirm, ConfirmModal } = useConfirmDeduction();
   // const gate = useFeatureGate(FEATURE_IDS.DRAFT_LEASE, {
   //   title: "Draft-lease is a paid feature",
   //   redirectTo: "/dashboard/pages/billings",
@@ -98,25 +100,191 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     6: "Rights / Options",
   };
 
+  const FIELD_LABELS: Record<string, string> = {
+    title: "Lease title",
+    lease_type: "Lease type",
+    landlordName: "Landlord name",
+    landlord_address_S1: "Landlord address line 1",
+    landlord_city: "Landlord city",
+    landlord_state: "Landlord state",
+    landlord_zip: "Landlord ZIP",
+    tenantName: "Tenant name",
+    tenant_address_S1: "Tenant address line 1",
+    tenant_city: "Tenant city",
+    tenant_state: "Tenant state",
+    tenant_zip: "Tenant ZIP",
+    premisses_property_address_S1: "Property address line 1",
+    premisses_property_city: "Property city",
+    premisses_property_state: "Property state",
+    premisses_property_zip: "Property ZIP",
+    rentable_sf: "Rentable square feet",
+    outdoor_size: "Outdoor space size",
+    reserved_spaces: "Reserved parking spaces",
+    initial_term_years: "Initial term",
+    commencement_date_certain: "Commencement date",
+    renewalOptionsCount: "Renewal options count",
+    renewalYears: "Renewal years",
+    rent_type: "Rent type",
+    percentage_lease_percent: "Percentage rent",
+    base_rent_schedule: "Base rent",
+    late_fee: "Late fee",
+    grace_period: "Grace period",
+    lease_structure: "Lease structure",
+    maintenance_structural: "Structural maintenance responsibility",
+    maintenance_non_structural: "Non-structural maintenance responsibility",
+    maintenance_hvac: "HVAC maintenance responsibility",
+    maintenance_plumbing: "Plumbing maintenance responsibility",
+    maintenance_electrical: "Electrical maintenance responsibility",
+    maintenance_common_areas: "Common areas maintenance responsibility",
+    maintenance_utilities: "Utilities maintenance responsibility",
+    maintenance_special_equipment: "Special equipment maintenance responsibility",
+    permitted_use: "Permitted use",
+    prohibited_uses: "Prohibited uses",
+    exclusive_description: "Exclusive description",
+    cotenancy_opening: "Opening co-tenancy",
+    cotenancy_ongoing: "Ongoing co-tenancy",
+    cotenancy_remedies: "Co-tenancy remedies",
+    ltp_terms_window_days: "Lease-to-purchase terms window",
+    cure_period_days: "Cure period",
+  };
+
+  const FIELD_STEP_MAP: Record<string, number> = {
+    title: 1,
+    lease_type: 1,
+    landlordName: 1,
+    landlord_address_S1: 1,
+    landlord_city: 1,
+    landlord_state: 1,
+    landlord_zip: 1,
+    tenantName: 1,
+    tenant_address_S1: 1,
+    tenant_city: 1,
+    tenant_state: 1,
+    tenant_zip: 1,
+    premisses_property_address_S1: 2,
+    premisses_property_city: 2,
+    premisses_property_state: 2,
+    premisses_property_zip: 2,
+    rentable_sf: 2,
+    outdoor_size: 2,
+    reserved_spaces: 2,
+    initial_term_years: 3,
+    commencement_date_certain: 3,
+    renewalOptionsCount: 3,
+    renewalYears: 3,
+    rent_type: 4,
+    percentage_lease_percent: 4,
+    base_rent_schedule: 4,
+    late_fee: 4,
+    grace_period: 4,
+    lease_structure: 4,
+    maintenance_structural: 5,
+    maintenance_non_structural: 5,
+    maintenance_hvac: 5,
+    maintenance_plumbing: 5,
+    maintenance_electrical: 5,
+    maintenance_common_areas: 5,
+    maintenance_utilities: 5,
+    maintenance_special_equipment: 5,
+    permitted_use: 6,
+    prohibited_uses: 6,
+    exclusive_description: 6,
+    cotenancy_opening: 6,
+    cotenancy_ongoing: 6,
+    cotenancy_remedies: 6,
+    ltp_terms_window_days: 6,
+    cure_period_days: 6,
+  };
+
   function humanize(name: string) {
-    return name
+    const simpleName = name.replace(/\[\d+\]/g, "").split(".").pop() || name;
+    if (FIELD_LABELS[simpleName]) return FIELD_LABELS[simpleName];
+    return simpleName
       .replace(/_/g, " ")
+      .replace(/([a-z])([A-Z])/g, "$1 $2")
       .replace(/\b\w/g, (c) => c.toUpperCase())
+      .replace(/\bLtp\b/, "Lease-to-purchase")
       .replace(/S1\b/, "Line 1")
       .replace(/S2\b/, "Line 2");
   }
 
-  function flattenErrors(err: any, prefix = ""): Record<string, string> {
-    if (!err || typeof err !== "object") return {};
+  const schemaErrorsToMap = (err: any): Record<string, string> => {
     const out: Record<string, string> = {};
-    for (const key of Object.keys(err)) {
-      const val = err[key];
-      const path = prefix ? `${prefix}.${key}` : key;
-      if (val && typeof val === "object") Object.assign(out, flattenErrors(val, path));
-      else if (typeof val === "string") out[path] = val;
-    }
+    const inner = Array.isArray(err?.inner) && err.inner.length ? err.inner : [err];
+
+    inner.forEach((item: any) => {
+      if (item?.path && !out[item.path]) {
+        out[item.path] = item.message || "Invalid value";
+      }
+    });
+
     return out;
-  }
+  };
+
+  const validateStepValues = async (step: number, values: LeaseFormValues) => {
+    const schema = LEASE_VALIDATION_SCHEMAS[step as keyof typeof LEASE_VALIDATION_SCHEMAS];
+    if (!schema) return {};
+
+    try {
+      await schema.validate(values, { abortEarly: false });
+      return {};
+    } catch (err: any) {
+      return schemaErrorsToMap(err);
+    }
+  };
+
+  const validateLeaseSteps = async (values: LeaseFormValues, stepRange: number[]) => {
+    const merged: Record<string, string> = {};
+
+    for (const step of stepRange) {
+      Object.assign(merged, await validateStepValues(step, values));
+    }
+
+    return merged;
+  };
+
+  const getFieldStep = (fieldPath: string) => {
+    const simpleName = fieldPath.replace(/\[\d+\]/g, "").split(".").pop() || fieldPath;
+    return FIELD_STEP_MAP[simpleName] || currentStep;
+  };
+
+  const showValidationToast = (errors: Record<string, string>, fallbackStep = currentStep) => {
+    const fields = Object.keys(errors).map(humanize);
+    const preview = fields.slice(0, 6).join(", ");
+    const more = fields.length > 6 ? ` +${fields.length - 6} more` : "";
+    const firstField = Object.keys(errors)[0];
+    const firstStep = firstField ? getFieldStep(firstField) : fallbackStep;
+
+    Toast.close();
+    Toast.fire({
+      icon: "error",
+      title: `Please complete required fields (${STEP_TITLES[firstStep] || STEP_TITLES[fallbackStep]})`,
+      text: `${preview}${more}`,
+    });
+
+    if (firstStep !== currentStep) jumpToStep(firstStep);
+  };
+
+  const confirmLeaseSubmission = () =>
+    confirm({
+      title: "Confirm before continuing",
+      description: (
+        <>
+          Please double-check your lease details. Continuing will{" "}
+          <span className="font-semibold">deduct credits</span> and{" "}
+          <span className="font-semibold">cannot be undone</span>.
+        </>
+      ),
+      bullets: [
+        "Charges happen immediately when you continue.",
+        "Make sure the basic information, property details, term and timing, rent and economics, operations and maintenance, and rights/options/conditions are correct.",
+        "This action cannot be reversed.",
+      ],
+      checkboxLabel: "I understand and want to continue",
+      cancelText: "Cancel",
+      confirmText: "I agree, continue",
+      variant: "danger",
+    });
 
   const dispatch = useAppDispatch();
   const router = useRouter();
@@ -124,8 +292,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
   useEffect(() => {
     if (mode === "create" || mode === "edit") {
       clearLeaseIdInSession();
-      // eslint-disable-next-line no-console
-      console.log("[LEASE] reset lease_id for new Create session");
     }
   }, [mode]);
 
@@ -135,11 +301,8 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
         try {
           const resultAction = await dispatch(getLeaseDetailsById(leaseId));
           const payload = unwrapResult(resultAction);
-          // eslint-disable-next-line no-console
-          console.log("payload", payload);
           setInitialData(mapLeaseApiToForm(payload));
         } catch (err) {
-          // eslint-disable-next-line no-console
           console.error("Error fetching Lease details", err);
           Toast.fire({
             icon: "error",
@@ -164,14 +327,34 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
 
   const extractLeaseId = (resp: any): string | null => {
     const id =
+      resp?.data?.data?.lease_data?._id ??
+      resp?.data?.data?.lease_data?.id ??
       resp?.data?.data?.id ??
       resp?.data?.data?._id ??
       resp?.data?.data?.lease_id ??
+      resp?.data?.lease_data?._id ??
+      resp?.data?.lease_data?.id ??
       resp?.data?.id ??
       resp?.data?._id ??
       resp?.data?.lease_id;
 
     return id ? String(id) : null;
+  };
+
+  const extractApiErrorMessage = (resp: any): string | null => {
+    const body = resp?.data ?? resp;
+    const apiStatus = Number(body?.status ?? resp?.status ?? 200);
+    const failed = body?.success === false || apiStatus >= 400;
+
+    if (!failed) return null;
+
+    return (
+      body?.message ||
+      body?.error ||
+      body?.detail ||
+      body?.data?.message ||
+      "Lease submission failed. Please try again."
+    );
   };
 
   const submitLeaseWithStatus = async (
@@ -180,13 +363,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     id?: string
   ): Promise<{ leaseId: string | null; response: any }> => {
 
-    console.log("formValues 171", formValues)
     const token = ls.get("access_token", { decrypt: true });
     if (!token) throw new Error("Authentication token not found");
 
 
     const apiPayload = normalizeLease(formValues, id);
-    console.log("api", apiPayload)
 
     const response = await axios.post(
       `${API_ENDPOINT}/leases/submit`,
@@ -199,6 +380,10 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
       }
     );
 
+    const apiErrorMessage = extractApiErrorMessage(response);
+    if (apiErrorMessage) {
+      throw new Error(apiErrorMessage);
+    }
 
     const newId = extractLeaseId(response);
     if (newId) setLeaseIdInSession(newId);
@@ -258,8 +443,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
 
   const saveAsDraft = async (formValues: LeaseFormValues) => {
     if (isSavingRef.current) {
-      // eslint-disable-next-line no-console
-      console.log("Already saving draft, ignoring duplicate request");
       return;
     }
 
@@ -284,7 +467,6 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
         });
       }, 950);
     } catch (error: any) {
-      // eslint-disable-next-line no-console
       console.error("Failed to save draft:", error);
 
       const msg = error?.response?.data?.message || "Could not save draft. Please try again.";
@@ -331,6 +513,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
           closeOverlay();
         }}
       />
+      {ConfirmModal}
 
       <div className="w-full mx-auto">
         <Formik
@@ -347,9 +530,11 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
             }
           }}
         >
-          {({ values, isValid, validateForm, submitForm }) => {
+          {({ values, isValid, validateForm }) => {
             const exhibitsEnabled = Boolean((values as any)?.exhibits_enabled);
             const exhibitDataId = String((values as any)?.exhibit_data_id ?? "").trim();
+            const completedSteps = Math.max(0, Math.min(currentStep - 1, EFFECTIVE_TOTAL_STEPS));
+            const progressPercent = Math.round((completedSteps / EFFECTIVE_TOTAL_STEPS) * 100);
 
             const mustSubmitExhibitsBeforeNext =
               currentStep === 6 && exhibitsEnabled && !exhibitDataId;
@@ -374,6 +559,23 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                   values={values}
                 />
 
+                <div className="mt-4 rounded-lg border border-gray-200 bg-white px-5 py-4">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-semibold text-gray-900">
+                      {completedSteps} of {EFFECTIVE_TOTAL_STEPS} steps completed
+                    </span>
+                    <span className="text-sm text-gray-500">
+                      Step {currentStep} of {EFFECTIVE_TOTAL_STEPS}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200">
+                    <div
+                      className="h-full rounded-full bg-blue-600 transition-all duration-300"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+                </div>
+
                 <div className="p-6 space-y-6 bg-white rounded-lg mt-4">
                   {renderStepContent()}
                 </div>
@@ -389,6 +591,8 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
                   nextDisabled={mustSubmitExhibitsBeforeNext}
                   nextDisabledMessage="You enabled exhibits. Please click “Submit Exhibits” before continuing."
                   onSubmit={async () => {
+                    Toast.close();
+
                     if (mustSubmitExhibitsBeforeNext) {
                       Toast.fire({
                         icon: "info",
@@ -405,44 +609,32 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
 
                     const isLastStep = currentStep === EFFECTIVE_TOTAL_STEPS;
 
-                    const validationErrors = await validateForm();
-
                     if (!isLastStep) {
+                      await validateForm();
+                      const validationErrors = await validateStepValues(currentStep, values);
+
                       if (Object.keys(validationErrors).length === 0) {
                         nextStep();
                       } else {
-                        const flat = flattenErrors(validationErrors);
-                        const fields = Object.keys(flat).map(humanize);
-                        const preview = fields.slice(0, 6).join(", ");
-                        const more = fields.length > 6 ? ` +${fields.length - 6} more` : "";
-
-                        Toast.fire({
-                          icon: "error",
-                          title: `Please complete required fields (${STEP_TITLES[currentStep]})`,
-                          text: `${preview}${more}`,
-                        });
+                        showValidationToast(validationErrors, currentStep);
                       }
                       return;
                     }
 
+                    await validateForm();
+                    const validationErrors = await validateLeaseSteps(
+                      values,
+                      Array.from({ length: EFFECTIVE_TOTAL_STEPS }, (_, index) => index + 1)
+                    );
+
                     if (Object.keys(validationErrors).length === 0) {
-                      // console.log("ruuning before continew")
+                      const confirmed = await confirmLeaseSubmission();
+                      if (!confirmed) return;
                       await continueToReview(values);
                       return;
                     }
 
-                    const flat = flattenErrors(validationErrors);
-                    const fields = Object.keys(flat).map(humanize);
-                    const preview = fields.slice(0, 6).join(", ");
-                    const more = fields.length > 6 ? ` +${fields.length - 6} more` : "";
-
-                    Toast.fire({
-                      icon: "error",
-                      title: `Please complete required fields (${STEP_TITLES[currentStep]})`,
-                      text: `${preview}${more}`,
-                    });
-
-                    void submitForm;
+                    showValidationToast(validationErrors, currentStep);
                   }}
                 />
               </Form>
