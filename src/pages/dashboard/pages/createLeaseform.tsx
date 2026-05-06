@@ -97,7 +97,7 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     3: "Term, Timing & Triggers",
     4: "Rent & Economics",
     5: "Operations & Maintenance",
-    6: "Rights / Options",
+    6: "Rights, Options & Cure Period",
   };
 
   const FIELD_LABELS: Record<string, string> = {
@@ -127,8 +127,8 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     rent_type: "Rent type",
     percentage_lease_percent: "Percentage rent",
     base_rent_schedule: "Base rent",
-    late_fee: "Late fee",
-    grace_period: "Grace period",
+    late_fee: "Late fee per day",
+    grace_period: "Late fee starts after",
     lease_structure: "Lease structure",
     maintenance_structural: "Structural maintenance responsibility",
     maintenance_non_structural: "Non-structural maintenance responsibility",
@@ -144,8 +144,8 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     cotenancy_opening: "Opening co-tenancy",
     cotenancy_ongoing: "Ongoing co-tenancy",
     cotenancy_remedies: "Co-tenancy remedies",
-    ltp_terms_window_days: "Lease-to-purchase terms window",
-    cure_period_days: "Cure period",
+    ltp_terms_window_days: "Lease-to-Purchase: how many days the tenant has to exercise this option",
+    cure_period_days: "Eviction cure period",
   };
 
   const FIELD_STEP_MAP: Record<string, number> = {
@@ -202,10 +202,13 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     return simpleName
       .replace(/_/g, " ")
       .replace(/([a-z])([A-Z])/g, "$1 $2")
-      .replace(/\b\w/g, (c) => c.toUpperCase())
-      .replace(/\bLtp\b/, "Lease-to-purchase")
       .replace(/S1\b/, "Line 1")
-      .replace(/S2\b/, "Line 2");
+      .replace(/S2\b/, "Line 2")
+      .replace(/\b\w/g, (c) => c.toUpperCase())
+      .replace(/\bLtp\b/g, "Lease-to-purchase")
+      .replace(/\bRofr\b/g, "ROFR")
+      .replace(/\bNnn\b/g, "NNN")
+      .replace(/\bSf\b/g, "Square Feet");
   }
 
   const schemaErrorsToMap = (err: any): Record<string, string> => {
@@ -254,12 +257,16 @@ const CreateLeaseForm: React.FC<Props> = ({ mode = "create", leaseId }) => {
     const more = fields.length > 6 ? ` +${fields.length - 6} more` : "";
     const firstField = Object.keys(errors)[0];
     const firstStep = firstField ? getFieldStep(firstField) : fallbackStep;
+    const stepTitle = STEP_TITLES[firstStep] || STEP_TITLES[fallbackStep];
+    const plural = fields.length > 1;
 
     Toast.close();
     Toast.fire({
       icon: "error",
-      title: `Please complete required fields (${STEP_TITLES[firstStep] || STEP_TITLES[fallbackStep]})`,
-      text: `${preview}${more}`,
+      title: plural ? "Please complete these fields" : `Please complete ${preview}`,
+      text: plural
+        ? `${stepTitle}: ${preview}${more}`
+        : `This field is required in ${stepTitle}.`,
     });
 
     if (firstStep !== currentStep) jumpToStep(firstStep);

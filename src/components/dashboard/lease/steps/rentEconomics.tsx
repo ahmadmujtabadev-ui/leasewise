@@ -132,7 +132,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
               type="number"
               min="0"
               step="0.01"
-              placeholder="35"
+              placeholder="$/day"
               className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             />
             <ErrorMessage
@@ -158,7 +158,7 @@ export const LeaseRentEconomicsStep: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium mb-2">
-              Grace Period (days)
+              Late Fee Starts After (Days)
             </label>
             <Field
               name="grace_period"
