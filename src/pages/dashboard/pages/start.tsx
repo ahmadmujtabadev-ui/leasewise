@@ -2,7 +2,7 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useState } from "react";
+import {  useState } from "react";
 import { ArrowRight, UploadCloud } from "lucide-react";
 import { DashboardLayout } from "@/components/layouts";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
@@ -12,8 +12,8 @@ import { SelectedFileCard } from "@/components/startlOI/selectedFileCard";
 import { DraftList } from "@/components/startlOI/draftList";
 import { WhyUseLoiSidebar } from "@/components/startlOI/FeatureCards";
 import { useFileUpload } from "@/hooks/useFileUpload";
-import { FEATURE_IDS } from "@/constants/featureIds";
-import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
+// import { FEATURE_IDS } from "@/constants/featureIds";
+// import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import { useOverlayLoader } from "@/hooks/userOverlayloader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
@@ -45,7 +45,7 @@ export default function LetterOfIntentDashboard() {
   //   redirectTo: "/dashboard/pages/billings",
   // });
 
-  const { confirm, ConfirmModal } = useConfirmDeduction();
+  const {  ConfirmModal } = useConfirmDeduction();
   const overlay = useOverlayLoader();
 
   // const require = useCallback(() => {
