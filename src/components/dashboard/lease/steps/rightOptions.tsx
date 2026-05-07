@@ -470,12 +470,12 @@ export const UseHoursExclusivesSection = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium mb-2">
-                    Lease-to-Purchase Exercise Window (Days)
+                    Lease-to-Purchase Exercise Window (Months)
                   </label>
                   <Field
                     name="ltp_terms_window_days"
                     type="number"
-                    placeholder="30"
+                    placeholder="12"
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
