@@ -166,8 +166,7 @@ export function Header() {
             <div className="mx-auto max-w-[1240px] px-6">
                 <div className="flex items-center justify-between py-5">
                     <div className="flex items-center gap-2 sm:gap-3">
-                        <Image src="/logo.png" alt="Fairleases Logo" width={70} height={70} className="w-8 h-8 sm:w-12 sm:h-12 lg:w-[70px] lg:h-[70px]" />
-                        <span className="text-[18px] sm:text-[22px] lg:text-[26px] font-semibold tracking-[-0.02em]">Fairleases</span>
+                        <Image src="/leasewise.png" alt="LeaseWise Logo" width={365} height={100} className="h-12 w-auto sm:h-16 lg:h-20 object-contain" />
                     </div>
 
                     <nav className="hidden items-center gap-8 text-[22px] font-medium text-[#1C212B] lg:flex">

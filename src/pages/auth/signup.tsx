@@ -127,12 +127,12 @@ const TermsModal = ({ onClose }: { onClose: () => void }) => (
                 <div className="flex items-start gap-4 min-w-0">
                     {/* FAIR Logo */}
                     <Image
-                        src="/logo.png"
-                        alt="Fair"
-                        width={180}
-                        height={70}
+                        src="/leasewise.png"
+                        alt="LeaseWise"
+                        width={332}
+                        height={91}
                         priority
-                        className="h-[70px] w-auto object-contain"
+                        className="h-[50px] w-auto object-contain"
                     />
 
                     <div className="min-w-0">

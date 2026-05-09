@@ -69,20 +69,14 @@ export default function Footer() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 border-b border-slate-200/80 pb-10 sm:grid-cols-2 lg:grid-cols-12 lg:gap-12">
           <div className="sm:col-span-2 lg:col-span-4">
-            <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-12 w-12 items-center justify-center rounded-2xl">
-                <Image
-                  src="/logo.png"
-                  alt="Fairleases Logo"
-                  width={44}
-                  height={44}
-                  className="h-11 w-11 object-contain"
-                />
-              </div>
-
-              <span className="text-2xl font-semibold tracking-[-0.02em] text-slate-900">
-                Fair Leases
-              </span>
+            <div className="mb-5 flex items-center">
+              <Image
+                src="/leasewise.png"
+                alt="LeaseWise Logo"
+                width={332}
+                height={91}
+                className="h-14 w-auto object-contain"
+              />
             </div>
 
             <p className="max-w-md text-sm leading-6 text-slate-600">

@@ -1,4 +1,5 @@
 import React from 'react';
+import Image from 'next/image';
 
 // Google Icon Component
 interface GoogleIconProps {
@@ -86,9 +87,11 @@ export const PageContainer: React.FC<PageContainerProps> = ({
   containerClassName = "w-full max-w-2xl",
   ...props
 }) => {
+  const showAuthLogo = backgroundImage === "/Frame.png";
+
   return (
     <div
-      className={`min-h-screen flex items-center justify-center p-4 bg-no-repeat bg-cover ${className}`}
+      className={`relative min-h-screen flex items-center justify-center p-4 bg-no-repeat bg-cover ${className}`}
       style={
         backgroundImage
           ? {
@@ -100,6 +103,19 @@ export const PageContainer: React.FC<PageContainerProps> = ({
       }
       {...props}
     >
+      {showAuthLogo && (
+        <div className="absolute left-6 top-6 z-10 flex items-center bg-white/95 px-4 py-3 shadow-md md:left-10 md:top-10">
+          <Image
+            src="/leasewise.png"
+            alt="LeaseWise"
+            width={332}
+            height={91}
+            className="h-12 w-auto object-contain md:h-16"
+            priority
+          />
+        </div>
+      )}
+
       {/* ✅ THIS is the main width control */}
       <div className={`${containerClassName} mx-auto`}>{children}</div>
     </div>
