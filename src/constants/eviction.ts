@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { DeliveryMethod } from "@/services/evicton/endpoints";
-import { EvictionIdSource, EvictionRecord, Step2FormValues } from "@/types/home";
+import { EvictionIdSource, EvictionRecord } from "@/types/home";
 
 export const FILTER_ALL = "All";
 
@@ -27,17 +27,25 @@ export const defaultValues: any = {
   service_address: "",
   delivery_method: [],
   // (File | string)[] — strings = existing S3 URLs, Files = new uploads
+  represented_by_attorney: false,
+  email_proofs: [],
+  email_delivery_proofs: [],
   certified_mail_proofs: [],
   in_person_delivery_proofs: [],
   posting_on_door_proofs: [],
   rent_a_mailbox: false,
-  days: 3,
+  days:0 ,
   court_venue: "",
   court_govt_fee: 0,
   court_tel_no: "",
   verify_tel_court_number: false,
   verify_court_vanue: false,
-  date: "",
+  days_counter: "",
+  Late_fee: "",
+  late_fee_percent: "",
+  Attorney_fee: "",
+  months_in_defected: undefined,
+  paid_amounts_by_month: undefined,
   proof_of_service: null,        // string URL | File | null
   eviction_citation_proof: null, // string URL | File | null
   paid: false,
@@ -94,7 +102,7 @@ export function toDateInput(value: unknown): string {
   return s.length >= 10 ? s.slice(0, 10) : "";
 }
 
-export function buildPrefilledValues(base: EvictionRecord): Step2FormValues {
+export function buildPrefilledValues(base: any): any {
   return {
     ...defaultValues,
 
@@ -110,11 +118,8 @@ export function buildPrefilledValues(base: EvictionRecord): Step2FormValues {
 
     // ── delivery ──────────────────────────────────────────────────────────────
     delivery_method: normalizeDeliveryMethods(base.delivery_method),
-
-    // Pre-populate with existing S3 URL strings.
-    // - UI (DeliveryMethodGroup) renders them as green "✓ Uploaded" rows
-    // - Thunk sends them back so backend preserves existing files
-    // - New File uploads are appended on top by the uploader
+    email_proofs: urlRecordToArray((base as any).email_proofs || (base as any).email_delivery_proofs),
+    email_delivery_proofs: urlRecordToArray((base as any).email_delivery_proofs || (base as any).email_proofs),
     certified_mail_proofs: urlRecordToArray((base as any).certified_mail_proofs),
     in_person_delivery_proofs: urlRecordToArray((base as any).in_person_delivery_proofs),
     posting_on_door_proofs: urlRecordToArray((base as any).posting_on_door_proofs),
@@ -135,5 +140,24 @@ export function buildPrefilledValues(base: EvictionRecord): Step2FormValues {
     verify_tel_court_number: typeof base.verify_tel_court_number === "boolean" ? base.verify_tel_court_number : false,
     verify_court_vanue: typeof base.verify_court_vanue === "boolean" ? base.verify_court_vanue : false,
     date: toDateInput((base as any)?.even_date),
+
+    // ── FIX: add days_counter here ────────────────────────────────────────────
+    days_counter: toDateInput((base as any)?.days_counter),
+    represented_by_attorney : (base.represented_by_attorney),
+    Late_fee: String(base?.late_fee ?? base?.leaseData?.late_fee ?? ""),
+    late_fee_percent: String(base?.late_fee_percent ?? base?.leaseData?.late_fee_percent ?? ""),
+    Attorney_fee: String(base?.attorney_fee ?? base?.leaseData?.attorney_fee ?? ""),
+    months_in_defected:
+      (base as any).months_in_defected &&
+      typeof (base as any).months_in_defected === "object" &&
+      !Array.isArray((base as any).months_in_defected)
+        ? (base as any).months_in_defected
+        : undefined,
+    paid_amounts_by_month:
+      (base as any).paid_amounts_by_month &&
+      typeof (base as any).paid_amounts_by_month === "object" &&
+      !Array.isArray((base as any).paid_amounts_by_month)
+        ? (base as any).paid_amounts_by_month
+        : undefined,
   };
 }

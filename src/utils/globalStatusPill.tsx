@@ -1,4 +1,4 @@
- import { norm } from "@/utils/uiText";
+import { norm } from "./uiText";
 
 export type StatusPillResult = {
   label: string;

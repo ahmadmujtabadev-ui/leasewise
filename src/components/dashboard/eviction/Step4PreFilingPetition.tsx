@@ -11,7 +11,7 @@ import {
   submitEvictionStep4Async,
   downloadPetitionAsync,
 } from "@/services/evicton/asyncthunk";
-import { FilingMethod } from "@/services/evicton/endpoints";
+import { filingMethodOptions } from "@/services/evicton/endpoints";
 import { LoadingOverlay } from "@/components/loaders/overlayloader";
 import { clearReceipt } from "@/redux/slices/evictionSlice";
 
@@ -150,7 +150,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
   );
 
   const evictionId = router.query.eviction_id as string;
-  const [selectedFilingMethod, setSelectedFilingMethod] = useState<string>("");
+  const [selectedFilingMethod, setSelectedFilingMethod] = useState("In-person Filing");
   const [editedPetitionHtml, setEditedPetitionHtml] = useState<string>("");
   const [hasPetition, setHasPetition] = useState(false);
 
@@ -261,20 +261,45 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
               Filing Methods
             </h3>
 
-            <div className="space-y-3">
-              {Object.values(FilingMethod).map((method) => (
-                <label key={method} className="flex items-center">
-                  <input
-                    type="radio"
-                    name="filing_method"
-                    value={method}
-                    checked={selectedFilingMethod === method}
-                    onChange={(e) => setSelectedFilingMethod(e.target.value)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                  />
-                  <span className="ml-2 text-sm text-gray-700">{method}</span>
-                </label>
-              ))}
+            <div className="space-y-3 border-gray-200">
+              {filingMethodOptions.map((option) => {
+                const isDisabled = option.disabled;
+
+                return (
+                  <label
+                    key={option.value}
+                    className={`flex items-center justify-between rounded-md border-gray-200 border p-3 transition ${isDisabled
+                      ? "cursor-not-allowed opacity-70"
+                      : "cursor-pointer hover:bg-gray-50"
+                      }`}
+                  >
+                    <div className="flex items-center">
+                      <input
+                        type="radio"
+                        name="filing_method"
+                        value={option.value}
+                        checked={selectedFilingMethod === option.value}
+                        onChange={(e) => setSelectedFilingMethod(e.target.value)}
+                        disabled={isDisabled}
+                        className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 disabled:cursor-not-allowed"
+                      />
+
+                      <span
+                        className={`ml-2 text-sm ${isDisabled ? "text-gray-400 blur-[0.6px] select-none" : "text-gray-700"
+                          }`}
+                      >
+                        {option.value}
+                      </span>
+                    </div>
+
+                    {option.badge && (
+                      <span className="ml-3 rounded-full bg-gray-100 px-2 py-1 text-xs font-medium text-gray-500">
+                        {option.badge}
+                      </span>
+                    )}
+                  </label>
+                );
+              })}
             </div>
 
             {error.submitStep4 && (
@@ -295,7 +320,7 @@ export const Step4PreFilingPetition: React.FC<Step4PreFilingPetitionProps> = ({
                     disabled={loading.downloadPetition || !hasPetition}
                     className="px-4 py-2 text-sm text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
                   >
-                    {loading.downloadPetition ? <LoadingOverlay visible/> : "Download"}
+                    {loading.downloadPetition ? <LoadingOverlay visible /> : "Download"}
                   </button>
                 </>
               </div>

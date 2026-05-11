@@ -26,17 +26,18 @@ export type PartySlice = { landlords: Party[]; tenants: Party[]; loadingLandlord
 const partyId = (p?: Party) => String(p?._id ?? p?.id ?? "");
 const partyName = (p: Party) => (p.name ?? p.fullName ?? "").trim();
 
-/* dependency-free searchable select for emails (with caret + “Add new…”) */
+/* ─── Email combobox: free-type + suggestions + "Add new" option ─────────── */
 const EmailCombobox: React.FC<{
-  valueWhenClosed: string;
+  value: string;
   placeholder?: string;
   loading?: boolean;
   emails: string[];
-  onSelectEmail: (email: string) => void;
+  addNewLabel: string;
+  onChange: (email: string) => void;
   onAddNew: () => void;
-  onClose?: () => void; // <-- added so we can set touched
+  onClose?: () => void;
   disabled?: boolean;
-}> = ({ valueWhenClosed, placeholder, loading, emails, onSelectEmail, onAddNew, onClose, disabled }) => {
+}> = ({ value, placeholder, loading, emails, addNewLabel, onChange, onAddNew, onClose, disabled }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -46,14 +47,13 @@ const EmailCombobox: React.FC<{
   useEffect(() => {
     const onDocDown = (e: MouseEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery("");
-        onClose?.();
+        closeAndCommit();
       }
     };
     document.addEventListener("mousedown", onDocDown);
     return () => document.removeEventListener("mousedown", onDocDown);
-  }, [onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, open]);
 
   const filtered = useMemo(() => {
     const s = query.trim().toLowerCase();
@@ -61,8 +61,9 @@ const EmailCombobox: React.FC<{
     return emails.filter((e) => e.toLowerCase().includes(s));
   }, [emails, query]);
 
-  const totalRows = filtered.length + 1; // +1 for “Add new…”
-  const commit = (idx: number) => {
+  const totalRows = filtered.length + 1; // +1 for "Add new" row
+
+  const commitIdx = (idx: number) => {
     if (idx === filtered.length) {
       onAddNew();
       setOpen(false);
@@ -72,12 +73,24 @@ const EmailCombobox: React.FC<{
     }
     const email = filtered[idx];
     if (email) {
-      onSelectEmail(email);
+      onChange(email);
       setOpen(false);
       setQuery("");
       onClose?.();
     }
   };
+
+  const closeAndCommit = () => {
+    if (open) {
+      const typed = query.trim();
+      if (typed) onChange(typed);
+      setOpen(false);
+      setQuery("");
+    }
+    onClose?.();
+  };
+
+  const displayValue = open ? query : value;
 
   return (
     <div ref={rootRef} className="relative">
@@ -86,17 +99,20 @@ const EmailCombobox: React.FC<{
       >
         <input
           ref={inputRef}
+          type="email"
           disabled={disabled}
-          value={open ? query : valueWhenClosed}
+          value={displayValue}
           onChange={(e) => {
             if (!open) setOpen(true);
             setQuery(e.target.value);
             setActive(0);
+            onChange(e.target.value);
           }}
           onKeyDown={(e) => {
             if (disabled) return;
             if (!open && (e.key === "ArrowDown" || e.key === "Enter")) {
               setOpen(true);
+              setQuery(value);
               setTimeout(() => inputRef.current?.focus(), 0);
               return;
             }
@@ -108,31 +124,36 @@ const EmailCombobox: React.FC<{
               setActive((a) => Math.max(a - 1, 0));
             } else if (e.key === "Enter") {
               e.preventDefault();
-              commit(active);
+              commitIdx(active);
             } else if (e.key === "Escape") {
-              setOpen(false);
-              setQuery("");
-              onClose?.();
+              closeAndCommit();
             }
           }}
           placeholder={placeholder}
           className="w-full rounded-lg border-none p-3 pr-9 outline-none"
-          onClick={() => !disabled && setOpen(true)}
+          onClick={() => {
+            if (!disabled) {
+              setOpen(true);
+              setQuery(value);
+            }
+          }}
           onBlur={() => {
-            // when the input itself blurs (e.g., tabbing out)
             if (!open) onClose?.();
           }}
         />
-        {/* caret icon */}
         <button
           type="button"
           tabIndex={-1}
-          aria-label="Toggle landlord list"
+          aria-label="Toggle suggestions"
           onClick={() => {
             if (disabled) return;
-            setOpen((o) => !o);
-            if (open) onClose?.();
-            setTimeout(() => inputRef.current?.focus(), 0);
+            if (open) {
+              closeAndCommit();
+            } else {
+              setOpen(true);
+              setQuery(value);
+              setTimeout(() => inputRef.current?.focus(), 0);
+            }
           }}
           className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 hover:bg-gray-100"
         >
@@ -145,30 +166,32 @@ const EmailCombobox: React.FC<{
       {open && !disabled && (
         <div className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg">
           {loading ? (
-            <div className="p-3 text-sm text-gray-500">Loading…</div>
+            <div className="p-3 text-sm text-gray-500">Loading...</div>
           ) : (
             <>
-              {filtered.length === 0 && <div className="px-3 py-2 text-sm text-gray-500">No matches</div>}
-              <button
-                type="button"
-                onMouseEnter={() => setActive(filtered.length)}
-                onClick={() => commit(filtered.length)}
-                className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm ${active === filtered.length ? "bg-blue-50" : ""}`}
-              >
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-violet-100 text-violet-600">+</span>
-                Add new landlord…
-              </button>
+              {filtered.length === 0 && query.trim() && (
+                <div className="px-3 py-2 text-sm text-gray-400">No matches — press Enter to use typed email</div>
+              )}
               {filtered.map((email, idx) => (
                 <button
                   key={email}
                   type="button"
+                  onMouseDown={(e) => { e.preventDefault(); commitIdx(idx); }}
                   onMouseEnter={() => setActive(idx)}
-                  onClick={() => commit(idx)}
                   className={`block w-full truncate px-3 py-2 text-left text-sm ${active === idx ? "bg-blue-50" : ""}`}
                 >
                   {email}
                 </button>
               ))}
+              <button
+                type="button"
+                onMouseDown={(e) => { e.preventDefault(); commitIdx(filtered.length); }}
+                onMouseEnter={() => setActive(filtered.length)}
+                className={`flex w-full items-center gap-2 border-t border-gray-100 px-3 py-2 text-left text-sm font-medium text-violet-600 ${active === filtered.length ? "bg-violet-50" : ""}`}
+              >
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-violet-100 text-violet-600 text-xs">+</span>
+                {addNewLabel}
+              </button>
             </>
           )}
         </div>
@@ -177,6 +200,36 @@ const EmailCombobox: React.FC<{
   );
 };
 
+/* ─── New-party inline email input (name is already above) ──────────────── */
+const NewPartyEmailInput: React.FC<{
+  label: string;
+  emailPlaceholder: string;
+  emailValue: string;
+  onEmailChange: (v: string) => void;
+  onCancel: () => void;
+}> = ({ label, emailPlaceholder, emailValue, onEmailChange, onCancel }) => (
+  <div className="rounded-lg border border-violet-200 bg-violet-50 p-3 space-y-2">
+    <div className="flex items-center justify-between">
+      <span className="text-xs font-semibold text-violet-700">New {label}</span>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="text-xs text-gray-400 hover:text-gray-600 underline"
+      >
+        Cancel
+      </button>
+    </div>
+    <input
+      type="email"
+      placeholder={emailPlaceholder}
+      value={emailValue}
+      onChange={(e) => onEmailChange(e.target.value)}
+      className="w-full rounded-lg border border-gray-300 p-2.5 text-sm focus:ring-2 focus:ring-violet-400 focus:border-transparent bg-white"
+    />
+  </div>
+);
+
+/* ─── PartyDropdowns ─────────────────────────────────────────────────────── */
 export const PartyDropdowns: React.FC<Props> = ({
   landlordIdName = "landlordId",
   landlordNameName = "landlordName",
@@ -188,15 +241,14 @@ export const PartyDropdowns: React.FC<Props> = ({
   legacyTenantNameName = "tenentName",
 }) => {
   const dispatch = useDispatch<AppDispatch>();
-  const { landlords, tenants, loadingLandlords } = useSelector(selectParty) as PartySlice;
+  const { landlords, tenants, loadingLandlords, loadingTenants } = useSelector(selectParty) as PartySlice;
   const loggedInUser = useSelector((s: RootState) => s.dashboard.loggedInUser) as LoggedInUser | null;
 
-  const {
-    values,
-    setFieldValue,
-    setFieldTouched, // <-- so errors show
-  } = useFormikContext<Record<string, string | number | boolean | undefined>>();
-  const [addingNew, setAddingNew] = useState(false);
+  const { values, setFieldValue, setFieldTouched } =
+    useFormikContext<Record<string, string | number | boolean | undefined>>();
+
+  const [addingNewLandlord, setAddingNewLandlord] = useState(false);
+  const [addingNewTenant, setAddingNewTenant] = useState(false);
 
   /* load lists + current user */
   useEffect(() => {
@@ -211,67 +263,89 @@ export const PartyDropdowns: React.FC<Props> = ({
     const arr: string[] = [];
     (landlords || []).forEach((l) => {
       const e = (l.email ?? "").trim();
-      if (e && !seen.has(e.toLowerCase())) {
-        seen.add(e.toLowerCase());
-        arr.push(e);
-      }
+      if (e && !seen.has(e.toLowerCase())) { seen.add(e.toLowerCase()); arr.push(e); }
     });
     return arr;
   }, [landlords]);
 
-  /* selected existing by email */
-  const selectedExisting = useMemo(() => {
+  /* unique tenant emails */
+  const tenantEmails = useMemo(() => {
+    const seen = new Set<string>();
+    const arr: string[] = [];
+    (tenants || []).forEach((t) => {
+      const e = (t.email ?? "").trim();
+      if (e && !seen.has(e.toLowerCase())) { seen.add(e.toLowerCase()); arr.push(e); }
+    });
+    return arr;
+  }, [tenants]);
+
+  /* selected existing landlord by email */
+  const selectedExistingLandlord = useMemo(() => {
     const email = String(values?.[landlordEmailName] ?? "").trim().toLowerCase();
     if (!email) return undefined;
     return landlords.find((l) => (l.email ?? "").trim().toLowerCase() === email);
   }, [landlords, values, landlordEmailName]);
 
-  /* sync id/name for existing or clear id for new */
+  /* sync landlord id/name when matched */
   useEffect(() => {
-    if (selectedExisting) {
-      const id = partyId(selectedExisting);
-      const name = partyName(selectedExisting);
+    if (addingNewLandlord) return;
+    if (selectedExistingLandlord) {
+      const id = partyId(selectedExistingLandlord);
+      const name = partyName(selectedExistingLandlord);
       if (values[landlordIdName] !== id) setFieldValue(landlordIdName, id);
       if (values[landlordNameName] !== name) setFieldValue(landlordNameName, name);
-      if (legacyLandlordNameName && values[legacyLandlordNameName] !== name) setFieldValue(legacyLandlordNameName, name);
-      if (addingNew) setAddingNew(false);
+      if (legacyLandlordNameName && values[legacyLandlordNameName] !== name)
+        setFieldValue(legacyLandlordNameName, name);
     } else {
       if (values[landlordIdName]) setFieldValue(landlordIdName, "");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedExisting, landlordIdName, landlordNameName, legacyLandlordNameName, setFieldValue]);
+  }, [selectedExistingLandlord, addingNewLandlord, landlordIdName, landlordNameName, legacyLandlordNameName, setFieldValue]);
 
-  /* backfill email when editing existing (not addingNew) */
+  /* backfill email when editing existing landlord by id */
   useEffect(() => {
-    if (addingNew) return;
+    if (addingNewLandlord) return;
     if (!values[landlordEmailName] && landlords?.length && values[landlordIdName]) {
       const match = landlords.find((l) => partyId(l) === values[landlordIdName]);
       if (match?.email) setFieldValue(landlordEmailName, match.email);
     }
-  }, [addingNew, landlords, values, landlordEmailName, landlordIdName, setFieldValue]);
+  }, [addingNewLandlord, landlords, values, landlordEmailName, landlordIdName, setFieldValue]);
+
+  /* selected existing tenant by email */
+  const selectedExistingTenant = useMemo(() => {
+    const email = String(values?.[tenantEmailName] ?? "").trim().toLowerCase();
+    if (!email) return undefined;
+    return tenants.find((t) => (t.email ?? "").trim().toLowerCase() === email);
+  }, [tenants, values, tenantEmailName]);
+
+  /* sync tenant id/name when matched */
+  useEffect(() => {
+    if (addingNewTenant) return;
+    if (selectedExistingTenant) {
+      const id = partyId(selectedExistingTenant);
+      const name = partyName(selectedExistingTenant);
+      if (values[tenantIdName] !== id) setFieldValue(tenantIdName, id);
+      if (values[tenantNameName] !== name) setFieldValue(tenantNameName, name);
+      if (legacyTenantNameName && values[legacyTenantNameName] !== name)
+        setFieldValue(legacyTenantNameName, name);
+    } else {
+      if (values[tenantIdName]) setFieldValue(tenantIdName, "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedExistingTenant, addingNewTenant, tenantIdName, tenantNameName, legacyTenantNameName, setFieldValue]);
 
   /* tenant prefill from logged-in user */
   useEffect(() => {
     const nameFromUser = (loggedInUser?.name ?? loggedInUser?.fullName ?? "").trim();
     const emailFromUser = (loggedInUser?.email ?? "").trim();
-
-    const m =
-      tenants.find(
-        (t) =>
-          (emailFromUser && (t.email ?? "").trim().toLowerCase() === emailFromUser.toLowerCase()) ||
-          (nameFromUser && (t.name ?? t.fullName) === nameFromUser)
-      ) || undefined;
-
+    const m = tenants.find(
+      (t) =>
+        (emailFromUser && (t.email ?? "").trim().toLowerCase() === emailFromUser.toLowerCase()) ||
+        (nameFromUser && (t.name ?? t.fullName) === nameFromUser)
+    ) || undefined;
     if (!values[tenantIdName] && m) setFieldValue(tenantIdName, partyId(m));
   }, [loggedInUser, tenants, tenantIdName, setFieldValue, values]);
 
-  /* combobox closed value */
-  const landlordEmailDisplay = useMemo(() => {
-    if (addingNew) return "";
-    return String(values[landlordEmailName] ?? "");
-  }, [values, landlordEmailName, addingNew]);
-
-  /* Field helper to reduce repetition */
   const onBlurTouch = (name: string) => () => setFieldTouched(name, true);
 
   return (
@@ -281,7 +355,7 @@ export const PartyDropdowns: React.FC<Props> = ({
         Party Information
       </h3>
 
-      {/* Landlord */}
+      {/* ── Landlord ─────────────────────────────────────── */}
       <div className="space-y-4">
         <h4 className="text-base font-semibold">Landlord Information</h4>
 
@@ -303,52 +377,44 @@ export const PartyDropdowns: React.FC<Props> = ({
 
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Landlord Email</label>
-          <EmailCombobox
-            disabled={loadingLandlords}
-            valueWhenClosed={landlordEmailDisplay}
-            placeholder={loadingLandlords ? "Loading emails…" : "Type to search emails…"}
-            loading={loadingLandlords}
-            emails={landlordEmails}
-            onSelectEmail={(email) => {
-              setFieldValue(landlordEmailName, email);
-              setAddingNew(false);
-              setFieldTouched(landlordEmailName, true);
-            }}
-            onAddNew={() => {
-              setFieldValue(landlordIdName, "");
-              setAddingNew(true);
-              setFieldTouched(landlordEmailName, true);
-            }}
-            onClose={() => setFieldTouched(landlordEmailName, true)}
-          />
+          {!addingNewLandlord ? (
+            <EmailCombobox
+              disabled={loadingLandlords}
+              value={String(values[landlordEmailName] ?? "")}
+              placeholder={loadingLandlords ? "Loading emails..." : "Type or search landlord email..."}
+              loading={loadingLandlords}
+              emails={landlordEmails}
+              addNewLabel="Add new landlord..."
+              onChange={(email) => {
+                setFieldValue(landlordEmailName, email);
+                setFieldTouched(landlordEmailName, true);
+              }}
+              onAddNew={() => {
+                setFieldValue(landlordIdName, "");
+                setFieldValue(landlordEmailName, "");
+                setAddingNewLandlord(true);
+              }}
+              onClose={() => setFieldTouched(landlordEmailName, true)}
+            />
+          ) : (
+            <NewPartyEmailInput
+              label="Landlord"
+              emailPlaceholder="landlord@domain.com"
+              emailValue={String(values[landlordEmailName] ?? "")}
+              onEmailChange={(v: string) => setFieldValue(landlordEmailName, v)}
+              onCancel={() => {
+                setAddingNewLandlord(false);
+                setFieldValue(landlordEmailName, "");
+              }}
+            />
+          )}
           <ErrorMessage name={landlordEmailName} component="div" className="text-sm text-red-500" />
         </div>
 
-        {addingNew && (
-          <div className="space-y-1">
-            <label className="text-sm font-medium text-gray-700">New Landlord Email</label>
-            <input
-              type="email"
-              name={landlordEmailName}
-              placeholder="landlord@domain.com"
-              value={String(values[landlordEmailName] ?? "")}
-              onChange={(e) => {
-                setFieldValue(landlordEmailName, e.target.value);
-                if (values[landlordIdName]) setFieldValue(landlordIdName, "");
-              }}
-              onBlur={onBlurTouch(landlordEmailName)}
-              className="w-full rounded-lg border C p-3 focus:border-transparent focus:ring-2 focus:ring-blue-500"
-            />
-            <ErrorMessage name={landlordEmailName} component="div" className="text-sm text-red-500" />
-          </div>
-        )}
-
-        {/* Landlord Address – structured */}
+        {/* Landlord Address */}
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Landlord Address</label>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-            {/* Street 1 */}
             <div className="col-span-1 sm:col-span-2 md:col-span-3">
               <input
                 name="landlord_address_S1"
@@ -359,14 +425,8 @@ export const PartyDropdowns: React.FC<Props> = ({
                 onBlur={onBlurTouch("landlord_address_S1")}
                 className="w-full rounded-lg border border-gray-300 p-3"
               />
-              <ErrorMessage
-                name="landlord_address_S1"
-                component="div"
-                className="text-sm text-red-500"
-              />
+              <ErrorMessage name="landlord_address_S1" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* Street 2 */}
             <div className="col-span-1 sm:col-span-2 md:col-span-3">
               <input
                 name="landlord_address_S2"
@@ -377,14 +437,8 @@ export const PartyDropdowns: React.FC<Props> = ({
                 onBlur={onBlurTouch("landlord_address_S2")}
                 className="w-full rounded-lg border border-gray-300 p-3"
               />
-              <ErrorMessage
-                name="landlord_address_S2"
-                component="div"
-                className="text-sm text-red-500"
-              />
+              <ErrorMessage name="landlord_address_S2" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* City */}
             <div className="col-span-1">
               <input
                 name="landlord_city"
@@ -395,14 +449,8 @@ export const PartyDropdowns: React.FC<Props> = ({
                 onBlur={onBlurTouch("landlord_city")}
                 className="w-full rounded-lg border border-gray-300 p-3"
               />
-              <ErrorMessage
-                name="landlord_city"
-                component="div"
-                className="text-sm text-red-500"
-              />
+              <ErrorMessage name="landlord_city" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* State/Province */}
             <div className="col-span-1">
               <input
                 name="landlord_state"
@@ -413,14 +461,8 @@ export const PartyDropdowns: React.FC<Props> = ({
                 onBlur={onBlurTouch("landlord_state")}
                 className="w-full rounded-lg border border-gray-300 p-3"
               />
-              <ErrorMessage
-                name="landlord_state"
-                component="div"
-                className="text-sm text-red-500"
-              />
+              <ErrorMessage name="landlord_state" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* Zip/Postal */}
             <div className="col-span-1">
               <input
                 name="landlord_zip"
@@ -431,20 +473,15 @@ export const PartyDropdowns: React.FC<Props> = ({
                 onBlur={onBlurTouch("landlord_zip")}
                 className="w-full rounded-lg border border-gray-300 p-3"
               />
-              <ErrorMessage
-                name="landlord_zip"
-                component="div"
-                className="text-sm text-red-500"
-              />
+              <ErrorMessage name="landlord_zip" component="div" className="text-sm text-red-500" />
             </div>
           </div>
         </div>
-
       </div>
 
       <hr className="my-2 border-gray-200" />
 
-      {/* Tenant */}
+      {/* ── Tenant ───────────────────────────────────────── */}
       <div className="space-y-4">
         <h4 className="text-base font-semibold">Tenant Information</h4>
 
@@ -466,24 +503,44 @@ export const PartyDropdowns: React.FC<Props> = ({
 
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Tenant Email</label>
-          <input
-            type="email"
-            name={tenantEmailName}
-            placeholder="your@company.com"
-            value={String(values[tenantEmailName] ?? "")}
-            onChange={(e) => setFieldValue(tenantEmailName, e.target.value)}
-            onBlur={onBlurTouch(tenantEmailName)}
-            className="w-full rounded-lg border border-gray-300 p-3 text-gray-700"
-          />
+          {!addingNewTenant ? (
+            <EmailCombobox
+              disabled={loadingTenants}
+              value={String(values[tenantEmailName] ?? "")}
+              placeholder={loadingTenants ? "Loading emails..." : "Type or search tenant email..."}
+              loading={loadingTenants}
+              emails={tenantEmails}
+              addNewLabel="Add new tenant..."
+              onChange={(email) => {
+                setFieldValue(tenantEmailName, email);
+                setFieldTouched(tenantEmailName, true);
+              }}
+              onAddNew={() => {
+                setFieldValue(tenantIdName, "");
+                setFieldValue(tenantEmailName, "");
+                setAddingNewTenant(true);
+              }}
+              onClose={() => setFieldTouched(tenantEmailName, true)}
+            />
+          ) : (
+            <NewPartyEmailInput
+              label="Tenant"
+              emailPlaceholder="tenant@company.com"
+              emailValue={String(values[tenantEmailName] ?? "")}
+              onEmailChange={(v: string) => setFieldValue(tenantEmailName, v)}
+              onCancel={() => {
+                setAddingNewTenant(false);
+                setFieldValue(tenantEmailName, "");
+              }}
+            />
+          )}
           <ErrorMessage name={tenantEmailName} component="div" className="text-sm text-red-500" />
         </div>
 
-        {/* Tenant Address – structured */}
+        {/* Tenant Address */}
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Tenant Address</label>
-
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
-            {/* Street 1 */}
             <div className="col-span-1 sm:col-span-2 md:col-span-3">
               <input
                 name="tenant_address_S1"
@@ -496,8 +553,6 @@ export const PartyDropdowns: React.FC<Props> = ({
               />
               <ErrorMessage name="tenant_address_S1" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* Street 2 */}
             <div className="col-span-1 sm:col-span-2 md:col-span-3">
               <input
                 name="tenant_address_S2"
@@ -510,8 +565,6 @@ export const PartyDropdowns: React.FC<Props> = ({
               />
               <ErrorMessage name="tenant_address_S2" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* City */}
             <div className="col-span-1">
               <input
                 name="tenant_city"
@@ -524,8 +577,6 @@ export const PartyDropdowns: React.FC<Props> = ({
               />
               <ErrorMessage name="tenant_city" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* State */}
             <div className="col-span-1">
               <input
                 name="tenant_state"
@@ -538,8 +589,6 @@ export const PartyDropdowns: React.FC<Props> = ({
               />
               <ErrorMessage name="tenant_state" component="div" className="text-sm text-red-500" />
             </div>
-
-            {/* Zip */}
             <div className="col-span-1">
               <input
                 name="tenant_zip"
@@ -554,7 +603,6 @@ export const PartyDropdowns: React.FC<Props> = ({
             </div>
           </div>
         </div>
-
       </div>
 
       {/* Hidden ids & legacy fields */}

@@ -83,13 +83,11 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
 
   const evictionId = useMemo(() => {
     return (
-      eviction?.eviction_id ||
-      eviction?._id ||
-      eviction?.id ||
+      currentEviction?.eviction_id ||
       getParam(router.query.eviction_id) ||
-      getParam(router.query.id)
+      currentEviction?._id
     );
-  }, [eviction, router.query.eviction_id, router.query.id]);
+  }, [currentEviction, router.query.eviction_id]);
 
   const [remainingDays, setRemainingDays] = useState<number>(0);
   const [isHearingCountdownCompleted, setIsHearingCountdownCompleted] =
@@ -178,7 +176,7 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
           </div>
         </div>
 
-        {isHearingCountdownCompleted ? (
+        {isHearingCountdownCompleted === false ? (
           <div className="mt-6 bg-green-50 border border-green-200 rounded-md p-4">
             <div className="flex">
               <div className="flex-shrink-0">
@@ -221,7 +219,7 @@ export const Step6HearingCountdown: React.FC<Step6HearingCountdownProps> = ({
               <div className="ml-3">
                 <p className="text-sm text-yellow-800">
                   You cannot proceed until{" "}
-                  <strong>remaining_days_for_hearing</strong> becomes{" "}
+                  <strong>remaining days</strong> becomes{" "}
                   <strong>0</strong> and hearing countdown is completed.
                 </p>
               </div>

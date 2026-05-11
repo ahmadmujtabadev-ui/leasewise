@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   FileText,
@@ -39,6 +39,7 @@ type WorkflowVideo = {
 };
 
 export function WorkflowVideoSection() {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const workflows: WorkflowVideo[] = [
     {
       key: "lease-review",
@@ -59,7 +60,7 @@ export function WorkflowVideoSection() {
       label: "LOI",
       description: "Create and export LOIs quickly with clear fields.",
       icon: ClipboardList,
-      videoSrc: "/videos/loi.mp4",
+      videoSrc: "/videos/FAIR_LOI_Walkthrough_v2_FINAL.mp4",
     },
     {
       key: "assignments",
@@ -136,13 +137,31 @@ export function WorkflowVideoSection() {
       label: "Eviction",
       description: "Eviction workflow walkthrough.",
       icon: Gavel,
-      videoSrc: "/videos/eviction.mp4",
+      videoSrc: "/videos/FAIR_Eviction_Walkthrough_v2026-05-04 (1).mp4",
     },
   ];
 
-  const [selectedKey, setSelectedKey] = useState<WorkflowKey>("lease-review");
+  // ✅ Eviction is now the default selected workflow
+  const [selectedKey, setSelectedKey] = useState<WorkflowKey>("eviction");
   const selected = workflows.find((w) => w.key === selectedKey) ?? workflows[0];
   const SelectedIcon = selected.icon;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const keepVideoMuted = () => {
+      video.muted = true;
+      video.volume = 0;
+    };
+
+    keepVideoMuted();
+    video.addEventListener("volumechange", keepVideoMuted);
+
+    return () => {
+      video.removeEventListener("volumechange", keepVideoMuted);
+    };
+  }, [selected.videoSrc]);
 
   return (
     <section id="how-it-works" className="w-full py-10">
@@ -192,7 +211,15 @@ export function WorkflowVideoSection() {
             {/* Video */}
             <div className="mt-8 w-full">
               <div className="overflow-hidden rounded-3xl bg-black shadow-[0_18px_60px_rgba(0,0,0,0.12)]">
-                <video key={selected.videoSrc} className="w-full" controls preload="metadata">
+                <video
+                  ref={videoRef}
+                  key={selected.videoSrc}
+                  className="w-full"
+                  controls
+                  autoPlay
+                  muted
+                  preload="auto"
+                >
                   <source src={selected.videoSrc} type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>

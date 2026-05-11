@@ -59,7 +59,22 @@ export const docStorageSlice = createSlice({
         if (arg?.page) s.page = arg.page;
         if (arg?.page_size) s.pageSize = arg.page_size;
       })
-      .addCase(docStorageThunks.fetchDocStorageAsync.rejected, (s, a) => setRejected(s, a));
+      .addCase(docStorageThunks.fetchDocStorageAsync.rejected, (s, a) => setRejected(s, a))
+    builder
+      .addCase(docStorageThunks.fetchDashboardAsync.pending, (s) => setPending(s))
+      .addCase(docStorageThunks.fetchDashboardAsync.fulfilled, (s, a) => {
+        s.isLoading = false;
+        s.error = undefined;
+        s.data = a.payload;
+
+        // reflect request args into state
+        const arg = a?.meta?.arg as { page?: number; page_size?: number } | undefined;
+        if (arg?.page) s.page = arg.page;
+        if (arg?.page_size) s.pageSize = arg.page_size;
+      })
+      .addCase(docStorageThunks.fetchDashboardAsync.rejected, (s, a) => setRejected(s, a));
+
+
   },
 });
 

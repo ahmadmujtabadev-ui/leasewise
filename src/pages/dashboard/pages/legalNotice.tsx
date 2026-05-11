@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import React, { useEffect, useMemo } from "react";
-import { useRouter } from "next/router";
+import React, { useEffect } from "react";
+// import { useRouter } from "next/router";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
 
@@ -15,18 +15,15 @@ import { useLegalNoticeHandlers } from "@/hooks/useLegalNoticeHandler";
 import { NoticeTable } from "@/components/dashboard/legalNotice/components/NoticeTable";
 import { LegalNoticeModals } from "@/components/dashboard/legalNotice/components/LegalNoticeModals";
 import { LegalNoticeHeader } from "@/components/dashboard/legalNotice/components/LegalNoticeHeader";
+import { useTableControls } from "@/hooks/useTableControls";
+import { Pagination } from "@/components/pagination/TableControls";
 
 import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
 import { FEATURE_IDS } from "@/constants/featureIds";
 
-const toNum = (v: any, fallback: number) => {
-  const n = Number(Array.isArray(v) ? v[0] : v);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
-};
-
 const LegalNotice: React.FC = () => {
   const dispatch = useAppDispatch();
-  const router = useRouter();
+  // const router = useRouter();
 
   const wizard = useWizardState();
   const deleteModal = useDeleteModal();
@@ -49,14 +46,16 @@ const LegalNotice: React.FC = () => {
     deleteLoading = false,
   } = legalNoticeState;
 
-  const page = useMemo(() => toNum(router.query.page, 1), [router.query.page]);
-  const limit = useMemo(() => toNum(router.query.limit, 10), [router.query.limit]);
-  const notices: any = legalNoticeItems?.results ?? [];
-  const total: any = Number(legalNoticeItems?.total ?? 0);
-  const currentPage: any = Number(legalNoticeItems?.page ?? page);
-  const currentLimit: any = Number(legalNoticeItems?.limit ?? limit);
+  // ── Table controls ────────────────────────────────────────────────────────
+  const { page, limit, setPage, setLimit, pageSizeOptions, buildMeta } = useTableControls({
+    initialPage: 1,
+    initialLimit: 10,
+    pageSizeOptions: [10, 20, 50],
+  });
 
-  const totalPages = Math.max(1, Math.ceil((total || 0) / (currentLimit || 10)));
+  const notices: any = legalNoticeItems?.results ?? [];
+  const total: number = Number(legalNoticeItems?.total ?? 0);
+  const meta = buildMeta(total);
 
   const handlers = useLegalNoticeHandlers(wizard, dispatch, lastCreatedId);
 
@@ -65,27 +64,14 @@ const LegalNotice: React.FC = () => {
   };
 
   useEffect(() => {
-    if (!router.isReady) return;
     fetchList(page, limit);
-  }, [router.isReady, page, limit]);
+  }, [page, limit]);
 
   useEffect(() => {
     if (wizard.wizardStep === "idle") {
       fetchList(page, limit);
     }
   }, [wizard.wizardStep]);
-
-  const goToPage = (nextPage: number) => {
-    const safe = Math.min(Math.max(1, nextPage), totalPages);
-    router.push(
-      {
-        pathname: router.pathname,
-        query: { ...router.query, page: safe, limit: currentLimit },
-      },
-      undefined,
-      { shallow: true }
-    );
-  };
 
   const resetWizard = () => {
     wizard.reset();
@@ -95,13 +81,11 @@ const LegalNotice: React.FC = () => {
 
   const handleOpenCreate = () => {
     if (!gate.requireAccess()) return;
-
     dispatch(clearSelectedNotice());
     wizard.setLegalData(null);
     wizard.setTrackingData(null);
     wizard.setMailText("");
     wizard.setCurrentNoticeId(undefined);
-
     dispatch(getUserLeasesAsync());
     wizard.setWizardStep("create");
   };
@@ -113,9 +97,6 @@ const LegalNotice: React.FC = () => {
       fetchList(page, limit);
     }
   };
-
-  const showingFrom = total === 0 ? 0 : (currentPage - 1) * currentLimit + 1;
-  const showingTo = total === 0 ? 0 : Math.min(currentPage * currentLimit, total);
 
   return (
     <DashboardLayout>
@@ -129,33 +110,14 @@ const LegalNotice: React.FC = () => {
             onRowClick={handlers.handleRowClick}
             onDelete={deleteModal.openDelete}
           />
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="text-sm text-gray-600">
-              Showing {showingFrom}–{showingTo} of {total}
-            </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => goToPage(currentPage - 1)}
-                disabled={listLoading || currentPage <= 1}
-                className="px-3 py-1.5 rounded-md border bg-white text-sm disabled:opacity-50"
-              >
-                Prev
-              </button>
-
-              <div className="text-sm text-gray-700">
-                Page {currentPage} of {totalPages}
-              </div>
-
-              <button
-                onClick={() => goToPage(currentPage + 1)}
-                disabled={listLoading || currentPage >= totalPages}
-                className="px-3 py-1.5 rounded-md border bg-white text-sm disabled:opacity-50"
-              >
-                Next
-              </button>
-            </div>
-          </div>
+          <Pagination
+            meta={meta}
+            limit={limit}
+            pageSizeOptions={pageSizeOptions}
+            onPageChange={setPage}
+            onLimitChange={setLimit}
+          />
 
           <LegalNoticeModals
             wizard={wizard}

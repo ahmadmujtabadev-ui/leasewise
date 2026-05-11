@@ -24,11 +24,11 @@ export function DesktopSidebar({
           <div className="px-4 flex justify-center">
             <Image
               src="/leasewise.png"
-              alt="Fair"
-              width={180}
-              height={60}
+              alt="LeaseWise"
+              width={332}
+              height={91}
               priority
-              className="h-[70px] w-auto object-contain"
+              className="h-[50px] w-auto object-contain"
             />
           </div>
         </Link>

@@ -30,6 +30,7 @@ export interface CreateLegalNoticePayload {
   early_for_rent?: number;
   months_in_defected?: Record<string, number>;
   supporting_documents?: File[];
+  additional_note?: string;
 }
 
 interface SendLegalNoticePayload {
@@ -137,14 +138,14 @@ export const createLegalNoticeAsync = createAsyncThunk<
   { rejectValue: string }
 >("legalNotice/create", async (payload, { rejectWithValue }) => {
   try {
-    setBearer()
+    setBearer();
 
     const allFiles: File[] = [
       ...(payload.lease_file ? [payload.lease_file] : []),
       ...(Array.isArray(payload.supporting_documents)
         ? payload.supporting_documents.filter(
-            (file): file is File => file instanceof File
-          )
+          (file): file is File => file instanceof File
+        )
         : []),
     ];
 
@@ -178,6 +179,11 @@ export const createLegalNoticeAsync = createAsyncThunk<
 
     if (payload.landlord_email) {
       form.append("landlord_email", payload.landlord_email);
+    }
+
+    // NEW
+    if (payload.additional_note?.trim()) {
+      form.append("additional_note", payload.additional_note.trim());
     }
 
     if (payload.issue === "Lease Renewal") {
