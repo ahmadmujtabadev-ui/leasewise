@@ -16,7 +16,6 @@ import { Step6HearingCountdown } from "@/components/dashboard/eviction/Step6Hear
 import Step6HearingJudgment from "@/components/dashboard/eviction/Step6HearningJugdement";
 import Step7PostJudgment from "@/components/dashboard/eviction/Step7PostJugdement";
 import Step8Reviews from "@/components/dashboard/eviction/Step8Reviews";
-import Step9Feedback from "@/components/dashboard/eviction/Step9Feedback";
 import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import Step2NoticeToVacateContainer from "@/components/dashboard/eviction/Step2NoticeToVocate";
 
@@ -24,7 +23,7 @@ const parseStep = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
   const n = Number(raw);
   if (!Number.isFinite(n)) return 1;
-  return Math.min(10, Math.max(1, n));
+  return Math.min(9, Math.max(1, n));
 };
 
 const getParam = (v: unknown) => {
@@ -76,7 +75,7 @@ const EvictionFlowSlugPage: React.FC = () => {
       return;
     }
 
-    if (currentStep < 10) goStep(currentStep + 1);
+    if (currentStep < 9) goStep(currentStep + 1);
   }, [currentStep, confirm, goStep]);
 
   const handleBack = useCallback(() => {
@@ -102,9 +101,7 @@ const EvictionFlowSlugPage: React.FC = () => {
       case 8:
         return <Step7PostJudgment onNext={handleNext} onBack={handleBack} />;
       case 9:
-        return <Step8Reviews onNext={handleNext} onBack={handleBack} />;
-      case 10:
-        return <Step9Feedback onBack={handleBack} />;
+        return <Step8Reviews />;
       default:
         return <Step1IntakeEligibility onNext={handleNext} onBack={handleBack} />;
     }

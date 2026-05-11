@@ -3,8 +3,8 @@ import { useCallback, useState } from "react";
 
 type UseDragAndDropOptions = {
   disabled?: boolean;
-  onPick: (file: File) => void;   
-  multiple?: boolean;              
+  onPick: (file: File) => void;     // what to do when a file is dropped
+  multiple?: boolean;              // if you want later
 };
 
 export function useDragAndDrop({ disabled, onPick, multiple }: UseDragAndDropOptions) {

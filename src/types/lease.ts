@@ -151,6 +151,8 @@ export interface LeaseFormValues {
   monthly_rent: number | string;
   security_deposit: number | string;
   prepaid_rent: number | string;
+  late_fee: number | string;
+  grace_period: number | string;
   percentage_lease_percent: number | string;
   base_rent_schedule: string;
   schedule_basis: string;
@@ -217,6 +219,7 @@ export interface LeaseFormValues {
   ltp_yes: string;
   ltp_terms_window_days: number | string;
   ltp_notes: string;
+  cure_period_days: number | string;
 
   snda_required: boolean;
   exhibits: Array<{
@@ -278,6 +281,8 @@ export const LEASE_INITIAL_VALUES: any = {
   monthly_rent: "",
   security_deposit: "",
   prepaid_rent: "",
+  late_fee: "",
+  grace_period: "",
   percentage_lease_percent: "",
   schedule_basis: "$/SF/month",
   base_rent_schedule_rows: [],
@@ -297,7 +302,7 @@ export const LEASE_INITIAL_VALUES: any = {
   audit_right: false,
 
   insurance_party_cgl: "",
-  insurance_limit_cgl: "",
+  insurance_limit_cgl: "1M/2M",
   insurance_party_workers_comp: "",
   insurance_limit_workers_comp: "",
   insurance_party_liquor_liability: "",
@@ -340,6 +345,7 @@ export const LEASE_INITIAL_VALUES: any = {
   ltp_yes: "",
   ltp_terms_window_days: "",
   ltp_notes: "",
+  cure_period_days: "",
   snda_required: false,
   exhibits: [],
   confidentiality_required: false,

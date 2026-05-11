@@ -4,17 +4,13 @@ import React, { useState, useRef, useEffect } from "react";
 interface ActionsDropdownProps {
   onDelete: () => void;
   onEdit?: () => void;
-  onView?: () => void;
   showEdit?: boolean;
-  showView?: boolean;
 }
 
 export const ActionsDropdown: React.FC<ActionsDropdownProps> = ({
   onDelete,
   onEdit,
-  onView,
   showEdit = false,
-  showView = false,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -50,22 +46,6 @@ export const ActionsDropdown: React.FC<ActionsDropdownProps> = ({
       {isOpen && (
         <div className="absolute right-0 mt-2 w-48 bg-white rounded-md shadow-lg border border-gray-200 z-50">
           <div className="py-1">
-            {showView && onView && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onView();
-                  setIsOpen(false);
-                }}
-                className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-              >
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-                  <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2"/>
-                </svg>
-                View
-              </button>
-            )}
             {showEdit && onEdit && (
               <button
                 onClick={(e) => {

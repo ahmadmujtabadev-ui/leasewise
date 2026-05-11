@@ -4,7 +4,7 @@ import { useFileUpload } from "@/hooks/useFileUpload";
 import { FILE_RULES } from "@/utils/fileValidation";
 import Toast from "@/components/Toast";
 
-const ACCEPTED = ".pdf";
+const ACCEPTED = ".png,.jpg,.jpeg,.pdf";
 
 export default function EvictionCitationProof() {
     const [, meta, helpers] = useField<File | string | null>("eviction_citation_proof");
@@ -20,7 +20,7 @@ export default function EvictionCitationProof() {
         drag,
         clear,
     } = useFileUpload({
-        rule: FILE_RULES.PDF_ONLY,
+        rule: FILE_RULES.IMAGE_OR_PDF,
         onInvalid: (message) => {
             Toast.fire({
                 icon: "error",
@@ -122,7 +122,7 @@ export default function EvictionCitationProof() {
         <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
                 Eviction Citation Proof{" "}
-                <span className="text-gray-400 font-normal text-xs">(PDF)</span>
+                <span className="text-gray-400 font-normal text-xs">(single file · PNG, JPG, JPEG or PDF)</span>
             </label>
 
             {isExistingUrl && (
@@ -227,7 +227,7 @@ export default function EvictionCitationProof() {
                         />
                     </svg>
                     <p className="text-sm text-blue-600 font-medium">Click to upload or drag &amp; drop</p>
-                    <p className="text-xs text-gray-400">PDF</p>
+                    <p className="text-xs text-gray-400">PNG, JPG, JPEG or PDF</p>
                 </div>
             )}
 

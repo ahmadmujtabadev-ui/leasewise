@@ -17,7 +17,6 @@ import {
     Cloud,
 } from "lucide-react";
 import { useRouter } from "next/router";
-import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 
 type IconType = React.ComponentType<{ className?: string }>;
 
@@ -222,13 +221,16 @@ export function PricingSection() {
     const [cart, setCart] = useState<CartState>({});
     const [showCart, setShowCart] = useState(false);
     const router = useRouter();
-    const { confirm, ConfirmModal } = useConfirmDeduction();
 
     const handleCheckout = () => {
+        // optional: close sidebar
         setShowCart(false);
+
+        // redirect to login
         router.push("/auth/login");
     };
 
+    // MAIN: 5 cards (2 POPULAR on top, 3 below)
     const tiers: PricingTier[] = useMemo(
         () => [
             {
@@ -331,9 +333,9 @@ export function PricingSection() {
         () => [
             {
                 id: "loi",
-                name: "Free Letter of Intent (LOI)",
+                name: "Letter of Intent (LOI)",
                 description: "Professional LOI generation",
-                price: 0.00,
+                price: 9.99,
                 icon: FileText,
                 popular: false,
             },
@@ -387,31 +389,6 @@ export function PricingSection() {
         });
     };
 
-    const handleAddToCart = async (id: string) => {
-        const alreadyInCart = Boolean(cart[id]);
-
-        if (alreadyInCart) {
-            toggleCart(id);
-            return;
-        }
-
-        if (id === "eviction") {
-            const accepted = await confirm({
-                title: "Important Notice",
-                description:
-                    "This payment excludes court filing fees. Filing fees must be paid separately at the court during in-person submission.",
-                confirmText: "I Understand",
-                cancelText: "Cancel",
-                variant: "primary",
-                lockBackdrop: true,
-            });
-
-            if (!accepted) return;
-        }
-
-        toggleCart(id);
-    };
-
     const calculateTotal = () => {
         let total = 0;
         for (const [id, qty] of Object.entries(cart)) {
@@ -428,7 +405,9 @@ export function PricingSection() {
 
     const cartCount = Object.keys(cart).length;
 
+    // ✅ TASK: 2 popular TOP, 3 bottom
     const topPopular = useMemo(() => {
+        // Keep order exactly: Review Lease, Draft Lease
         const order = ["review-lease", "draft-lease"];
         return order
             .map((id) => tiers.find((t) => t.id === id))
@@ -436,6 +415,7 @@ export function PricingSection() {
     }, [tiers]);
 
     const bottomThree = useMemo(() => {
+        // Keep order: Demand Letter, Assignment & Amendment, Eviction
         const order = ["demand-letter", "assignment-amendment", "eviction"];
         return order
             .map((id) => tiers.find((t) => t.id === id))
@@ -443,187 +423,188 @@ export function PricingSection() {
     }, [tiers]);
 
     return (
-        <>
-            {ConfirmModal}
+        <section
+            id="pricing"
+            className="relative min-h-screen scroll-mt-[120px] overflow-hidden bg-[#F5F6F8] py-12 sm:py-16"
+        >      {/* Floating Cart Button */}
+            {cartCount > 0 && (
+                <button
+                    onClick={() => setShowCart((s) => !s)}
+                    className="fixed bottom-8 right-8 z-50 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-[#0066FF] to-[#00CFFF] text-white shadow-[0_8px_30px_rgba(0,102,255,0.4)] transition-all duration-300 hover:scale-110"
+                >
+                    <ShoppingCart className="h-6 w-6" />
+                    <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#FF3B30] text-xs font-bold">
+                        {cartCount}
+                    </span>
+                </button>
+            )}
 
-            <section
-                id="pricing"
-                className="relative min-h-screen scroll-mt-[120px] overflow-hidden bg-[#F5F6F8] py-12 sm:py-16"
-            >
-                {cartCount > 0 && (
-                    <button
-                        onClick={() => setShowCart((s) => !s)}
-                        className="fixed bottom-8 right-8 z-50 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-[#0066FF] to-[#00CFFF] text-white shadow-[0_8px_30px_rgba(0,102,255,0.4)] transition-all duration-300 hover:scale-110"
-                    >
-                        <ShoppingCart className="h-6 w-6" />
-                        <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-[#FF3B30] text-xs font-bold">
-                            {cartCount}
-                        </span>
-                    </button>
-                )}
+            {/* Cart Sidebar */}
+            {showCart && (
+                <>
+                    <div
+                        className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
+                        onClick={() => setShowCart(false)}
+                    />
+                    <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl sm:w-96">
+                        <div className="flex h-full flex-col">
+                            <div className="flex items-center justify-between border-b border-[#E5E7EB] p-6">
+                                <h3 className="text-xl font-bold text-[#1C232B]">Your Cart</h3>
+                                <button
+                                    onClick={() => setShowCart(false)}
+                                    className="rounded-lg p-2 text-[#6B7280] transition-colors hover:bg-[#F3F4F6]"
+                                >
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
 
-                {showCart && (
-                    <>
-                        <div
-                            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
-                            onClick={() => setShowCart(false)}
-                        />
-                        <div className="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl sm:w-96">
-                            <div className="flex h-full flex-col">
-                                <div className="flex items-center justify-between border-b border-[#E5E7EB] p-6">
-                                    <h3 className="text-xl font-bold text-[#1C232B]">Your Cart</h3>
-                                    <button
-                                        onClick={() => setShowCart(false)}
-                                        className="rounded-lg p-2 text-[#6B7280] transition-colors hover:bg-[#F3F4F6]"
-                                    >
-                                        <X className="h-5 w-5" />
-                                    </button>
-                                </div>
+                            <div className="flex-1 overflow-y-auto p-6">
+                                {Object.entries(cart).map(([id, qty]) => {
+                                    const tier = tiers.find((t) => t.id === id);
+                                    const feat = gridFeatures.find((f) => f.id === id);
+                                    const item = tier || feat;
+                                    if (!item) return null;
 
-                                <div className="flex-1 overflow-y-auto p-6">
-                                    {Object.entries(cart).map(([id, qty]) => {
-                                        const tier = tiers.find((t) => t.id === id);
-                                        const feat = gridFeatures.find((f) => f.id === id);
-                                        const item = tier || feat;
-                                        if (!item) return null;
+                                    const price = tier ? parseTierPrice(tier.price) : feat!.price;
+                                    const Icon = tier ? tier.icon : feat!.icon;
+                                    const priceType = feat?.priceType;
 
-                                        const price = tier ? parseTierPrice(tier.price) : feat!.price;
-                                        const Icon = tier ? tier.icon : feat!.icon;
-                                        const priceType = feat?.priceType;
-
-                                        return (
-                                            <div key={id} className="mb-4 rounded-xl bg-[#F9FAFB] p-4">
-                                                <div className="mb-3 flex items-start justify-between">
-                                                    <div className="flex items-start gap-3">
-                                                        <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-white p-2 shadow-sm">
-                                                            <Icon className="h-7 w-7 text-[#0066FF]" />
-                                                        </div>
-                                                        <div>
-                                                            <h4 className="font-semibold text-[#1C232B]">
-                                                                {"name" in item ? item.name : ""}
-                                                            </h4>
-                                                            <p className="text-sm text-[#6B7280]">
-                                                                ${price.toFixed(2)}{" "}
-                                                                {priceType ? (
-                                                                    <span className="text-[#9CA3AF]">
-                                                                        {formatPriceType(priceType)}
-                                                                    </span>
-                                                                ) : null}
-                                                            </p>
-                                                        </div>
+                                    return (
+                                        <div key={id} className="mb-4 rounded-xl bg-[#F9FAFB] p-4">
+                                            <div className="mb-3 flex items-start justify-between">
+                                                <div className="flex items-start gap-3">
+                                                    <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-white p-2 shadow-sm">
+                                                        <Icon className="h-7 w-7 text-[#0066FF]" />
                                                     </div>
-                                                    <button
-                                                        onClick={() => toggleCart(id)}
-                                                        className="text-[#9CA3AF] transition-colors hover:text-[#EF4444]"
-                                                    >
-                                                        <X className="h-4 w-4" />
-                                                    </button>
+                                                    <div>
+                                                        <h4 className="font-semibold text-[#1C232B]">
+                                                            {"name" in item ? item.name : ""}
+                                                        </h4>
+                                                        <p className="text-sm text-[#6B7280]">
+                                                            ${price.toFixed(2)}{" "}
+                                                            {priceType ? (
+                                                                <span className="text-[#9CA3AF]">{formatPriceType(priceType)}</span>
+                                                            ) : null}
+                                                        </p>
+                                                    </div>
                                                 </div>
-
-                                                <div className="flex items-center gap-3">
-                                                    <button
-                                                        onClick={() => updateQuantity(id, -1)}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#1C232B] shadow-sm transition-all hover:bg-[#F3F4F6]"
-                                                    >
-                                                        <Minus className="h-4 w-4" />
-                                                    </button>
-                                                    <span className="min-w-[2rem] text-center font-semibold text-[#1C232B]">
-                                                        {qty}
-                                                    </span>
-                                                    <button
-                                                        onClick={() => updateQuantity(id, 1)}
-                                                        className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#1C232B] shadow-sm transition-all hover:bg-[#F3F4F6]"
-                                                    >
-                                                        <Plus className="h-4 w-4" />
-                                                    </button>
-                                                </div>
+                                                <button
+                                                    onClick={() => toggleCart(id)}
+                                                    className="text-[#9CA3AF] transition-colors hover:text-[#EF4444]"
+                                                >
+                                                    <X className="h-4 w-4" />
+                                                </button>
                                             </div>
-                                        );
-                                    })}
-                                </div>
 
-                                <div className="border-t border-[#E5E7EB] p-6">
-                                    <div className="mb-4 flex items-center justify-between">
-                                        <span className="text-lg font-semibold text-[#1C232B]">Total</span>
-                                        <span className="text-3xl font-bold text-[#0066FF]">
-                                            ${calculateTotal().toFixed(2)}
-                                        </span>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={handleCheckout}
-                                        className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0066FF] to-[#00CFFF] py-4 font-semibold text-white shadow-lg transition-all duration-300 hover:shadow-xl"
-                                    >
-                                        Proceed to Checkout
-                                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                                    </button>
-                                </div>
+                                            <div className="flex items-center gap-3">
+                                                <button
+                                                    onClick={() => updateQuantity(id, -1)}
+                                                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#1C232B] shadow-sm transition-all hover:bg-[#F3F4F6]"
+                                                >
+                                                    <Minus className="h-4 w-4" />
+                                                </button>
+                                                <span className="min-w-[2rem] text-center font-semibold text-[#1C232B]">
+                                                    {qty}
+                                                </span>
+                                                <button
+                                                    onClick={() => updateQuantity(id, 1)}
+                                                    className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#1C232B] shadow-sm transition-all hover:bg-[#F3F4F6]"
+                                                >
+                                                    <Plus className="h-4 w-4" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                             </div>
-                        </div>
-                    </>
-                )}
 
-                <div className="mx-auto max-w-[1280px] px-6">
-                    <div className="mb-12 text-center">
-                        <p className="mx-auto mb-8 max-w-2xl text-[16px] leading-relaxed text-[#4A5059]">
-                            Choose the plan that fits your needs. All plans include core features with flexible add-ons
-                            available.
-                        </p>
-                    </div>
+                            <div className="border-t border-[#E5E7EB] p-6">
+                                <div className="mb-4 flex items-center justify-between">
+                                    <span className="text-lg font-semibold text-[#1C232B]">Total</span>
+                                    <span className="text-3xl font-bold text-[#0066FF]">
+                                        ${calculateTotal().toFixed(2)}
+                                    </span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={handleCheckout}
+                                    className="group flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0066FF] to-[#00CFFF] py-4 font-semibold text-white shadow-lg transition-all duration-300 hover:shadow-xl"
+                                >
+                                    Proceed to Checkout
+                                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                                </button>
 
-                    <div className="mb-16 space-y-6">
-                        <div className="flex justify-center">
-                            <div className="grid w-full max-w-[820px] grid-cols-1 gap-6 sm:grid-cols-2">
-                                {topPopular.map((tier) => (
-                                    <TierCard
-                                        key={tier.id}
-                                        tier={tier}
-                                        inCart={!!cart[tier.id]}
-                                        onAdd={() => void handleAddToCart(tier.id)}
-                                        onRemove={() => toggleCart(tier.id)}
-                                        count={cart[tier.id] || 0}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-
-                        <div className="flex justify-center">
-                            <div className="grid w-full max-w-[1100px] grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                                {bottomThree.map((tier) => (
-                                    <TierCard
-                                        key={tier.id}
-                                        tier={tier}
-                                        inCart={!!cart[tier.id]}
-                                        onAdd={() => void handleAddToCart(tier.id)}
-                                        onRemove={() => toggleCart(tier.id)}
-                                        count={cart[tier.id] || 0}
-                                    />
-                                ))}
                             </div>
                         </div>
                     </div>
+                </>
+            )}
 
-                    <div className="mb-16">
-                        <div className="mb-8 text-center">
-                            <h3 className="mb-2 text-[28px] font-bold text-[#1C232B]">Optional Add-ons</h3>
-                            <p className="text-[15px] text-[#6B7280]">Enhance your plan with these premium features</p>
+            <div className="mx-auto max-w-[1280px] px-6">
+                {/* Header */}
+                <div className="mb-12 text-center">
+                    <p className="mx-auto mb-8 max-w-2xl text-[16px] leading-relaxed text-[#4A5059]">
+                        Choose the plan that fits your needs. All plans include core features with flexible add-ons
+                        available.
+                    </p>
+                </div>
+
+                {/* ✅ MAIN: 2 POPULAR TOP + 3 BOTTOM */}
+                <div className="mb-16 space-y-6">
+                    {/* Top row (2 cards) */}
+                    <div className="flex justify-center">
+                        <div className="grid w-full max-w-[820px] grid-cols-1 gap-6 sm:grid-cols-2">
+                            {topPopular.map((tier) => (
+                                <TierCard
+                                    key={tier.id}
+                                    tier={tier}
+                                    inCart={!!cart[tier.id]}
+                                    onAdd={() => toggleCart(tier.id)}
+                                    onRemove={() => toggleCart(tier.id)}
+                                    count={cart[tier.id] || 0}
+                                />
+                            ))}
                         </div>
+                    </div>
 
-                        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                            {gridFeatures.map((feature) => (
-                                <AddonCard
-                                    key={feature.id}
-                                    feature={feature}
-                                    inCart={!!cart[feature.id]}
-                                    onAdd={() => void handleAddToCart(feature.id)}
-                                    onRemove={() => toggleCart(feature.id)}
-                                    count={cart[feature.id] || 0}
+                    {/* Bottom row (3 cards) */}
+                    <div className="flex justify-center">
+                        <div className="grid w-full max-w-[1100px] grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            {bottomThree.map((tier) => (
+                                <TierCard
+                                    key={tier.id}
+                                    tier={tier}
+                                    inCart={!!cart[tier.id]}
+                                    onAdd={() => toggleCart(tier.id)}
+                                    onRemove={() => toggleCart(tier.id)}
+                                    count={cart[tier.id] || 0}
                                 />
                             ))}
                         </div>
                     </div>
                 </div>
-            </section>
-        </>
+
+                {/* Optional Add-ons */}
+                <div className="mb-16">
+                    <div className="mb-8 text-center">
+                        <h3 className="mb-2 text-[28px] font-bold text-[#1C232B]">Optional Add-ons</h3>
+                        <p className="text-[15px] text-[#6B7280]">Enhance your plan with these premium features</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        {gridFeatures.map((feature) => (
+                            <AddonCard
+                                key={feature.id}
+                                feature={feature}
+                                inCart={!!cart[feature.id]}
+                                onAdd={() => toggleCart(feature.id)}
+                                onRemove={() => toggleCart(feature.id)}
+                                count={cart[feature.id] || 0}
+                            />
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </section>
     );
 }

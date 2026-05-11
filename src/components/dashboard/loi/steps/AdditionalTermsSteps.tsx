@@ -64,19 +64,13 @@ export const AdditionalTermsStep: React.FC = () => {
               {values?.leaseToPurchase && (
                 <div className="grid grid-cols-3 gap-2 items-start">
                   <div className="col-span-2">
-                    <div className="relative">
-                      <Field
-                        name="leaseToPurchaseDuration"
-                        type="number"
-                        min={1}
-                        placeholder="e.g., 36"
-                        className="w-full rounded-xl border border-gray-300 bg-[#f8f8f8] py-3 pl-4 pr-20 text-sm text-gray-900 outline-none focus:border-gray-400"
-                      />
-                      <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-gray-500">
-                        months
-                      </span>
-                    </div>
-
+                    <Field
+                      name="leaseToPurchaseDuration"
+                      type="number"
+                      min={1}
+                      placeholder="Duration"
+                      className="w-full rounded-lg border-0 ring-1 ring-inset ring-gray-300 p-3"
+                    />
                     <ErrorMessage
                       name="leaseToPurchaseDuration"
                       component="div"

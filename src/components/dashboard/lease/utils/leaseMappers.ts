@@ -109,6 +109,8 @@ export function mapLeaseApiToForm(api: any): any {
     monthly_rent: String(re.monthly_rent ?? ""),
     security_deposit: String(re.security_deposit ?? ""),
     prepaid_rent: String(re.prepaid_rent ?? ""),
+    late_fee: String(re.late_fee ?? ""),
+    grace_period: String(re.grace_period ?? ""),
     percentage_lease_percent: String(re.percentage_lease_percent ?? ""),
     schedule_basis:
       re.schedule_basis === "$/SF/month" || re.schedule_basis === "$/SF/yr"
@@ -144,7 +146,7 @@ export function mapLeaseApiToForm(api: any): any {
     grease_trap: toBool(om.grease_trap),
 
     insurance_party_cgl: getParty(cgl),
-    insurance_limit_cgl: cgl.limit ?? "",
+    insurance_limit_cgl: cgl.limit ?? "1M/2M",
 
     insurance_party_workers_comp: getParty(workers),
     insurance_limit_workers_comp: workers.limit ?? "",
@@ -193,6 +195,7 @@ export function mapLeaseApiToForm(api: any): any {
     ltp_yes: toBool(rc.LeaseToPurchase) ? "Yes" : "No",
     ltp_terms_window_days: String(rc.Lease_to_purchase_term_window_months ?? ""),
     ltp_notes: rc.noteLeasetoPurchase ?? "",
+    cure_period_days: String(rc.cure_period_days ?? ""),
 
     snda_required: toBool(rc.snda_required),
 

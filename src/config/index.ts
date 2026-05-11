@@ -13,20 +13,20 @@ const local: ConfigType = {
 };
 
 const dev: ConfigType = {
-  API_ENDPOINT: "https://api.fairleases.com",
+  API_ENDPOINT: "http://13.58.125.36:5000",
   API_TIMEOUT: 15000,
   MAX_RETRIES: 2,
   DEBUG: true,
 };
 
 const stag: ConfigType = {
-  API_ENDPOINT: "https://api.fairleases.com",
+  API_ENDPOINT: "http://13.58.125.36:5000",
   MAX_RETRIES: 2,
   DEBUG: false,
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT: "https://api.fairleases.com",
+  API_ENDPOINT: "http://13.58.125.36:5000",
   MAX_RETRIES: 1,
   DEBUG: false,
 };

@@ -469,11 +469,13 @@ export const UseHoursExclusivesSection = () => {
             {values.ltp_yes === "Yes" && (
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-2">Terms Window (Months)</label>
+                  <label className="block text-sm font-medium mb-2">
+                    Lease-to-Purchase Exercise Window (Months)
+                  </label>
                   <Field
                     name="ltp_terms_window_days"
                     type="number"
-                    placeholder="30"
+                    placeholder="12"
                     className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
@@ -538,6 +540,24 @@ export const UseHoursExclusivesSection = () => {
             )}
           </div> */}
         </div>
+        <div className="border border-gray-300 rounded-lg p-6 space-y-4">
+          <h4 className="font-semibold">Eviction Cure Period</h4>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-2">Eviction Cure Period (Days)</label>
+              <Field
+                name="cure_period_days"
+                type="number"
+                min="0"
+                step="1"
+                placeholder="10"
+                className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              />
+              <ErrorMessage name="cure_period_days" component="div" className="text-red-500 text-sm mt-1" />
+            </div>
+          </div>
+        </div>
+
         <div className="border border-gray-300 rounded-lg p-6 space-y-4">
           <FieldArray name="miscellaneous">
             {({ push, remove }) => {

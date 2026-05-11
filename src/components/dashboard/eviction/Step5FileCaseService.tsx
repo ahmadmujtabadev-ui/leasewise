@@ -29,7 +29,7 @@ type EvictionIdSource = {
   dosier_doc?: string;
 };
 
-const ACCEPTED = ".png,.tif,.tiff,.pdf";
+const ACCEPTED = ".png,.tif,.tiff";
 
 const getParam = (v: unknown) => {
   const raw = Array.isArray(v) ? v[0] : v;
@@ -55,13 +55,18 @@ const onlyTime = (v?: string | null) => {
   return d.toTimeString().slice(0, 5);
 };
 
+// const openUrl = (url?: string) => {
+//   if (!url) return false;
+//   window.open(url, "_blank", "noopener,noreferrer");
+//   return true;
+// };
+
 const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
   const { currentEviction, receipt, loading, error } = useAppSelector((s) => s.eviction);
   const overlay = useOverlayLoader();
-
   const evictionId = useMemo(() => {
     const fromStore = getEvictionId(currentEviction as EvictionIdSource | null);
     return fromStore || getParam(router.query.eviction_id);
@@ -76,7 +81,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
   const [confirmHearingDate, setConfirmHearingDate] = useState<boolean>(false);
   const [confirmHearingTime, setConfirmHearingTime] = useState<boolean>(false);
   const [confirmCaseNumber, setConfirmCaseNumber] = useState<boolean>(false);
-  const [hasDownloadedDossier, setHasDownloadedDossier] = useState<boolean>(false);
 
   const {
     fileUpload,
@@ -115,7 +119,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
     setConfirmHearingDate(false);
     setConfirmHearingTime(false);
     setConfirmCaseNumber(false);
-    setHasDownloadedDossier(false);
   }, [evictionId, dispatch, clear]);
 
   useEffect(() => {
@@ -139,10 +142,7 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
 
   const handleDownloadDossier = async () => {
     if (!evictionId) {
-      Toast.fire({
-        icon: "error",
-        title: "Eviction id not found.",
-      });
+      Toast.fire("Eviction id not found.");
       return;
     }
 
@@ -165,7 +165,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
 
         setTimeout(() => {
           overlay.closeOverlay();
-          setHasDownloadedDossier(true);
           window.open(url, "_blank", "noopener,noreferrer");
         }, 600);
 
@@ -185,7 +184,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
 
         setTimeout(() => {
           overlay.closeOverlay();
-          setHasDownloadedDossier(true);
           window.open(refreshedUrl, "_blank", "noopener,noreferrer");
         }, 600);
 
@@ -254,14 +252,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
       return;
     }
 
-    if (!hasDownloadedDossier) {
-      Toast.fire({
-        icon: "error",
-        title: "Please download the dossier before continuing.",
-      });
-      return;
-    }
-
     if (!hearingDate || !hearingTime || !caseNumber) {
       Toast.fire({
         icon: "error",
@@ -299,7 +289,6 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
       setCaseNumber("");
       setHearingDate("");
       setHearingTime("");
-      setHasDownloadedDossier(false);
       clear();
 
       onNext();
@@ -314,11 +303,23 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
   return (
     <div className="w-full mx-auto p-8">
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Upload Filing Receipt</h2>
-          <p className="text-sm text-gray-600">
-            Upload court receipt. System will fetch hearing date, time, and case number (you can edit them if needed).
-          </p>
+        <div className="mb-6 flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">Upload Filling Receipt</h2>
+            <p className="text-sm text-gray-600">
+              Upload court receipt. System will fetch hearing date, time, and case number (you can edit them if needed).
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleDownloadDossier}
+            className="px-4 py-2 border border-gray-300 rounded-md text-sm hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+          >
+            {loading.generateDossier ? <LoadingOverlay visible /> : "  Download Dossier"}
+
+
+          </button>
         </div>
 
         <div
@@ -338,7 +339,7 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
                 {fileUpload?.name || "Drag & drop file here, or choose file"}
               </div>
 
-              <div className="text-xs text-gray-500 mt-1">PNG, TIFF, PDF</div>
+              <div className="text-xs text-gray-500 mt-1">PNG, TIFF</div>
 
               {fileUpload?.size ? (
                 <div className="text-xs text-gray-400 mt-1">{fileUpload.size}</div>
@@ -474,29 +475,13 @@ const Step5FileCaseService: React.FC<Step5FileCaseServiceProps> = ({ onNext }) =
 
       <div className="flex justify-between mt-6">
         <button
-          type="button"
-          onClick={handleDownloadDossier}
-          disabled={loading.generateDossier}
-          className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-        >
-          {loading.generateDossier ? <LoadingOverlay visible /> : "Download Dossier"}
-        </button>
-
-        <button
           onClick={handleSubmitStep5}
-          disabled={loading.submitStep5 || !hasDownloadedDossier}
-          className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-          title={!hasDownloadedDossier ? "Download dossier first to continue" : undefined}
+          disabled={loading.submitStep5}
+          className="px-6 py-2 text-white bg-blue-600 rounded-md hover:bg-blue-700 disabled:bg-gray-400"
         >
           {loading.submitStep5 ? <LoadingOverlay visible /> : "Next"}
         </button>
       </div>
-
-      {!hasDownloadedDossier && (
-        <div className="mt-3 text-sm text-amber-700">
-          Please download the dossier before continuing to the next step.
-        </div>
-      )}
 
       <LeaseProcessingOverlay
         open={overlay.open}

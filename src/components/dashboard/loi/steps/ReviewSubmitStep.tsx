@@ -448,10 +448,8 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
                     <Row label="Rent Start Date" value={rentStartDate} />
 
                     <Row label="Rent Escalation Type" value={escalationType} />
-                    <Row
-                      label="Rent Escalation"
-                      value={escalationType === "percent" ? escalationPercent : escalationAmount}
-                    />
+                    <Row label="Escalation (Percent)" value={escalationPercent} />
+                    <Row label="Escalation (Amount)" value={escalationAmount} />
                   </div>
                 </div>
 
@@ -465,10 +463,6 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
                     <Row
                       label="Property Size"
                       value={prop?.propertySize ? `${prop.propertySize} sq ft` : undefined}
-                    />
-                    <Row
-                      label="Parking Spaces"
-                      value={String(prop?.amenities || "").trim() || undefined}
                     />
                     <Row label="Property Type" value={String(prop?.propertyType || "").trim() || undefined} />
                     <Row label="Intended Use" value={String(prop?.intendedUse || "").trim() || undefined} />
@@ -494,26 +488,9 @@ export const LoiReviewLastSubmitStep: React.FC<Props> = ({ loiId, values: values
                     <Row label="Lease to Purchase" value={leaseToPurchase} />
                     <Row label="Lease to Purchase Duration" value={leaseToPurchaseDuration} />
                   </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
-                    <Row
-                      label="Improvement Allowance"
-                      value={add?.improvementAllowanceEnabled === true ? "Yes" : add?.improvementAllowanceEnabled === false ? "No" : undefined}
-                    />
-                    {add?.improvementAllowanceEnabled === true && (
-                      <Row
-                        label="Improvement Allowance Amount"
-                        value={
-                          String(add?.improvementAllowanceAmount || "").trim()
-                            ? moneyFmt.format(Number(add.improvementAllowanceAmount))
-                            : undefined
-                        }
-                      />
-                    )}
-                  </div>
                 </div>
-
               </div>
+
               {/* Right column unchanged */}
               <div className="space-y-4">
                 <div className="border border-green-300 rounded-lg bg-green-50 p-4">

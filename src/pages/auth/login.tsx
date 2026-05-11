@@ -3,6 +3,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Formik, Form } from "formik";
@@ -14,7 +15,6 @@ import { userSignInAsync } from "@/services/auth/asyncThunk";
 import Toast from "@/components/Toast";
 import { AuthLayout } from "@/components/layouts";
 import { API_ENDPOINT } from "@/config";
-import ls from "localstorage-slim";
 
 // Import validation schemas
 import { LoginSchema } from "../../validations/schemas";
@@ -58,14 +58,8 @@ interface UserData {
 }
 
 interface LoginResponse {
-  status?: number;
   message: string;
   success: boolean;
-  email?: string;
-  requiresOtp?: boolean;
-  access_token?: string;
-  refresh_token?: string;
-  profile?: UserData;
   data?: {
     user: UserData;
     token?: string;
@@ -99,7 +93,7 @@ export default function Login() {
     []
   );
 
-  const clientId = "1024696928545-afrtj4ggljfq8g0i5dnb3shpg9t3jeo1.apps.googleusercontent.com";
+  const clientId = "715393898386-22dad8hp400710k46dg79k7f1m97is8d.apps.googleusercontent.com";
 
 
   const loginUser = async (userData: Partial<LoginUserData>) => {
@@ -109,38 +103,6 @@ export default function Login() {
 
   const handleLoginSuccess = (response: unknown, formikActions: FormikHelpers<LoginUserData>) => {
     const loginResponse = response as LoginResponse;
-
-    if (loginResponse?.status === 204 || loginResponse?.requiresOtp) {
-      formikActions.setSubmitting(false);
-      router.push(
-        `/auth/verify-otp?flow=signup&email=${encodeURIComponent(
-          loginResponse?.email || ""
-        )}`
-      );
-      return;
-    }
-
-    const accessToken =
-      loginResponse?.access_token ||
-      loginResponse?.data?.access_token ||
-      loginResponse?.data?.token;
-
-    const refreshToken =
-      loginResponse?.refresh_token || loginResponse?.data?.refreshToken;
-
-    if (accessToken) {
-      ls.set("access_token", accessToken, { encrypt: true });
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("access_token", accessToken);
-      }
-    }
-
-    if (refreshToken) {
-      ls.set("refresh_token", refreshToken, { encrypt: true });
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem("refresh_token", refreshToken);
-      }
-    }
 
     Toast.fire({
       icon: "success",
@@ -255,8 +217,28 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <PageContainer backgroundImage="/Frame.png">
+      <PageContainer backgroundImage="/Frame.png" className="relative">
+        <div className="absolute left-8 top-8 hidden rounded-xl bg-white/90 px-4 py-3 shadow-sm backdrop-blur-sm sm:block">
+          <Image
+            src="/leasewise.png"
+            alt="Leasewise Logo"
+            width={190}
+            height={68}
+            priority
+            className="h-16 w-auto object-contain"
+          />
+        </div>
         <Card>
+          <div className="mb-5 flex justify-center">
+            <Image
+              src="/leasewise.png"
+              alt="Leasewise Logo"
+              width={180}
+              height={64}
+              priority
+              className="h-14 w-auto object-contain"
+            />
+          </div>
           <AuthHeader title="Sign In" />
 
           {/* ✅ Provider + GoogleLogin in same component */}

@@ -1,42 +1,55 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useMemo } from "react";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
+import { fetchDocStorageAsync } from "@/services/docStorage/asyncThunk";
 import { RootState } from "@/redux/store";
-import { FeatureKey, RecentDoc, StatCard, UserRole } from "@/types/dashboardstat";
-import { fetchDashboardAsync } from "@/services/docStorage/asyncThunk";
 
-export const FEATURE_REGISTRY: any[] = [
-   {
-    key: "feedbacks",
-    label: "Feedbacks",
-    viewAllRoute: "/dashboard/pages/feedbacks",
-    createRoute: "/dashboard/pages/feedbacks",
-    accent: "amber",
-    roles: ["admin"],
-  },
+export type UserRole = "landlord" | "tenant";
+
+export type FeatureKey =
+  | "evictions"
+  | "legal_notices"
+  | "amendments"
+  | "assignments"
+  | "estoppels"
+  | "subleases"
+  | "leases"
+  | "loi";
+
+export interface FeatureConfig {
+  key: FeatureKey;
+  label: string;
+  viewAllRoute: string;
+  createRoute: string;
+  accent: string;
+  /** Which roles can see this feature. Empty array = nobody. */
+  roles: UserRole[];
+}
+
+export const FEATURE_REGISTRY: FeatureConfig[] = [
   {
     key: "evictions",
     label: "Evictions",
-    viewAllRoute: "/dashboard/pages/eviction",
-    createRoute: "/dashboard/pages/eviction",
+    viewAllRoute: "/dashboard/pages/evictions",
+    createRoute: "/dashboard/pages/evictions/new",
     accent: "rose",
-    roles: ["landlord"],
+    roles: ["landlord"],             // landlord only
   },
   {
     key: "legal_notices",
     label: "Legal Notices",
     viewAllRoute: "/dashboard/pages/legalNotice",
-    createRoute: "/dashboard/pages/legalNotice",
+    createRoute: "/dashboard/pages/legalNotice/new",
     accent: "amber",
-    roles: ["landlord", "tenant"],
+    roles: ["landlord"],             // landlord only
   },
   {
     key: "loi",
     label: "LOIs",
     viewAllRoute: "/dashboard/pages/loi/view",
-    createRoute: "/dashboard/pages/loi/view",
+    createRoute: "/dashboard/pages/createform",
     accent: "blue",
-    roles: ["landlord", "tenant"],
+    roles: [],                       // disabled for now
   },
   {
     key: "leases",
@@ -80,35 +93,56 @@ export const FEATURE_REGISTRY: any[] = [
   },
 ];
 
+/** Returns features visible to a given role */
+export const getFeaturesForRole = (role: UserRole): FeatureConfig[] =>
+  FEATURE_REGISTRY.filter((f) => f.roles.includes(role));
+
+// ── Legacy helpers (kept for any existing imports) ──────────────────────────
 export const ACTIVE_FEATURES = FEATURE_REGISTRY.filter((f) => f.roles.length > 0);
 export const ACTIVE_KEYS = new Set(ACTIVE_FEATURES.map((f) => f.key));
 
+// ── Derived types ────────────────────────────────────────────────────────────
+export interface StatCard {
+  key: FeatureKey;
+  label: string;
+  count: number;
+  accent: string;
+  viewAllRoute: string;
+  createRoute: string;
+}
+
+export interface RecentDoc {
+  id: string;
+  doc_type: FeatureKey;
+  featureLabel: string;
+  title: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// ── Hook ─────────────────────────────────────────────────────────────────────
 export const useDocStorageDashboard = (opts?: {
   page?: number;
   pageSize?: number;
   autoFetch?: boolean;
-  role?: UserRole;
+  role?: UserRole;          // ← NEW
 }) => {
   const { page = 1, pageSize = 10, autoFetch = true, role = "landlord" } = opts ?? {};
 
-  // data coming from fetch docs api
   const dispatch = useAppDispatch();
   const { data, isLoading, error } = useAppSelector(
     (s: RootState) => s.docStorage
   );
 
-  //fetch docs api
   useEffect(() => {
     if (!autoFetch) return;
-    dispatch(fetchDashboardAsync({ page, page_size: pageSize }));
+    dispatch(fetchDocStorageAsync({ page, page_size: pageSize }));
   }, [dispatch, page, pageSize, autoFetch]);
 
-  //filter current role from available feature registry role
-  const roleFeatures = useMemo(
-    () => FEATURE_REGISTRY.filter((f) => f.roles.includes(role)),
-    [role]
-  );
-  
+  /** Features visible to this role */
+  const roleFeatures = useMemo(() => getFeaturesForRole(role), [role]);
+
   const statCards: StatCard[] = useMemo(() => {
     const counts = data?.summary?.counts_by_type ?? {};
     return roleFeatures.map((f) => ({
@@ -143,7 +177,7 @@ export const useDocStorageDashboard = (opts?: {
   }, [data, roleFeatures]);
 
   const refetch = (p?: number) =>
-    dispatch(fetchDashboardAsync({ page: p ?? page, page_size: pageSize }));
+    dispatch(fetchDocStorageAsync({ page: p ?? page, page_size: pageSize }));
 
   return {
     statCards,
@@ -154,6 +188,7 @@ export const useDocStorageDashboard = (opts?: {
     isLoading,
     error,
     refetch,
+    /** Expose so components can render role-specific UI without re-computing */
     roleFeatures,
   };
 };

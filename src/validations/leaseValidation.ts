@@ -116,6 +116,8 @@ const step4Schema = Yup.object({
 
   // security_deposit: positiveNumber().optional(),
   // prepaid_rent: positiveNumber().optional(),
+  late_fee: asNumber().min(0, "Late fee cannot be negative").optional(),
+  grace_period: wholeNumber().min(0, "Late fee start day cannot be negative").optional(),
   schedule_basis: Yup.string().optional(),
 
   // Operating Expenses / NNN Structure
@@ -239,9 +241,13 @@ const step6Schema = Yup.object({
   ltp_yes: Yup.string(),
   ltp_terms_window_days: wholeNumber().when("ltp_yes", {
     is: "Yes",
-    then: (s) => s.required("Terms window is required").moreThan(0, "Must be positive"),
+    then: (s) =>
+      s
+        .required("Please enter how many days the tenant has to exercise the lease-to-purchase option")
+        .moreThan(0, "Lease-to-purchase option days must be greater than 0"),
     otherwise: (s) => s.optional(),
   }),
+  cure_period_days: wholeNumber().min(0, "Eviction cure period cannot be negative").optional(),
 
   non_disturbance_required: Yup.string(),
   nondisturbance_condition: Yup.string().when("non_disturbance_required", {

@@ -28,7 +28,7 @@ export interface GenerateNoticeFormValues {
   landlordEmail: string;
   doc_id?: string;
   legal_notice_id?: string;
-  additional_note?: string;
+
   new_term_start?: string;
   new_term_end?: string;
   base_rent?: string;
@@ -42,8 +42,8 @@ export interface GenerateNoticeFormValues {
 
 export interface LeaseItem {
   _id: string;
-  lease_id?: string;
-  lease_title?: string;
+  lease_id?: string; 
+  lease_title?: string; 
   title?: string;
   premises_address?: string;
   property_address?: string;

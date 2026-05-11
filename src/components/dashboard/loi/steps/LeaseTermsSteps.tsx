@@ -17,10 +17,9 @@ type FormikDatePickerProps = {
   label?: string;
   required?: boolean;
   placeholder?: string;
-  minDate?: Date;
 };
 
-const DATE_SEPARATOR = "-";
+const DATE_SEPARATOR = ":";
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
 
@@ -73,7 +72,6 @@ const FormikDatePicker = ({
   label,
   required = false,
   placeholder = `dd${DATE_SEPARATOR}mm${DATE_SEPARATOR}yyyy`,
-  minDate,
 }: FormikDatePickerProps) => {
   const [field, meta] = useField<string>(name);
   const { setFieldValue, setFieldTouched } = useFormikContext<LeaseTermsFormValues>();
@@ -93,7 +91,7 @@ const FormikDatePicker = ({
         onChange={(date: Date | null) => {
           setFieldValue(name, formatDateToDDMMYYYY(date));
         }}
-        minDate={minDate}
+     
         onBlur={() => {
           setFieldTouched(name, true, true);
         }}
@@ -420,16 +418,13 @@ export const LeaseTermsStep: React.FC = () => {
             label="Commencement Date"
             required
             placeholder={`dd${DATE_SEPARATOR}mm${DATE_SEPARATOR}yyyy`}
-            minDate={new Date()}
           />
 
           <div className="space-y-2 border border-gray-200 p-3">
             <FormikDatePicker
               name="rentstartDate"
-              required
               label="Rent Commencement Date"
               placeholder={`dd${DATE_SEPARATOR}mm${DATE_SEPARATOR}yyyy`}
-              minDate={parseDDMMYYYYToDate(values.startDate) || new Date()}
             />
 
             <div className="mt-2 grid gap-2 rounded-lg border border-gray-200 p-3 sm:grid-cols-2">

@@ -28,63 +28,42 @@ interface SupportingDocumentsUploadProps {
   onError?: (error: string) => void;
 }
 
-const ACCEPTED = ".png,.jpg,.jpeg,.pdf";
+const ACCEPTED = ".png,.jpg,.jpeg";
 const uid = () => Math.random().toString(36).slice(2, 8);
 const labelToKey = (label: string) =>
   label.trim().toLowerCase().replace(/\s+/g, "_").replace(/[^a-z0-9_]/g, "");
 const filenameFromUrl = (url: string) =>
   decodeURIComponent(url.split("/").pop()?.split("?")[0] ?? url);
 
-const SUPPORTING_FILE_RULE = {
+// Use image-only rule for supporting evidence
+const SUPPORTING_IMAGE_RULE = {
   ...FILE_RULES.IMAGE_OR_PDF,
-  exts: ["png", "jpg", "jpeg", "pdf"],
-  mimes: ["image/png", "image/jpeg", "application/pdf"],
-  label: "PNG / JPG / JPEG / PDF",
+  exts: ["png", "jpg", "jpeg"],
+  mimes: ["image/png", "image/jpeg"],
+  label: "PNG / JPG / JPEG",
 };
-
-const isPdfFile = (fileNameOrUrl: string) => /\.pdf($|\?)/i.test(fileNameOrUrl);
 
 // ─── Saved URL Row (read-only, from API) ─────────────────────────────────────
 
 function SavedFileRow({ url }: { url: string }) {
   const name = filenameFromUrl(url);
-  const isPdf = isPdfFile(name);
-  const ext = isPdf ? "PDF" : name.split(".").pop()?.toUpperCase() ?? "FILE";
+  const ext = name.split(".").pop()?.toUpperCase() ?? "FILE";
 
   return (
     <a
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-2 rounded-md border px-3 py-2 group transition-colors bg-emerald-50 border-emerald-200 hover:bg-emerald-100"
+      className="flex items-center gap-2 rounded-md bg-emerald-50 border border-emerald-200 px-3 py-2 group hover:bg-emerald-100 transition-colors"
     >
-      <div
-        className={[
-          "w-7 h-7 rounded border flex items-center justify-center shrink-0",
-          isPdf ? "bg-red-50 border-red-200" : "bg-emerald-100 border-emerald-200",
-        ].join(" ")}
-      >
-        <span
-          className={[
-            "text-[9px] font-bold tracking-tight",
-            isPdf ? "text-red-600" : "text-emerald-700",
-          ].join(" ")}
-        >
-          {ext}
-        </span>
+      <div className="w-7 h-7 rounded bg-emerald-100 border border-emerald-200 flex items-center justify-center shrink-0">
+        <span className="text-[9px] font-bold text-emerald-700 tracking-tight">{ext}</span>
       </div>
-
       <div className="flex-1 min-w-0">
         <p className="text-xs font-medium text-gray-700 truncate">{name}</p>
         <p className="text-[10px] text-emerald-600">Uploaded · click to view</p>
       </div>
-
-      <svg
-        className="w-3.5 h-3.5 text-emerald-400 shrink-0"
-        fill="none"
-        viewBox="0 0 24 24"
-        stroke="currentColor"
-      >
+      <svg className="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
         <path
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -99,8 +78,7 @@ function SavedFileRow({ url }: { url: string }) {
 // ─── New File Row (local File object, removable) ──────────────────────────────
 
 function NewFileRow({ file, onRemove }: { file: File; onRemove: () => void }) {
-  const isPdf = file.type === "application/pdf" || isPdfFile(file.name);
-  const ext = isPdf ? "PDF" : file.name.split(".").pop()?.toUpperCase() ?? "FILE";
+  const ext = file.name.split(".").pop()?.toUpperCase() ?? "FILE";
   const size =
     file.size < 1024 * 1024
       ? `${(file.size / 1024).toFixed(0)} KB`
@@ -108,27 +86,13 @@ function NewFileRow({ file, onRemove }: { file: File; onRemove: () => void }) {
 
   return (
     <div className="flex items-center gap-2 rounded-md bg-white border border-gray-200 px-3 py-2 group">
-      <div
-        className={[
-          "w-7 h-7 rounded border flex items-center justify-center shrink-0",
-          isPdf ? "bg-red-50 border-red-200" : "bg-blue-50 border-blue-100",
-        ].join(" ")}
-      >
-        <span
-          className={[
-            "text-[9px] font-bold tracking-tight",
-            isPdf ? "text-red-600" : "text-blue-600",
-          ].join(" ")}
-        >
-          {ext}
-        </span>
+      <div className="w-7 h-7 rounded bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
+        <span className="text-[9px] font-bold text-blue-600 tracking-tight">{ext}</span>
       </div>
-
       <div className="flex-1 min-w-0">
         <p className="text-xs font-medium text-gray-700 truncate">{file.name}</p>
         <p className="text-[10px] text-gray-400">{size}</p>
       </div>
-
       <button
         type="button"
         onClick={onRemove}
@@ -162,7 +126,7 @@ function DropZone({
     const invalidMessages: string[] = [];
 
     for (const file of files) {
-      const result = validateFile(file, SUPPORTING_FILE_RULE);
+      const result = validateFile(file, SUPPORTING_IMAGE_RULE);
 
       if (result.ok) {
         validFiles.push(file);
@@ -218,12 +182,10 @@ function DropZone({
           d="M3 16.5V19a2 2 0 002 2h14a2 2 0 002-2v-2.5M16 12l-4-4m0 0l-4 4m4-4v12"
         />
       </svg>
-
       <p className="text-xs text-gray-500">
         <span className="font-medium text-blue-600">Click to upload</span> or drag & drop
       </p>
-
-      <p className="text-[10px] text-gray-400">PNG, JPG, JPEG, PDF</p>
+      <p className="text-[10px] text-gray-400">PNG, JPG, JPEG</p>
 
       <input
         ref={inputRef}
@@ -485,7 +447,6 @@ export default function SupportingDocumentsUpload({
 
     try {
       const payload: any = { eviction_id: evictionId };
-
       Object.entries(keyMap).forEach(([key, files]) => {
         payload[key] = SINGLE_KEYS.has(key) ? files[0] : files;
       });
@@ -526,7 +487,7 @@ export default function SupportingDocumentsUpload({
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-medium text-gray-800">Additional Supporting Evidence</p>
+          <p className="text-sm font-medium text-gray-800">Additional Supporting Evidennce</p>
           <p className="text-xs text-gray-500 mt-0.5">
             {hasSaved
               ? `${savedDocs.length} saved group${savedDocs.length !== 1 ? "s" : ""} · add more below`
@@ -580,7 +541,6 @@ export default function SupportingDocumentsUpload({
               />
             </svg>
           </div>
-
           <div>
             <p className="text-sm font-medium text-gray-600">No document groups yet</p>
             <p className="text-xs text-gray-400 mt-0.5">Click Add Field or here to create one</p>

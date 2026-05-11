@@ -26,22 +26,10 @@ import {
   Step6NewResponse,
   UploadSupportingDocumentsResponse,
   GenerateDossierResponse,
-  ProofOfServiceVerificationResponse,
-  ProofOfServiceVerification,
-  feedbackService,
-  FeedbackItem,
-  FeedbackByIdResponse,
-  FeedbackListResponse,
-  SolveFeedbackResponse,
-  GenerateNoticePayload,
 } from "./endpoints";
-import Toast from "@/components/Toast";
 
 
-export type MonthsInDefected = Record<
-  string,
-  number | { rent: number; paid_rent: number }
->;
+export type MonthsInDefected = Record<string, number>;
 
 export interface AppealPayload {
   eviction_id: string;
@@ -81,28 +69,19 @@ export type SubmitStep2Payload = {
   landlord_email?: string;
   property_address?: string;
   service_address?: string;
-  represented_by_attorney?: boolean;
   rent_a_mailbox?: boolean;
   days?: number | string;
-  days_counter?: string;
-  Late_fee?: string;
-  late_fee_percent?: string;
-  Attorney_fee?: string;
-  months_in_defected?: Record<string, number>;
-  paid_amounts_by_month?: Record<string, number>;
   court_venue?: string;
   court_tel_no?: string;
   verify_tel_court_number?: boolean;
   verify_court_vanue?: boolean;
   date?: string;
-  email_proofs?: File[];
-  email_delivery_proofs?: File[];
   in_person_delivery_proofs?: File[];
   certified_mail_proofs?: File[];
   posting_on_door_proofs?: File[];
   eviction_citation_proof?: File | null;
+  // client-only flag
   __fromPay?: boolean;
-  __stayOnStep2?: boolean;
 };
 
 export interface UploadSupportingDocumentsPayload {
@@ -143,8 +122,7 @@ export interface DownloadWritPayload {
 }
 
 const setAuthToken = () => {
-  const token = ls.get("access_token", { decrypt: true });
-  if (!token || typeof token !== "string") return;
+  const token = `${ls.get("access_token", { decrypt: true })}`;
   HttpService.setToken(token);
 };
 
@@ -176,49 +154,6 @@ export const getEvictionsAsync = createAsyncThunk<
     );
   }
 })
-
-export interface VerifyProofOfServicePayload {
-  eviction_id: string;
-  proof_of_service: File;
-}
-
-export const verifyProofOfServiceAsync = createAsyncThunk<
-  {
-    proof_of_service_url: string;
-    verification: ProofOfServiceVerification;
-  },
-  VerifyProofOfServicePayload,
-  { rejectValue: string }
->("eviction/verifyProofOfService", async (payload, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-
-    const formData = new FormData();
-    formData.append("eviction_id", payload.eviction_id);
-    formData.append("proof_of_service", payload.proof_of_service);
-
-    const response: ProofOfServiceVerificationResponse =
-      await evictionService.verifyProofOfService(formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-
-    if (!response?.success || response?.status === 400) {
-      Toast.fire(response.message);
-    }
-
-    if (response?.status === 200) {
-      Toast.fire(response.message);
-    }
-
-    return response.data;
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message ||
-      error?.message ||
-      "Failed to verify proof of service"
-    );
-  }
-});
 
 export const getEvictionByIdAsync = createAsyncThunk<
   any,
@@ -365,11 +300,11 @@ export const submitEvictionStep2Async = createAsyncThunk<
 >("eviction/submitStep2", async (payload, { rejectWithValue }) => {
   try {
     setAuthToken();
-    console.log("payload", payload)
-    const formData = new FormData();
-    const { __fromPay, __stayOnStep2, ...apiPayload } = payload;
 
-    console.log("stay on step 2", __stayOnStep2);
+    const formData = new FormData();
+    const { __fromPay, ...apiPayload } = payload;
+
+    console.log("payload step2", payload);
 
     formData.append("eviction_id", apiPayload.eviction_id);
 
@@ -413,7 +348,6 @@ export const submitEvictionStep2Async = createAsyncThunk<
       }
     };
 
-    appendProofArray("email_proofs", apiPayload.email_proofs || apiPayload.email_delivery_proofs);
     appendProofArray("certified_mail_proofs", apiPayload.certified_mail_proofs);
     appendProofArray("in_person_delivery_proofs", apiPayload.in_person_delivery_proofs);
     appendProofArray("posting_on_door_proofs", apiPayload.posting_on_door_proofs);
@@ -421,9 +355,6 @@ export const submitEvictionStep2Async = createAsyncThunk<
     appendFileOrString("proof_of_service", apiPayload.proof_of_service);
     appendFileOrString("eviction_citation_proof", apiPayload.eviction_citation_proof);
 
-    if (apiPayload.represented_by_attorney !== undefined) {
-      formData.append("represented_by_attorney", String(apiPayload.represented_by_attorney));
-    }
     if (apiPayload.tenant_email) {
       formData.append("tenant_email", apiPayload.tenant_email);
     }
@@ -449,23 +380,8 @@ export const submitEvictionStep2Async = createAsyncThunk<
     if (apiPayload.days !== undefined) {
       formData.append("days", String(apiPayload.days));
     }
-    if (apiPayload.days_counter !== undefined) {
-      formData.append("days_counter", String(apiPayload.days_counter));
-    }
-    if (apiPayload.Late_fee !== undefined) {
-      formData.append("Late_fee", String(apiPayload.Late_fee));
-    }
-    if (apiPayload.late_fee_percent !== undefined) {
-      formData.append("late_fee_percent", String(apiPayload.late_fee_percent));
-    }
-    if (apiPayload.Attorney_fee !== undefined) {
-      formData.append("Attorney_fee", String(apiPayload.Attorney_fee));
-    }
-    if (apiPayload.months_in_defected && Object.keys(apiPayload.months_in_defected).length) {
-      formData.append("months_in_defected", JSON.stringify(apiPayload.months_in_defected));
-    }
-    if (apiPayload.paid_amounts_by_month && Object.keys(apiPayload.paid_amounts_by_month).length) {
-      formData.append("paid_amounts_by_month", JSON.stringify(apiPayload.paid_amounts_by_month));
+    if (apiPayload.date !== undefined) {
+      formData.append("date", String(apiPayload.date));
     }
     if (apiPayload.court_venue) {
       formData.append("court_venue", apiPayload.court_venue);
@@ -1020,212 +936,6 @@ export const generateDossierAsync = createAsyncThunk<
       error?.response?.data?.message ||
       error?.message ||
       "Failed to generate dossier"
-    );
-  }
-});
-
-// ─── Notice Generation ───────────────────────────────────────────────────────
-
-export const generateNoticeAsync = createAsyncThunk<
-  { eviction_notice_url?: string; eviction_notice_html?: string; eviction?: any; picture?: string },
-  { evictionId: string; payload: GenerateNoticePayload },
-  { rejectValue: string }
->("eviction/generateNotice", async ({ evictionId, payload }, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-    const response = await evictionService.generateNotice(evictionId, payload);
-    if (!response?.success) return rejectWithValue(response?.message || "Failed to generate notice");
-    return response.data as any;
-  } catch (error: any) {
-    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to generate notice");
-  }
-});
-
-export const updateLegalNoticeAsync = createAsyncThunk<
-  { eviction_notice_url?: string; eviction_notice_html?: string; eviction?: any },
-  { evictionId: string; html_notice: string },
-  { rejectValue: string }
->("eviction/updateLegalNotice", async ({ evictionId, html_notice }, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-    const response = await evictionService.updateLegalNotice(evictionId, { html_notice });
-    if (!response?.success) return rejectWithValue(response?.message || "Failed to update legal notice");
-    return response.data as any;
-  } catch (error: any) {
-    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to update legal notice");
-  }
-});
-
-export const verifyNoticeAsync = createAsyncThunk<
-  { proof_of_service_valid?: boolean; eviction?: any },
-  string,
-  { rejectValue: string }
->("eviction/verifyNotice", async (evictionId, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-    const response = await evictionService.verifyNotice(evictionId);
-    if (!response?.success) return rejectWithValue(response?.message || "Failed to verify notice");
-    return response.data as any;
-  } catch (error: any) {
-    return rejectWithValue(error?.response?.data?.message || error?.message || "Failed to verify notice");
-  }
-});
-
-// ─── Feedback ────────────────────────────────────────────────────────────────
-
-export interface SubmitFeedbackPayload {
-  name?: string;
-  email?: string;
-  feedback_title: string;
-  feedback_text: string;
-  workflow: string;
-  feedback_file?: File | null;
-}
-
-export const submitFeedbackAsync = createAsyncThunk<
-  { feedback_id: string },
-  SubmitFeedbackPayload,
-  { rejectValue: string }
->("feedback/submit", async (payload, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-
-    const formData = new FormData();
-    if (payload.name?.trim()) {
-      formData.append("name", payload.name.trim());
-    }
-    if (payload.email?.trim()) {
-      formData.append("email", payload.email.trim());
-    }
-    formData.append("feedback_title", payload.feedback_title);
-    formData.append("feedback_text", payload.feedback_text);
-    formData.append("workflow", payload.workflow);
-    if (payload.feedback_file) {
-      formData.append("feedback_file", payload.feedback_file);
-    }
-
-    const response: any = await feedbackService.submitFeedback(formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
-
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to submit feedback");
-    }
-
-    Toast.fire(response.message || "Your feedback has been submitted successfully. Thank you!");
-
-    return response.data!;
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message || error?.message || "Failed to submit feedback"
-    );
-  }
-});
-
-export type FeedbackSourceFilter = "all" | "anonymous" | "registered";
-export type FeedbackDetailSource = "anonymous" | "registered";
-
-const normalizeFeedbackListResponse = (
-  response: FeedbackListResponse,
-  source: FeedbackSourceFilter,
-  page?: number,
-  limit?: number
-) => {
-  const rawData = response?.data;
-  const feedbackList = Array.isArray(rawData)
-    ? rawData
-    : Array.isArray(rawData?.feedbacks)
-    ? rawData.feedbacks
-    : [];
-
-  const pagination =
-    !Array.isArray(rawData) && rawData?.pagination
-      ? rawData.pagination
-      : {
-          current_page: page ?? 1,
-          limit: limit ?? 10,
-          total_items: feedbackList.length,
-          total_pages: 1,
-        };
-
-  return {
-    feedbacks: feedbackList.map((item) => ({
-      ...item,
-      source: item.source ?? item.feedback_type ?? source,
-    })),
-    pagination,
-  };
-};
-
-export const getAllFeedbacksAsync = createAsyncThunk<
-  { feedbacks: FeedbackItem[]; pagination: any },
-  { page?: number; limit?: number },
-  { rejectValue: string }
->("feedback/getAll", async (params, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-    const response: FeedbackListResponse = await feedbackService.getFeedbacks(params);
-
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to fetch feedbacks");
-    }
-
-    return normalizeFeedbackListResponse(response, "all", params.page, params.limit);
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message || error?.message || "Failed to fetch feedbacks"
-    );
-  }
-});
-
-export const getFeedbackByIdAsync = createAsyncThunk<
-  FeedbackItem,
-  { id: string; feedbackType?: FeedbackDetailSource },
-  { rejectValue: string }
->("feedback/getById", async ({ id, feedbackType }, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-
-    const response: FeedbackByIdResponse =
-      feedbackType === "anonymous"
-        ? await feedbackService.getAnonymousFeedbackById(id)
-        : feedbackType === "registered"
-        ? await feedbackService.getRegisteredFeedbackById(id)
-        : await feedbackService.getFeedbackById(id);
-
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to fetch feedback");
-    }
-
-    return response.data!;
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message || error?.message || "Failed to fetch feedback"
-    );
-  }
-});
-
-export const solveFeedbackAsync = createAsyncThunk<
-  { feedback_id: string; solved?: boolean; feedback?: FeedbackItem },
-  { id: string; feedbackType?: FeedbackDetailSource | string },
-  { rejectValue: string }
->("feedback/solve", async ({ id, feedbackType }, { rejectWithValue }) => {
-  try {
-    setAuthToken();
-
-    const response: SolveFeedbackResponse = await feedbackService.solveFeedback(id, {
-      feedback_type: feedbackType,
-    });
-
-    if (!response?.success || response?.status === 400) {
-      return rejectWithValue(response?.message || "Failed to solve feedback");
-    }
-
-    Toast.fire(response.message || "Feedback marked as solved");
-    return response.data!;
-  } catch (error: any) {
-    return rejectWithValue(
-      error?.response?.data?.message || error?.message || "Failed to solve feedback"
     );
   }
 });

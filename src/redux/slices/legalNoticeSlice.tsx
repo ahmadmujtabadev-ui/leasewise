@@ -276,8 +276,10 @@ export const legalNoticeSlice = createSlice({
 
         const deletedId = action.payload.id;
 
+        // list is always an array in this state
         if (Array.isArray(state.list)) {
           state.list = state.list.filter((item: any) => {
+            // Some APIs wrap the notice as { legal: {...} }, others return the object directly
             const legal = item.legal || item;
             const id =
               legal._id ||

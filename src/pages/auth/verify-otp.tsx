@@ -4,12 +4,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { PageContainer } from "@/components/ui/components";
 import { useAppDispatch } from "@/hooks/hooks";
 import { Formik, Form } from "formik";
-import type { FormikProps } from "formik";
 import Toast from "@/components/Toast";
 import {
   userVerifyOTPAsync,
+  userForgetRequestAsync,
   signupVerifyOtpAsync,
-  signupResendOtpAsync,
 } from "@/services/auth/asyncThunk";
 import { FormikSubmitButton } from "@/formik/component";
 import * as Yup from "yup";
@@ -29,7 +28,6 @@ type SignupCtx = { email?: string; otp?: string; verifiedAt?: number } | null;
 export default function VerifyOtp() {
   const [authError, setAuthError] = useState("");
   const [cooldown, setCooldown] = useState(0);
-  const formikRef = React.useRef<FormikProps<{ otp: string }> | null>(null);
 
   const router = useRouter();
   const search = useSearchParams();
@@ -54,18 +52,6 @@ export default function VerifyOtp() {
       router.push(isSignup ? "/auth/signup" : "/auth/forgot-password");
     }
   }, [displayEmail, isSignup, router]);
-
-  useEffect(() => {
-    if (isSignup || !resetEmail) return;
-
-    const req = (ls.get("request", { decrypt: true }) as ResetCtx) ?? { email: resetEmail };
-    if (!req) return;
-
-    const rest = {
-      email: req.email,
-    };
-    ls.set("request", { ...rest, email: resetEmail }, { encrypt: true });
-  }, [isSignup, resetEmail]);
 
   useEffect(() => {
     if (!cooldown) return;
@@ -102,12 +88,6 @@ export default function VerifyOtp() {
       // --- RESET-PASSWORD FLOW ---
       if (!resetEmail) throw new Error("Missing email context. Start over.");
 
-      const currentReq = (ls.get("request", { decrypt: true }) as ResetCtx) ?? { email: resetEmail };
-      const rest = {
-        email: currentReq.email,
-      };
-      ls.set("request", { ...rest, email: resetEmail }, { encrypt: true });
-
       const res: { message?: string } = await dispatch(
         userVerifyOTPAsync({ email: resetEmail, otp: values.otp })
       ).unwrap();
@@ -135,16 +115,14 @@ export default function VerifyOtp() {
   const handleResend = async () => {
     if (!displayEmail || cooldown) return;
     try {
+      // You can also branch resend by flow here if needed.
       const res: { message?: string } = await dispatch(
-        isSignup
-          ? signupResendOtpAsync({ email: signupEmail, flow: "signup" })
-          : signupResendOtpAsync({ email: resetEmail, flow: "reset" })
+        userForgetRequestAsync({ email: isSignup ? signupEmail : resetEmail })
       ).unwrap();
 
       Toast.fire({ icon: "success", title: res?.message || "New code sent to your email" });
       setAuthError("");
       setCooldown(RESEND_COOLDOWN);
-      formikRef.current?.resetForm();
     } catch (e: unknown) {
       const msg =
         typeof e === "string"
@@ -171,12 +149,7 @@ export default function VerifyOtp() {
           </div>
         )}
 
-        <Formik
-          innerRef={formikRef}
-          initialValues={{ otp: "" }}
-          validationSchema={OtpSchema}
-          onSubmit={submit}
-        >
+        <Formik initialValues={{ otp: "" }} validationSchema={OtpSchema} onSubmit={submit}>
           {({ isSubmitting }) => (
             <Form className="space-y-4">
               <label className="block text-sm font-medium text-gray-700">Enter Code</label>

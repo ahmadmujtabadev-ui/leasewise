@@ -61,22 +61,10 @@ export const FILE_RULES = {
     label: "PNG / JPG / JPEG / PDF",
   } satisfies FileRule,
 
-  PNG_TIFF: {
-    exts: ["png", "tif", "tiff", "pdf"],
-    mimes: ["image/png", "image/tiff", "application/pdf"],
+   PNG_TIFF: {
+    exts: ["png", "tif", "tiff"],
+    mimes: ["image/png", "image/tiff"],
     maxBytes: 10 * 1024 * 1024,
-    label: "PNG / TIFF / PDF",
-  } satisfies FileRule,
-  
-  PDF_DOCX_IMAGE: {
-    exts: ["pdf", "docx", "png", "jpg", "jpeg"],
-    mimes: [
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "image/png",
-      "image/jpeg",
-    ],
-    maxBytes: 10 * 1024 * 1024,
-    label: "PDF / DOCX / PNG / JPG / JPEG",
+    label: "PNG / TIFF",
   } satisfies FileRule,
 } as const;

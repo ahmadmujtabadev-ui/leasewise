@@ -146,12 +146,12 @@ const CreateLoiForm: React.FC<Props> = ({ mode = "create", loiId }) => {
 
   // useEffect(() => {
   //   if (!router.isReady) return;
-  //   if (!gate.ready) return;
+  //   // if (!gate.ready) return;
 
-  //   if (!gate.allowed) {
-  //     gate.requireAccess();
-  //     router.replace("/dashboard/pages/start");
-  //   }
+  //   // if (!gate.allowed) {
+  //   //   gate.requireAccess();
+  //   //   router.replace("/dashboard/pages/start");
+  //   // }
   // }, [router.isReady, gate.ready, gate.allowed, gate.requireAccess, router]);
 
   const extractLoiId = (resp: any): string | null => {

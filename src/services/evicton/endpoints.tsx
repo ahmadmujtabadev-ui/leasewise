@@ -16,7 +16,6 @@ export interface Step6NewResponse {
   data: {
     eviction_id: string;
     eviction: Eviction;
-    feedback_attached_url?: string | null;
   };
   message?: string;
 }
@@ -56,35 +55,11 @@ export interface DownloadWritResponse {
   message?: string;
 }
 
-export interface ProofOfServiceVerification {
-  is_valid: boolean;
-  document_type: string;
-  notice_days: number | null;
-  notice_date: string | null;
-  comment: string;
-}
-
-export interface ProofOfServiceVerificationResponse {
-  success: boolean;
-  status?: number;
-  message?: string;
-  data: {
-    proof_of_service_url: string;
-    verification: ProofOfServiceVerification;
-  };
-}
-
 export enum FilingMethod {
   E_FILE = "E-file (Electronic Filing)",
   IN_PERSON = "In-person Filing",
-  // FAIR = "FAIR (Filing Assistance and Information Resource)",
+  FAIR = "FAIR (Filing Assistance and Information Resource)",
 }
-
-export const filingMethodOptions = Object.values(FilingMethod).map((method) => ({
-  value: method,
-  disabled: method === FilingMethod.E_FILE,
-  badge: method === FilingMethod.E_FILE ? "Coming Soon" : null,
-}));
 
 export type HearingOutcome =
   | "Judgment for Landlord"
@@ -111,28 +86,30 @@ export interface Eviction {
   step_1_data?: Step1Data;
   step_2_data?: Step2Data;
   step_3_data?: Step3Data;
+
   petition_text?: string;
   petition_html?: string;
   petition_url?: string;
 
+  // receipt fields
   hearing_date?: string;
   hearing_time?: string;
   case_number?: string;
 
+  // NEW: step 6 (hearing judgment)
   hearing_outcome?: HearingOutcome | string;
   judgment_date?: string;
 
+  // NEW: post-judgment / constable lock-out
   lock_out_date?: string;
   lock_out_time?: string;
   confirm_date?: boolean;
   confirm_time?: boolean;
 
+  // optional: backend may return appeal docs/urls
   appeal_petition_url?: string;
   appeal_petition_html?: string;
   appeal_petition_text?: string;
-
-  proof_of_service_url?: string;
-  proof_of_service_verification?: ProofOfServiceVerification;
 }
 
 export interface Step1Data {
@@ -156,11 +133,6 @@ export interface Step2Data {
   delivery_method: DeliveryMethod;
   rent_a_mailbox?: boolean;
   days?: number;
-  Late_fee?: string;
-  late_fee_percent?: string;
-  Attorney_fee?: string;
-  months_in_defected?: Record<string, MonthDefaultValue>;
-  paid_amounts_by_month?: Record<string, number>;
   court_venue?: string;
   verify_tel_court_number?: boolean;
   verify_court_vanue?: boolean;
@@ -367,42 +339,6 @@ export type CreateEvictionCheckoutResponse = {
   };
 };
 
-export interface GenerateNoticePayload {
-  lease_date?: string;
-  Late_fee?: string;
-  late_fee_percent?: string;
-  Attorney_fee?: string;
-  default_type?: string;
-  other_reason_for_eviction?: string | null;
-  months_in_defected?: Record<string, MonthDefaultValue>;
-  cure_notice_period?: number;
-  delivery_method?: string[];
-  county?: string;
-  Notice_Clause?: string;
-}
-
-export interface GenerateNoticeResponse {
-  success: boolean;
-  status?: number;
-  message?: string;
-  data?: {
-    eviction_notice_url?: string;
-    eviction_notice_html?: string;
-    eviction?: any;
-    picture?: string;
-  };
-}
-
-export interface VerifyNoticeResponse {
-  success: boolean;
-  status?: number;
-  message?: string;
-  data?: {
-    proof_of_service_valid?: boolean;
-    eviction?: any;
-  };
-}
-
 class EvictionService extends HttpService {
   private readonly prefix = "eviction";
 
@@ -488,9 +424,6 @@ class EvictionService extends HttpService {
       ...options,
     });
 
-  verifyProofOfService = (formData: FormData, options = {}): Promise<ProofOfServiceVerificationResponse> =>
-    this.post(`/${this.prefix}/proof_of_service_verification`, formData, options);
-
   uploadSupportingDocuments = (
     evictionId: string,
     formData: FormData,
@@ -504,112 +437,6 @@ class EvictionService extends HttpService {
 
   generateDossier = (evictionId: string, options = {}): Promise<GenerateDossierResponse> =>
     this.post(`/${this.prefix}/dossier_generate/${encodeURIComponent(evictionId)}`, {}, options);
-
-  generateNotice = (evictionId: string, payload: GenerateNoticePayload, options = {}): Promise<GenerateNoticeResponse> =>
-    this.post(`/${this.prefix}/generate_notice/${encodeURIComponent(evictionId)}`, payload, {
-      headers: { "Content-Type": "application/json" },
-      ...options,
-    });
-
-  updateLegalNotice = (evictionId: string, payload: { html_notice: string }, options = {}): Promise<GenerateNoticeResponse> =>
-    this.post(`/${this.prefix}/update_legal_notice/${encodeURIComponent(evictionId)}`, payload, {
-      headers: { "Content-Type": "application/json" },
-      ...options,
-    });
-
-  verifyNotice = (evictionId: string, options = {}): Promise<VerifyNoticeResponse> =>
-    this.post(`/${this.prefix}/verify_notice/${encodeURIComponent(evictionId)}`, {}, options);
 }
 
 export const evictionService = new EvictionService();
-
-// ─── Feedback ────────────────────────────────────────────────────────────────
-
-export interface FeedbackItem {
-  _id: string;
-  name?: string;
-  email?: string;
-  user_id?: string;
-  feedback_title: string;
-  feedback_text: string;
-  workflow: string;
-  feedback_file?: string | null;
-  feedback_attached_url?: string | null;
-  user?: {
-    username?: string;
-    email?: string;
-  };
-  source?: "anonymous" | "registered" | "all" | string;
-  feedback_type?: "anonymous" | "registered" | string;
-  feedback_solve?: boolean;
-  Read?: boolean;
-  created_at?: string;
-  updated_at?: string;
-  solved?: boolean;
-}
-
-export type MonthDefaultValue =
-  | number
-  | {
-      rent: number;
-      paid_rent: number;
-    };
-
-export interface SolveFeedbackResponse {
-  status?: number;
-  success: boolean;
-  message?: string;
-  data?: {
-    feedback_id: string;
-    solved?: boolean;
-    feedback?: FeedbackItem;
-  };
-}
-
-export interface FeedbackListResponse {
-  status?: number;
-  success: boolean;
-  message?: string;
-  data?: {
-    feedbacks: FeedbackItem[];
-    pagination?: {
-      current_page: number;
-      limit: number;
-      total_items: number;
-      total_pages: number;
-    };
-  };
-}
-
-export interface FeedbackByIdResponse {
-  status?: number;
-  success: boolean;
-  message?: string;
-  data?: FeedbackItem;
-}
-
-class FeedbackService extends HttpService {
-  submitFeedback = (formData: FormData, options = {}): Promise<any> =>
-    this.post(`/feedback`, formData, options);
-
-  getFeedbacks = (params: { page?: number; limit?: number } = {}): Promise<FeedbackListResponse> =>
-    this.get(`/feedback/get`, params);
-
-  getAnonymousFeedbackById = (feedbackId: string): Promise<FeedbackByIdResponse> =>
-    this.get(`/feedback/${encodeURIComponent(feedbackId)}/anonymous`, {});
-
-  getRegisteredFeedbackById = (feedbackId: string): Promise<FeedbackByIdResponse> =>
-    this.get(`/feedback/${encodeURIComponent(feedbackId)}/registered`, {});
-
-  getFeedbackById = (id: string): Promise<FeedbackByIdResponse> =>
-    this.get(`/feedback/${encodeURIComponent(id)}`, {});
-
-  solveFeedback = (
-    id: string,
-    params?: { feedback_type?: "anonymous" | "registered" | string },
-    options = {}
-  ): Promise<SolveFeedbackResponse> =>
-    this.get(`/feedback/solve/${encodeURIComponent(id)}`, params ?? options);
-}
-
-export const feedbackService = new FeedbackService();

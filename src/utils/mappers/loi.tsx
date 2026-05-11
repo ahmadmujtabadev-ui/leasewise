@@ -88,22 +88,10 @@ export const buildContingencies = (input?: any): string[] => {
 
 export const buildMiscList = (v: any): string[] => {
   const list: string[] = [];
-  const existingMisc: string[] = Array.isArray(v?.additionalDetails?.Miscellaneous_items)
-    ? v.additionalDetails.Miscellaneous_items
-    : [];
-
-  if (
-    v.rightOfFirstRefusal ||
-    v.additionalDetails?.rightOfFirstRefusal ||
-    existingMisc.includes("Right of First Refusal")
-  ) {
+  if (v.rightOfFirstRefusal || v.additionalDetails?.rightOfFirstRefusal) {
     list.push("Right of First Refusal");
   }
-  if (
-    v.leaseToPurchase ||
-    v.additionalDetails?.leaseToPurchase ||
-    existingMisc.includes("Lease to Purchase")
-  ) {
+  if (v.leaseToPurchase || v.additionalDetails?.leaseToPurchase) {
     list.push("Lease to Purchase");
   }
   return list;
