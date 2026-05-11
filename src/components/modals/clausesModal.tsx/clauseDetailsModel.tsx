@@ -545,10 +545,25 @@ export default function ClauseDetailsModel({
 
             {/* Comments */}
             <div>
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="font-medium text-gray-900">
                   Comments ({allcomments?.length})
                 </h3>
+
+                <button
+                  type="button"
+                  onClick={handleAcceptAISuggestion}
+                  disabled={!canAcceptAi || isSaving || isAccepting || isApproving || isRejecting}
+                  className="inline-flex items-center gap-2 text-sm px-4 py-2 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 disabled:opacity-60 disabled:cursor-not-allowed"
+                  title={
+                    !canAcceptAi
+                      ? "No AI suggestion to accept (or already applied)"
+                      : "Replace Current Version with AI suggestion"
+                  }
+                >
+                  <Check className="w-4 h-4" />
+                  {isAccepting ? "Applying..." : "Accept AI Suggestion"}
+                </button>
               </div>
 
               <div className="space-y-3">
@@ -588,7 +603,7 @@ export default function ClauseDetailsModel({
                       {submitting ? "Adding…" : "Add Comment"}
                     </button>
 
-                    {!(suggestiontype === "approved" ||
+                    {false && !(suggestiontype === "approved" ||
                       suggestiontype === "missing_data" ||
                       suggestiontype === "language_updated") && (
                         <button

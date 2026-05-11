@@ -63,6 +63,10 @@ class LeaseBaseService extends HttpService {
     return this.get(`/leases/get_leases/${encodeURIComponent(leaseId)}`);
   }
 
+  bulkApproveLowRisk(leaseId: string, body: { section?: string } = {}): Promise<any> {
+    return this.put(`/leases/bulk_approve_low_risk/${encodeURIComponent(leaseId)}`, body);
+  }
+
   getLeases(params: GetLeasesParams = {}): Promise<any> {
     const qs = new URLSearchParams();
 

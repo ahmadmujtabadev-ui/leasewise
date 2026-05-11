@@ -10,7 +10,7 @@ import AmmendmentIcon from "@/icons/ammendment-icon.svg";
 import LegalIcon from "@/icons/legal.svg";
 import EstoppelIcon from "@/icons/estoppel.svg";
 import SubleaseIcon from "@/icons/sublease.svg";
-// import ReminderIcon from '@/icons/reminder.svg'
+import ReminderIcon from '@/icons/reminder.svg'
 
 export type NavItem = { name: string; href: string; icon: unknown };
 
@@ -24,7 +24,7 @@ export const NAV_TENANT: NavItem[] = [
   { name: "Legal Notices", href: "/dashboard/pages/legalNotice", icon: LegalIcon },
   { name: "E-Stoppel", href: "/dashboard/pages/estoppel/estoppelpage", icon: EstoppelIcon },
   { name: "Sub-leases", href: "/dashboard/pages/subLease", icon: SubleaseIcon },
-  // { name: "Renewal Reminder", href: "/dashboard/pages/renewal/RenewalList", icon: ReminderIcon },
+  { name: "Renewal Reminder", href: "/dashboard/pages/renewal/RenewalList", icon: ReminderIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon },
 ];
@@ -43,6 +43,12 @@ export const NAV_LANDLORD: NavItem[] = [
   { name: "E-Stoppel", href: "/dashboard/pages/estoppel/estoppelpage", icon: EstoppelIcon },
   { name: "Billing & Plan", href: "/dashboard/pages/billings", icon: BillingIcon },
   { name: "Storage", href: "/dashboard/pages/tenantStorage", icon: StorageIcon },
+];
+
+export const NAV_ADMIN: NavItem[] = [
+  { name: "Dashboard", href: "/dashboard/pages/mainpage", icon: DashboardIcon },
+  { name: "Users", href: "/dashboard/pages/users", icon: StorageIcon },
+  { name: "Feedbacks", href: "/dashboard/pages/feedbacks", icon: LegalIcon },
 ];
 
 export const USER_MENU = [{ name: "Settings", href: "/dashboard/pages/setting" }];

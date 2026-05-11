@@ -13,6 +13,7 @@ import {
   approveLoiClauseApi,
   rejectLoiClauseApi,
   updateLandlordClauseCurrentVersionAsync,
+  bulkApproveLowRiskAsync,
   deleteLeaseAsync,
   getDraftLeasesAsync,
 
@@ -62,6 +63,7 @@ const initialState: any = {
   submitSuccess: false,
   hasFetched: false,
   updateSuccess: false,
+  bulkApproveLowRiskLoading: false,
   deleteSuccess: false,
   leaseError: "",
   currentLease: null,
@@ -271,6 +273,25 @@ export const leaseSlice = createSlice({
         state.isLoading = false;
         state.currentLease = initialState.currentLease;
         state.leaseError = (action.payload as string) ?? "Failed to fetch lease";
+      })
+
+      .addCase(bulkApproveLowRiskAsync.pending, (state) => {
+        state.bulkApproveLowRiskLoading = true;
+        state.leaseError = "";
+      })
+      .addCase(bulkApproveLowRiskAsync.fulfilled, (state, action) => {
+        state.bulkApproveLowRiskLoading = false;
+
+        const message =
+          (action.payload as any)?.response?.data?.message ||
+          (action.payload as any)?.response?.message ||
+          "Low risk clauses approved successfully";
+        Toast.fire({ icon: "success", title: message });
+      })
+      .addCase(bulkApproveLowRiskAsync.rejected, (state, action) => {
+        state.bulkApproveLowRiskLoading = false;
+        state.leaseError = (action.payload as string) ?? "Failed to approve low risk clauses";
+        Toast.fire({ icon: "error", title: state.leaseError });
       })
 
       .addCase(updateClauseCurrentVersionAsync.fulfilled, (state, action) => {

@@ -226,6 +226,35 @@ export const getLeaseDetailsById = createAsyncThunk(
   }
 );
 
+export const bulkApproveLowRiskAsync = createAsyncThunk(
+  "lease/bulkApproveLowRisk",
+  async (
+    { leaseId, section }: { leaseId: string; section?: string },
+    { rejectWithValue }
+  ) => {
+    try {
+      const token = `${ls.get("access_token", { decrypt: true })}`;
+      HttpService.setToken(token);
+
+      const response = await leaseBaseService.bulkApproveLowRisk(leaseId, {
+        ...(section ? { section } : {}),
+      });
+
+      if (!response?.success || response?.status === 400) {
+        return rejectWithValue(response?.message ?? "Failed to approve low risk clauses");
+      }
+
+      return { response, section };
+    } catch (error: any) {
+      return rejectWithValue(
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to approve low risk clauses"
+      );
+    }
+  }
+);
+
 export const deleteLeaseAsync = createAsyncThunk<
   { id: string },
   string,

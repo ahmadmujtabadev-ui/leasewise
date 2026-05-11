@@ -34,7 +34,7 @@ export function LeaseUploadCard({
 
   const { dragActive, dragProps } = useDragAndDrop({
     disabled,
-    onPick: (file) => handlePick(file), // ✅ validates on drop
+    onPick: (file) => handlePick(file), 
   });
 
   const accept = FILE_RULES.PDF_DOCX.exts.map((e) => `.${e}`).join(",");

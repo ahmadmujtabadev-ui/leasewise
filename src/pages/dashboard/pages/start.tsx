@@ -14,7 +14,7 @@ import { WhyUseLoiSidebar } from "@/components/startlOI/FeatureCards";
 import { useFileUpload } from "@/hooks/useFileUpload";
 // import { FEATURE_IDS } from "@/constants/featureIds";
 // import { useFeatureGate } from "@/hooks/useFeatureGate.ts";
-import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
+// import { useConfirmDeduction } from "@/hooks/useConfirmDeduction";
 import { useOverlayLoader } from "@/hooks/userOverlayloader";
 import { LeaseProcessingOverlay } from "@/components/dashboard/lease/loaders/LeaseProcesssingOverlay";
 import { FILE_RULES } from "@/utils/fileValidation";
@@ -45,7 +45,8 @@ export default function LetterOfIntentDashboard() {
   //   redirectTo: "/dashboard/pages/billings",
   // });
 
-  const {  ConfirmModal } = useConfirmDeduction();
+  // const { confirm, ConfirmModal } = useConfirmDeduction();
+
   const overlay = useOverlayLoader();
 
   // const require = useCallback(() => {
@@ -124,7 +125,7 @@ export default function LetterOfIntentDashboard() {
 
   return (
     <DashboardLayout>
-      {ConfirmModal}
+      {/* {ConfirmModal} */}
 
       <LeaseProcessingOverlay
         open={overlay.open}
@@ -141,8 +142,8 @@ export default function LetterOfIntentDashboard() {
           <div className="bg-white p-6 rounded-lg shadow-sm mb-6">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Start a New Letter of Intent</h1>
             <p className="text-gray-600">Initiate the LOI process by completing the steps below or reviewing drafts.</p>
-{/* 
-            {!gate.allowed ? (
+
+            {/* {!gate.allowed ? (
               <p className="mt-2 text-sm text-amber-700">
                 LOI is a paid feature. Upgrade to create and process LOIs.
               </p>

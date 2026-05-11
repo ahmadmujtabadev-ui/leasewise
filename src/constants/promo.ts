@@ -1,0 +1,4 @@
+export const EVICTION_COUPON_CODE = "FAIREVICTIONS";
+export const EVICTION_PROMO_EXPIRY = new Date("2026-05-25T23:59:59");
+export const EVICTION_PROMO_SHORT_DATE = "May 25";
+export const EVICTION_PROMO_LONG_DATE = "May 25, 2026";

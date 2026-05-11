@@ -11,6 +11,18 @@ import axios, {
 import Config from "../config/index";
 import ls from "localstorage-slim";
 
+const readAccessToken = (): string => {
+  const slimToken = ls.get("access_token", { decrypt: true });
+  if (typeof slimToken === "string" && slimToken.trim()) return slimToken;
+
+  if (typeof window !== "undefined") {
+    const rawToken = window.localStorage.getItem("access_token");
+    if (rawToken?.trim()) return rawToken;
+  }
+
+  return "";
+};
+
 export class HttpService {
   private axiosInstance: AxiosInstance;
   private cancelTokenSources: Map<string, CancelTokenSource> = new Map();
@@ -30,7 +42,7 @@ export class HttpService {
   private setupInterceptors(): void {
     this.axiosInstance.interceptors.request.use(
       (config) => {
-        const token = ls.get("access_token", { decrypt: true });
+        const token = readAccessToken();
 
         // Normalize to AxiosHeaders so we can safely .set()
         const h = AxiosHeaders.from(config.headers);
@@ -107,12 +119,19 @@ export class HttpService {
   private clearAuthData(): void {
     ls.remove("access_token");
     ls.remove("refresh_token");
+    if (typeof window !== "undefined") {
+      window.localStorage.removeItem("access_token");
+      window.localStorage.removeItem("refresh_token");
+    }
   }
 
   /** Deprecated: token is auto-injected by interceptor, kept for compatibility */
   static setToken(token: string): void {
     console.warn("HttpService.setToken is deprecated. Token is now handled automatically.");
     ls.set("access_token", token, { encrypt: true });
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("access_token", token);
+    }
   }
 
   /** Create a cancel token for a request */

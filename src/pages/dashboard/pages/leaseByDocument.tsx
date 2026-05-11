@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import * as Yup from "yup";
-import { AlertCircle, CheckCircle2, FileText, Info, UploadCloud } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, FileText, Info, UploadCloud } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { DashboardLayout } from "@/components/layouts";
@@ -64,6 +64,8 @@ export default function UploadLeasePage() {
   const [landlordsError, setLandlordsError] = useState<string | null>(null);
 
   const [isDragging, setIsDragging] = useState(false);
+  const [openPartyDropdown, setOpenPartyDropdown] = useState<"tenant" | "landlord" | null>(null);
+  const partyDropdownRef = useRef<HTMLDivElement | null>(null);
 
   // ✅ Overlay State
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -72,6 +74,17 @@ export default function UploadLeasePage() {
 
   // ✅ We store the target route here, then redirect in onAutoClose
   const nextRouteRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!partyDropdownRef.current?.contains(event.target as Node)) {
+        setOpenPartyDropdown(null);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, []);
 
   // Fetch tenants
   useEffect(() => {
@@ -356,19 +369,22 @@ export default function UploadLeasePage() {
                         </div>
 
                         {/* Tenant selector */}
-                        <div>
+                        <div className="relative" ref={openPartyDropdown === "tenant" ? partyDropdownRef : null}>
                           <label className="block text-xs font-medium text-gray-700 mb-1.5">Tenant</label>
 
                           <button
                             type="button"
+                            onClick={() => setOpenPartyDropdown((current) => current === "tenant" ? null : "tenant")}
                             className="flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-left text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                           >
                             <span>
                               {selectedTenant ? selectedTenant.name : "Select or search for tenant..."}
                             </span>
+                            <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${openPartyDropdown === "tenant" ? "rotate-180" : ""}`} />
                           </button>
 
-                          <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50">
+                          {openPartyDropdown === "tenant" && (
+                          <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-lg border border-gray-200 bg-gray-50 shadow-lg">
                             <div className="border-b border-gray-200 px-3 py-2">
                               <input
                                 type="text"
@@ -394,7 +410,10 @@ export default function UploadLeasePage() {
                                       key={tenant.id}
                                       className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${values.tenantId === tenant.id ? "bg-blue-50" : "bg-white hover:bg-gray-50"
                                         }`}
-                                      onClick={() => setFieldValue("tenantId", tenant.id)}
+                                      onClick={() => {
+                                        setFieldValue("tenantId", tenant.id);
+                                        setOpenPartyDropdown(null);
+                                      }}
                                     >
                                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-xs font-medium text-gray-700">
                                         {tenant.name.charAt(0)}
@@ -412,6 +431,7 @@ export default function UploadLeasePage() {
                               )}
                             </div>
                           </div>
+                          )}
 
                           <ErrorMessage name="tenantId" component="p" className="mt-1 text-xs text-red-500" />
 
@@ -431,19 +451,22 @@ export default function UploadLeasePage() {
                         </div>
 
                         {/* Landlord selector */}
-                        <div>
+                        <div className="relative" ref={openPartyDropdown === "landlord" ? partyDropdownRef : null}>
                           <label className="block text-xs font-medium text-gray-700 mb-1.5">Landlord</label>
 
                           <button
                             type="button"
+                            onClick={() => setOpenPartyDropdown((current) => current === "landlord" ? null : "landlord")}
                             className="flex w-full items-center justify-between rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-left text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                           >
                             <span>
                               {selectedLandlord ? selectedLandlord.name : "Select or search for landlord..."}
                             </span>
+                            <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${openPartyDropdown === "landlord" ? "rotate-180" : ""}`} />
                           </button>
 
-                          <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50">
+                          {openPartyDropdown === "landlord" && (
+                          <div className="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-lg border border-gray-200 bg-gray-50 shadow-lg">
                             <div className="border-b border-gray-200 px-3 py-2">
                               <input
                                 type="text"
@@ -469,7 +492,10 @@ export default function UploadLeasePage() {
                                       key={landlord.id}
                                       className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-xs ${values.landlordId === landlord.id ? "bg-blue-50" : "bg-white hover:bg-gray-50"
                                         }`}
-                                      onClick={() => setFieldValue("landlordId", landlord.id)}
+                                      onClick={() => {
+                                        setFieldValue("landlordId", landlord.id);
+                                        setOpenPartyDropdown(null);
+                                      }}
                                     >
                                       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gray-100 text-xs font-medium text-gray-700">
                                         {landlord.name.charAt(0)}
@@ -487,6 +513,7 @@ export default function UploadLeasePage() {
                               )}
                             </div>
                           </div>
+                          )}
 
                           <ErrorMessage name="landlordId" component="p" className="mt-1 text-xs text-red-500" />
 

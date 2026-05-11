@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/router";
-import { ChevronLeft, Layers, PlusCircle, Send } from "lucide-react";
+import { CheckCircle2, ChevronLeft, Layers, PlusCircle, Send } from "lucide-react";
 import axios from "axios";
 import { DashboardLayout } from "@/components/layouts";
 import { useAppDispatch, useAppSelector } from "@/hooks/hooks";
@@ -27,7 +27,7 @@ import SignatureModal, {
 import EmailModal from "@/components/modals/clausesModal.tsx/emailModel";
 import AddNewClauseModal from "@/components/modals/clausesModal.tsx/addNewClauseModal";
 import { addLeaseSignAsync, sendToLandlordAsync, addNewClauseAsync } from "@/services/clause/asyncThunk";
-import { getLeaseDetailsById } from "@/services/lease/asyncThunk";
+import { bulkApproveLowRiskAsync, getLeaseDetailsById } from "@/services/lease/asyncThunk";
 import { ManagementProgress } from "@/components/dashboard/lease/feature/ManagementProgress";
 import { DocumentPreviewCard } from "@/components/dashboard/lease/feature/DocumentPreviewCard";
 import { QuickStats } from "@/components/dashboard/lease/feature/QuictStats";
@@ -47,10 +47,17 @@ export const clauseKey = (clause: any) => {
   return `${s}:${b}`;
 };
 
+const sectionForBulkApproveApi = (value?: string) => {
+  const trimmed = String(value ?? "").trim();
+  if (!trimmed || trimmed.toLowerCase() === "all") return undefined;
+  if (trimmed.toUpperCase() === "EXHIBITS") return "Exhibits";
+  return trimmed;
+};
+
 export default function SectionClausesPage() {
   const router = useRouter();
   const dispatch = useAppDispatch();
-  const { currentLease } = useAppSelector(selectLease);
+  const { currentLease, bulkApproveLowRiskLoading } = useAppSelector(selectLease);
   const [localClauses, setLocalClauses] = useState<Record<string, any>>({});
   const [isSubmittingLoi, setIsSubmittingLoi] = useState(false);
   const [isDownloadingLoi, setIsDownloadingLoi] = useState(false);
@@ -132,6 +139,14 @@ export default function SectionClausesPage() {
     const completionRate = total > 0 ? Math.round((approved / total) * 100) : 0;
     const canProceed = total > 0 && approved === total;
     return { total, approved, unresolved, completionRate, canProceed };
+  }, [displayClauses]);
+
+  const lowRiskPendingCount = useMemo(() => {
+    return displayClauses.filter((clause: any) => {
+      const risk = String(clause?.risk ?? "").toLowerCase();
+      const status = String(clause?.status ?? "").toLowerCase();
+      return risk.includes("low") && !status.includes("approve");
+    }).length;
   }, [displayClauses]);
 
   const onClauseClickWrapper = useCallback(
@@ -255,6 +270,38 @@ export default function SectionClausesPage() {
       setIsDownloadingLoi(false);
     }
   };
+
+  const handleBulkApproveLowRisk = useCallback(async () => {
+    if (!id) {
+      Toast.fire({ icon: "error", title: "Lease ID not found" });
+      return;
+    }
+
+    try {
+      const apiSection = sectionForBulkApproveApi(String(section));
+
+      await dispatch(
+        bulkApproveLowRiskAsync({
+          leaseId: String(id),
+          ...(apiSection ? { section: apiSection } : {}),
+        })
+      ).unwrap();
+
+      setLocalClauses((prev) => {
+        const next = { ...prev };
+        displayClauses.forEach((clause: any) => {
+          if (!String(clause?.risk ?? "").toLowerCase().includes("low")) return;
+          const key = clauseKey(clause);
+          next[key] = { ...clause, status: "approved", id: key };
+        });
+        return next;
+      });
+
+      await dispatch(getLeaseDetailsById(String(id))).unwrap();
+    } catch {
+      // The thunk shows the API message through the lease slice.
+    }
+  }, [dispatch, displayClauses, id, section]);
 
   const handleModalApprove = useCallback(async () => {
     if (!selectedClause) return;
@@ -421,7 +468,7 @@ export default function SectionClausesPage() {
   }, []);
 
   const globalBusy =
-    loading || isDownloadingLoi || isSubmittingLoi || isAddingClause;
+    loading || isDownloadingLoi || isSubmittingLoi || isAddingClause || bulkApproveLowRiskLoading;
 
   return (
     <DashboardLayout>
@@ -454,6 +501,22 @@ export default function SectionClausesPage() {
                     <span className="font-semibold">Add New Clause</span>
                   </div>
 
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleBulkApproveLowRisk}
+                  className="border rounded-lg flex items-center justify-between bg-emerald-500 px-6 py-3 text-white shadow hover:bg-emerald-600 disabled:opacity-60 disabled:cursor-not-allowed"
+                  disabled={globalBusy || lowRiskPendingCount === 0}
+                >
+                  <div className="flex items-center gap-2">
+                    <CheckCircle2 className="h-5 w-5" />
+                    <span className="font-semibold">
+                      {bulkApproveLowRiskLoading
+                        ? "Approving..."
+                        : `Approve All Low Risk${lowRiskPendingCount ? ` (${lowRiskPendingCount})` : ""}`}
+                    </span>
+                  </div>
                 </button>
 
                 <button

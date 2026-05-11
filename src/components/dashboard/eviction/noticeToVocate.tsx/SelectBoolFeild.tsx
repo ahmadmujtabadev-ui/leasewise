@@ -1,11 +1,22 @@
 import { useField } from "formik";
 
-export default function SelectBoolField({ name, label }: { name: string; label: string }) {
+export default function SelectBoolField({
+  name,
+  label,
+  required = false,
+}: {
+  name: string;
+  label: string;
+  required?: boolean;
+}) {
   const [field, , helpers] = useField<boolean>(name);
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>
+      <label className="block text-sm font-medium text-gray-700 mb-2">
+        {label}
+        {required && <span className="text-red-500"> *</span>}
+      </label>
       <select
         value={field.value ? "true" : "false"}
         onChange={(e) => helpers.setValue(e.target.value === "true")}

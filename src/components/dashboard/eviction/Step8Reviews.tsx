@@ -27,6 +27,16 @@ function isUrl(v: any) {
   return typeof v === "string" && /^https?:\/\//i.test(v);
 }
 
+function firstNonBlankString(...values: any[]) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) {
+      return value.trim();
+    }
+  }
+
+  return null;
+}
+
 function fileNameFromUrl(url: string) {
   try {
     const u = new URL(url);
@@ -79,7 +89,12 @@ function DocumentRow({
   );
 }
 
-function Step8Reviews() {
+type Props = {
+  onNext?: () => void;
+  onBack?: () => void;
+};
+
+function Step8Reviews({ onNext }: Props) {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
@@ -99,8 +114,9 @@ function Step8Reviews() {
   }, [currentEvictionRaw]);
 
   const evictionId = useMemo(() => {
-    const fromStore = getEvictionId(ev || undefined);
-    return fromStore || getParam(router.query.eviction_id) || getParam(router.query.id);
+    const fromUrl =
+      getParam(router.query.eviction_id) || getParam(router.query.id);
+    return fromUrl || getEvictionId(ev || undefined); // URL first, store as fallback
   }, [ev, router.query.eviction_id, router.query.id]);
 
   useEffect(() => {
@@ -113,9 +129,14 @@ function Step8Reviews() {
 
   const documents = useMemo(() => {
     const docs: Array<{ title: string; url?: string | null }> = [];
+    const proofOfServiceUrl = firstNonBlankString(
+      ev?.proof_of_service,
+      ev?.proof_of_service_url,
+      ev?.eviction_notice_url
+    );
 
     docs.push({ title: "Lease", url: ev?.lease_url });
-    docs.push({ title: "Proof of Service", url: ev?.proof_of_service });
+    docs.push({ title: "Proof of Service", url: proofOfServiceUrl });
     docs.push({ title: "Eviction Petition (PDF)", url: ev?.eviction_petition_url || ev?.petition_url });
     docs.push({ title: "Filing Receipt", url: ev?.upload_fill_receipt });
     docs.push({ title: "Dossier Document", url: ev?.dosier_doc });
@@ -242,6 +263,23 @@ function Step8Reviews() {
             </div>
           </div>
         )}
+
+        <div className="mt-6 flex items-center justify-between">
+          {/* <button
+            type="button"
+            onClick={onBack}
+            className="px-4 py-2 border border-gray-300 rounded-md text-sm text-gray-700 hover:bg-gray-50"
+          >
+            Back
+          </button> */}
+          <button
+            type="button"
+            onClick={onNext}
+            className="px-5 py-2 bg-blue-600 text-white rounded-md text-sm hover:bg-blue-700"
+          >
+            Next
+          </button>
+        </div>
       </div>
     </div>
   );

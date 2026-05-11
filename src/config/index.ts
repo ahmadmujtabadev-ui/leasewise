@@ -13,20 +13,20 @@ const local: ConfigType = {
 };
 
 const dev: ConfigType = {
-  API_ENDPOINT: "http://13.58.125.36:5000",
+  API_ENDPOINT: "https://01d1-119-152-22-67.ngrok-free.app",
   API_TIMEOUT: 15000,
   MAX_RETRIES: 2,
   DEBUG: true,
 };
 
 const stag: ConfigType = {
-  API_ENDPOINT: "http://13.58.125.36:5000",
+  API_ENDPOINT: "https://01d1-119-152-22-67.ngrok-free.app",
   MAX_RETRIES: 2,
   DEBUG: false,
 };
 
 const prod: ConfigType = {
-  API_ENDPOINT: "http://13.58.125.36:5000",
+  API_ENDPOINT: "https://01d1-119-152-22-67.ngrok-free.app",
   MAX_RETRIES: 1,
   DEBUG: false,
 };

@@ -1,33 +1,43 @@
- 
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { createSlice } from "@reduxjs/toolkit";
-import type { Purchase, PurchasedPlanSummaryItem, PurchasedPlansSummary } from "@/types/billing";
+
 import * as billingThunks from "@/services/billing/asyncThunk";
+import { PurchasedPlanSummaryItem } from "@/types/billing";
 
 type LoadingState = {
   purchases: boolean;
   purchasedPlans: boolean;
+  couponCheckout: boolean;
 };
 
 type State = {
   loading: LoadingState;
   error?: string;
 
-  purchases: Purchase[];
+  purchases: any[];
   purchasesTotal: number;
 
-  purchasedPlans: PurchasedPlanSummaryItem[];
-  summary: PurchasedPlansSummary | null;
+  purchasedPlans: any[];
+  summary: any | null;
 
   activePlan: PurchasedPlanSummaryItem | null;
+
+  couponCheckoutResult: billingThunks.CouponCheckoutResponse | null;
 
   req: {
     purchases?: string;
     purchasedPlans?: string;
+    couponCheckout?: string;
   };
 };
 
 const initialState: State = {
-  loading: { purchases: false, purchasedPlans: false },
+  loading: {
+    purchases: false,
+    purchasedPlans: false,
+    couponCheckout: false,
+  },
   error: undefined,
 
   purchases: [],
@@ -35,7 +45,9 @@ const initialState: State = {
 
   purchasedPlans: [],
   summary: null,
+
   activePlan: null,
+  couponCheckoutResult: null,
 
   req: {},
 };
@@ -52,11 +64,15 @@ export const billingSubscriptionSlice = createSlice({
     clearBillingError(state) {
       state.error = undefined;
     },
+
+    clearCouponCheckoutResult(state) {
+      state.couponCheckoutResult = null;
+    },
+
     resetBillingState() {
       return initialState;
     },
 
-    // ✅ consume locally (optimistic)
     consumeLocal(
       state,
       action: { payload: { item_id: string; qty?: number } }
@@ -73,7 +89,7 @@ export const billingSubscriptionSlice = createSlice({
   },
 
   extraReducers: (builder) => {
-    // ---------------- Purchases ----------------
+    // Purchases
     builder.addCase(billingThunks.fetchPurchasesAsync.pending, (s, a) => {
       s.loading.purchases = true;
       s.error = undefined;
@@ -81,10 +97,9 @@ export const billingSubscriptionSlice = createSlice({
     });
 
     builder.addCase(billingThunks.fetchPurchasesAsync.fulfilled, (s, a) => {
-      if (s.req.purchases && s.req.purchases !== a.meta.requestId) return; // ignore stale
+      if (s.req.purchases && s.req.purchases !== a.meta.requestId) return;
       s.loading.purchases = false;
       s.error = undefined;
-
       s.purchases = a.payload?.purchases || [];
       s.purchasesTotal = a.payload?.total || 0;
     });
@@ -95,7 +110,7 @@ export const billingSubscriptionSlice = createSlice({
       s.error = (a?.payload as string) || a?.error?.message || "Failed to load purchases";
     });
 
-    // ---------------- Purchased plans summary ----------------
+    // Purchased plans
     builder.addCase(billingThunks.fetchPurchasedPlansAsync.pending, (s, a) => {
       s.loading.purchasedPlans = true;
       s.error = undefined;
@@ -117,10 +132,35 @@ export const billingSubscriptionSlice = createSlice({
       s.loading.purchasedPlans = false;
       s.error = (a?.payload as string) || a?.error?.message || "Failed to load entitlements";
     });
+
+    // Coupon checkout
+    builder.addCase(billingThunks.applyCouponCheckoutAsync.pending, (s, a) => {
+      s.loading.couponCheckout = true;
+      s.error = undefined;
+      s.couponCheckoutResult = null;
+      s.req.couponCheckout = a.meta.requestId;
+    });
+
+    builder.addCase(billingThunks.applyCouponCheckoutAsync.fulfilled, (s, a) => {
+      if (s.req.couponCheckout && s.req.couponCheckout !== a.meta.requestId) return;
+      s.loading.couponCheckout = false;
+      s.error = undefined;
+      s.couponCheckoutResult = a.payload;
+    });
+
+    builder.addCase(billingThunks.applyCouponCheckoutAsync.rejected, (s, a) => {
+      if (s.req.couponCheckout && s.req.couponCheckout !== a.meta.requestId) return;
+      s.loading.couponCheckout = false;
+      s.error = (a?.payload as string) || a?.error?.message || "Failed to apply coupon";
+    });
   },
 });
 
-export const { clearBillingError, resetBillingState, consumeLocal } =
-  billingSubscriptionSlice.actions;
+export const {
+  clearBillingError,
+  clearCouponCheckoutResult,
+  resetBillingState,
+  consumeLocal,
+} = billingSubscriptionSlice.actions;
 
 export default billingSubscriptionSlice.reducer;

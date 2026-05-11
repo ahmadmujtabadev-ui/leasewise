@@ -11,6 +11,7 @@ import {
   uploadPossessionAsync,
 } from "@/services/evicton/asyncthunk";
 import Toast from "@/components/Toast";
+import { useOverlayLoader } from "@/hooks/userOverlayloader";
 
 type Props = {
   onBack?: () => void;
@@ -33,11 +34,11 @@ const normalizeTime = (t: string) => {
   return t;
 };
 
-const openUrl = (url?: string | null) => {
-  if (!url) return false;
-  window.open(url, "_blank", "noopener,noreferrer");
-  return true;
-};
+// const openUrl = (url?: string | null) => {
+//   if (!url) return false;
+//   window.open(url, "_blank", "noopener,noreferrer");
+//   return true;
+// };
 
 const onlyISODate = (v?: string | null) => {
   if (!v || typeof v !== "string") return "";
@@ -103,13 +104,24 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
 
-  const { currentEviction,  } = useAppSelector((s) => s.eviction);
+  const { currentEviction, } = useAppSelector((s) => s.eviction);
+  const {
+    // open,
+    // status,
+    // title,
+    // msg,
+    openOverlay,
+    succeedOverlay,
+    failOverlay,
+    closeOverlay,
+  } = useOverlayLoader();
+
   const loadingSchedule =
     useAppSelector((s: any) => s.eviction?.loading?.rescheduleConstable) || false;
   const errorSchedule =
     useAppSelector((s: any) => s.eviction?.error?.rescheduleConstable) || "";
-  const loadingWrit =
-    useAppSelector((s: any) => s.eviction?.loading?.downloadWrit) || false;
+  // const loadingWrit =
+  //   useAppSelector((s: any) => s.eviction?.loading?.downloadWrit) || false;
   const errorWrit =
     useAppSelector((s: any) => s.eviction?.error?.downloadWrit) || "";
   const loadingUploadWrit =
@@ -128,6 +140,12 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
   useEffect(() => {
     if (evictionId) dispatch(getEvictionByIdAsync(evictionId));
   }, [evictionId, dispatch]);
+
+  // const closeOverlayWithDelay = (delay = 1200) => {
+  //   window.setTimeout(() => {
+  //     closeOverlay();
+  //   }, delay);
+  // };
 
   const evictionData = useMemo(() => {
     const v =
@@ -244,11 +262,26 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
   }, [latestScheduleRecord]);
 
   const handleSubmitStep7 = async () => {
-    if (!evictionId) return Toast.fire("Eviction id not found.");
+    if (!evictionId) {
+      return Toast.fire("Eviction id not found.");
+    }
+
+    if (!hasUploadedWrit && !writUrl) {
+      return Toast.fire("You cannot go to the next step until the writ is uploaded.");
+    }
+
+    if (loadingUploadWrit) {
+      return Toast.fire("Please wait until the writ upload is complete.");
+    }
 
     if (scheduleTimer.isLocked) {
       return Toast.fire("You cannot continue until the scheduling timer ends.");
     }
+
+    openOverlay(
+      "Completing Eviction",
+      "Please wait while we save post-judgment details."
+    );
 
     try {
       await dispatch(
@@ -257,22 +290,38 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
         })
       ).unwrap();
 
+      succeedOverlay();
       Toast.fire("Post Judgement Saved!");
-      if (onNext) return onNext();
-      router.push(`/dashboard/pages/eviction/${evictionId}?step=8`);
+
+      window.setTimeout(() => {
+        closeOverlay();
+
+        if (onNext) {
+          onNext();
+          return;
+        }
+
+        router.push(`/dashboard/pages/eviction/${evictionId}?step=8`);
+      }, 1200);
     } catch (err: any) {
-      Toast.fire(err || "Failed to submit step 7");
+      const errorMessage = err || "Failed to submit step 7";
+      failOverlay(errorMessage);
+      Toast.fire(errorMessage);
+
+      window.setTimeout(() => {
+        closeOverlay();
+      }, 1800);
     }
   };
 
-  const handleRequestOrDownloadWrit = async () => {
-    if (!evictionId) return safeToast("Eviction id not found.");
-    console.log("writUrl", writUrl)
-    if (writUrl) {
-      openUrl(writUrl);
-      return;
-    }
-  };
+  // const handleRequestOrDownloadWrit = async () => {
+  //   if (!evictionId) return safeToast("Eviction id not found.");
+  //   console.log("writUrl", writUrl)
+  //   if (writUrl) {
+  //     openUrl(writUrl);
+  //     return;
+  //   }
+  // };
 
   const openScheduleModal = () => setIsScheduleModalOpen(true);
   const closeScheduleModal = () => setIsScheduleModalOpen(false);
@@ -327,7 +376,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
   };
 
   const isCompleteDisabled =
-    !hasUploadedWrit ||
+    (!hasUploadedWrit && !writUrl) ||
     loadingUploadWrit ||
     scheduleTimer.isLocked;
 
@@ -501,8 +550,8 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
         {isConstableScheduled && (
           <div
             className={`mt-4 rounded-lg border p-4 ${scheduleTimer.isLocked
-                ? "border-amber-300 bg-amber-50"
-                : "border-green-300 bg-green-50"
+              ? "border-amber-300 bg-amber-50"
+              : "border-green-300 bg-green-50"
               }`}
           >
             <div className="flex items-start justify-between gap-4 flex-col md:flex-row">
@@ -532,8 +581,8 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
 
               <div
                 className={`min-w-[220px] rounded-md px-4 py-3 text-center border ${scheduleTimer.isLocked
-                    ? "border-amber-300 bg-white text-amber-900"
-                    : "border-green-300 bg-white text-green-900"
+                  ? "border-amber-300 bg-white text-amber-900"
+                  : "border-green-300 bg-white text-green-900"
                   }`}
               >
                 <div className="text-xs font-medium uppercase tracking-wide opacity-80">
@@ -564,7 +613,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
               Writ of Possession
             </div>
           </div>
-
+{/* 
           <button
             type="button"
             disabled={loadingWrit}
@@ -580,7 +629,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
             ) : (
               "Request Draft Writ"
             )}
-          </button>
+          </button> */}
         </div>
 
         {errorWrit && <div className="mt-4 text-sm text-red-600">{errorWrit}</div>}
@@ -596,7 +645,7 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
                 {writFile ? writFile.name : "Choose file"}
               </div>
               <div className="text-xs text-gray-500 mt-1">
-                Upload is required to enable Complete Eviction.
+                Once the court issues your Writ of Possession, upload it here to complete the eviction
               </div>
             </div>
 
@@ -648,8 +697,8 @@ const Step7PostJudgment: React.FC<Props> = ({ onNext }) => {
           onClick={handleSubmitStep7}
           disabled={isCompleteDisabled}
           className={`px-5 py-2 rounded-md transition ${isCompleteDisabled
-              ? "bg-gray-200 text-black pointer-events-none cursor-not-allowed"
-              : "bg-blue-600 text-white hover:bg-blue-700"
+            ? "bg-gray-200 text-black pointer-events-none cursor-not-allowed"
+            : "bg-blue-600 text-white hover:bg-blue-700"
             }`}
         >
           {loadingUploadWrit ? (
